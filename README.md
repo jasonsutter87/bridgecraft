@@ -22,6 +22,7 @@ rename them in batches, and open them in the Craft apps or in Adobe's.
 | Open in Craft and Adobe apps | Written for Mac and Windows; not yet tried with the real apps |
 | RAW, layered, HEIC and video previews | Written for Mac (not video) and Windows, using the system's own readers; not yet tried with real files |
 | Windows and Linux | Built and tested on every push; not yet used by a person. "Open in" doesn't cover Linux |
+| AI assistants (MCP): browse, tag, rename, open, and steer the window | Working on Mac; tested on Windows and Linux, not yet used by a person. [How to set it up](docs/MCP.md) |
 | PDF previews, stacks, smart collections | Not started |
 
 ## Run it

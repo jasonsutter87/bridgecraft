@@ -44,7 +44,7 @@ fn assistants_need_a_yes_that_can_be_taken_back() {
     r.s.click_text(&mut r.b, "Window");
     r.s.click_text(&mut r.b, "Let assistants use this window");
     assert_eq!(r.windows().len(), 1);
-    assert!(r.s.rest(&mut r.b).iter().any(|t| t.text.contains("Assistants can use this window")), "a sign that it is on");
+    assert!(r.s.rest(&mut r.b).iter().any(|t| t.text.starts_with("Assistants allowed")), "a sign that it is on");
     let next = open(&r.s.ctx, &r.photos, &r.home);
     assert!(next.remote.is_on() && r.windows().len() == 2, "remembered for the next window");
     drop(next);

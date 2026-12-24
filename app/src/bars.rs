@@ -265,7 +265,9 @@ impl Bridge {
     /// What is here, what is selected, and how the last action went.
     fn status_text(&self) -> String {
         let f = &self.files;
-        let mut text = count(f.shown.len(), "item");
+        // First, so that a narrow window doesn't cut it off.
+        let mut text = if self.remote.is_on() { "Assistants allowed. ".to_owned() } else { String::new() };
+        text += &count(f.shown.len(), "item");
         let hidden = f.entries.len() - f.shown.len();
         if hidden > 0 { text += &format!(", {hidden} hidden by filters") }
         if !f.selected.is_empty() {
@@ -274,7 +276,6 @@ impl Bridge {
             if size > 0 { text += &format!(" ({})", size_text(size)) }
         }
         if self.tagger.pending > 0 { text += &format!(". Saving {}…", count(self.tagger.pending, "tag")) }
-        if self.remote.is_on() { text += ". Assistants can use this window" }
         if !self.message.is_empty() { text += &format!(". {}", self.message) }
         text
     }

@@ -6,6 +6,7 @@ import json, pathlib, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SYSTEMS = ["aarch64-apple-darwin", "x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
 WORDS = ("LICENSE", "LICENCE", "COPYING", "NOTICE", "COPYRIGHT", "UNLICENSE")
+PROGRAMS = ("bridgecraft", "bridgecraft-mcp")
 FONTS = "epaint_default_fonts"
 
 
@@ -17,7 +18,7 @@ def shipped():
             ["cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", system], cwd=ROOT))
         packages = {p["id"]: p for p in meta["packages"]}
         links = {n["id"]: n["deps"] for n in meta["resolve"]["nodes"]}
-        todo = [p["id"] for p in meta["packages"] if p["name"] == "bridgecraft"]
+        todo = [p["id"] for p in meta["packages"] if p["name"] in PROGRAMS]
         seen = set()
         while todo:
             package = todo.pop()
