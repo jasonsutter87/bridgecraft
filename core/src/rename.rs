@@ -1,7 +1,9 @@
 //! Naming things. Batch rename: preview first, then all or nothing. Sidecars move with their file.
-use crate::{fsutil::temp_beside, meta::sidecar};
-use std::collections::HashSet;
-use std::fs;
+use crate::entry::ext_of;
+use crate::fsutil::{self, temp_beside};
+use crate::meta::{by_sidecar, sidecar};
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::{fs, io};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,16 +36,45 @@ pub fn plan(files: &[PathBuf], pattern: &str, start: usize) -> Result<Vec<Step>,
         if let Some(e) = from.extension() { name = format!("{name}.{}", e.to_string_lossy()) }
         steps.push(Step { from: from.clone(), to: from.with_file_name(name) });
     }
-    // Compare without case: most Mac and Windows disks ignore it.
-    let key = |p: &PathBuf| p.to_string_lossy().to_lowercase();
-    let sources: HashSet<_> = moves(&steps).iter().map(|s| key(&s.from)).collect();
-    let mut seen = HashSet::new();
-    for s in moves(&steps) {
-        if !seen.insert(key(&s.to)) { return Err(format!("two files would be named {}", s.to.display())) }
-        if s.to.exists() && !sources.contains(&key(&s.to)) { return Err(format!("{} already exists", s.to.display())) }
-    }
+    check(&steps)?;
     Ok(steps)
 }
+
+/// Refuses a rename that would replace something, join two files, or hand a
+/// file someone else's tags.
+fn check(steps: &[Step]) -> Result<(), String> {
+    let moves = moves(steps);
+    let leaving: HashSet<_> = moves.iter().filter(|m| m.how != How::Copy).map(|m| key(&m.from)).collect();
+    let mut seen = HashSet::new();
+    for m in moves.iter().filter(|m| m.how != How::Drop) {
+        if !seen.insert(key(&m.to)) { return Err(format!("two files would be named {}", m.to.display())) }
+        if m.to.exists() && !leaving.contains(&key(&m.to)) { return Err(format!("{} already exists", m.to.display())) }
+    }
+    for s in steps {
+        let there = sidecar(&s.to);
+        if there.exists() && !sidecar(&s.from).exists() && !leaving.contains(&key(&there)) { return Err(format!("{} already exists and would give {} its tags", there.display(), s.to.display())) }
+    }
+    check_sharing(steps, &moves)
+}
+
+/// RAW photos with one name share a sidecar. A rename may keep such a group
+/// together, but must not give a photo's tags to one that didn't have them.
+fn check_sharing(steps: &[Step], moves: &[Move]) -> Result<(), String> {
+    let side_key = |p: &Path| key(&sidecar(p));
+    let going: HashSet<&PathBuf> = steps.iter().map(|s| &s.from).collect();
+    for m in moves.iter().filter(|m| m.how != How::Drop && is_sidecar(&m.to)) {
+        let staying = m.to.parent().and_then(|d| fs::read_dir(d).ok()).into_iter().flatten().flatten().map(|e| e.path())
+            .filter(|p| !going.contains(p) && !is_sidecar(p) && side_key(p) == key(&m.to));
+        let arriving = steps.iter().filter(|s| side_key(&s.to) == key(&m.to)).map(|s| s.from.clone());
+        if let Some(other) = staying.chain(arriving).find(|p| side_key(p) != key(&m.from)) {
+            return Err(format!("{} would share its tags with {}: RAW photos with the same name use one tag file", m.to.with_extension("").display(), other.display()));
+        }
+    }
+    Ok(())
+}
+
+/// For comparing names without case: most Mac and Windows disks ignore it.
+fn key(p: &Path) -> String { p.to_string_lossy().to_lowercase() }
 
 fn expand(pattern: &str, stem: &str, n: usize) -> Result<String, String> {
     let (mut out, mut rest) = (String::new(), pattern);
@@ -64,38 +95,128 @@ fn expand(pattern: &str, stem: &str, n: usize) -> Result<String, String> {
     Ok(out + rest)
 }
 
-fn moves(steps: &[Step]) -> Vec<Step> {
-    let mut all = Vec::new();
-    let mut taken = HashSet::new();
-    for s in steps {
-        all.push(s.clone());
-        let side = sidecar(&s.from);
-        if side.exists() && taken.insert(side.clone()) { all.push(Step { from: side, to: sidecar(&s.to) }) }
+pub fn undo(steps: &[Step]) -> Vec<Step> { steps.iter().map(|s| Step { from: s.to.clone(), to: s.from.clone() }).collect() }
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum How {
+    Move,
+    /// A sidecar that other files still need where it is.
+    Copy,
+    /// A sidecar that is the same as the one already at its new name.
+    Drop,
+}
+
+#[derive(Debug)]
+struct Move { from: PathBuf, to: PathBuf, how: How }
+
+/// Everything a rename does on disk: the files, then the sidecars that go along.
+fn moves(steps: &[Step]) -> Vec<Move> {
+    let mut all: Vec<Move> = steps.iter().filter(|s| s.from != s.to).map(|s| Move { from: s.from.clone(), to: s.to.clone(), how: How::Move }).collect();
+    let step_of: HashMap<&PathBuf, &Step> = steps.iter().map(|s| (&s.from, s)).collect();
+    let mut sides = vec![];
+    for dir in steps.iter().filter_map(|s| s.from.parent()).collect::<BTreeSet<_>>() {
+        let mut users: Vec<_> = by_sidecar(dir).into_iter().collect();
+        users.sort();
+        for (side, files) in users {
+            let going: Vec<&Step> = files.iter().filter_map(|f| step_of.get(f).copied()).collect();
+            let targets: BTreeSet<PathBuf> = going.iter().map(|s| sidecar(&s.to)).collect();
+            // Photos that shared it may part ways: then each new name gets one.
+            let mut stays = going.len() < files.len() || targets.contains(&side);
+            for to in targets.into_iter().filter(|t| *t != side) {
+                sides.push(Move { from: side.clone(), to, how: if stays { How::Copy } else { How::Move } });
+                stays = true;
+            }
+        }
     }
-    all.retain(|s| s.from != s.to);
+    drop_doubles(&all, &mut sides);
+    all.extend(sides);
     all
 }
 
-/// Goes through temporary names, so swaps work. Any failure puts everything back.
-/// Passing the steps reversed (`to` and `from` swapped) is undo.
+/// Photos that got a sidecar each may come together again, as undo does. If
+/// their sidecars are still the same, one is enough.
+fn drop_doubles(files: &[Move], sides: &mut Vec<Move>) {
+    let leaving: HashSet<_> = files.iter().chain(sides.iter().filter(|m| m.how == How::Move)).map(|m| key(&m.from)).collect();
+    let mut arriving: HashMap<String, PathBuf> = HashMap::new();
+    sides.retain_mut(|m| {
+        let there = if m.to.exists() && !leaving.contains(&key(&m.to)) { Some(&m.to) } else { arriving.get(&key(&m.to)) };
+        let same = there.is_some_and(|t| fs::read(t).is_ok_and(|a| fs::read(&m.from).is_ok_and(|b| a == b)));
+        if !same { arriving.insert(key(&m.to), m.from.clone()); return true }
+        let keep = m.how == How::Move;
+        m.how = How::Drop;
+        keep
+    });
+}
+
+/// What `apply` has done so far, to take back if a later part fails.
+enum Done { Moved(PathBuf, PathBuf), Made(PathBuf) }
+
+/// Swaps work too. Any failure puts everything back.
+/// Applying `undo` of the steps takes it back.
 pub fn apply(steps: &[Step]) -> Result<(), String> {
-    let all: Vec<(Step, PathBuf)> = moves(steps).into_iter().map(|s| { let t = temp_beside(&s.from); (s, t) }).collect();
-    let mut done: Vec<(PathBuf, PathBuf)> = Vec::new();
-    let result = (|| {
-        for (s, t) in &all {
-            fs::rename(&s.from, t).map_err(|e| format!("{}: {e}", s.from.display()))?;
-            done.push((s.from.clone(), t.clone()));
+    let mut done = vec![];
+    let Err(e) = run(moves(steps), &mut done) else { return Ok(()) };
+    let stuck: Vec<String> = done.iter().rev().filter_map(|d| match d {
+        Done::Moved(from, to) => fs::rename(to, from).is_err().then(|| to.display().to_string()),
+        Done::Made(copy) => fs::remove_file(copy).is_err().then(|| copy.display().to_string()),
+    }).collect();
+    Err(if stuck.is_empty() { e } else { format!("{e}; could not restore: {}", stuck.join(", ")) })
+}
+
+fn run(mut all: Vec<Move>, done: &mut Vec<Done>) -> Result<(), String> {
+    let says = |p: &Path, e: io::Error| format!("{}: {e}", p.display());
+    let step = |from: &Path, to: &Path, done: &mut Vec<Done>| fs::rename(from, to).map(|_| done.push(Done::Moved(from.into(), to.into())));
+    // Copies first, while the sidecar they are made from is still there.
+    all.sort_by_key(|m| m.how != How::Copy);
+    let aside = needs_temporary_name(&all);
+    let mut from = vec![];
+    for (m, aside) in all.iter().zip(&aside) {
+        let tmp = temp_beside(&m.from);
+        match (m.how, aside) {
+            (How::Copy, _) => {
+                fsutil::copy_new(&m.from, &tmp).map_err(|e| says(&m.from, e))?;
+                done.push(Done::Made(tmp.clone()));
+            }
+            (_, true) => step(&m.from, &tmp, done).map_err(|e| says(&m.from, e))?,
+            (_, false) => { from.push(m.from.clone()); continue }
         }
-        for (s, t) in &all {
-            if s.to.exists() { return Err(format!("{} already exists", s.to.display())) }
-            fs::rename(t, &s.to).map_err(|e| format!("{}: {e}", s.to.display()))?;
-            done.push((t.clone(), s.to.clone()));
-        }
-        Ok(())
-    })();
-    if let Err(e) = result {
-        let stuck: Vec<String> = done.iter().rev().filter(|(a, b)| fs::rename(b, a).is_err()).map(|(_, b)| b.display().to_string()).collect();
-        return Err(if stuck.is_empty() { e } else { format!("{e}; could not restore: {}", stuck.join(", ")) });
+        from.push(tmp);
     }
+    // Files under their own names first: that frees the names others wait for.
+    let mut order: Vec<usize> = (0..all.len()).collect();
+    order.sort_by_key(|&i| aside[i]);
+    for i in order {
+        let to = &all[i].to;
+        if all[i].how == How::Drop { continue }
+        if to.exists() {
+            let what = if is_sidecar(to) { "already exists with other tags" } else { "already exists" };
+            return Err(format!("{} {what}", to.display()));
+        }
+        step(&from[i], to, done).map_err(|e| says(to, e))?;
+    }
+    // Everything worked. An identical sidecar is in place, so these aren't needed.
+    for i in 0..all.len() { if all[i].how == How::Drop { let _ = fs::remove_file(&from[i]); } }
     Ok(())
+}
+
+/// Only files whose new name is still in use by this rename, as in a swap. If the
+/// computer stops halfway, all other files have their old name or their new one.
+fn needs_temporary_name(all: &[Move]) -> Vec<bool> {
+    let leaving: HashSet<_> = all.iter().filter(|m| m.how != How::Copy).map(|m| key(&m.from)).collect();
+    all.iter().map(|m| m.how != How::Move || leaving.contains(&key(&m.to))).collect()
+}
+
+fn is_sidecar(p: &Path) -> bool { ext_of(p) == "xmp" }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_names_still_in_use_need_a_temporary_one() {
+        let aside = |pairs: &[(&str, &str)]| needs_temporary_name(&pairs.iter().map(|(a, b)| Move { from: a.into(), to: b.into(), how: How::Move }).collect::<Vec<_>>());
+        assert_eq!(aside(&[("a", "x"), ("b", "y")]), [false, false]);
+        assert_eq!(aside(&[("a", "b"), ("b", "a")]), [true, true]);
+        assert_eq!(aside(&[("a", "b"), ("b", "c"), ("c", "d")]), [true, true, false]);
+        assert_eq!(aside(&[("a", "A")]), [true], "some disks see one name");
+    }
 }

@@ -1,15 +1,13 @@
 //! Reads and writes ratings, labels and keywords away from the window.
 use bridgecraft_core::facts::{self, Facts};
 use bridgecraft_core::entry::{self, Stamp};
-use bridgecraft_core::{meta, xmp::{Change, Tags}};
+use bridgecraft_core::meta::{self, Edit};
+use bridgecraft_core::xmp::Tags;
 use eframe::egui;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};
 use std::thread::JoinHandle;
-
-#[derive(Clone, Debug)]
-pub enum Edit { Rating(i8), Label(String), AddKeyword(String), RemoveKeyword(String) }
 
 /// Every read takes a ticket when it starts and every write when it ends, so
 /// the higher ticket is the newer truth, in whatever order they arrive.
@@ -32,13 +30,17 @@ pub struct Reports { pub tags: mpsc::Sender<Done>, facts: mpsc::Sender<(PathBuf,
 impl Reports {
     fn ticket(&self) -> Ticket { self.tickets.fetch_add(1, Ordering::SeqCst) }
     pub fn repaint(&self) { self.ctx.request_repaint() }
-    /// False if the file can't be read, which the window isn't told.
-    pub fn read_tags(&self, path: &Path) -> bool {
+    /// Whether the file could be read. If not, the window is only told on the last
+    /// try, since the file may be halfway through a save.
+    pub fn read_tags(&self, path: &Path, last_try: bool) -> bool {
         let ticket = self.ticket();
-        let Ok(tags) = meta::read(path) else { return false };
-        let _ = self.tags.send(Done { path: path.into(), ticket, result: Ok(tags), wrote: false, stamps: None });
-        self.repaint();
-        true
+        let result = guarded(|| meta::read(path));
+        let ok = result.is_ok();
+        if ok || last_try {
+            let _ = self.tags.send(Done { path: path.into(), ticket, result, wrote: false, stamps: None });
+            self.repaint();
+        }
+        ok
     }
     pub fn read_facts(&self, path: &Path) {
         let ticket = self.ticket();
@@ -47,6 +49,11 @@ impl Reports {
         let _ = self.facts.send((path.into(), ticket, found));
         self.repaint();
     }
+}
+
+/// One strange file must never stop the thread that reads or saves the others.
+fn guarded<T>(work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).unwrap_or_else(|_| Err("BridgeCraft couldn't make sense of this file".into()))
 }
 
 pub struct Tagger {
@@ -59,24 +66,6 @@ pub struct Tagger {
     pub pending: usize,
 }
 
-/// Reads the file's current tags first, so an edit never undoes another app's.
-fn apply(path: &Path, edit: Edit) -> Result<Tags, String> {
-    let mut t = meta::read(path)?;
-    let mut c = Change::default();
-    match edit {
-        Edit::Rating(r) => { t.rating = r; c.rating = Some(r) }
-        Edit::Label(l) => { t.label = l.clone(); c.label = Some(l) }
-        Edit::AddKeyword(k) => {
-            if t.keywords.contains(&k) { return Ok(t) }
-            t.keywords.push(k);
-            c.keywords = Some(t.keywords.clone());
-        }
-        Edit::RemoveKeyword(k) => { t.keywords.retain(|x| *x != k); c.keywords = Some(t.keywords.clone()) }
-    }
-    meta::write(path, &c)?;
-    Ok(t)
-}
-
 impl Tagger {
     pub fn new(ctx: &egui::Context) -> Self {
         let (tx, done) = mpsc::channel();
@@ -87,7 +76,7 @@ impl Tagger {
         let writer = std::thread::spawn(move || {
             for (path, edit) in inbox {
                 let before = entry::stamp(&path);
-                let result = apply(&path, edit);
+                let result = guarded(|| meta::edit(&path, &[edit]));
                 let stamps = if result.is_ok() { before.zip(entry::stamp(&path)) } else { None };
                 let _ = out.tags.send(Done { path, ticket: out.ticket(), result, wrote: true, stamps });
                 out.repaint();
@@ -108,7 +97,7 @@ impl Tagger {
         std::thread::spawn(move || {
             for path in &paths {
                 if latest.load(Ordering::SeqCst) != mine { return }
-                reports.read_tags(path);
+                reports.read_tags(path, true);
             }
             for path in paths {
                 if latest.load(Ordering::SeqCst) != mine { return }
@@ -123,5 +112,14 @@ impl Drop for Tagger {
     fn drop(&mut self) {
         self.edits = None;
         if let Some(w) = self.writer.take() { let _ = w.join(); }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_panic_becomes_an_error() {
+        assert_eq!(super::guarded(|| Ok(1)), Ok(1));
+        assert!(super::guarded(|| -> Result<(), String> { panic!("on purpose, for a test") }).is_err());
     }
 }

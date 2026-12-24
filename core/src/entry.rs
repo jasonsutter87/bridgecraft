@@ -176,8 +176,8 @@ pub fn list(dir: &Path) -> io::Result<Vec<Entry>> {
     Ok(out)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SortBy { Name, Size, Modified, Type }
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SortBy { #[default] Name, Size, Modified, Type }
 
 /// Folders always come first; ties fall back to the name.
 pub fn sort(items: &mut [Entry], by: SortBy, descending: bool) {

@@ -1,16 +1,18 @@
 //! The files themselves: thumbnails, details or a list.
-use crate::app::{color, Act, Bridge, Dialog, Place, View};
+use crate::act::{Act, rate};
+use crate::app::{Bridge, View};
+use crate::bars::sort_name;
+use crate::commands::Command;
 use crate::draw::{self, Icon};
-use crate::panels::label_color;
-use crate::tagger::Edit;
-use crate::thumbs::{has_thumbnail, Pic};
-use bridgecraft_core::bin;
+use crate::theme::{color, label_color};
+use crate::thumbs::Pic;
+use crate::widgets::{small_icon, WHOLE};
+use bridgecraft_core::meta::Edit;
 use bridgecraft_core::entry::{day, size_text, Entry, Kind, SortBy};
 use bridgecraft_core::xmp::Tags;
-use eframe::egui::{self, pos2, vec2, Align2, Button, Color32, FontId, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
+use bridgecraft_core::pictures::has_thumbnail;
+use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
 
-/// All of a texture.
-const WHOLE: Rect = Rect { min: pos2(0.0, 0.0), max: pos2(1.0, 1.0) };
 const GAP: f32 = 8.0;
 const NAME: f32 = 13.0;
 const SMALL: f32 = 12.0;
@@ -18,6 +20,10 @@ const SMALL: f32 = 12.0;
 const NAME_ROWS: f32 = 36.0;
 const RATING_ROW: f32 = 22.0;
 const LIST_ROW: f32 = 26.0;
+/// Room for the icon before a name in the list.
+const NAME_INSET: f32 = 24.0;
+/// The scroll bar and its margin.
+const SCROLL_BAR: f32 = 14.0;
 pub const USUAL_WINDOW: f32 = 1360.0;
 
 fn fit(size: Vec2, into: Rect) -> Rect {
@@ -33,28 +39,8 @@ fn cut(ui: &Ui, text: &str, size: f32, tint: Color32, wide: f32, rows: usize) ->
     ui.painter().layout_job(job)
 }
 
-/// Shortens the middle of a name, so its ending stays readable.
-pub fn middle(ui: &Ui, text: &str, size: f32, wide: f32) -> String {
-    let fits = |s: &str| ui.painter().layout_no_wrap(s.to_owned(), FontId::proportional(size), color::TEXT).size().x <= wide;
-    if fits(text) { return text.to_owned() }
-    let all: Vec<char> = text.chars().collect();
-    let short = |keep: usize| -> String { all[..keep.div_ceil(2)].iter().chain(['…'].iter()).chain(&all[all.len() - keep / 2..]).collect() };
-    let (mut low, mut high) = (0, all.len());
-    while low + 1 < high { let mid = (low + high) / 2; if fits(&short(mid)) { low = mid } else { high = mid } }
-    short(low)
-}
-
 /// The square at the top of a thumbnail, without the stars and name.
 fn picture_cell(r: Rect) -> Rect { Rect::from_min_size(r.min, vec2(r.width(), r.width())) }
-
-/// The system's icon at text size, or ours while there is none.
-pub fn small_icon(ui: &Ui, system: Option<egui::TextureId>, ours: Icon, center: egui::Pos2, tint: Color32) {
-    const SIDE: f32 = 18.0;
-    match system {
-        Some(t) => { ui.painter().image(t, Rect::from_center_size(center, vec2(SIDE, SIDE)), WHOLE, Color32::WHITE); }
-        None => draw::icon(ui.painter(), ours, center, 16.0, tint),
-    }
-}
 
 fn kind_icon(kind: Kind) -> Icon {
     match kind {
@@ -66,20 +52,34 @@ fn kind_icon(kind: Kind) -> Icon {
     }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Column { Name, Modified, Size, Type, Rating }
+
+impl Column {
+    /// There is no sorting by rating.
+    fn sorts(self) -> Option<SortBy> {
+        match self {
+            Column::Name => Some(SortBy::Name), Column::Modified => Some(SortBy::Modified),
+            Column::Size => Some(SortBy::Size), Column::Type => Some(SortBy::Type), Column::Rating => None,
+        }
+    }
+    fn title(self) -> &'static str { self.sorts().map_or("Rating", sort_name) }
+}
+
 /// List columns that fit, left to right. The name takes what the rest leave.
-fn columns(area: Rect) -> Vec<(&'static str, Option<SortBy>, Rect)> {
+fn columns(area: Rect) -> Vec<(Column, Rect)> {
     const NAMES: f32 = 170.0;
     let mut room = area.width() - NAMES;
     let mut kept = vec![];
-    for (name, by, wide) in [("Date modified", Some(SortBy::Modified), 104.0), ("Size", Some(SortBy::Size), 78.0), ("Type", Some(SortBy::Type), 150.0), ("Rating", None, 100.0)] {
+    for (column, wide) in [(Column::Modified, 104.0), (Column::Size, 78.0), (Column::Type, 150.0), (Column::Rating, 100.0)] {
         if room < wide { break }
         room -= wide;
-        kept.push((name, by, wide));
+        kept.push((column, wide));
     }
     let mut x = area.min.x + NAMES + room;
-    let mut out = vec![("Name", Some(SortBy::Name), Rect::from_min_max(area.min, pos2(x - 8.0, area.max.y)))];
-    for (name, by, wide) in kept {
-        out.push((name, by, Rect::from_min_size(pos2(x, area.min.y), vec2(wide - 8.0, area.height()))));
+    let mut out = vec![(Column::Name, Rect::from_min_max(area.min, pos2(x - 8.0, area.max.y)))];
+    for (column, wide) in kept {
+        out.push((column, Rect::from_min_size(pos2(x, area.min.y), vec2(wide - 8.0, area.height()))));
         x += wide;
     }
     out
@@ -92,7 +92,7 @@ impl Bridge {
         if has_thumbnail(e.kind) {
             let mut coming = false;
             // Show a smaller version while the large one loads.
-            let small = self.thumb;
+            let small = self.look.thumb;
             for s in if size > small { vec![size, small] } else { vec![size] } {
                 match self.thumbs.get(&e.path, s) {
                     Pic::Ready(t) => {
@@ -120,70 +120,71 @@ impl Bridge {
     }
 
     pub fn content(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        if self.shown.is_empty() {
-            ui.centered_and_justified(|ui| ui.weak(if self.entries.is_empty() { "Nothing here yet" } else { "No files match your filters" }));
+        if self.files.shown.is_empty() {
+            ui.centered_and_justified(|ui| ui.weak(if self.files.entries.is_empty() { "Nothing here yet" } else { "No files match your filters" }));
             return;
         }
-        if self.view == View::List { self.list_header(ui, acts) }
-        let gap = if self.view == View::List { 0.0 } else { GAP };
+        if self.look.view == View::List { self.list_header(ui, acts) }
+        let gap = if self.look.view == View::List { 0.0 } else { GAP };
         ui.spacing_mut().item_spacing = vec2(gap, gap);
-        let room = ui.available_width() - 14.0;
+        let room = ui.available_width() - SCROLL_BAR;
         // The slider sets the smallest width, which grows with the window so that a
         // big screen shows bigger pictures. Cells then stretch to fill the row.
-        let least = self.cell * (ui.ctx().content_rect().width() / USUAL_WINDOW).clamp(0.6, 1.5);
-        self.columns = if self.view == View::Thumbnails { (((room + GAP) / (least + GAP)) as usize).max(1) } else { 1 };
-        let wide = (room + gap) / self.columns as f32 - gap;
-        let cell = vec2(wide, match self.view {
-            View::Thumbnails => wide + if self.captions { RATING_ROW + NAME_ROWS + 4.0 } else { 0.0 },
-            View::Details => (self.cell * 0.45).max(84.0),
+        let least = self.look.cell * (ui.ctx().content_rect().width() / USUAL_WINDOW).clamp(0.6, 1.5);
+        self.look.columns = if self.look.view == View::Thumbnails { (((room + GAP) / (least + GAP)) as usize).max(1) } else { 1 };
+        let wide = (room + gap) / self.look.columns as f32 - gap;
+        let cell = vec2(wide, match self.look.view {
+            View::Thumbnails => wide + if self.look.captions { RATING_ROW + NAME_ROWS + 4.0 } else { 0.0 },
+            View::Details => (self.look.cell * 0.45).max(84.0),
             View::List => LIST_ROW,
         });
-        let rows = self.shown.len().div_ceil(self.columns);
-        let mut scroll = egui::ScrollArea::vertical().id_salt(("files", self.view as u8)).auto_shrink(false);
-        if std::mem::take(&mut self.reveal) {
-            let row = (self.cursor / self.columns) as f32 * (cell.y + gap);
+        let rows = self.files.shown.len().div_ceil(self.look.columns);
+        let mut scroll = egui::ScrollArea::vertical().id_salt(("files", self.look.view as u8)).auto_shrink(false);
+        if std::mem::take(&mut self.look.reveal) {
+            let row = (self.files.cursor / self.look.columns) as f32 * (cell.y + gap);
             scroll = scroll.vertical_scroll_offset((row - (ui.available_height() - cell.y) * 0.5).max(0.0));
         }
         scroll.show_rows(ui, cell.y, rows, |ui, range| for row in range {
-            ui.horizontal(|ui| for at in row * self.columns..((row + 1) * self.columns).min(self.shown.len()) {
+            ui.horizontal(|ui| for at in row * self.look.columns..((row + 1) * self.look.columns).min(self.files.shown.len()) {
                 self.item(ui, at, cell, acts);
             });
         });
     }
 
     fn list_header(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        let (area, _) = ui.allocate_exact_size(vec2(ui.available_width() - 14.0, 22.0), Sense::hover());
-        for (name, by, r) in columns(area.shrink2(vec2(6.0, 0.0))) {
-            let on = by == Some(self.sort.0);
-            let left = r.left_center() + vec2(if name == "Name" { 24.0 } else { 0.0 }, 0.0);
+        let (area, _) = ui.allocate_exact_size(vec2(ui.available_width() - SCROLL_BAR, 22.0), Sense::hover());
+        for (column, r) in columns(area.shrink2(vec2(6.0, 0.0))) {
+            let (name, by) = (column.title(), column.sorts());
+            let on = by == Some(self.files.sort.0);
+            let left = r.left_center() + vec2(if column == Column::Name { NAME_INSET } else { 0.0 }, 0.0);
             let t = ui.painter().text(left, Align2::LEFT_CENTER, name, FontId::proportional(SMALL), if on { color::GOLD } else { color::MUTED });
             let Some(by) = by else { continue };
-            if on { draw::icon(ui.painter(), if self.sort.1 { Icon::Down } else { Icon::Up }, t.right_center() + vec2(10.0, 0.0), 11.0, color::GOLD) }
+            if on { draw::icon(ui.painter(), if self.files.sort.1 { Icon::Down } else { Icon::Up }, t.right_center() + vec2(10.0, 0.0), 11.0, color::GOLD) }
             let resp = ui.interact(r, ui.scope_id().with(name), Sense::click());
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("Sort by {name}")));
-            if resp.clicked() { acts.push(Act::Sort(by, on && !self.sort.1)) }
+            if resp.clicked() { acts.push(Act::Sort(by, on && !self.files.sort.1)) }
         }
         ui.painter().hline(area.x_range(), area.max.y, Stroke::new(1.0, color::BORDER));
     }
 
     fn item(&mut self, ui: &mut Ui, at: usize, size: Vec2, acts: &mut Vec<Act>) {
-        let e = self.entries[self.shown[at]].clone();
-        let t = self.tags_of(&e.path);
-        let on = self.selected.contains(&e.path);
+        let e = self.files.entries[self.files.shown[at]].clone();
+        let t = self.files.tags_of(&e.path);
+        let on = self.files.selected.contains(&e.path);
         let (r, resp) = ui.allocate_exact_size(size, Sense::click());
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &e.name));
-        if self.grid_lines {
+        if self.look.grid_lines {
             let line = Stroke::new(1.0, color::BORDER);
-            if self.view == View::Thumbnails { ui.painter().rect_stroke(r.expand(GAP / 2.0), 0.0, line, StrokeKind::Middle); }
+            if self.look.view == View::Thumbnails { ui.painter().rect_stroke(r.expand(GAP / 2.0), 0.0, line, StrokeKind::Middle); }
             else { ui.painter().hline(r.x_range(), r.max.y, line); }
         }
-        match self.view {
+        match self.look.view {
             View::Thumbnails => self.cell_face(ui, &e, &t, on, r, acts),
             View::Details => self.details_face(ui, &e, &t, on, r, acts),
             View::List => { let icon = self.thumbs.icon_of(&e); list_face(ui, &e, &t, icon, r) }
         }
         // An outline marks the item, never a fill, so pictures keep their surroundings.
-        let edge = if self.view == View::Thumbnails { picture_cell(r) } else { r };
+        let edge = if self.look.view == View::Thumbnails { picture_cell(r) } else { r };
         let outline = |r: Rect, wide, tint| { ui.painter().rect_stroke(r, 6.0, Stroke::new(wide, tint), StrokeKind::Inside); };
         if on { outline(edge, 2.0, color::GOLD) } else if resp.hovered() { outline(edge, 1.0, color::CONTROL) }
         if resp.has_focus() { outline(edge.shrink(if on { 3.0 } else { 0.0 }), 1.5, color::TEXT) }
@@ -193,8 +194,8 @@ impl Bridge {
     fn cell_face(&mut self, ui: &mut Ui, e: &Entry, t: &Tags, on: bool, r: Rect, acts: &mut Vec<Act>) {
         let square = picture_cell(r);
         ui.painter().rect_filled(square, 6.0, color::SURFACE);
-        self.picture(ui, e, self.thumb, square.shrink(8.0));
-        if !self.captions { return }
+        self.picture(ui, e, self.look.thumb, square.shrink(8.0));
+        if !self.look.captions { return }
         let row = Rect::from_min_size(pos2(r.min.x + 6.0, square.max.y), vec2(r.width() - 12.0, RATING_ROW));
         rating_row(ui, e, t, on, row, acts);
         let name = cut(ui, &e.name, NAME, color::TEXT, row.width(), 2);
@@ -203,7 +204,7 @@ impl Bridge {
 
     fn details_face(&mut self, ui: &mut Ui, e: &Entry, t: &Tags, on: bool, r: Rect, acts: &mut Vec<Act>) {
         let side = r.height();
-        self.picture(ui, e, self.thumb, Rect::from_min_size(r.min, vec2(side, side)).shrink(6.0));
+        self.picture(ui, e, self.look.thumb, Rect::from_min_size(r.min, vec2(side, side)).shrink(6.0));
         let left = r.min.x + side + 8.0;
         let wide = (r.max.x - left - 8.0).max(1.0);
         let p = ui.painter_at(r);
@@ -225,17 +226,16 @@ impl Bridge {
         if resp.double_clicked() { acts.push(Act::Pick(at)); acts.push(Act::Open) }
         if resp.secondary_clicked() && !on { acts.push(Act::Pick(at)) }
         resp.context_menu(|ui| {
-            let files = self.selection().any(|e| e.kind != Kind::Folder);
-            if ui.button("Open").clicked() { acts.push(Act::Open); ui.close() }
-            if self.can_review() && ui.button("Review full size").clicked() { acts.push(Act::Review(true)); ui.close() }
-            ui.add_enabled_ui(files, |ui| {
+            self.row(ui, acts, Command::Open);
+            if self.can_review() { self.row(ui, acts, Command::Review) }
+            ui.add_enabled_ui(self.files.has_files(), |ui| {
                 ui.menu_button("Open in", |ui| self.open_menu(ui, acts));
-                if ui.button("Rename…").clicked() { acts.push(Act::Ask(Dialog::Rename)); ui.close() }
+                self.row(ui, acts, Command::Rename);
                 ui.menu_button("Add to collection", |ui| self.collection_menu(ui, acts));
             });
-            if matches!(self.place, Place::Collection(_)) && ui.button("Remove from collection").clicked() { acts.push(Act::TakeOut); ui.close() }
+            if !self.can_add_folder() { self.row(ui, acts, Command::TakeOut) }
             ui.separator();
-            if ui.add(Button::new(format!("Move to {}…", bin::NAME))).clicked() { acts.push(Act::Ask(Dialog::Bin)); ui.close() }
+            self.row(ui, acts, Command::Bin);
         });
     }
 }
@@ -246,7 +246,7 @@ fn rating_row(ui: &mut Ui, e: &Entry, t: &Tags, on: bool, row: Rect, acts: &mut 
     let dot = label_color(&t.label);
     if let Some(c) = dot { ui.painter().circle_filled(row.right_center() - vec2(6.0, 0.0), 5.0, c); }
     if !on {
-        if t.rating < 0 { ui.painter().text(row.left_center(), Align2::LEFT_CENTER, "Rejected", FontId::proportional(SMALL), draw::REJECTED); }
+        if t.rating < 0 { ui.painter().text(row.left_center(), Align2::LEFT_CENTER, "Rejected", FontId::proportional(SMALL), color::REJECTED); }
         else { draw::stars(ui.painter(), row.left_center(), t.rating, color::GOLD) }
         return;
     }
@@ -259,27 +259,27 @@ pub fn rating_buttons(ui: &mut Ui, rating: i8, acts: &mut Vec<Act>) {
     ui.spacing_mut().item_spacing.x = 0.0;
     if draw::no_star_button(ui, rating).clicked() { acts.push(Act::Tag(Edit::Rating(if rating == 0 { -1 } else { 0 }))) }
     for n in 1..=5 {
-        if draw::star_button(ui, n, rating >= n, color::GOLD).clicked() { acts.push(Act::Tag(Edit::Rating(if rating == n { 0 } else { n }))) }
+        if draw::star_button(ui, n, rating >= n, color::GOLD).clicked() { acts.push(rate(rating, n)) }
     }
 }
 
 fn list_face(ui: &Ui, e: &Entry, t: &Tags, icon: Option<egui::TextureId>, r: Rect) {
-    for (name, _, c) in columns(r.shrink2(vec2(6.0, 0.0))) {
+    for (column, c) in columns(r.shrink2(vec2(6.0, 0.0))) {
         let write = |x: f32, text: &str, tint| {
             let g = cut(ui, text, NAME, tint, c.max.x - x, 1);
             ui.painter().galley(pos2(x, c.center().y - g.size().y / 2.0), g, tint);
         };
-        match name {
-            "Name" => {
+        match column {
+            Column::Name => {
                 small_icon(ui, icon, kind_icon(e.kind), pos2(c.min.x + 9.0, c.center().y), color::MUTED);
-                write(c.min.x + 24.0, &e.name, color::TEXT);
+                write(c.min.x + NAME_INSET, &e.name, color::TEXT);
             }
-            "Type" => write(c.min.x, &e.type_name, color::MUTED),
-            "Size" => if e.kind != Kind::Folder { write(c.min.x, &size_text(e.size), color::MUTED) },
-            "Date modified" => write(c.min.x, &e.modified.and_then(day).unwrap_or_default(), color::MUTED),
-            _ => {
+            Column::Type => write(c.min.x, &e.type_name, color::MUTED),
+            Column::Size => if e.kind != Kind::Folder { write(c.min.x, &size_text(e.size), color::MUTED) },
+            Column::Modified => write(c.min.x, &e.modified.and_then(day).unwrap_or_default(), color::MUTED),
+            Column::Rating => {
                 if let Some(l) = label_color(&t.label) { ui.painter().circle_filled(c.right_center() - vec2(8.0, 0.0), 5.0, l); }
-                if t.rating < 0 { write(c.min.x, "Rejected", draw::REJECTED) } else { draw::stars(ui.painter(), c.left_center(), t.rating, color::GOLD) }
+                if t.rating < 0 { write(c.min.x, "Rejected", color::REJECTED) } else { draw::stars(ui.painter(), c.left_center(), t.rating, color::GOLD) }
             }
         }
     }

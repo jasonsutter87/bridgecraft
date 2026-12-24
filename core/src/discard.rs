@@ -1,0 +1,34 @@
+//! Moving files to the system Trash or Recycle Bin. Nothing here deletes for good.
+use crate::meta::by_sidecar;
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+
+pub const NAME: &str = if cfg!(windows) { "Recycle Bin" } else { "Trash" };
+
+/// Each file with the sidecar that leaves along with it. RAW photos can share
+/// one: it goes with the last of them, and stays if any of them stays.
+pub fn with_sidecars(files: &[PathBuf]) -> Vec<(PathBuf, Option<PathBuf>)> {
+    let mut side_of = HashMap::new();
+    for dir in files.iter().filter_map(|f| f.parent()).collect::<HashSet<_>>() {
+        for (side, users) in by_sidecar(dir) {
+            if !users.iter().all(|u| files.contains(u)) { continue }
+            if let Some(last) = files.iter().rfind(|f| users.contains(f)) { side_of.insert(last, side); }
+        }
+    }
+    files.iter().map(|f| (f.clone(), side_of.get(f).cloned())).collect()
+}
+
+/// Stops at the first file that can't be moved and says which one it was.
+pub fn to_trash(files: &[PathBuf]) -> Result<(), String> {
+    #[allow(unused_mut)]
+    let mut bin = trash::TrashContext::default();
+    // The other way drives Finder by script, which needs the user's permission.
+    #[cfg(target_os = "macos")]
+    trash::macos::TrashContextExtMacos::set_delete_method(&mut bin, trash::macos::DeleteMethod::NsFileManager);
+    for (file, side) in with_sidecars(files) {
+        for p in [Some(file), side].into_iter().flatten() {
+            bin.delete(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+        }
+    }
+    Ok(())
+}

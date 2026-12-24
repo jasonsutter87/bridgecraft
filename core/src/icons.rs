@@ -1,7 +1,7 @@
 //! The icons this computer uses for files, asked for while the app runs. They
 //! belong to the system and to other apps, so they are shown and never saved.
 //!
-//! All unsafe code in the app is in this file.
+//! All unsafe code for pictures is in this file.
 use image::RgbaImage;
 use std::path::Path;
 
@@ -16,7 +16,7 @@ impl Session {
 
 /// Our own mark for a shortcut, bottom left: a white square with an arrow.
 /// Windows hands out a shortcut's icon without one.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, all(test, target_os = "macos")))]
 fn mark_shortcut(icon: &mut RgbaImage) {
     const SIZE: f32 = 0.3; // of the icon
     const HALF_LINE: f32 = 0.06; // of the mark, like the points below
@@ -70,7 +70,7 @@ mod system {
         Some(image::load_from_memory(&png).ok()?.thumbnail(side, side).into_rgba8())
     }
 
-    /// Not needed: `thumbs` uses the Mac's image converter.
+    /// Not needed: `pictures` uses the Mac's image converter.
     pub fn thumbnail(_: &Session, _: &Path, _: u32) -> Option<RgbaImage> { None }
 }
 
@@ -110,7 +110,7 @@ mod system {
 
     pub fn icon(s: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
         let mut icon = fetch(s, path, side, SIIGBF_ICONONLY)?;
-        if matches!(bridgecraft_core::entry::ext_of(path).as_str(), "lnk" | "url") { mark_shortcut(&mut icon) }
+        if matches!(crate::entry::ext_of(path).as_str(), "lnk" | "url") { mark_shortcut(&mut icon) }
         Some(icon)
     }
     pub fn thumbnail(s: &Session, path: &Path, side: u32) -> Option<RgbaImage> { fetch(s, path, side, SIIGBF_THUMBNAILONLY) }
@@ -154,8 +154,8 @@ mod system {
         };
         if rows != h { return None }
         // Bitmaps without transparency leave the fourth byte at zero.
-        let solid = about.bmBitsPixel < 32 || data.chunks_exact(4).all(|p| p[3] == 0);
-        for p in data.chunks_exact_mut(4) {
+        let solid = about.bmBitsPixel < 32 || data.as_chunks::<4>().0.iter().all(|p| p[3] == 0);
+        for p in data.as_chunks_mut::<4>().0 {
             p.swap(0, 2); // blue first, to red first
             if solid { p[3] = 255 }
             // Windows stores colour already multiplied by alpha; our pictures don't.
@@ -181,16 +181,15 @@ mod tests {
     use super::*;
     const SIDE: u32 = 256;
 
-    fn dir(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("bridgecraft-icons-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).unwrap();
-        d.canonicalize().unwrap()
+    fn scratch() -> (tempfile::TempDir, std::path::PathBuf) {
+        let keep = tempfile::tempdir().unwrap();
+        let path = keep.path().canonicalize().unwrap();
+        (keep, path)
     }
 
     #[test]
     fn a_text_file_has_an_icon() {
-        let d = dir("txt");
+        let (_keep, d) = scratch();
         let p = d.join("note.txt");
         std::fs::write(&p, "hello").unwrap();
         // On another thread, the way the app asks.
@@ -202,7 +201,6 @@ mod tests {
         let first = i.pixels().find(|p| p[3] > 200).unwrap();
         assert!(i.pixels().any(|p| p[3] > 200 && p != first), "more than one flat colour");
         assert!(Session::start().icon(&d, SIDE).is_some(), "folders have one too");
-        std::fs::remove_dir_all(d).unwrap();
     }
 
     #[test]
@@ -219,20 +217,19 @@ mod tests {
     #[test]
     #[cfg(windows)]
     fn pictures_come_back_the_right_way_up() {
-        let d = dir("up");
+        let (_keep, d) = scratch();
         let p = d.join("flag.png");
         RgbaImage::from_fn(200, 100, |_, y| image::Rgba(if y < 50 { [220, 20, 20, 255] } else { [20, 20, 220, 255] })).save(&p).unwrap();
         let t = Session::start().thumbnail(&p, SIDE).expect("Windows reads PNG");
         let (x, h) = (t.width() / 2, t.height());
         let (top, bottom) = (t.get_pixel(x, h / 4), t.get_pixel(x, h * 3 / 4));
         assert!(top[0] > 150 && top[2] < 100 && bottom[2] > 150 && bottom[0] < 100 && top[3] == 255, "{top:?} {bottom:?}");
-        std::fs::remove_dir_all(d).unwrap();
     }
 
     #[test]
     #[cfg(windows)]
     fn shortcuts_show_their_program_and_an_arrow() {
-        let d = dir("lnk");
+        let (_keep, d) = scratch();
         let program = Path::new(r"C:\Windows\System32\notepad.exe");
         let link = d.join("Notes.lnk");
         let script = format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}');$s.TargetPath='{}';$s.Save()", link.display().to_string().trim_start_matches(r"\\?\"), program.display());
@@ -246,6 +243,5 @@ mod tests {
             if p != b.get_pixel(x, y) { changed[(y * 2 / a.height() * 2 + x * 2 / a.width()) as usize] += 1 }
         }
         assert!(changed[2] > 100 && changed[1] == 0, "only the bottom left has an arrow: {changed:?}");
-        std::fs::remove_dir_all(d).unwrap();
     }
 }

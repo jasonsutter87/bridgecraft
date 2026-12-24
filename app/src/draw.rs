@@ -1,4 +1,5 @@
 //! BridgeCraft's own icons and stars, drawn from shapes rather than a font.
+use crate::theme::color;
 use bridgecraft_core::entry::Kind;
 use eframe::egui::{self, vec2, Color32, Mesh, Painter, Pos2, Rect, Response, Sense, Shape, Stroke, Ui};
 use std::f32::consts::PI;
@@ -8,9 +9,6 @@ pub enum Icon {
     Back, Forward, Up, Refresh, Down, Folder, NewFolder, Recent, Home, Screen, Page, Download, Film, Sound, Picture,
     Collection, Filter, Bin, Grid, Details, List, Lines, Plus, Minus, Pin, Clear, Quick,
 }
-
-/// "Danger" on dark, from brand/tokens.
-pub const REJECTED: Color32 = Color32::from_rgb(255, 156, 148);
 
 type Line = &'static [(f32, f32)];
 const FOLDER: Line = &[(3.0, 6.5), (4.5, 5.0), (9.0, 5.0), (11.0, 8.0), (19.5, 8.0), (21.0, 9.5), (21.0, 17.5), (19.5, 19.0), (4.5, 19.0), (3.0, 17.5), (3.0, 6.5)];
@@ -110,7 +108,7 @@ pub fn no_star_button(ui: &mut Ui, rating: i8) -> Response {
     let (r, resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
     let name = match rating { 0 => "Reject", -1 => "Rejected. Click to undo", _ => "Clear the rating" };
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
-    let color = if rating < 0 { REJECTED } else { ui.style().interact(&resp).fg_stroke.color };
+    let color = if rating < 0 { color::REJECTED } else { ui.style().interact(&resp).fg_stroke.color };
     let s = Stroke::new(1.4, color);
     ui.painter().circle_stroke(r.center(), 6.0, s);
     ui.painter().line_segment([r.center() + vec2(-4.2, 4.2), r.center() + vec2(4.2, -4.2)], s);

@@ -1,0 +1,19 @@
+# Checked by `cargo deny check` in CI: what our libraries may be licensed under,
+# where they may come from, and whether any has a known security problem.
+[licenses]
+# Permissive licences only. A library that offers a choice needs just one of these.
+allow = [
+    "MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "ISC", "Zlib", "Unicode-3.0",
+    "OFL-1.1", "Ubuntu-font-1.0", # fonts that come with egui
+]
+[licenses.private]
+ignore = true # our own crates
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

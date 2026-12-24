@@ -10,6 +10,7 @@ rm -rf "$app" target/icon.iconset
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" target/icon.iconset
 cp target/release/bridgecraft "$app/Contents/MacOS/BridgeCraft"
 cp app/assets/OFL.txt LICENSE "$app/Contents/Resources/"
+python3 packaging/notices.py "$app/Contents/Resources/THIRD-PARTY.txt"
 
 # Apple leaves about a tenth of the canvas clear around an icon. Small sizes use the simpler drawing.
 for size in 16 32 128 256 512; do

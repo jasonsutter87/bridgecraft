@@ -11,6 +11,8 @@ use std::fs::File;
 use std::io::{BufReader, Read, Seek};
 use std::path::Path;
 
+pub const CM_PER_INCH: f64 = 2.54;
+
 /// A name and what the file says, in the order to show them.
 pub type Named = Vec<(&'static str, String)>;
 
@@ -96,7 +98,6 @@ fn raw_exif(b: Vec<u8>) -> Option<Exif> {
 fn jpeg(mut r: impl Read + Seek, f: &mut Facts) -> Option<Exif> {
     const JFIF: &[u8] = b"JFIF\0";
     const ICC: &[u8] = b"ICC_PROFILE\0";
-    const CM: f64 = 2.54;
     let (mut exif, mut parts) = (None, Vec::new());
     if block(&mut r, 2)? != [0xFF, 0xD8] { return None }
     while let Some(m) = block(&mut r, 2) {
@@ -116,7 +117,7 @@ fn jpeg(mut r: impl Read + Seek, f: &mut Facts) -> Option<Exif> {
             }
         } else if m[1] == 0xE0 && b.starts_with(JFIF) {
             if let (Some(unit), Some(x), Some(y)) = (b.get(7), be16(&b, 8), be16(&b, 10)) {
-                let to_inch = match unit { 1 => 1.0, 2 => CM, _ => 0.0 };
+                let to_inch = match unit { 1 => 1.0, 2 => CM_PER_INCH, _ => 0.0 };
                 f.dpi = Some([x as f64 * to_inch, y as f64 * to_inch]).filter(|d| d[0] > 0.0 && d[1] > 0.0);
             }
         } else if m[1] == 0xE1 && b.starts_with(b"Exif\0\0") && exif.is_none() { exif = raw_exif(b[6..].to_vec()) }
@@ -129,9 +130,8 @@ fn jpeg(mut r: impl Read + Seek, f: &mut Facts) -> Option<Exif> {
 }
 
 fn png(mut r: impl Read + Seek, f: &mut Facts) -> Option<Exif> {
-    const INCH: f64 = 0.0254; // metres
     let mut exif = None;
-    if block(&mut r, 8)? != b"\x89PNG\r\n\x1a\n" { return None }
+    if block(&mut r, 8)? != meta::png::START { return None }
     while let Some(head) = block(&mut r, 8) {
         let (len, kind) = (be32(&head, 0)? as u64, &head[4..]);
         if matches!(kind, b"IDAT" | b"IEND") { break }
@@ -144,7 +144,7 @@ fn png(mut r: impl Read + Seek, f: &mut Facts) -> Option<Exif> {
                 f.bits = b.get(8).map(|d| *d as u32);
                 f.mode = match b.get(9) { Some(0 | 4) => Some("Grayscale"), Some(2 | 6) => Some("RGB"), Some(3) => Some("Indexed"), _ => None };
             }
-            b"pHYs" => if b.get(8) == Some(&1) { f.dpi = be32(&b, 0).zip(be32(&b, 4)).map(|(x, y)| [x as f64 * INCH, y as f64 * INCH]).filter(|d| d[0] > 0.0 && d[1] > 0.0) },
+            b"pHYs" => if b.get(8) == Some(&1) { f.dpi = be32(&b, 0).zip(be32(&b, 4)).map(|(x, y)| [x as f64 * CM_PER_INCH / 100.0, y as f64 * CM_PER_INCH / 100.0]).filter(|d| d[0] > 0.0 && d[1] > 0.0) },
             b"sRGB" => f.profile = Some("sRGB".into()),
             b"eXIf" => exif = raw_exif(b),
             _ => {
@@ -215,7 +215,7 @@ fn profile_name(icc: &[u8]) -> Option<String> {
         b"mluc" => {
             let (len, at) = (be32(d, 20)? as usize, be32(d, 24)? as usize);
             let text = d.get(at..at.checked_add(len)?)?;
-            String::from_utf16_lossy(&text.chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect::<Vec<_>>())
+            String::from_utf16_lossy(&text.as_chunks().0.iter().map(|c| u16::from_be_bytes(*c)).collect::<Vec<_>>())
         }
         _ => return None,
     };
@@ -243,46 +243,59 @@ fn words(e: &Exif, tag: Tag) -> Option<String> {
     (!s.is_empty()).then_some(s)
 }
 
+/// A number above zero. Many cameras write zero for "unknown".
+fn some(e: &Exif, tag: Tag) -> Option<f64> { number(e, tag).filter(|n| *n > 0.0) }
+fn whole(e: &Exif, tag: Tag) -> Option<u32> { some(e, tag).map(|n| n as u32) }
+/// Leaves out what the file doesn't say.
+fn said<const N: usize>(rows: [(&'static str, Option<String>); N]) -> Named { rows.into_iter().filter_map(|(n, v)| Some((n, v?))).collect() }
+
 fn from_exif(e: &Exif, kind: Kind, ext: &str, f: &mut Facts) {
-    let some = |tag| number(e, tag).filter(|n| *n > 0.0);
-    let whole = |tag| some(tag).map(|n| n as u32);
-    if kind == Kind::Raw { f.size = whole(Tag::PixelXDimension).zip(whole(Tag::PixelYDimension)).map(|(w, h)| [w, h]) }
+    if kind == Kind::Raw { f.size = whole(e, Tag::PixelXDimension).zip(whole(e, Tag::PixelYDimension)).map(|(w, h)| [w, h]) }
     // HEIC and AVIF carry their own rotation, which the size already follows.
     let turned = number(e, Tag::Orientation).is_some_and(|o| (5.0..=8.0).contains(&o)) && !matches!(ext, "heic" | "avif");
     if turned { if let Some(s) = &mut f.size { s.reverse() } }
-    if matches!(ext, "tif" | "tiff") {
-        const PROFILE: Tag = Tag(exif::Context::Tiff, 34675);
-        if let Some(Value::Undefined(icc, _)) = e.get_field(PROFILE, In::PRIMARY).map(|p| &p.value) { f.profile = profile_name(icc) }
-        f.bits = whole(Tag::BitsPerSample);
-        f.mode = match number(e, Tag::PhotometricInterpretation).map(|n| n as u32) {
-            Some(0 | 1) => Some("Grayscale"), Some(2 | 6) => Some("RGB"), Some(3) => Some("Indexed"), Some(5) => Some("CMYK"), Some(8) => Some("Lab"), _ => None,
-        };
-    }
-    if f.dpi.is_none() && kind != Kind::Raw {
-        // 2 is inches and also what a missing unit means; 3 is centimetres; 1 is no unit.
-        let to_inch = match number(e, Tag::ResolutionUnit).map_or(2, |u| u as u32) { 2 => 1.0, 3 => 2.54, _ => 0.0 };
-        f.dpi = some(Tag::XResolution).zip(some(Tag::YResolution)).map(|(x, y)| [x * to_inch, y * to_inch]).filter(|d| d[0] > 0.0);
-    }
+    if matches!(ext, "tif" | "tiff") { tiff_colour(e, f) }
+    if f.dpi.is_none() && kind != Kind::Raw { f.dpi = exif_dpi(e) }
     f.taken = words(e, Tag::DateTimeOriginal);
+    f.camera = camera(e);
+    f.credits = said([("Creator", words(e, Tag::Artist)), ("Copyright", words(e, Tag::Copyright))]);
+}
+
+fn tiff_colour(e: &Exif, f: &mut Facts) {
+    const PROFILE: Tag = Tag(exif::Context::Tiff, 34675);
+    if let Some(Value::Undefined(icc, _)) = e.get_field(PROFILE, In::PRIMARY).map(|p| &p.value) { f.profile = profile_name(icc) }
+    f.bits = whole(e, Tag::BitsPerSample);
+    f.mode = match number(e, Tag::PhotometricInterpretation).map(|n| n as u32) {
+        Some(0 | 1) => Some("Grayscale"), Some(2 | 6) => Some("RGB"), Some(3) => Some("Indexed"), Some(5) => Some("CMYK"), Some(8) => Some("Lab"), _ => None,
+    };
+}
+
+fn exif_dpi(e: &Exif) -> Option<[f64; 2]> {
+    // 2 is inches and also what a missing unit means; 3 is centimetres; 1 is no unit.
+    let to_inch = match number(e, Tag::ResolutionUnit).map_or(2, |u| u as u32) { 2 => 1.0, 3 => CM_PER_INCH, _ => return None };
+    some(e, Tag::XResolution).zip(some(e, Tag::YResolution)).map(|(x, y)| [x * to_inch, y * to_inch])
+}
+
+fn camera(e: &Exif) -> Named {
     let maker = words(e, Tag::Make).unwrap_or_default();
-    let camera = words(e, Tag::Model).map(|m| if m.to_lowercase().starts_with(&maker.to_lowercase()) { m } else { format!("{maker} {m}") });
-    let shutter = some(Tag::ExposureTime).map(|t| if t < 0.4 { format!("1/{:.0} s", 1.0 / t) } else { format!("{} s", short(t)) });
+    let model = words(e, Tag::Model).map(|m| if m.to_lowercase().starts_with(&maker.to_lowercase()) { m } else { format!("{maker} {m}") });
+    let shutter = some(e, Tag::ExposureTime).map(|t| if t < 0.4 { format!("1/{:.0} s", 1.0 / t) } else { format!("{} s", short(t)) });
     let bias = number(e, Tag::ExposureBiasValue).map(|b| if b.abs() < 0.05 { "0 EV".into() } else { format!("{b:+.1} EV") });
-    f.camera = [
-        ("Camera", camera),
+    let balance = number(e, Tag::WhiteBalance).and_then(|n| match n as u32 { 0 => Some("Auto".into()), 1 => Some("Manual".into()), _ => None });
+    said([
+        ("Camera", model),
         ("Lens", words(e, Tag::LensModel)),
-        ("Aperture", some(Tag::FNumber).map(|n| format!("f/{}", short(n)))),
+        ("Aperture", some(e, Tag::FNumber).map(|n| format!("f/{}", short(n)))),
         ("Shutter", shutter),
         ("Exposure bias", bias),
-        ("ISO", whole(Tag::PhotographicSensitivity).map(|n| n.to_string())),
-        ("Focal length", some(Tag::FocalLength).map(|n| format!("{} mm", short(n)))),
-        ("On 35 mm film", whole(Tag::FocalLengthIn35mmFilm).map(|n| format!("{n} mm"))),
+        ("ISO", whole(e, Tag::PhotographicSensitivity).map(|n| n.to_string())),
+        ("Focal length", some(e, Tag::FocalLength).map(|n| format!("{} mm", short(n)))),
+        ("On 35 mm film", whole(e, Tag::FocalLengthIn35mmFilm).map(|n| format!("{n} mm"))),
         ("Program", words(e, Tag::ExposureProgram)),
         ("Metering", words(e, Tag::MeteringMode)),
-        ("White balance", number(e, Tag::WhiteBalance).and_then(|n| match n as u32 { 0 => Some("Auto".into()), 1 => Some("Manual".into()), _ => None })),
+        ("White balance", balance),
         ("Flash", words(e, Tag::Flash)),
-    ].into_iter().filter_map(|(n, v)| Some((n, v?))).collect();
-    f.credits = [("Creator", words(e, Tag::Artist)), ("Copyright", words(e, Tag::Copyright))].into_iter().filter_map(|(n, v)| Some((n, v?))).collect();
+    ])
 }
 
 /// At most one decimal, and none when it is zero.

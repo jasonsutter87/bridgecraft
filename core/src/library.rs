@@ -1,9 +1,12 @@
 //! Favorites and collections. Collections only point at files; they never move them.
+use crate::entry::{self, Entry};
 use crate::{fsutil, rename::Step};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::fs::{self, File, TryLockError};
+use std::io;
 use std::path::{Path, PathBuf};
-use std::{fs, io};
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -29,10 +32,66 @@ impl Library {
         let b = serde_json::to_vec_pretty(self).map_err(|e| e.to_string())?;
         fsutil::replace(file, &b).map_err(|e| e.to_string())
     }
+    /// Makes one change to the saved library and returns all of it. Another copy
+    /// of BridgeCraft may have changed it since we last looked, so it is read
+    /// again first, and the two take turns.
+    pub fn update(file: &Path, change: impl FnOnce(&mut Library)) -> Result<Library, String> {
+        let _turn = turn(file)?;
+        let mut library = Library::load(file)?;
+        let before = library.clone();
+        change(&mut library);
+        if library != before { library.save(file)? }
+        Ok(library)
+    }
     /// Keeps collections and favorites pointing at files after a rename.
     pub fn follow(&mut self, steps: &[Step]) {
         for p in self.favorites.iter_mut().chain(self.collections.values_mut().flatten()) {
             if let Some(s) = steps.iter().find(|s| s.from == *p) { *p = s.to.clone() }
+        }
+    }
+}
+
+/// Waits until no other copy is changing the library. The turn ends when this is
+/// dropped, or when the program ends for any reason.
+fn turn(file: &Path) -> Result<Option<File>, String> {
+    const PATIENCE: Duration = Duration::from_secs(3);
+    let start = Instant::now();
+    if let Some(d) = file.parent() { fs::create_dir_all(d).map_err(|e| e.to_string())? }
+    let lock = File::create(file.with_extension("lock")).map_err(|e| e.to_string())?;
+    loop {
+        match lock.try_lock() {
+            Ok(()) => return Ok(Some(lock)),
+            Err(TryLockError::WouldBlock) if start.elapsed() < PATIENCE => std::thread::sleep(Duration::from_millis(5)),
+            Err(TryLockError::WouldBlock) => return Err("another copy of BridgeCraft is using the library".into()),
+            // Some network disks have no locks. Reading it again first still helps there.
+            Err(TryLockError::Error(_)) => return Ok(None),
+        }
+    }
+}
+
+/// Somewhere to be: a folder, or a collection by name.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Place { Folder(PathBuf), Collection(String) }
+
+/// What a place shows: all of a folder, or the files a collection points at.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Source { Folder(PathBuf), Files(Vec<PathBuf>) }
+
+impl Place {
+    pub fn source(&self, library: &Library) -> Source {
+        match self {
+            Place::Folder(p) => Source::Folder(p.clone()),
+            Place::Collection(n) => Source::Files(library.collections.get(n).cloned().unwrap_or_default()),
+        }
+    }
+}
+
+impl Source {
+    /// What is there now, in no particular order. A collection skips files that are gone.
+    pub fn list(&self) -> io::Result<Vec<Entry>> {
+        match self {
+            Source::Folder(p) => entry::list(p),
+            Source::Files(files) => Ok(files.iter().filter_map(|p| entry::load(p)).collect()),
         }
     }
 }
