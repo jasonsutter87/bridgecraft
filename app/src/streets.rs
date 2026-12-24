@@ -113,7 +113,7 @@ impl Shelf {
         if !*open { return }
         let head = format!("{}\t{}\t{}\n", k.until, plain(&k.etag), plain(&k.modified));
         let _ = fsutil::replace_private(&self.file(t), &[head.as_bytes(), &k.png].concat());
-        if self.writes.fetch_add(1, Ordering::SeqCst) % OFTEN == 0 { self.tidy(MOST_KEPT, TIDY_TO) }
+        if self.writes.fetch_add(1, Ordering::SeqCst).is_multiple_of(OFTEN) { self.tidy(MOST_KEPT, TIDY_TO) }
     }
 
     /// Deletes the oldest pictures once there are too many.
