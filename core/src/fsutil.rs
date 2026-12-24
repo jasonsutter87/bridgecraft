@@ -14,6 +14,32 @@ pub fn temp_beside(path: &Path) -> PathBuf {
     path.with_file_name(format!(".bridgecraft-{}-{n}.tmp", std::process::id()))
 }
 
+/// Whether something has this name, if only a link that leads nowhere.
+pub fn is_taken(path: &Path) -> bool { path.symlink_metadata().is_ok() }
+
+/// Gives a file a new name and never replaces anything.
+pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
+    match attributes::rename_new(from, to) {
+        Err(e) if e.kind() == io::ErrorKind::Unsupported => rename_carefully(from, to),
+        done => done,
+    }
+}
+
+/// For disks that can't refuse to replace, such as a camera's. A second name for
+/// a file never replaces anything either. Where there are no second names, or for
+/// a link, all we can do is look right before.
+fn rename_carefully(from: &Path, to: &Path) -> io::Result<()> {
+    if is_taken(to) { return Err(io::ErrorKind::AlreadyExists.into()) }
+    if from.symlink_metadata()?.is_file() {
+        match fs::hard_link(from, to) {
+            Ok(()) => return fs::remove_file(from).inspect_err(|_| { let _ = fs::remove_file(to); }),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => return Err(e),
+            Err(_) => {}
+        }
+    }
+    fs::rename(from, to)
+}
+
 pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> { save(path, bytes, attributes::swap) }
 
 /// Replaces a file only if it is still as it was when it was read, so what
@@ -22,12 +48,7 @@ pub fn replace_unchanged(path: &Path, bytes: &[u8], was: Option<Stamp>) -> io::R
     let changed = || io::Error::new(io::ErrorKind::ResourceBusy, "another app just changed this file");
     save(path, bytes, |tmp, target| {
         if was.is_none() {
-            // Unlike a rename, a link never replaces a file that appeared meanwhile.
-            return match fs::hard_link(tmp, target) {
-                Ok(()) => { let _ = fs::remove_file(tmp); Ok(()) }
-                Err(_) if target.exists() => Err(changed()),
-                Err(_) => attributes::swap(tmp, target), // not every disk has links
-            };
+            return rename_new(tmp, target).map_err(|e| if e.kind() == io::ErrorKind::AlreadyExists { changed() } else { e });
         }
         // Other copies of BridgeCraft wait their turn between the check and the swap.
         let _turn = attributes::hold(target)?;
@@ -38,6 +59,9 @@ pub fn replace_unchanged(path: &Path, bytes: &[u8], was: Option<Stamp>) -> io::R
 
 /// Writes the new file beside the old one, then `finish` puts it in place.
 fn save(path: &Path, bytes: &[u8], finish: impl FnOnce(&Path, &Path) -> io::Result<()>) -> io::Result<()> {
+    if is_taken(path) && !path.exists() {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "it is a link, and what it leads to isn't there"));
+    }
     // Follow symlinks, so the link survives and its target is updated.
     let target = if path.exists() { fs::canonicalize(path)? } else { path.to_path_buf() };
     let old = fs::metadata(&target).ok();
@@ -87,3 +111,35 @@ fn keep_created(f: &File, old: &fs::Metadata) {
 }
 #[cfg(not(any(windows, target_os = "macos")))]
 fn keep_created(_: &File, _: &fs::Metadata) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_rename_never_replaces_what_is_there() {
+        for rename in [rename_new, rename_carefully] {
+            let keep = tempfile::tempdir().unwrap();
+            let d = keep.path();
+            let (a, b) = (d.join("a"), d.join("b"));
+            fs::write(&a, "a").unwrap();
+            fs::write(&b, "b").unwrap();
+            fs::create_dir(d.join("folder")).unwrap();
+            #[allow(unused_mut)]
+            let mut taken = vec![b.clone(), d.join("folder")];
+            #[cfg(unix)]
+            for (to, link) in [("gone", "broken"), ("b", "link")] {
+                std::os::unix::fs::symlink(d.join(to), d.join(link)).unwrap();
+                taken.push(d.join(link));
+            }
+            for t in &taken { assert_eq!(rename(&a, t).unwrap_err().kind(), io::ErrorKind::AlreadyExists, "{}", t.display()) }
+            assert_eq!((fs::read(&a).unwrap(), fs::read(&b).unwrap()), (b"a".to_vec(), b"b".to_vec()));
+            assert!(taken.iter().all(|t| is_taken(t)));
+            rename(&a, &d.join("free é")).unwrap();
+            assert!(!is_taken(&a) && fs::read(d.join("free é")).unwrap() == b"a");
+            assert_eq!(rename(&a, &d.join("new")).unwrap_err().kind(), io::ErrorKind::NotFound);
+            // A link itself is renamed, not what it leads to.
+            #[cfg(unix)]
+            { rename(&d.join("broken"), &d.join("still broken")).unwrap(); assert!(d.join("still broken").is_symlink()) }
+        }
+    }
+}

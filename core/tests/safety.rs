@@ -307,3 +307,29 @@ fn a_rename_never_makes_two_raw_photos_share_tags() {
     // Without tags there is nothing to share.
     assert!(rename::plan(&[d.join("c.nef")], "b", 1).is_ok());
 }
+
+/// A link to a disk that isn't plugged in looks like nothing at all to a careless check.
+#[cfg(unix)]
+#[test]
+fn a_link_that_leads_nowhere_is_not_a_free_name() {
+    let d = scratch();
+    let link = |name: &str| std::os::unix::fs::symlink("/none/precious", d.join(name)).unwrap();
+    for n in ["a.jpg", "r.cr3", "p.png", "t.psd"] { fs::write(d.join(n), n).unwrap() }
+    fs::write(d.join("r.xmp"), xmp::EMPTY).unwrap();
+    for n in ["b.jpg", "s.xmp", "q.png.xmp", "t.psd.xmp"] { link(n) }
+    for (from, to) in [("a.jpg", "b"), ("r.cr3", "s"), ("p.png", "q")] {
+        assert!(rename::plan(&[d.join(from)], to, 1).unwrap_err().contains("already exists"), "{from}");
+    }
+    // Or it appears between the preview and the rename, or between the rename and undoing it.
+    let steps = rename::plan(&[d.join("a.jpg")], "c", 1).unwrap();
+    link("c.jpg");
+    assert!(rename::apply(&steps).unwrap_err().contains("already exists"));
+    fs::remove_file(d.join("c.jpg")).unwrap();
+    rename::apply(&steps).unwrap();
+    link("a.jpg");
+    assert!(rename::apply(&rename::undo(&steps)).is_err());
+    assert_eq!(fs::read(d.join("c.jpg")).unwrap(), b"a.jpg");
+    // Nor is it a place to save tags.
+    assert!(meta::write(&d.join("t.psd"), &rate(3)).unwrap_err().contains("link"));
+    for n in ["a.jpg", "b.jpg", "s.xmp", "q.png.xmp", "t.psd.xmp"] { assert_eq!(fs::read_link(d.join(n)).unwrap(), Path::new("/none/precious"), "{n}") }
+}

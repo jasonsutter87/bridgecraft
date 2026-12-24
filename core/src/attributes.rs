@@ -90,6 +90,42 @@ pub fn swap(new: &Path, old: &Path) -> io::Result<()> {
     std::fs::rename(new, old)
 }
 
+/// Gives a file or folder a new name, and fails if anything already has it: a
+/// link that leads nowhere too, and a file that appeared a moment ago.
+/// `Unsupported` if this disk or system has no way to promise that.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    let text = |p: &Path| std::ffi::CString::new(p.as_os_str().as_bytes());
+    let (from, to) = (text(from)?, text(to)?);
+    // SAFETY: both names are live, zero-ended strings.
+    #[cfg(target_os = "macos")]
+    let done = unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_EXCL) };
+    // SAFETY: the same, and the names are taken as they are.
+    #[cfg(target_os = "linux")]
+    let done = unsafe { libc::syscall(libc::SYS_renameat2, libc::AT_FDCWD, from.as_ptr(), libc::AT_FDCWD, to.as_ptr(), libc::RENAME_NOREPLACE) };
+    if done == 0 { return Ok(()) }
+    let e = io::Error::last_os_error();
+    let cannot = e.raw_os_error().is_some_and(|n| n == libc::EINVAL || n == libc::ENOTSUP || n == libc::ENOSYS);
+    Err(if cannot { io::ErrorKind::Unsupported.into() } else { e })
+}
+#[cfg(windows)]
+pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
+    use windows::core::HSTRING;
+    use windows::Win32::Storage::FileSystem::{MoveFileExW, MOVE_FILE_FLAGS};
+    // The plain form of a path has a length limit; the one Rust gives for a folder doesn't.
+    let long = |p: &Path| -> io::Result<HSTRING> {
+        let p = std::path::absolute(p)?;
+        let folder = p.parent().and_then(|d| std::fs::canonicalize(d).ok());
+        Ok(folder.zip(p.file_name()).map_or(HSTRING::from(p.as_path()), |(d, n)| HSTRING::from(d.join(n).as_path())))
+    };
+    let (from, to) = (long(from)?, long(to)?);
+    // SAFETY: both names are live, zero-ended strings. No flags: it neither replaces nor copies.
+    unsafe { MoveFileExW(&from, &to, MOVE_FILE_FLAGS(0)) }.map_err(|e| io::Error::from_raw_os_error(e.code().0 & 0xFFFF))
+}
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
+pub fn rename_new(_: &Path, _: &Path) -> io::Result<()> { Err(io::ErrorKind::Unsupported.into()) }
+
 /// Keeps other copies of BridgeCraft from replacing this file until the result is
 /// dropped. `ResourceBusy` if one is doing so now; `None` where the disk can't tell.
 #[cfg(unix)]
