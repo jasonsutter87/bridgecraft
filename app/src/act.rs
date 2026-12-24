@@ -1,11 +1,11 @@
 //! Everything a click, a key or a menu can do.
 use crate::app::{Bridge, Dialog, View};
 use crate::text::count;
-use crate::thumbs::can_show;
 use bridgecraft_core::entry::{Kind, SortBy};
 use bridgecraft_core::library::Place;
 use bridgecraft_core::meta::Edit;
 use bridgecraft_core::{discard, handoff, rename};
+use bridgecraft_core::pictures::can_show;
 use eframe::egui::Modifiers;
 use std::path::PathBuf;
 

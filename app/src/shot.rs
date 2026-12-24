@@ -1,6 +1,6 @@
 //! Debug builds can photograph their own window: set BRIDGECRAFT_SHOT to a PNG path.
 use crate::app::{Bridge, View};
-use crate::thumbs;
+use bridgecraft_core::pictures;
 use eframe::egui;
 
 impl Bridge {
@@ -8,7 +8,7 @@ impl Bridge {
         const SETTLE: u64 = 3;
         let Some((path, since)) = &self.shot else { return };
         if self.files.selected.is_empty() && !self.files.shown.is_empty() {
-            let first = self.files.shown.iter().position(|&i| thumbs::can_show(self.files.entries[i].kind)).unwrap_or(0);
+            let first = self.files.shown.iter().position(|&i| pictures::can_show(self.files.entries[i].kind)).unwrap_or(0);
             self.files.selected.insert(self.files.entries[self.files.shown[first]].path.clone());
             self.files.cursor = first;
         }

@@ -3,9 +3,10 @@ use crate::act::Act;
 use crate::app::Bridge;
 use crate::text::facet_text;
 use crate::theme::{color, label_color};
-use crate::thumbs::{can_show, PREVIEW};
+use crate::thumbs::PREVIEW;
 use crate::widgets::middle;
 use bridgecraft_core::filter::Facet;
+use bridgecraft_core::pictures::can_show;
 use eframe::egui::{self, Ui};
 
 impl Bridge {

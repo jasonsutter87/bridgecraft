@@ -1,7 +1,7 @@
 //! The icons this computer uses for files, asked for while the app runs. They
 //! belong to the system and to other apps, so they are shown and never saved.
 //!
-//! All unsafe code in the app is in this file.
+//! All unsafe code for pictures is in this file.
 use image::RgbaImage;
 use std::path::Path;
 
@@ -70,7 +70,7 @@ mod system {
         Some(image::load_from_memory(&png).ok()?.thumbnail(side, side).into_rgba8())
     }
 
-    /// Not needed: `thumbs` uses the Mac's image converter.
+    /// Not needed: `pictures` uses the Mac's image converter.
     pub fn thumbnail(_: &Session, _: &Path, _: u32) -> Option<RgbaImage> { None }
 }
 
@@ -110,7 +110,7 @@ mod system {
 
     pub fn icon(s: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
         let mut icon = fetch(s, path, side, SIIGBF_ICONONLY)?;
-        if matches!(bridgecraft_core::entry::ext_of(path).as_str(), "lnk" | "url") { mark_shortcut(&mut icon) }
+        if matches!(crate::entry::ext_of(path).as_str(), "lnk" | "url") { mark_shortcut(&mut icon) }
         Some(icon)
     }
     pub fn thumbnail(s: &Session, path: &Path, side: u32) -> Option<RgbaImage> { fetch(s, path, side, SIIGBF_THUMBNAILONLY) }

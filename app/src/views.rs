@@ -5,11 +5,12 @@ use crate::bars::sort_name;
 use crate::commands::Command;
 use crate::draw::{self, Icon};
 use crate::theme::{color, label_color};
-use crate::thumbs::{has_thumbnail, Pic};
+use crate::thumbs::Pic;
 use crate::widgets::{small_icon, WHOLE};
 use bridgecraft_core::meta::Edit;
 use bridgecraft_core::entry::{day, size_text, Entry, Kind, SortBy};
 use bridgecraft_core::xmp::Tags;
+use bridgecraft_core::pictures::has_thumbnail;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
 
 const GAP: f32 = 8.0;

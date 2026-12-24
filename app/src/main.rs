@@ -9,7 +9,6 @@ mod dialogs;
 mod draw;
 mod filters;
 mod history;
-mod icons;
 mod info;
 mod listing;
 mod panels;

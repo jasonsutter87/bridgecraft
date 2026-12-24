@@ -108,20 +108,33 @@ impl Watched {
         // A folder that can't be read just now, such as on a sleeping network
         // drive, says nothing about its files.
         let Ok(list) = self.source.list() else { return };
+        let (differs, look) = self.compare(list);
+        if differs {
+            let _ = news.send(News::Listing(self.id, self.known.values().map(|k| k.entry.clone()).collect()));
+            reports.repaint();
+        }
+        for (path, settled) in look {
+            if latest.load(Ordering::SeqCst) != self.id { return }
+            self.read_changes(path, settled, news, reports);
+        }
+    }
+
+    /// Takes in a new listing. Says whether it differs from the last, and which
+    /// files may need reading, each with whether it has stopped changing.
+    fn compare(&mut self, list: Vec<Entry>) -> (bool, Vec<(PathBuf, bool)>) {
         let here: HashSet<&PathBuf> = list.iter().map(|e| &e.path).collect();
         let before = self.known.len();
         self.known.retain(|p, k| { let twice = k.gone; k.gone = !here.contains(p); !(k.gone && twice) });
         let mut differs = self.known.len() != before;
-
         let mut new = HashSet::new();
-        // Files that may need reading, and whether each has stopped changing.
         let mut look = Vec::new();
         for mut e in list {
             let path = e.path.clone();
             if let Some(k) = self.known.get_mut(&path) {
                 let twice = k.sidecar_gone;
                 k.sidecar_gone = k.entry.sidecar.is_some() && e.sidecar.is_none();
-                if k.sidecar_gone && !twice { e.sidecar = k.entry.sidecar } else { look.push((path, k.entry.stamp() == e.stamp() && k.entry.sidecar == e.sidecar)) }
+                if k.sidecar_gone && !twice { e.sidecar = k.entry.sidecar }
+                else { look.push((path, k.entry.stamp() == e.stamp() && k.entry.sidecar == e.sidecar)) }
                 if k.entry != e { k.entry = e; differs = true }
             } else if self.new.contains(&path) {
                 // Only new files that last: programs make brief ones while saving.
@@ -131,30 +144,27 @@ impl Watched {
             } else { new.insert(path); }
         }
         self.new = new;
-        if differs {
-            let _ = news.send(News::Listing(self.id, self.known.values().map(|k| k.entry.clone()).collect()));
-            reports.repaint();
-        }
+        (differs, look)
+    }
 
-        for (path, settled) in look {
-            if latest.load(Ordering::SeqCst) != self.id { return }
-            let Some(k) = self.known.get_mut(&path).filter(|k| k.entry.kind != Kind::Folder) else { continue };
-            let now = Some((k.entry.stamp(), k.entry.sidecar));
-            if k.tags != now {
-                // A file caught halfway through a save keeps its old tags for now.
-                if reports.read_tags(&path) { (k.tags, k.tries) = (now, 0) }
-                else {
-                    k.tries = if settled { k.tries + 1 } else { 0 };
-                    if k.tries < TRIES { continue }
-                    k.tags = now;
-                }
+    /// Reads again whatever is out of date about one file.
+    fn read_changes(&mut self, path: PathBuf, settled: bool, news: &mpsc::Sender<News>, reports: &Reports) {
+        let Some(k) = self.known.get_mut(&path).filter(|k| k.entry.kind != Kind::Folder) else { return };
+        let now = Some((k.entry.stamp(), k.entry.sidecar));
+        if k.tags != now {
+            // A file caught halfway through a save keeps its old tags for now.
+            if reports.read_tags(&path) { (k.tags, k.tries) = (now, 0) }
+            else {
+                k.tries = if settled { k.tries + 1 } else { 0 };
+                if k.tries < TRIES { return }
+                k.tags = now;
             }
-            if k.facts != now && (settled || k.facts.is_none()) { reports.read_facts(&path); k.facts = now }
-            if settled && k.picture != k.entry.stamp() {
-                k.picture = k.entry.stamp();
-                let _ = news.send(News::Picture(path));
-                reports.repaint();
-            }
+        }
+        if k.facts != now && (settled || k.facts.is_none()) { reports.read_facts(&path); k.facts = now }
+        if settled && k.picture != k.entry.stamp() {
+            k.picture = k.entry.stamp();
+            let _ = news.send(News::Picture(path));
+            reports.repaint();
         }
     }
 }
