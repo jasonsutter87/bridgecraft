@@ -238,8 +238,11 @@ mod tests {
             assert!(why(s.run(PATIENCE, |s| { let _turn = s.turn(); panic!("on purpose") }).await).contains("went wrong"));
             assert!(s.run(PATIENCE, |s| { drop(s.turn()); Ok(()) }).await.is_ok());
             let short = Duration::from_millis(20);
-            for _ in 0..WORKERS { assert!(why(s.run(short, |_| { std::thread::sleep(Duration::from_millis(300)); Ok(()) }).await).contains("too long")) }
+            // Work that isn't done until we say so.
+            let (go, slow): (Vec<_>, Vec<_>) = (0..WORKERS).map(|_| std::sync::mpsc::channel::<()>()).unzip();
+            for wait in slow { assert!(why(s.run(short, move |_| { let _ = wait.recv(); Ok(()) }).await).contains("too long")) }
             assert!(why(s.run(short, |_| Ok(())).await).contains("too long"), "all busy");
+            drop(go);
             assert!(s.run(PATIENCE, |_| Ok(())).await.is_ok(), "and free again");
         });
     }
