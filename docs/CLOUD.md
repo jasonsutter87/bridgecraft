@@ -12,7 +12,7 @@ Its name, size and dates are known; its picture, tags and location aren't.
   always leaves at least 1 GB free. You can stop it at any time; what is halfway
   stops after the file it is at if the system won't let go sooner.
 - **To open one in another app:** open it as usual. BridgeCraft first says that this
-  downloads it, and how large it is.
+  downloads it, and how large it is. If that doesn't fit, it doesn't open it.
 - **Ratings, labels and keywords** need the file here. It may have some already, and
   writing without reading would lose them.
 - **After a download,** by BridgeCraft or anything else, its picture and tags appear

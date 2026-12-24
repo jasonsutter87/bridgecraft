@@ -146,6 +146,11 @@ fn opening_one_says_that_it_downloads() {
     b.act(Act::Open);
     assert_eq!((b.forms.dialog, b.forms.risky), (Dialog::Run, false));
     assert!(says(&s, &mut b, "That downloads what isn't on this computer yet") && says(&s, &mut b, "Download and open"));
+    b.forms.download.free = Some(5);
+    assert!(says(&s, &mut b, "That doesn't fit"));
+    s.click_text(&mut b, "Download and open");
+    b.act(Act::OpenAnyway);
+    assert!(b.forms.dialog == Dialog::Run && b.message.is_empty() && unread(&mut b, &d), "no room, so nothing was opened");
     s.click_text(&mut b, "Cancel");
     assert!(b.forms.dialog == Dialog::None && unread(&mut b, &d));
 }

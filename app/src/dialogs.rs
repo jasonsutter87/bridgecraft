@@ -82,7 +82,7 @@ impl Bridge {
         ui.label(format!("Download {}?", count(p.files.len(), "file")));
         first_few(ui, p.files.iter().map(|f| egui::RichText::new(file_name(f)).weak()));
         ui.label(plan_text(p));
-        if !p.fits() { ui.colored_label(color::REJECTED, format!("That doesn't fit. BridgeCraft leaves at least {} free. Select fewer files.", size_text(KEEP_FREE))); }
+        if !p.fits() { too_large(ui) }
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             if ui.add_enabled(p.fits(), egui::Button::new("Download")).clicked() { acts.push(Act::Download) }
@@ -96,14 +96,18 @@ impl Bridge {
         ui.label(if self.forms.risky { format!("Open {what}{with}? It could run a program instead of showing a document.") } else { format!("Open {what}{with}? That downloads what isn't on this computer yet.") });
         first_few(ui, self.forms.to_open.iter().map(|p| egui::RichText::new(file_name(p)).weak()));
         if !self.forms.download.files.is_empty() { ui.weak(plan_text(&self.forms.download)); ui.weak("BridgeCraft can't check what is in a file before it is here."); }
+        let fits = self.forms.download.fits();
+        if !fits { too_large(ui) }
         ui.weak("Only open it if you know where it came from.");
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            if ui.button(if self.forms.risky { "Open anyway" } else { "Download and open" }).clicked() { acts.push(Act::OpenAnyway) }
+            if ui.add_enabled(fits, egui::Button::new(if self.forms.risky { "Open anyway" } else { "Download and open" })).clicked() { acts.push(Act::OpenAnyway) }
             if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
         });
     }
 }
+
+fn too_large(ui: &mut Ui) { ui.colored_label(color::REJECTED, format!("That doesn't fit. BridgeCraft leaves at least {} free. Select fewer files.", size_text(KEEP_FREE))); }
 
 fn streets_box(ui: &mut Ui, acts: &mut Vec<Act>) {
     ui.label("The map provider, OpenStreetMap, can see which area you look at, and never your photos.");
