@@ -22,7 +22,7 @@ impl Folders {
             let says = |what: &str| format!("--folder {}: {what}", dir.display());
             let real = dir.to_str().filter(|s| is_plain(s)).and_then(|_| resolve(dir)).ok_or_else(|| says("needs the full path of a folder on this computer"))?;
             if !real.is_dir() { return Err(says("is not a folder")) }
-            let too_wide = real.parent().is_none() || home.as_ref().is_some_and(|h| within(h, &real));
+            let too_wide = real.parent().is_none() || within(Path::new(MAC_DISK), &real) || home.as_ref().is_some_and(|h| within(h, &real) || is_top_of_its_disk(h, &real));
             if too_wide && !any_path { return Err(says("is too wide. Name a folder inside it, or add --any-path if you really mean all of it")) }
             if within(&real, &private) { return Err(says("holds BridgeCraft's own files")) }
             allowed.push(real);
@@ -134,6 +134,19 @@ fn within(path: &Path, dir: &Path) -> bool {
     path.ancestors().any(|a| same(a, &dir))
 }
 
+/// Where a Mac keeps every user's files. `/Users` only looks as if it were elsewhere.
+const MAC_DISK: &str = "/System/Volumes/Data";
+
+/// A disk can appear in a second place, away from the folders that lead to home.
+#[cfg(unix)]
+fn is_top_of_its_disk(home: &Path, dir: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let disk = |p: &Path| fs::metadata(p).ok().map(|m| m.dev());
+    disk(dir).is_some() && disk(dir) == disk(home) && dir.parent().is_some_and(|up| disk(up) != disk(dir))
+}
+#[cfg(not(unix))]
+fn is_top_of_its_disk(_: &Path, _: &Path) -> bool { false }
+
 #[cfg(unix)]
 fn same(a: &Path, b: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
@@ -229,6 +242,16 @@ mod tests {
         assert!(other.is_dir());
         let e = Folders::new(&[other], false, &p.allowed.join("sub"), p.root.join("none")).err().unwrap();
         assert!(e.contains("too wide"), "{e}");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_whole_disk_is_too_wide_wherever_home_is() {
+        let (p, _) = place();
+        for wide in ["/System/Volumes/Data", "/System/Volumes/data/", "/System/Volumes", "/System"] {
+            let new = |any| Folders::new(&[wide.into()], any, &p.allowed.join("sub"), p.allowed.join("config"));
+            assert!(new(false).err().is_some_and(|e| e.contains("too wide")), "{wide}");
+        }
     }
 
     #[test]
