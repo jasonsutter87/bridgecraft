@@ -176,3 +176,78 @@ fn streams_and_the_hidden_mark_survive_a_save() {
     assert!(fs::metadata(&p).unwrap().file_attributes() & 2 != 0, "still hidden");
     assert_eq!(meta::read(&p).unwrap().rating, 3);
 }
+
+/// RAW photos of one shot share a sidecar: `1.cr3` and `1.dng` both use `1.xmp`.
+fn raw_pair() -> (Scratch, PathBuf, PathBuf) {
+    let d = scratch();
+    let (a, b) = (d.join("1.cr3"), d.join("1.dng"));
+    for p in [&a, &b] { fs::write(p, p.extension().unwrap().as_encoded_bytes()).unwrap() }
+    meta::write(&a, &rate(4)).unwrap();
+    (d, a, b)
+}
+fn back(steps: Vec<Step>) -> Vec<Step> { steps.into_iter().map(|s| Step { from: s.to, to: s.from }).collect() }
+fn rating(p: &Path) -> i8 { meta::read(p).unwrap().rating }
+
+#[test]
+fn renaming_one_of_a_raw_pair_leaves_both_their_tags() {
+    let (d, a, b) = raw_pair();
+    let before = snapshot(&d);
+    let steps = rename::plan(std::slice::from_ref(&a), "best", 1).unwrap();
+    rename::apply(&steps).unwrap();
+    assert_eq!((rating(&d.join("best.cr3")), rating(&b)), (4, 4));
+    rename::apply(&back(steps.clone())).unwrap();
+    assert_eq!(snapshot(&d), before, "undo takes the copy away again");
+
+    // Rated differently since: one sidecar can't hold both, so nothing is thrown away.
+    rename::apply(&steps).unwrap();
+    meta::write(&d.join("best.cr3"), &rate(5)).unwrap();
+    let before = snapshot(&d);
+    assert!(rename::apply(&back(steps)).unwrap_err().contains("other tags"));
+    assert_eq!(snapshot(&d), before);
+}
+
+#[test]
+fn a_raw_pair_can_part_ways_and_meet_again() {
+    let (d, a, b) = raw_pair();
+    let before = snapshot(&d);
+    let steps = rename::plan(&[a, b], "x_{n}", 1).unwrap();
+    rename::apply(&steps).unwrap();
+    assert_eq!((rating(&d.join("x_1.cr3")), rating(&d.join("x_2.dng"))), (4, 4));
+    assert!(!d.join("1.xmp").exists() && fs::read_dir(&*d).unwrap().count() == 4, "each has its own and none is left over");
+    rename::apply(&back(steps)).unwrap();
+    assert_eq!(snapshot(&d), before);
+}
+
+#[test]
+fn a_raw_pair_that_stays_together_keeps_one_sidecar() {
+    let (d, a, b) = raw_pair();
+    let steps = rename::plan(&[a, b], "trip_{name}", 1).unwrap();
+    rename::apply(&steps).unwrap();
+    assert!(d.join("trip_1.xmp").exists() && fs::read_dir(&*d).unwrap().count() == 3);
+}
+
+#[test]
+fn a_failed_rename_of_a_raw_pair_leaves_no_copy() {
+    let (d, a, b) = raw_pair();
+    let steps = rename::plan(&[a, b], "x_{n}", 1).unwrap();
+    for blocked in ["x_1.cr3", "x_1.xmp", "x_2.dng", "x_2.xmp"] {
+        fs::create_dir(d.join(blocked)).unwrap();
+        let before = snapshot(&d);
+        assert!(rename::apply(&steps).is_err());
+        assert_eq!(snapshot(&d), before, "{blocked}");
+        fs::remove_dir(d.join(blocked)).unwrap();
+    }
+}
+
+#[test]
+fn a_renamed_file_never_picks_up_someone_elses_tags() {
+    let d = scratch();
+    fs::write(d.join("a.png"), png(&[], &[])).unwrap();
+    fs::write(d.join("b.png.xmp"), xmp::edit(xmp::EMPTY, &rate(5)).unwrap()).unwrap();
+    assert!(rename::plan(&[d.join("a.png")], "b", 1).unwrap_err().contains("b.png.xmp already exists"));
+    // Unless that sidecar is on its way too.
+    fs::write(d.join("b.png"), png(&[], &[])).unwrap();
+    let steps = rename::plan(&[d.join("a.png"), d.join("b.png")], "{n}", 1).unwrap();
+    rename::apply(&steps).unwrap();
+    assert_eq!((rating(&d.join("1.png")), rating(&d.join("2.png"))), (0, 5));
+}

@@ -154,11 +154,12 @@ fn a_shared_sidecar_stays_until_its_last_photo_leaves() {
     let d = scratch();
     for n in ["1.cr3", "1.dng", "1.xmp", "2.png", "2.png.xmp"] { fs::write(d.join(n), n).unwrap() }
     fs::create_dir(d.join("1")).unwrap();
-    let (a, b) = (d.join("1.cr3"), d.join("1.dng"));
-    assert_eq!(bin::own_sidecar(&a, std::slice::from_ref(&a)), None);
-    assert_eq!(bin::own_sidecar(&a, &[a.clone(), b]), Some(d.join("1.xmp")));
-    assert_eq!(bin::own_sidecar(&d.join("1"), &[d.join("1")]), None);
-    assert_eq!(bin::own_sidecar(&d.join("2.png"), &[d.join("2.png")]), Some(d.join("2.png.xmp")));
+    let [a, b, folder, p] = ["1.cr3", "1.dng", "1", "2.png"].map(|n| d.join(n));
+    let leaving = |files: &[&PathBuf]| bin::with_sidecars(&files.iter().map(|p| p.to_path_buf()).collect::<Vec<_>>()).into_iter().filter_map(|(_, s)| s).collect::<Vec<_>>();
+    assert!(leaving(&[&a]).is_empty());
+    assert_eq!(leaving(&[&a, &b]), [d.join("1.xmp")]);
+    assert!(leaving(&[&folder]).is_empty());
+    assert_eq!(leaving(&[&p, &a]), [d.join("2.png.xmp")]);
 }
 
 /// Uses the real Trash, so it only runs when pointed at a scratch folder, best on a scratch disk.

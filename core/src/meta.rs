@@ -9,6 +9,7 @@
 use crate::entry::{ext_of, is_raw};
 use crate::xmp::{self, Change, Tags};
 use crate::fsutil;
+use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
 use std::io::{BufReader, Cursor, Read, Seek};
 use std::path::{Path, PathBuf};
@@ -23,6 +24,24 @@ pub fn sidecar(path: &Path) -> PathBuf {
     let mut s = OsString::from(path.as_os_str());
     s.push(".xmp");
     s.into()
+}
+
+/// Which files use each sidecar in a folder. RAW photos of one shot share one.
+/// Sidecars that no file uses are left out.
+pub fn by_sidecar(dir: &Path) -> HashMap<PathBuf, Vec<PathBuf>> {
+    let all: Vec<PathBuf> = fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
+    let (sides, files): (Vec<_>, Vec<_>) = all.into_iter().partition(|p| ext_of(p) == "xmp");
+    // Some disks ignore case, so `A.XMP` can belong to `a.dng`. If so, asking for the other spelling finds it.
+    let lower = |p: &Path| p.to_string_lossy().to_lowercase();
+    let exact: HashSet<&PathBuf> = sides.iter().collect();
+    let loose: HashMap<String, &PathBuf> = sides.iter().map(|s| (lower(s), s)).collect();
+    let mut users: HashMap<PathBuf, Vec<PathBuf>> = HashMap::new();
+    for p in files {
+        let side = sidecar(&p);
+        let found = if exact.contains(&side) { Some(side) } else { loose.get(&lower(&side)).filter(|_| side.exists()).map(|s| s.to_path_buf()) };
+        if let Some(s) = found.filter(|_| p.is_file()) { users.entry(s).or_default().push(p) }
+    }
+    users
 }
 
 fn is_jpeg(path: &Path) -> bool { matches!(ext_of(path).as_str(), "jpg" | "jpeg") }

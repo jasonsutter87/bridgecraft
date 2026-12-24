@@ -28,6 +28,13 @@ pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
     result
 }
 
+/// Copies a small file, attributes and all, to a name that must be free.
+pub fn copy_new(from: &Path, to: &Path) -> io::Result<()> {
+    let result = fs::read(from).and_then(|b| write_new(to, &b, from, fs::metadata(from).ok().as_ref()));
+    if result.as_ref().is_err_and(|e| e.kind() != io::ErrorKind::AlreadyExists) { let _ = fs::remove_file(to); }
+    result
+}
+
 /// The whole new file, on the disk for good, and otherwise like the `old` one.
 fn write_new(tmp: &Path, bytes: &[u8], target: &Path, old: Option<&fs::Metadata>) -> io::Result<()> {
     let mut how = OpenOptions::new();
