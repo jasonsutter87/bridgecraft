@@ -1,9 +1,9 @@
 //! The files themselves: thumbnails, details or a list.
-use crate::app::{color, Act, Bridge, Dialog, View};
+use crate::app::{Act, Bridge, Dialog, View};
 use crate::draw::{self, Icon};
-use crate::panels::label_color;
-use bridgecraft_core::meta::Edit;
+use crate::theme::{color, label_color};
 use crate::thumbs::{has_thumbnail, Pic};
+use bridgecraft_core::meta::Edit;
 use bridgecraft_core::bin;
 use bridgecraft_core::entry::{day, size_text, Entry, Kind, SortBy};
 use bridgecraft_core::xmp::Tags;
@@ -247,7 +247,7 @@ fn rating_row(ui: &mut Ui, e: &Entry, t: &Tags, on: bool, row: Rect, acts: &mut 
     let dot = label_color(&t.label);
     if let Some(c) = dot { ui.painter().circle_filled(row.right_center() - vec2(6.0, 0.0), 5.0, c); }
     if !on {
-        if t.rating < 0 { ui.painter().text(row.left_center(), Align2::LEFT_CENTER, "Rejected", FontId::proportional(SMALL), draw::REJECTED); }
+        if t.rating < 0 { ui.painter().text(row.left_center(), Align2::LEFT_CENTER, "Rejected", FontId::proportional(SMALL), color::REJECTED); }
         else { draw::stars(ui.painter(), row.left_center(), t.rating, color::GOLD) }
         return;
     }
@@ -280,7 +280,7 @@ fn list_face(ui: &Ui, e: &Entry, t: &Tags, icon: Option<egui::TextureId>, r: Rec
             "Date modified" => write(c.min.x, &e.modified.and_then(day).unwrap_or_default(), color::MUTED),
             _ => {
                 if let Some(l) = label_color(&t.label) { ui.painter().circle_filled(c.right_center() - vec2(8.0, 0.0), 5.0, l); }
-                if t.rating < 0 { write(c.min.x, "Rejected", draw::REJECTED) } else { draw::stars(ui.painter(), c.left_center(), t.rating, color::GOLD) }
+                if t.rating < 0 { write(c.min.x, "Rejected", color::REJECTED) } else { draw::stars(ui.painter(), c.left_center(), t.rating, color::GOLD) }
             }
         }
     }

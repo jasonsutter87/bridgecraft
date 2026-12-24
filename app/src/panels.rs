@@ -1,41 +1,18 @@
 //! The window's layout, and the panels on either side of the files.
-use crate::app::{color, count, Act, Bridge, Dialog};
+use crate::app::{Act, Bridge, Dialog};
 use crate::bars::outlined;
 use crate::draw::{self, Icon};
-use bridgecraft_core::meta::Edit;
+use crate::text::{facet_text, file_name};
+use crate::theme::{color, label_color, LABELS};
 use crate::thumbs::{can_show, PREVIEW};
 use crate::views::{middle, rating_buttons, small_icon};
+use bridgecraft_core::meta::Edit;
 use bridgecraft_core::entry::{moment, size_text, Entry, Kind};
 use bridgecraft_core::facts::{named, Facts};
 use bridgecraft_core::filter::Facet;
 use bridgecraft_core::library::Place;
 use eframe::egui::{self, pos2, vec2, Align, Align2, Button, Color32, FontId, Frame, Label, Layout, Margin, Panel, Response, RichText, Sense, Stroke, StrokeKind, Ui};
 use std::path::{Path};
-
-/// Standard colour words, so other apps that match labels by text agree.
-pub const LABELS: [(&str, Color32); 5] = [
-    ("Red", Color32::from_rgb(214, 72, 66)), ("Yellow", Color32::from_rgb(222, 178, 52)),
-    ("Green", Color32::from_rgb(86, 168, 92)), ("Blue", Color32::from_rgb(74, 134, 214)),
-    ("Purple", Color32::from_rgb(150, 100, 200)),
-];
-
-pub fn label_color(name: &str) -> Option<Color32> {
-    if name.is_empty() { return None }
-    Some(LABELS.iter().find(|l| l.0 == name).map_or(Color32::GRAY, |l| l.1))
-}
-
-/// How a filter value reads on screen.
-pub fn facet_text(f: Facet, value: &str) -> String {
-    match (f, value) {
-        (Facet::Rating, "-1") => "Rejected".into(),
-        (Facet::Rating, "0") => "No rating".into(),
-        (Facet::Rating, n) => count(n.parse().unwrap_or(0), "star"),
-        (Facet::Label, "") => "No label".into(),
-        (_, v) => v.into(),
-    }
-}
-
-pub fn place_name(p: &Path) -> String { p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned()) }
 
 /// A panel a little lighter than the gaps around it, so it reads as its own block.
 fn block(pad: Margin) -> Frame { Frame::new().fill(color::PANEL).corner_radius(6).inner_margin(pad).outer_margin(2) }
@@ -137,7 +114,7 @@ impl Bridge {
 
     /// Names what is shown, with the most used actions beside it.
     fn header(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        let name = match &self.place { Place::Folder(p) => place_name(p), Place::Collection(n) => n.clone() };
+        let name = match &self.place { Place::Folder(p) => file_name(p), Place::Collection(n) => n.clone() };
         let files = self.selection().any(|e| e.kind != Kind::Folder);
         ui.horizontal(|ui| ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if ui.add_enabled(self.can_review(), Button::new("Review")).on_hover_text("Full-size view. Space").clicked() { acts.push(Act::Review(true)) }
@@ -177,7 +154,7 @@ impl Bridge {
     /// A folder with its icon. The whole row is the button.
     fn place_row(&mut self, ui: &mut Ui, icon: Icon, p: &Path, acts: &mut Vec<Act>) {
         let here = self.place == Place::Folder(p.to_path_buf());
-        let name = place_name(p);
+        let name = file_name(p);
         let system = self.thumbs.icon(p, Kind::Folder);
         let r = wide_row(ui, (icon, system), &name, "", here).on_hover_text(p.display().to_string());
         if r.clicked() { acts.push(Act::Go(Place::Folder(p.to_path_buf()))) }

@@ -7,7 +7,11 @@ mod dialogs;
 mod draw;
 mod icons;
 mod panels;
+#[cfg(debug_assertions)]
+mod shot;
 mod tagger;
+mod text;
+mod theme;
 mod thumbs;
 mod views;
 mod watch;

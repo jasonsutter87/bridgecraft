@@ -1,9 +1,10 @@
 //! The menu bar, the path row under it, and the bar below the files.
-use crate::app::{color, count, keys_text, shortcut, Act, Bridge, Dialog, View};
-use crate::draw::{icon, icon_button, Icon};
-use crate::panels::{facet_text, place_name, LABELS};
-use bridgecraft_core::meta::Edit;
+use crate::app::{Act, Bridge, Dialog, shortcut, View};
+use crate::draw::{icon, Icon, icon_button};
+use crate::text::{count, facet_text, file_name, keys_text};
+use crate::theme::{color, LABELS};
 use crate::thumbs::{can_show, SHARP, THUMB};
+use bridgecraft_core::meta::Edit;
 use bridgecraft_core::entry::{size_text, Kind, SortBy};
 use bridgecraft_core::{bin, filter::Facet};
 use bridgecraft_core::library::Place;
@@ -139,7 +140,7 @@ impl Bridge {
                 if ui.add_enabled_ui(self.can_add_folder(), |ui| icon_button(ui, Icon::NewFolder, false, "New folder")).inner.clicked() { acts.push(Act::Ask(Dialog::NewFolder)) }
                 let recent = icon_button(ui, Icon::Recent, false, "Recent folders");
                 Popup::menu(&recent).show(|ui| for p in &self.library.recent {
-                    if ui.button(place_name(p)).on_hover_text(p.display().to_string()).clicked() { acts.push(Act::Go(Place::Folder(p.clone()))); ui.close() }
+                    if ui.button(file_name(p)).on_hover_text(p.display().to_string()).clicked() { acts.push(Act::Go(Place::Folder(p.clone()))); ui.close() }
                 });
                 let (by, down) = self.sort;
                 let (arrow, tip) = if down { (Icon::Down, "Descending. Click to reverse") } else { (Icon::Up, "Ascending. Click to reverse") };
@@ -187,20 +188,20 @@ impl Bridge {
         let mut parts: Vec<&Path> = p.ancestors().collect();
         parts.reverse();
         let font = egui::TextStyle::Button.resolve(ui.style());
-        let width = |a: &Path| ui.painter().layout_no_wrap(place_name(a), font.clone(), color::TEXT).size().x + ARROW + 6.0;
+        let width = |a: &Path| ui.painter().layout_no_wrap(file_name(a), font.clone(), color::TEXT).size().x + ARROW + 6.0;
         let mut room = ui.available_width() - MENU;
         let mut first = parts.len() - 1;
         room -= width(parts[first]);
         while first > 0 && room >= width(parts[first - 1]) { first -= 1; room -= width(parts[first]) }
         if first > 0 {
             ui.menu_button("…", |ui| for a in parts[..first].iter().rev() {
-                if ui.button(place_name(a)).clicked() { acts.push(Act::Go(Place::Folder(a.to_path_buf()))); ui.close() }
+                if ui.button(file_name(a)).clicked() { acts.push(Act::Go(Place::Folder(a.to_path_buf()))); ui.close() }
             }).response.on_hover_text(p.display().to_string());
         }
         ui.spacing_mut().button_padding.x = 2.0;
         for (i, a) in parts.iter().enumerate().skip(first) {
             if i > first { ui.weak("›"); }
-            if ui.add(Button::new(place_name(a)).frame(false).truncate()).clicked() { acts.push(Act::Go(Place::Folder(a.to_path_buf()))) }
+            if ui.add(Button::new(file_name(a)).frame(false).truncate()).clicked() { acts.push(Act::Go(Place::Folder(a.to_path_buf()))) }
         }
     }
 

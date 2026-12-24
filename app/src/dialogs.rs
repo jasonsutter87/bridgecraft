@@ -1,7 +1,7 @@
 //! The small windows: batch rename, new folder, the bin, and the shortcut list.
-use crate::app::{count, keys_text, shortcut, Act, Bridge, Dialog};
-use crate::draw::REJECTED;
-use crate::panels::place_name;
+use crate::app::{Act, Bridge, Dialog, shortcut};
+use crate::text::{count, file_name, keys_text};
+use crate::theme::color;
 use bridgecraft_core::bin;
 use eframe::egui::{self, Align2, Label, Ui};
 
@@ -34,10 +34,10 @@ impl Bridge {
         ui.weak("{name} is the current name, {n} counts up, {n:3} counts 001, 002…");
         ui.separator();
         match self.rename_plan() {
-            Err(e) => { ui.colored_label(REJECTED, e); }
+            Err(e) => { ui.colored_label(color::REJECTED, e); }
             Ok(s) if s.is_empty() => { ui.weak("Select some files first."); }
             Ok(s) => {
-                for x in s.iter().take(LISTED) { ui.add(Label::new(format!("{}  to  {}", place_name(&x.from), place_name(&x.to))).truncate()); }
+                for x in s.iter().take(LISTED) { ui.add(Label::new(format!("{}  to  {}", file_name(&x.from), file_name(&x.to))).truncate()); }
                 if s.len() > LISTED { ui.weak(format!("and {} more", s.len() - LISTED)); }
                 ui.add_space(6.0);
                 if ui.button(format!("Rename {}", count(s.len(), "file"))).clicked() { acts.push(Act::Rename) }
@@ -53,7 +53,7 @@ impl Bridge {
             let ready = !self.new_folder.trim().is_empty();
             if (ui.add_enabled(ready, egui::Button::new("Create")).clicked() || enter) && ready { acts.push(Act::NewFolder(self.new_folder.clone())) }
         });
-        if !self.message.is_empty() { ui.colored_label(REJECTED, &self.message); }
+        if !self.message.is_empty() { ui.colored_label(color::REJECTED, &self.message); }
     }
 
     fn bin_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {

@@ -1,6 +1,8 @@
 //! What the window knows, and what each action does to it.
-use crate::tagger::{Tagger, Ticket};
 use crate::draw::Icon;
+use crate::tagger::{Tagger, Ticket};
+use crate::text::{count, place_name};
+use crate::theme::{self, color, LABELS};
 use crate::thumbs::{self, Thumbs};
 use crate::watch::{News, Watcher};
 use bridgecraft_core::entry::{self, Entry, Kind, SortBy};
@@ -8,7 +10,7 @@ use bridgecraft_core::facts::Facts;
 use bridgecraft_core::filter::{Counts, Filter};
 use bridgecraft_core::library::{Library, Place};
 use bridgecraft_core::{bin, handoff, meta::Edit, places, rename, xmp::Tags};
-use eframe::egui::{self, Color32, Key, KeyboardShortcut, Modifiers};
+use eframe::egui::{self, Key, KeyboardShortcut, Modifiers};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -49,30 +51,6 @@ pub mod shortcut {
     /// 0 to 5 are ratings, 6 to 9 the first four labels.
     pub const DIGITS: [KeyboardShortcut; 10] = [cmd(Key::Num0), cmd(Key::Num1), cmd(Key::Num2), cmd(Key::Num3), cmd(Key::Num4),
         cmd(Key::Num5), cmd(Key::Num6), cmd(Key::Num7), cmd(Key::Num8), cmd(Key::Num9)];
-}
-
-/// How a shortcut reads in a menu.
-pub fn keys_text(ctx: &egui::Context, k: KeyboardShortcut) -> String {
-    ctx.format_shortcut(&k).replace("OpenBracket", "[").replace("CloseBracket", "]")
-}
-
-pub fn place_name(place: &Place) -> String { match place { Place::Folder(p) => p.display().to_string(), Place::Collection(n) => n.clone() } }
-
-/// "1 file", "2 files".
-pub fn count(n: usize, what: &str) -> String { format!("{n} {what}{}", if n == 1 { "" } else { "s" }) }
-
-/// Dark colours from brand/tokens.
-pub mod color {
-    use super::Color32;
-    pub const BG: Color32 = Color32::from_rgb(27, 27, 29);
-    pub const PANEL: Color32 = Color32::from_rgb(34, 34, 37);
-    pub const SURFACE: Color32 = Color32::from_rgb(41, 41, 44);
-    pub const BORDER: Color32 = Color32::from_rgb(60, 60, 65);
-    pub const TEXT: Color32 = Color32::from_rgb(236, 236, 238);
-    pub const MUTED: Color32 = Color32::from_rgb(171, 171, 177);
-    pub const CONTROL: Color32 = Color32::from_rgb(133, 133, 141);
-    pub const GOLD: Color32 = Color32::from_rgb(243, 200, 119);
-    pub const TEAL: Color32 = Color32::from_rgb(15, 107, 114);
 }
 
 /// What the app is told when it starts. Tests use folders of their own.
@@ -139,28 +117,12 @@ pub struct Bridge {
     pub undo: Vec<rename::Step>,
     pub message: String,
     #[cfg(debug_assertions)]
-    shot: Option<(PathBuf, std::time::Instant)>,
+    pub shot: Option<(PathBuf, std::time::Instant)>,
 }
 
 impl Bridge {
     pub fn new(ctx: &egui::Context, setup: Setup) -> Self {
-        ctx.set_theme(egui::Theme::Dark);
-        ctx.all_styles_mut(|s| {
-            let v = &mut s.visuals;
-            v.selection.bg_fill = color::TEAL;
-            v.selection.stroke.color = Color32::WHITE;
-            v.panel_fill = color::BG;
-            v.window_fill = color::SURFACE;
-            v.weak_text_color = Some(color::MUTED);
-            v.widgets.noninteractive.fg_stroke.color = color::TEXT;
-            v.widgets.noninteractive.bg_stroke.color = color::BORDER;
-            v.widgets.inactive.fg_stroke.color = color::TEXT;
-        });
-        // The brand font first; egui's own fonts still cover what it lacks.
-        let mut fonts = egui::FontDefinitions::default();
-        fonts.font_data.insert("brand".into(), std::sync::Arc::new(egui::FontData::from_static(include_bytes!("../assets/FamiljenGrotesk.ttf"))));
-        fonts.families.entry(egui::FontFamily::Proportional).or_default().insert(0, "brand".into());
-        ctx.set_fonts(fonts);
+        theme::apply(ctx);
         let Setup { start, home, config } = setup;
         let file = config.join("library.json");
         let (library, library_file, message) = match Library::load(&file) {
@@ -461,7 +423,7 @@ impl Bridge {
         ctx.input_mut(|i| {
             for (n, s) in shortcut::DIGITS.iter().enumerate() {
                 let hit = i.consume_shortcut(s) || (self.review && i.consume_key(Modifiers::NONE, s.logical_key));
-                if hit { acts.push(Act::Tag(if n <= 5 { Edit::Rating(n as i8) } else { Edit::Label(crate::panels::LABELS[n - 6].0.into()) })) }
+                if hit { acts.push(Act::Tag(if n <= 5 { Edit::Rating(n as i8) } else { Edit::Label(LABELS[n - 6].0.into()) })) }
             }
             for (s, a) in [
                 (shortcut::UP, Act::Up), (shortcut::BACK, Act::Back), (shortcut::FORWARD, Act::Forward), (shortcut::REFRESH, Act::Refresh),
@@ -480,38 +442,6 @@ impl Bridge {
 
     pub fn can_go(&self, forward: bool) -> bool { !if forward { &self.future } else { &self.past }.is_empty() }
     pub fn can_add_folder(&self) -> bool { matches!(self.place, Place::Folder(_)) }
-
-    /// Debug builds can photograph their own window: set BRIDGECRAFT_SHOT to a PNG path.
-    #[cfg(debug_assertions)]
-    fn self_shot(&mut self, ctx: &egui::Context) {
-        const SETTLE: u64 = 3;
-        let Some((path, since)) = &self.shot else { return };
-        if self.selected.is_empty() && !self.shown.is_empty() {
-            let first = self.shown.iter().position(|&i| thumbs::can_show(self.entries[i].kind)).unwrap_or(0);
-            self.selected.insert(self.entries[self.shown[first]].path.clone());
-            self.cursor = first;
-        }
-        if std::env::var_os("BRIDGECRAFT_SHOT_REVIEW").is_some() { self.review = true }
-        match std::env::var("BRIDGECRAFT_SHOT_VIEW").as_deref() { Ok("details") => self.view = View::Details, Ok("list") => self.view = View::List, _ => {} }
-        // A layout width such as 1920, whatever the size of this screen.
-        if let Some(w) = std::env::var("BRIDGECRAFT_SHOT_WIDTH").ok().and_then(|w| w.parse::<f32>().ok()) {
-            let now = ctx.content_rect().width() * ctx.zoom_factor();
-            ctx.set_zoom_factor(now / w);
-        }
-        if since.elapsed().as_secs() >= SETTLE {
-            let (path, done) = (path.clone(), ctx.clone());
-            self.shot = None;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::ScreenshotCallback::new(move |img| {
-                let bytes: Vec<u8> = img.pixels().iter().flat_map(|p| p.to_array()).collect();
-                if let Err(e) = image::save_buffer(&path, &bytes, img.resolution()[0] as u32, img.resolution()[1] as u32, image::ColorType::Rgba8) {
-                    eprintln!("screenshot failed: {e}");
-                }
-                done.send_viewport_cmd(egui::ViewportCommand::Close);
-                done.request_repaint();
-            })));
-        }
-        ctx.request_repaint_after(std::time::Duration::from_millis(200));
-    }
 }
 
 /// Whether this ticket is the newest for the file, and if so, notes it.

@@ -1,0 +1,36 @@
+//! Debug builds can photograph their own window: set BRIDGECRAFT_SHOT to a PNG path.
+use crate::app::{Bridge, View};
+use crate::thumbs;
+use eframe::egui;
+
+impl Bridge {
+    pub fn self_shot(&mut self, ctx: &egui::Context) {
+        const SETTLE: u64 = 3;
+        let Some((path, since)) = &self.shot else { return };
+        if self.selected.is_empty() && !self.shown.is_empty() {
+            let first = self.shown.iter().position(|&i| thumbs::can_show(self.entries[i].kind)).unwrap_or(0);
+            self.selected.insert(self.entries[self.shown[first]].path.clone());
+            self.cursor = first;
+        }
+        if std::env::var_os("BRIDGECRAFT_SHOT_REVIEW").is_some() { self.review = true }
+        match std::env::var("BRIDGECRAFT_SHOT_VIEW").as_deref() { Ok("details") => self.view = View::Details, Ok("list") => self.view = View::List, _ => {} }
+        // A layout width such as 1920, whatever the size of this screen.
+        if let Some(w) = std::env::var("BRIDGECRAFT_SHOT_WIDTH").ok().and_then(|w| w.parse::<f32>().ok()) {
+            let now = ctx.content_rect().width() * ctx.zoom_factor();
+            ctx.set_zoom_factor(now / w);
+        }
+        if since.elapsed().as_secs() >= SETTLE {
+            let (path, done) = (path.clone(), ctx.clone());
+            self.shot = None;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::ScreenshotCallback::new(move |img| {
+                let bytes: Vec<u8> = img.pixels().iter().flat_map(|p| p.to_array()).collect();
+                if let Err(e) = image::save_buffer(&path, &bytes, img.resolution()[0] as u32, img.resolution()[1] as u32, image::ColorType::Rgba8) {
+                    eprintln!("screenshot failed: {e}");
+                }
+                done.send_viewport_cmd(egui::ViewportCommand::Close);
+                done.request_repaint();
+            })));
+        }
+        ctx.request_repaint_after(std::time::Duration::from_millis(200));
+    }
+}
