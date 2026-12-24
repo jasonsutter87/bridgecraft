@@ -68,7 +68,20 @@ fn finds_craft_and_yearly_adobe_apps() {
     for p in ["PhotoCraft.app", "Adobe Photoshop 2026/Adobe Photoshop 2026.app", "Adobe Photoshop 2026/Uninstall Adobe Photoshop.app", "Other.app"] {
         fs::create_dir_all(d.join(p)).unwrap();
     }
-    let names: Vec<_> = handoff::installed(&[d.clone()]).into_iter().map(|a| a.name).collect();
+    let names: Vec<_> = handoff::find_mac(&[d.clone()]).into_iter().map(|a| a.name).collect();
     assert_eq!(names, ["Adobe Photoshop 2026", "PhotoCraft"]);
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn finds_windows_programs() {
+    let d = dir("programs");
+    for p in ["Adobe Photoshop 2026/Photoshop.exe", "Adobe After Effects 2026/Support Files/AfterFX.exe", "Adobe Lightroom Classic/Lightroom.exe",
+        "Adobe Premiere Pro 2026/Adobe Premiere Pro.exe", "PhotoCraft/PhotoCraft.exe", "Adobe Photoshop Elements 2026/Photoshop.exe", "FilmCraft/readme.txt"] {
+        fs::create_dir_all(d.join(p).parent().unwrap()).unwrap();
+        fs::write(d.join(p), "").unwrap();
+    }
+    let names: Vec<_> = handoff::find_windows(&[d.clone()]).into_iter().map(|a| a.name).collect();
+    assert_eq!(names, ["Adobe After Effects 2026", "Adobe Lightroom Classic", "Adobe Photoshop 2026", "Adobe Premiere Pro 2026", "PhotoCraft"]);
     fs::remove_dir_all(d).unwrap();
 }

@@ -90,9 +90,10 @@ impl Bridge {
         fonts.font_data.insert("brand".into(), std::sync::Arc::new(egui::FontData::from_static(include_bytes!("../assets/FamiljenGrotesk.ttf"))));
         fonts.families.entry(egui::FontFamily::Proportional).or_default().insert(0, "brand".into());
         ctx.set_fonts(fonts);
-        let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| "/".into());
+        let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_else(|| "/".into());
         let config = std::env::var_os("BRIDGECRAFT_HOME").map(PathBuf::from).unwrap_or_else(|| {
-            if cfg!(target_os = "macos") { home.join("Library/Application Support/BridgeCraft") } else { home.join(".config/bridgecraft") }
+            if cfg!(target_os = "macos") { home.join("Library/Application Support/BridgeCraft") }
+            else if cfg!(windows) { std::env::var_os("APPDATA").map_or_else(|| home.join("AppData/Roaming"), PathBuf::from).join("BridgeCraft") } else { home.join(".config/bridgecraft") }
         });
         let file = config.join("library.json");
         let (library, library_file, message) = match Library::load(&file) {
@@ -108,7 +109,7 @@ impl Bridge {
             tags: HashMap::new(), selected: HashSet::new(), cursor: 0, anchor: 0, reveal: false,
             filter: Filter::default(), sort: (SortBy::Name, false),
             thumbs: Thumbs::new(ctx), tagger: Tagger::new(ctx), library, library_file,
-            apps: handoff::installed(&handoff::default_roots()), home, tree: HashMap::new(),
+            apps: handoff::installed(), home, tree: HashMap::new(),
             review: false, cell: 170.0, columns: 1, left_top: 0, left_bottom: 0, right_bottom: 0,
             new_keyword: String::new(), new_collection: String::new(),
             rename: RenameBox { open: false, pattern: "{name}_{n:3}".into(), start: 1 }, undo: vec![], message,
