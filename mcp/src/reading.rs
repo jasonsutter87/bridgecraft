@@ -270,7 +270,7 @@ impl State {
         let found = pictures::pixels(&path).map_err(|e| e.to_string())?;
         if said.max(found).is_some_and(|n| n > MOST_PIXELS) { return Err("has too many pixels to open safely".into()) }
         let side = a.size.unwrap_or(LARGEST_SIDE).clamp(16, LARGEST_SIDE);
-        // One at a time: a single large picture can need gigabytes.
+        // One at a time: a single large picture can need gigabytes. Few can wait here, see `PICTURES`.
         static TURN: Mutex<()> = Mutex::new(());
         let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
         let picture = pictures::decode(&Session::start(), &path, side).ok_or("can't be shown on this computer")?;

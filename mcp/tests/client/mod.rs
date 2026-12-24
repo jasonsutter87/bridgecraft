@@ -115,4 +115,8 @@ impl Client {
         (ok, said)
     }
 }
+impl Client {
+    /// Hangs up without waiting for answers.
+    pub fn leave(mut self) -> bool { drop(self.input.take()); self.child.wait().unwrap().success() }
+}
 impl Drop for Client { fn drop(&mut self) { let _ = self.child.kill(); let _ = self.child.wait(); } }

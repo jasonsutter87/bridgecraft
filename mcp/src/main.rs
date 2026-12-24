@@ -9,7 +9,7 @@ mod server;
 mod text;
 mod window;
 
-use bridgecraft_core::places;
+use bridgecraft_core::{pictures, places};
 use changing::Changes;
 use folders::Folders;
 use rmcp::transport::async_rw::AsyncRwTransport;
@@ -51,6 +51,7 @@ fn start() -> Result<(), String> {
         let running = Server::new(state.clone()).serve(io).await.map_err(|e| e.to_string())?;
         running.waiting().await.map(drop).map_err(|e| e.to_string())
     });
+    pictures::stop_converting();
     // Let a rename finish, and start nothing new. Don't wait for a slow picture nobody will see.
     std::mem::forget(last_turn(&state, LAST_CHANGE));
     runtime.shutdown_background();

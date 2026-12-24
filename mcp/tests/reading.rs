@@ -188,3 +188,29 @@ fn a_listing_leaves_out_what_leads_outside() {
     let n = c.ok("filter_counts", json!({ "folder": p.inside }));
     assert_eq!((&n["files"], &n["type"]), (&json!(0), &json!([])));
 }
+
+/// The server's picture converter must not go on alone.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_picture_under_way_ends_with_the_server() {
+    use std::process::Command;
+    let p = place();
+    let line: String = (0..5000).map(|i| format!("L{} {}", i * 1919 % 3000, i * 2729 % 3000)).collect();
+    let path = format!(r#"<path d="M0 0{line}" opacity=".5"/>"#);
+    let drawing = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="3000">{}</svg>"#, path.repeat(100));
+    let mut c = p.start(OLD);
+    for (id, name) in [(98, "1.svg"), (99, "2.svg")] {
+        let slow = p.inside.join(name);
+        fs::write(&slow, &drawing).unwrap();
+        c.send(&json!({ "jsonrpc": "2.0", "id": id, "method": "tools/call", "params": { "name": "bridgecraft_look_at_file", "arguments": { "path": slow } } }).to_string());
+    }
+    // The server gives calls 5 seconds to end, as long as one of these may take. So leave while the first is at work,
+    // and the server ends during the second.
+    std::thread::sleep(std::time::Duration::from_secs(2));
+    assert!(c.leave());
+    let ours = p.inside.to_str().unwrap();
+    let left = Command::new("/usr/bin/pgrep").args(["-f", &format!("sips.*{ours}")]).output().unwrap().stdout;
+    let left = String::from_utf8(left).unwrap();
+    for id in left.lines() { let _ = Command::new("/bin/kill").args(["-9", id]).status(); }
+    assert_eq!(left, "");
+}
