@@ -1,11 +1,27 @@
-//! Batch rename: preview first, then all or nothing. Sidecars move with their file.
+//! Naming things. Batch rename: preview first, then all or nothing. Sidecars move with their file.
 use crate::{fsutil::temp_beside, meta::sidecar};
 use std::collections::HashSet;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Step { pub from: PathBuf, pub to: PathBuf }
+
+/// Refuses names that would be hidden, land in another folder, or not work here.
+fn check_name(name: &str) -> Result<(), String> {
+    let windows_only = cfg!(windows) && (name.contains(['<', '>', '"', '|', '?', '*']) || name.ends_with([' ', '.']));
+    if name.trim().is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':', '\0']) || windows_only {
+        return Err(format!("\"{name}\" can't be used as a name"));
+    }
+    Ok(())
+}
+
+pub fn new_folder(parent: &Path, name: &str) -> Result<PathBuf, String> {
+    check_name(name)?;
+    let p = parent.join(name);
+    fs::create_dir(&p).map_err(|e| if p.exists() { format!("\"{name}\" already exists") } else { e.to_string() })?;
+    Ok(p)
+}
 
 /// Pattern tokens: `{name}` is the old name, `{n}` a counter, `{n:4}` a padded one.
 /// The extension is always kept.
@@ -14,10 +30,7 @@ pub fn plan(files: &[PathBuf], pattern: &str, start: usize) -> Result<Vec<Step>,
     for (i, from) in files.iter().enumerate() {
         let stem = from.file_stem().and_then(|s| s.to_str()).ok_or("a file name is not readable text")?;
         let mut name = expand(pattern, stem, start + i)?;
-        let windows_only = cfg!(windows) && (name.contains(['<', '>', '"', '|', '?', '*']) || name.ends_with([' ', '.']));
-        if name.trim().is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':', '\0']) || windows_only {
-            return Err(format!("\"{name}\" can't be used as a file name"));
-        }
+        check_name(&name)?;
         if let Some(e) = from.extension() { name = format!("{name}.{}", e.to_string_lossy()) }
         steps.push(Step { from: from.clone(), to: from.with_file_name(name) });
     }

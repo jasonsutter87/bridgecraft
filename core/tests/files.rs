@@ -1,4 +1,6 @@
-use bridgecraft_core::{entry, handoff, meta, rename, xmp::Change};
+use bridgecraft_core::filter::{Facet, Filter};
+use bridgecraft_core::{bin, entry, handoff, meta, rename, xmp::{Change, Tags}};
+use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 
@@ -107,4 +109,67 @@ fn entries_carry_dates() {
     let day = entry::day(e.modified.unwrap()).unwrap();
     assert!(day.len() == 10 && day.starts_with("20"), "{day}");
     fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn filters_count_and_combine() {
+    let d = dir("filter");
+    for n in ["a.png", "b.png", "c.docx"] { fs::write(d.join(n), n).unwrap() }
+    fs::create_dir(d.join("sub")).unwrap();
+    let entries = entry::scan(&d).unwrap();
+    let tag = |rating, label: &str, word: &str| Tags { rating, label: label.into(), keywords: vec![word.into()] };
+    let tags = HashMap::from([(d.join("a.png"), tag(4, "Red", "sea")), (d.join("c.docx"), tag(-1, "Red", "land"))]);
+    let shown = |f: &Filter| entries.iter().filter(|e| f.allows(e, tags.get(&e.path).unwrap_or(&Tags::default()))).map(|e| e.name.clone()).collect::<Vec<_>>();
+    let text = |v: &[(&str, usize)]| v.iter().map(|(a, n)| (a.to_string(), *n)).collect::<Vec<_>>();
+
+    let mut f = Filter::default();
+    let counts = f.count(&entries, &tags);
+    assert_eq!(counts[&Facet::Label], text(&[("", 1), ("Red", 2)]), "folders have no label");
+    assert_eq!(counts[&Facet::Rating], text(&[("4", 1), ("0", 1), ("-1", 1)]));
+    assert_eq!(counts[&Facet::Type], text(&[("Folder", 1), ("PNG image", 2), ("Word document", 1)]));
+    assert_eq!(counts[&Facet::Modified].iter().map(|c| c.1).sum::<usize>(), 4);
+
+    f.toggle(Facet::Label, "Red");
+    assert_eq!(shown(&f), ["a.png", "c.docx"]);
+    f.toggle(Facet::Type, "PNG image");
+    assert_eq!(shown(&f), ["a.png"], "groups narrow each other");
+    f.toggle(Facet::Label, "");
+    assert_eq!(shown(&f), ["a.png", "b.png"], "values in one group add up");
+    f.toggle(Facet::Keyword, "gone");
+    assert!(shown(&f).is_empty() && f.count(&entries, &tags)[&Facet::Keyword].contains(&("gone".into(), 0)));
+    for (g, v) in [(Facet::Label, "Red"), (Facet::Label, ""), (Facet::Type, "PNG image"), (Facet::Keyword, "gone")] { f.toggle(g, v) }
+    assert!(f.is_empty() && shown(&f).len() == 4);
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn new_folders_never_replace_or_escape() {
+    let d = dir("mkdir");
+    assert!(rename::new_folder(&d, "Shoot A").unwrap().is_dir());
+    for bad in ["Shoot A", "", "../up", ".hidden"] { assert!(rename::new_folder(&d, bad).is_err(), "{bad}") }
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn a_shared_sidecar_stays_until_its_last_photo_leaves() {
+    let d = dir("shared");
+    for n in ["1.cr3", "1.dng", "1.xmp", "2.png", "2.png.xmp"] { fs::write(d.join(n), n).unwrap() }
+    fs::create_dir(d.join("1")).unwrap();
+    let (a, b) = (d.join("1.cr3"), d.join("1.dng"));
+    assert_eq!(bin::own_sidecar(&a, &[a.clone()]), None);
+    assert_eq!(bin::own_sidecar(&a, &[a.clone(), b]), Some(d.join("1.xmp")));
+    assert_eq!(bin::own_sidecar(&d.join("1"), &[d.join("1")]), None);
+    assert_eq!(bin::own_sidecar(&d.join("2.png"), &[d.join("2.png")]), Some(d.join("2.png.xmp")));
+    fs::remove_dir_all(d).unwrap();
+}
+
+/// Uses the real Trash, so it only runs when pointed at a scratch folder, best on a scratch disk.
+#[test]
+#[ignore = "set BRIDGECRAFT_BIN_TEST to a scratch folder"]
+fn discards_a_file_with_its_sidecar() {
+    let d = PathBuf::from(std::env::var_os("BRIDGECRAFT_BIN_TEST").expect("a scratch folder"));
+    for n in ["bin-1.cr3", "bin-1.xmp", "bin-2.png"] { fs::write(d.join(n), n).unwrap() }
+    bin::discard(&[d.join("bin-1.cr3")]).unwrap();
+    assert!(!d.join("bin-1.cr3").exists() && !d.join("bin-1.xmp").exists() && d.join("bin-2.png").exists());
+    assert!(bin::discard(&[d.join("missing.png")]).is_err());
 }
