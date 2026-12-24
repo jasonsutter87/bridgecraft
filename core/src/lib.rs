@@ -7,5 +7,6 @@ pub mod fsutil;
 pub mod handoff;
 pub mod library;
 pub mod meta;
+pub mod places;
 pub mod rename;
 pub mod xmp;

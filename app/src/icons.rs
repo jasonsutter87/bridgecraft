@@ -181,16 +181,15 @@ mod tests {
     use super::*;
     const SIDE: u32 = 256;
 
-    fn dir(name: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("bridgecraft-icons-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).unwrap();
-        d.canonicalize().unwrap()
+    fn scratch() -> (tempfile::TempDir, std::path::PathBuf) {
+        let keep = tempfile::tempdir().unwrap();
+        let path = keep.path().canonicalize().unwrap();
+        (keep, path)
     }
 
     #[test]
     fn a_text_file_has_an_icon() {
-        let d = dir("txt");
+        let (_keep, d) = scratch();
         let p = d.join("note.txt");
         std::fs::write(&p, "hello").unwrap();
         // On another thread, the way the app asks.
@@ -202,7 +201,6 @@ mod tests {
         let first = i.pixels().find(|p| p[3] > 200).unwrap();
         assert!(i.pixels().any(|p| p[3] > 200 && p != first), "more than one flat colour");
         assert!(Session::start().icon(&d, SIDE).is_some(), "folders have one too");
-        std::fs::remove_dir_all(d).unwrap();
     }
 
     #[test]
@@ -219,20 +217,19 @@ mod tests {
     #[test]
     #[cfg(windows)]
     fn pictures_come_back_the_right_way_up() {
-        let d = dir("up");
+        let (_keep, d) = scratch();
         let p = d.join("flag.png");
         RgbaImage::from_fn(200, 100, |_, y| image::Rgba(if y < 50 { [220, 20, 20, 255] } else { [20, 20, 220, 255] })).save(&p).unwrap();
         let t = Session::start().thumbnail(&p, SIDE).expect("Windows reads PNG");
         let (x, h) = (t.width() / 2, t.height());
         let (top, bottom) = (t.get_pixel(x, h / 4), t.get_pixel(x, h * 3 / 4));
         assert!(top[0] > 150 && top[2] < 100 && bottom[2] > 150 && bottom[0] < 100 && top[3] == 255, "{top:?} {bottom:?}");
-        std::fs::remove_dir_all(d).unwrap();
     }
 
     #[test]
     #[cfg(windows)]
     fn shortcuts_show_their_program_and_an_arrow() {
-        let d = dir("lnk");
+        let (_keep, d) = scratch();
         let program = Path::new(r"C:\Windows\System32\notepad.exe");
         let link = d.join("Notes.lnk");
         let script = format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}');$s.TargetPath='{}';$s.Save()", link.display().to_string().trim_start_matches(r"\\?\"), program.display());
@@ -246,6 +243,5 @@ mod tests {
             if p != b.get_pixel(x, y) { changed[(y * 2 / a.height() * 2 + x * 2 / a.width()) as usize] += 1 }
         }
         assert!(changed[2] > 100 && changed[1] == 0, "only the bottom left has an arrow: {changed:?}");
-        std::fs::remove_dir_all(d).unwrap();
     }
 }

@@ -6,7 +6,7 @@ use crate::watch::{News, Watcher};
 use bridgecraft_core::entry::{self, Entry, Kind, SortBy};
 use bridgecraft_core::facts::Facts;
 use bridgecraft_core::filter::{Counts, Filter};
-use bridgecraft_core::{bin, handoff, library::Library, rename, xmp::Tags};
+use bridgecraft_core::{bin, handoff, library::Library, places, rename, xmp::Tags};
 use eframe::egui::{self, Color32, Key, KeyboardShortcut, Modifiers};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -75,6 +75,17 @@ pub mod color {
     pub const TEAL: Color32 = Color32::from_rgb(15, 107, 114);
 }
 
+/// What the app is told when it starts. Tests use folders of their own.
+pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf }
+
+impl Setup {
+    pub fn on_this_computer(start: Option<PathBuf>) -> Setup {
+        let home = places::home();
+        let config = places::config(&home);
+        Setup { start, home, config }
+    }
+}
+
 pub struct RenameBox { pub pattern: String, pub start: usize }
 
 pub struct Bridge {
@@ -132,7 +143,7 @@ pub struct Bridge {
 }
 
 impl Bridge {
-    pub fn new(ctx: &egui::Context, start: Option<PathBuf>) -> Self {
+    pub fn new(ctx: &egui::Context, setup: Setup) -> Self {
         ctx.set_theme(egui::Theme::Dark);
         ctx.all_styles_mut(|s| {
             let v = &mut s.visuals;
@@ -150,11 +161,7 @@ impl Bridge {
         fonts.font_data.insert("brand".into(), std::sync::Arc::new(egui::FontData::from_static(include_bytes!("../assets/FamiljenGrotesk.ttf"))));
         fonts.families.entry(egui::FontFamily::Proportional).or_default().insert(0, "brand".into());
         ctx.set_fonts(fonts);
-        let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_else(|| "/".into());
-        let config = std::env::var_os("BRIDGECRAFT_HOME").map(PathBuf::from).unwrap_or_else(|| {
-            if cfg!(target_os = "macos") { home.join("Library/Application Support/BridgeCraft") }
-            else if cfg!(windows) { std::env::var_os("APPDATA").map_or_else(|| home.join("AppData/Roaming"), PathBuf::from).join("BridgeCraft") } else { home.join(".config/bridgecraft") }
-        });
+        let Setup { start, home, config } = setup;
         let file = config.join("library.json");
         let (library, library_file, message) = match Library::load(&file) {
             Ok(l) => (l, Some(file), String::new()),

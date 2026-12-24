@@ -1,5 +1,5 @@
 //! Drives the app's own actions on real files, without opening a window.
-use crate::app::{color, shortcut, Act, Bridge, Dialog, Place, View};
+use crate::app::{color, shortcut, Act, Bridge, Dialog, Place, Setup, View};
 use crate::tagger::{Done, Edit};
 use crate::thumbs::{Pic, Thumbs, THUMB};
 use bridgecraft_core::filter::Facet;
@@ -7,27 +7,21 @@ use bridgecraft_core::xmp::Change;
 use eframe::egui::{self, pos2, vec2, Rect};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 const WAIT: Duration = Duration::from_secs(20);
 
-fn dir(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("bridgecraft-app-{}-{name}", std::process::id()));
-    let _ = fs::remove_dir_all(&d);
-    fs::create_dir_all(&d).unwrap();
-    d.canonicalize().unwrap()
+/// A temporary folder, removed when the test ends however it ends.
+pub struct Scratch { path: PathBuf, _keep: tempfile::TempDir }
+impl std::ops::Deref for Scratch { type Target = PathBuf; fn deref(&self) -> &PathBuf { &self.path } }
+fn scratch() -> Scratch {
+    let keep = tempfile::tempdir().unwrap();
+    Scratch { path: keep.path().canonicalize().unwrap(), _keep: keep }
 }
 
-/// Keeps the tests' favorites and collections away from the real ones. Tests
-/// that use them take turns.
-fn config() -> MutexGuard<'static, PathBuf> {
-    static HOME: LazyLock<Mutex<PathBuf>> = LazyLock::new(|| {
-        let d = dir("config");
-        std::env::set_var("BRIDGECRAFT_HOME", &d);
-        Mutex::new(d)
-    });
-    HOME.lock().unwrap_or_else(|e| e.into_inner())
+/// The app on `start`, with its home and its library in `home`, away from the real ones.
+fn open(ctx: &egui::Context, start: &Path, home: &Path) -> Bridge {
+    Bridge::new(ctx, Setup { start: Some(start.into()), home: home.into(), config: home.join("config") })
 }
 
 fn picture(p: &Path) {
@@ -36,7 +30,7 @@ fn picture(p: &Path) {
 
 #[test]
 fn every_picture_loads_every_time() {
-    let d = dir("thumbs");
+    let d = scratch();
     let files: Vec<PathBuf> = (0..24).map(|i| d.join(format!("{i}.{}", if i % 2 == 0 { "png" } else { "jpg" }))).collect();
     for f in &files { picture(f) }
     let ctx = egui::Context::default();
@@ -54,7 +48,6 @@ fn every_picture_loads_every_time() {
         assert_eq!(failed, 0, "round {round}");
         println!("round {round}: 24 pictures in {:?}", start.elapsed());
     }
-    fs::remove_dir_all(d).unwrap();
 }
 
 fn settle(b: &mut Bridge) {
@@ -68,11 +61,11 @@ fn settle(b: &mut Bridge) {
 
 #[test]
 fn tag_filter_collect_rename_undo() {
-    let d = dir("work");
-    let config = config();
+    let d = scratch();
+    let home = scratch();
     for n in ["a.jpg", "b.jpg", "c.png"] { picture(&d.join(n)) }
     let ctx = egui::Context::default();
-    let mut b = Bridge::new(&ctx, Some(d.clone()));
+    let mut b = open(&ctx, &d, &home);
     settle(&mut b);
 
     b.act(Act::Pick(0));
@@ -105,10 +98,8 @@ fn tag_filter_collect_rename_undo() {
     assert_eq!(b.entries.len(), 3);
 
     drop(b);
-    let again = Bridge::new(&ctx, Some(d.clone()));
+    let again = open(&ctx, &d, &home);
     assert_eq!(again.library.collections["Best"].len(), 2, "collections survive a restart");
-    fs::remove_dir_all(d).unwrap();
-    fs::remove_file(config.join("library.json")).unwrap();
 }
 
 /// The whole window without a screen: every piece of text, where it is, and what clips it.
@@ -168,11 +159,11 @@ impl Screen {
 
 #[test]
 fn panels_sit_where_people_look_for_them() {
-    let d = dir("places");
-    let _config = config();
+    let d = scratch();
+    let home = scratch();
     for n in ["a.png", "b.png", "c.png"] { picture(&d.join(n)) }
     let s = Screen::new(vec2(1920.0, 1040.0));
-    let mut b = Bridge::new(&s.ctx, Some(d.clone()));
+    let mut b = open(&s.ctx, &d, &home);
     let t = s.rest(&mut b);
     let find = |name: &str| t.iter().find(|t| t.text == name).unwrap_or_else(|| panic!("{name} is missing")).at.min;
     let folder = d.file_name().unwrap().to_str().unwrap();
@@ -184,16 +175,15 @@ fn panels_sit_where_people_look_for_them() {
     let count = find("3 items");
     assert!(count.x > left.x + 100.0 && count.x < right.x && count.y > 1000.0, "the item count belongs to the middle column");
     assert_eq!(b.columns, 3);
-    fs::remove_dir_all(d).unwrap();
 }
 
 #[test]
 fn stars_checkboxes_and_shortcuts_work_from_the_window() {
-    let d = dir("clicks");
-    let _config = config();
+    let d = scratch();
+    let home = scratch();
     for n in ["a.png", "b.jpg"] { picture(&d.join(n)) }
     let s = Screen::new(vec2(1360.0, 860.0));
-    let mut b = Bridge::new(&s.ctx, Some(d.clone()));
+    let mut b = open(&s.ctx, &d, &home);
     settle(&mut b);
 
     s.click_text(&mut b, "a.png");
@@ -234,16 +224,15 @@ fn stars_checkboxes_and_shortcuts_work_from_the_window() {
     assert!(d.join("Picks").is_dir() && b.current().unwrap().name == "Picks");
     b.act(Act::NewFolder("Picks".into()));
     assert!(b.message.contains("already exists"));
-    fs::remove_dir_all(d).unwrap();
 }
 
 #[test]
 fn selected_files_get_an_outline_and_no_fill() {
-    let d = dir("outline");
-    let _config = config();
+    let d = scratch();
+    let home = scratch();
     for n in ["a.png", "b.png", "c.png"] { picture(&d.join(n)) }
     let s = Screen::new(vec2(1360.0, 860.0));
-    let mut b = Bridge::new(&s.ctx, Some(d.clone()));
+    let mut b = open(&s.ctx, &d, &home);
     settle(&mut b);
     // Let the properties appear once first, so the columns have their final width.
     b.act(Act::Pick(0));
@@ -267,16 +256,15 @@ fn selected_files_get_an_outline_and_no_fill() {
             assert!(fills(&plain).contains(&(cell, color::SURFACE)));
         }
     }
-    fs::remove_dir_all(d).unwrap();
 }
 
 #[test]
 fn a_kept_filter_survives_a_folder_change() {
-    let d = dir("keep");
-    let _config = config();
+    let d = scratch();
+    let home = scratch();
     fs::create_dir(d.join("sub")).unwrap();
     for n in ["a.png", "sub/b.png", "sub/c.jpg"] { picture(&d.join(n)) }
-    let mut b = Bridge::new(&egui::Context::default(), Some(d.clone()));
+    let mut b = open(&egui::Context::default(), &d, &home);
     for (keep, shown) in [(true, 1), (false, 2)] {
         b.keep_filter = keep;
         if b.filter.is_empty() { b.filter.toggle(Facet::Type, "PNG image") }
@@ -285,15 +273,14 @@ fn a_kept_filter_survives_a_folder_change() {
         b.act(Act::Back);
     }
     assert_eq!(b.library.recent[..2], [d.clone(), d.join("sub")]);
-    fs::remove_dir_all(d).unwrap();
 }
 
 const LONG: &str = "4a0dff54-87ba-4daa-b2bd-14de773ab61a Some Very Long Name 2304x4096 Some Very Long Name 2304x4096_20261218_092942_100.png";
 
 #[test]
 fn long_names_never_move_or_widen_a_panel() {
-    let d = dir("long");
-    let _config = config();
+    let d = scratch();
+    let home = scratch();
     picture(&d.join("a.png"));
     picture(&d.join(LONG));
     let deep = d.join(LONG.trim_end_matches(".png"));
@@ -301,7 +288,7 @@ fn long_names_never_move_or_widen_a_panel() {
     picture(&deep.join("a.png"));
     for size in [vec2(820.0, 520.0), vec2(1360.0, 860.0)] {
         let s = Screen::new(size);
-        let mut b = Bridge::new(&s.ctx, Some(d.clone()));
+        let mut b = open(&s.ctx, &d, &home);
         let fixed = |t: &[Text]| ["Favorites", "Folders", "Collections", "Preview", "Metadata", "Keywords", "Reject"].map(|name| {
             // "Keywords" is also a filter group, further left.
             let t = t.iter().filter(|t| t.text == name).max_by(|a, b| a.at.min.x.total_cmp(&b.at.min.x)).unwrap_or_else(|| panic!("{name} is missing"));
@@ -327,17 +314,16 @@ fn long_names_never_move_or_widen_a_panel() {
         b.act(Act::Favorite(deep.clone()));
         b.act(Act::DeleteCollection(LONG.into()));
     }
-    fs::remove_dir_all(d).unwrap();
 }
 
 #[test]
 fn filter_and_metadata_panels_say_what_the_file_says() {
-    let d = dir("panels");
-    let _config = config();
+    let d = scratch();
+    let home = scratch();
     picture(&d.join("a.png"));
     fs::write(d.join("b.txt"), "hello").unwrap();
     let s = Screen::new(vec2(1360.0, 1800.0));
-    let mut b = Bridge::new(&s.ctx, Some(d.clone()));
+    let mut b = open(&s.ctx, &d, &home);
     settle(&mut b);
     let start = Instant::now();
     while b.facts.len() < 2 {
@@ -365,7 +351,6 @@ fn filter_and_metadata_panels_say_what_the_file_says() {
     b.filter.toggle(Facet::Orientation, "Landscape");
     b.refilter();
     assert_eq!(b.shown.len(), 1);
-    fs::remove_dir_all(d).unwrap();
 }
 
 /// Lets the background work arrive until `ok`, as frames would. Never refreshes.
@@ -389,8 +374,8 @@ fn names(b: &Bridge) -> Vec<&str> { b.shown.iter().map(|&i| b.entries[i].name.as
 
 #[test]
 fn changes_by_other_apps_show_up_by_themselves() {
-    let d = dir("outside");
-    let _config = config();
+    let d = scratch();
+    let home = scratch();
     for n in ["b.jpg", "c.png"] { picture(&d.join(n)) }
     fs::write(d.join("d.psd"), "8BPS").unwrap();
     // The rating as an attribute, the way other apps write it.
@@ -400,7 +385,7 @@ fn changes_by_other_apps_show_up_by_themselves() {
         [&jpg[..2], &[0xFF, 0xE1], &(xmp.len() as u16 + 2).to_be_bytes(), xmp.as_bytes(), &jpg[2..]].concat()
     };
     fs::write(d.join("b.jpg"), rated('2')).unwrap();
-    let mut b = Bridge::new(&egui::Context::default(), Some(d.clone()));
+    let mut b = open(&egui::Context::default(), &d, &home);
     settle(&mut b);
     assert_eq!(b.tags_of(&d.join("b.jpg")).rating, 2);
     b.act(Act::Pick(1));
@@ -441,18 +426,17 @@ fn changes_by_other_apps_show_up_by_themselves() {
     rate("z.png", 1);
     until(&mut b, "a rating in a collection", |b| b.tags_of(&d.join("z.png")).rating == 1);
     b.act(Act::DeleteCollection("Outside".into()));
-    fs::remove_dir_all(d).unwrap();
 }
 
 #[test]
 fn a_file_caught_mid_save_keeps_its_stars_and_picture() {
-    let d = dir("halfway");
-    let _config = config();
+    let d = scratch();
+    let home = scratch();
     let files = ["a.jpg", "b.png"].map(|n| d.join(n));
     let rate = |p: &Path, r| bridgecraft_core::meta::write(p, &Change { rating: Some(r), ..Default::default() }).unwrap();
     for p in &files { picture(p); rate(p, 4) }
     let whole = files.each_ref().map(|p| { rate(p, 5); let b = fs::read(p).unwrap(); rate(p, 4); b });
-    let mut b = Bridge::new(&egui::Context::default(), Some(d.clone()));
+    let mut b = open(&egui::Context::default(), &d, &home);
     settle(&mut b);
     let ready = |b: &mut Bridge| files.iter().all(|p| matches!(b.thumbs.get(p, THUMB), Pic::Ready(_)));
     until(&mut b, "pictures", ready);
@@ -470,13 +454,12 @@ fn a_file_caught_mid_save_keeps_its_stars_and_picture() {
     let id = |b: &mut Bridge| if let Pic::Ready(t) = b.thumbs.get(&files[1], THUMB) { Some(t.resolution()) } else { None };
     image::RgbImage::new(100, 300).save(&files[1]).unwrap();
     until(&mut b, "a new picture", |b| { assert!(ready(b), "never blank"); id(b) == Some([120, 360]) || id(b) == Some([100, 300]) });
-    fs::remove_dir_all(d).unwrap();
 }
 
 #[test]
 fn our_own_edits_win_and_then_all_is_quiet() {
-    let d = dir("own");
-    let _config = config();
+    let d = scratch();
+    let home = scratch();
     let p = d.join("a.jpg");
     picture(&p);
     let ctx = egui::Context::default();
@@ -484,7 +467,7 @@ fn our_own_edits_win_and_then_all_is_quiet() {
     let counter = repaints.clone();
     let count = move || repaints.load(std::sync::atomic::Ordering::SeqCst);
     ctx.set_request_repaint_callback(move |_| { counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst); });
-    let mut b = Bridge::new(&ctx, Some(d.clone()));
+    let mut b = open(&ctx, &d, &home);
     settle(&mut b);
     until(&mut b, "picture", |b| matches!(b.thumbs.get(&p, THUMB), Pic::Ready(_)));
     let shown = |b: &mut Bridge| if let Pic::Ready(t) = b.thumbs.get(&p, THUMB) { Some(t.id()) } else { None };
@@ -507,5 +490,4 @@ fn our_own_edits_win_and_then_all_is_quiet() {
     let quiet = count();
     throughout(&mut b, "nothing changed", |_| true);
     assert_eq!(count(), quiet, "no repaints while nothing changes");
-    fs::remove_dir_all(d).unwrap();
 }
