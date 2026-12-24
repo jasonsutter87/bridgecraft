@@ -1,0 +1,7 @@
+[package]
+name = "bridgecraft-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+roxmltree = "0.20"

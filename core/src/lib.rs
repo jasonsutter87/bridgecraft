@@ -1,0 +1,7 @@
+//! BridgeCraft's engine. No UI here: everything can run headless.
+pub mod entry;
+pub mod fsutil;
+pub mod handoff;
+pub mod meta;
+pub mod rename;
+pub mod xmp;

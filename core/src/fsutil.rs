@@ -1,0 +1,35 @@
+//! Safe file replacement: a reader sees the old bytes or the new ones, never half.
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static NEXT: AtomicU64 = AtomicU64::new(0);
+
+/// An unused hidden name beside `path`, on the same volume so rename is atomic.
+pub fn temp_beside(path: &Path) -> PathBuf {
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    path.with_file_name(format!(".bridgecraft-{}-{n}.tmp", std::process::id()))
+}
+
+pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    // Follow symlinks, so the link survives and its target is updated.
+    let target = if path.exists() { fs::canonicalize(path)? } else { path.to_path_buf() };
+    let tmp = temp_beside(&target);
+    let result = (|| {
+        let mut f: File = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
+        f.write_all(bytes)?;
+        if let Ok(m) = fs::metadata(&target) {
+            if m.permissions().readonly() {
+                return Err(io::Error::new(io::ErrorKind::PermissionDenied, "the file is locked"));
+            }
+            f.set_permissions(m.permissions())?;
+        }
+        f.sync_all()?;
+        fs::rename(&tmp, &target)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    result
+}

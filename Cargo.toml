@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+# Small debug builds: this is developed on a laptop with little free disk.
+[profile.dev]
+debug = 0
+incremental = false
