@@ -30,7 +30,10 @@ pub fn rate(n: i8) -> Change { Change { rating: Some(n), ..Default::default() } 
 
 /// A little-endian TIFF directory with one entry for each field, as Exif uses.
 /// Long values go after the entries. `sub` becomes the Exif directory.
-pub fn exif(main: &[(u16, u16, Vec<u8>)], sub: &[(u16, u16, Vec<u8>)]) -> Vec<u8> {
+pub fn exif(main: &[(u16, u16, Vec<u8>)], sub: &[(u16, u16, Vec<u8>)]) -> Vec<u8> { exif_with_gps(main, sub, &[]) }
+
+/// The same, with a GPS directory when there is anything to put in it.
+pub fn exif_with_gps(main: &[(u16, u16, Vec<u8>)], sub: &[(u16, u16, Vec<u8>)], gps: &[(u16, u16, Vec<u8>)]) -> Vec<u8> {
     fn directory(at: usize, fields: &[(u16, u16, Vec<u8>)]) -> Vec<u8> {
         let (mut list, mut rest) = ((fields.len() as u16).to_le_bytes().to_vec(), vec![]);
         let after = at + 2 + fields.len() * 12 + 4;
@@ -44,10 +47,25 @@ pub fn exif(main: &[(u16, u16, Vec<u8>)], sub: &[(u16, u16, Vec<u8>)]) -> Vec<u8
     }
     let mut main = main.to_vec();
     main.push((0x8769, 4, vec![0; 4]));
-    let at = 8 + directory(8, &main).len();
-    main.last_mut().unwrap().2 = (at as u32).to_le_bytes().to_vec();
-    [b"II*\0\x08\0\0\0".to_vec(), directory(8, &main), directory(at, sub)].concat()
+    if !gps.is_empty() { main.push((0x8825, 4, vec![0; 4])) }
+    let mut at = 8 + directory(8, &main).len();
+    let mut rest = vec![];
+    for (pointer, fields) in [(0x8769, sub), (0x8825, gps)] {
+        let Some(p) = main.iter_mut().find(|f| f.0 == pointer) else { continue };
+        p.2 = (at as u32).to_le_bytes().to_vec();
+        let d = directory(at, fields);
+        at += d.len();
+        rest.push(d);
+    }
+    [b"II*\0\x08\0\0\0".to_vec(), directory(8, &main), rest.concat()].concat()
 }
+/// The four GPS fields that say where: a letter and three fractions, twice.
+pub fn gps(ns: &str, lat: [(i32, i32); 3], ew: &str, lon: [(i32, i32); 3]) -> Vec<(u16, u16, Vec<u8>)> {
+    let letter = |s: &str| [s.as_bytes(), b"\0"].concat();
+    let three = |p: [(i32, i32); 3]| p.map(|(a, b)| ratio(a, b)).concat();
+    vec![(1, 2, letter(ns)), (2, 5, three(lat)), (3, 2, letter(ew)), (4, 5, three(lon))]
+}
+pub fn jpeg_with_exif(exif: &[u8]) -> Vec<u8> { [&[0xFF, 0xD8][..], &segment(0xE1, &[b"Exif\0\0", exif].concat()), &[0xFF, 0xDA, 0, 2, 7, 0xFF, 0xD9]].concat() }
 pub fn ratio(a: i32, b: i32) -> Vec<u8> { [a.to_le_bytes(), b.to_le_bytes()].concat() }
 pub fn segment(marker: u8, body: &[u8]) -> Vec<u8> { [&[0xFF, marker][..], &(body.len() as u16 + 2).to_be_bytes(), body].concat() }
 

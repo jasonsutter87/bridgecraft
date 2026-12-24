@@ -47,7 +47,10 @@ fn without_ours(b: &[u8], name: &str) -> Vec<u8> {
 /// Real headers of each kind, with tags inside where they can hold them.
 fn seeds() -> Vec<(&'static str, Vec<u8>)> {
     let tags = xmp::edit(xmp::EMPTY, &Change { rating: Some(3), label: Some("Red".into()), keywords: Some(vec!["sea".into(), "sky".into()]) }).unwrap();
-    let camera = exif(&[(0x010F, 2, b"Maker\0".to_vec()), (0x011A, 5, ratio(72, 1))], &[(0x829A, 5, ratio(1, 200))]);
+    let spot = gps("S", [(12, 1), (30, 1), (0, 1)], "E", [(45, 1), (15, 1), (0, 1)]);
+    let camera = exif_with_gps(&[(0x010F, 2, b"Maker\0".to_vec()), (0x011A, 5, ratio(72, 1))], &[(0x829A, 5, ratio(1, 200))], &spot);
+    let tags = tags.replace(" rdf:about", " xmlns:exif=\"http://ns.adobe.com/exif/1.0/\" exif:GPSLatitude=\"12,30S\" exif:GPSLongitude=\"45,15E\" rdf:about");
+    assert!(xmp::spot(&tags).is_some());
     let packet = [b"http://ns.adobe.com/xap/1.0/\0", tags.as_bytes()].concat();
     let jpeg = [&[0xFF, 0xD8][..], &segment(0xE1, &[b"Exif\0\0", &camera[..]].concat()), &segment(0xE1, &packet), &segment(0xC0, &[8, 0, 9, 0, 9, 1, 1, 0x11, 0]), &[0xFF, 0xDA, 0, 2, 7, 0xFF, 0xD9]].concat();
     let webp = [b"RIFF", &(camera.len() as u32 + 12).to_le_bytes()[..], b"WEBPEXIF", &(camera.len() as u32).to_le_bytes(), &camera].concat();
@@ -90,7 +93,7 @@ proptest! {
             let file = d.join(name.trim_end_matches(".xmp"));
             if file != p { fs::write(&file, "8BPS").unwrap() }
             let start = std::time::Instant::now();
-            facts::read(&file);
+            if let Some(s) = facts::read(&file).spot { prop_assert!(s.lat.abs() <= 90.0 && s.lon.abs() <= 180.0, "{:?} in {}", s, name) }
             let _ = pictures::pixels(&file);
             let could = meta::read(&file).is_ok();
             // Saved so that it can be read again, or not touched.
@@ -184,6 +187,25 @@ proptest! {
         prop_assert_eq!(all().len(), before.len());
         rename::apply(&rename::undo(&steps)).unwrap();
         prop_assert_eq!(all(), before);
+    }
+
+    /// Any numbers at all: either a place on Earth that the numbers mean, or none.
+    #[test]
+    fn a_location_is_right_or_missing(lat in prop::array::uniform3((0..100i32, prop::sample::select(vec![1, 1, 1, 10, 0, -1]))), lon in prop::array::uniform3((0..200i32, prop::sample::select(vec![1, 1, 1, 10, 0, -1]))),
+        ns in prop::sample::select(vec!["N", "S", "s", "", "E", "\u{1}"]), ew in prop::sample::select(vec!["E", "W", "w", "", "N"])) {
+        let d = scratch();
+        let p = d.join("a.jpg");
+        fs::write(&p, jpeg_with_exif(&exif_with_gps(&[], &[], &gps(ns, lat, ew, lon)))).unwrap();
+        // Exif fractions are never below zero, so -1 is read as four billion.
+        let sum = |v: [(i32, i32); 3]| { let v = v.map(|(a, b)| a as f64 / b as u32 as f64); (v[0] + v[1] / 60.0 + v[2] / 3600.0, v[1].max(v[2]) <= 60.0 && v.iter().all(|n| n.is_finite())) };
+        let ((north, a), (east, b)) = (sum(lat), sum(lon));
+        let known = a && b && north <= 90.0 && east <= 180.0 && (north, east) != (0.0, 0.0) && ["N", "S", "s"].contains(&ns) && ["E", "W", "w"].contains(&ew);
+        let found = facts::read(&p).spot;
+        prop_assert_eq!(found.is_some(), known, "{:?}", found);
+        if let Some(s) = found {
+            let (north, east) = (if ns.eq_ignore_ascii_case("s") { -north } else { north }, if ew.eq_ignore_ascii_case("w") { -east } else { east });
+            prop_assert!((s.lat - north).abs() < 1e-9 && (s.lon - east).abs() < 1e-9, "{:?}", s);
+        }
     }
 
     /// Sorting panics on an order that contradicts itself.

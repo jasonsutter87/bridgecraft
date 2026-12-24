@@ -3,6 +3,7 @@ mod jpeg;
 pub(crate) mod png;
 
 use crate::entry::{ext_of, is_raw, stamp, Stamp};
+use crate::geo::Spot;
 use crate::xmp::{self, Change, Tags};
 use crate::{files, fsutil};
 use std::collections::{HashMap, HashSet};
@@ -90,11 +91,18 @@ fn packet(path: &Path, bytes: Option<&[u8]>) -> Result<Option<String>, String> {
 }
 
 /// Title, description, creator and copyright. A file that can't be read has none.
-pub fn credits(path: &Path) -> Vec<(&'static str, String)> {
+pub fn credits(path: &Path) -> Vec<(&'static str, String)> { credits_and_spot(path, false).0 }
+
+/// The same, and where the picture was taken if that is asked for. What the file
+/// itself says comes before its sidecar.
+pub(crate) fn credits_and_spot(path: &Path, ask: bool) -> (Vec<(&'static str, String)>, Option<Spot>) {
     let inside = if is_jpeg(path) { jpeg_header(path).ok().and_then(|b| jpeg::xmp(&b).ok().flatten()) }
         else if is_png(path) { files::open(path).ok().and_then(|f| png::find(BufReader::new(f), false).ok().flatten()).map(|p| p.text) }
         else { None };
-    inside.or_else(|| sidecar_text(path).ok().flatten()).and_then(|s| xmp::credits(&s).ok()).unwrap_or_default()
+    let mut spot = inside.as_deref().filter(|_| ask).and_then(xmp::spot);
+    let side = if inside.is_none() || (ask && spot.is_none()) { sidecar_text(path).ok().flatten() } else { None };
+    spot = spot.or_else(|| side.as_deref().filter(|_| ask).and_then(xmp::spot));
+    (inside.or(side).and_then(|s| xmp::credits(&s).ok()).unwrap_or_default(), spot)
 }
 
 /// Enough of a JPEG to hold its header. Most are short; none is over the second limit.
