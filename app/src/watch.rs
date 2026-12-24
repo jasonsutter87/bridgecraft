@@ -1,0 +1,164 @@
+//! Notices what other apps do to the open folder or collection: one background
+//! thread lists it again and again, and speaks up only when something differs.
+use crate::app::Place;
+use crate::tagger::Reports;
+use bridgecraft_core::entry::{self, Entry, Kind, Stamp};
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{mpsc, Arc};
+use std::time::{Duration, Instant};
+
+/// Some news needs two checks in a row, so this keeps it all under two seconds.
+const BETWEEN: Duration = Duration::from_millis(800);
+/// After a slow check, rest this many times as long as it took.
+const REST: u32 = 10;
+const LONGEST_REST: Duration = Duration::from_secs(30);
+/// How often to retry a file that stays unreadable and doesn't change.
+const TRIES: u8 = 20;
+
+pub enum News {
+    /// Everything in the place now. Only sent when it differs from before.
+    Listing(u64, Vec<Entry>),
+    /// This file's picture is out of date.
+    Picture(PathBuf),
+}
+
+enum Order {
+    Watch(u64, Place, Vec<PathBuf>, Vec<Entry>),
+    /// We tagged this file ourselves: how it was before and after.
+    Tagged(PathBuf, Stamp, Stamp),
+}
+
+pub struct Watcher {
+    orders: mpsc::Sender<Order>,
+    pub news: mpsc::Receiver<News>,
+    /// Counts the places watched, so news about an earlier one can be told apart.
+    latest: Arc<AtomicU64>,
+}
+
+impl Watcher {
+    pub fn new(reports: Reports) -> Self {
+        let (orders, inbox) = mpsc::channel();
+        let (tx, news) = mpsc::channel();
+        let latest = Arc::new(AtomicU64::new(0));
+        let current = latest.clone();
+        std::thread::spawn(move || run(inbox, tx, reports, current));
+        Watcher { orders, news, latest }
+    }
+
+    /// Watches a place, given how it was when the window listed it. `files` are
+    /// the ones a collection points at.
+    pub fn watch(&self, place: Place, files: Vec<PathBuf>, entries: Vec<Entry>) {
+        let id = self.latest.fetch_add(1, Ordering::SeqCst) + 1;
+        let _ = self.orders.send(Order::Watch(id, place, files, entries));
+    }
+    pub fn is_current(&self, id: u64) -> bool { self.latest.load(Ordering::SeqCst) == id }
+    /// Changing tags leaves the picture as it was, so it needn't be decoded again.
+    pub fn tagged(&self, path: PathBuf, before: Stamp, after: Stamp) { let _ = self.orders.send(Order::Tagged(path, before, after)); }
+}
+
+/// A file or folder, and what the window has been told about it.
+struct Known {
+    entry: Entry,
+    /// How the file and its sidecar were when each part was last read.
+    tags: Option<(Stamp, Option<Stamp>)>,
+    facts: Option<(Stamp, Option<Stamp>)>,
+    picture: Stamp,
+    tries: u8,
+    /// Missing in the last check. Some apps save by deleting and writing anew,
+    /// so a file or sidecar is only gone when two checks in a row say so.
+    gone: bool,
+    sidecar_gone: bool,
+}
+
+fn run(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Reports, latest: Arc<AtomicU64>) {
+    let mut watched: Option<Watched> = None;
+    let mut next = Instant::now() + BETWEEN;
+    loop {
+        match inbox.recv_timeout(next.saturating_duration_since(Instant::now())) {
+            Ok(Order::Watch(id, place, files, entries)) => {
+                watched = Some(Watched::new(id, place, files, entries));
+                next = Instant::now() + BETWEEN;
+            }
+            Ok(Order::Tagged(path, before, after)) => {
+                if let Some(k) = watched.as_mut().and_then(|w| w.known.get_mut(&path)) { if k.picture == before { k.picture = after } }
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => return,
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                let start = Instant::now();
+                if let Some(w) = &mut watched { w.check(&news, &reports, &latest) }
+                next = Instant::now() + (start.elapsed() * REST).clamp(BETWEEN, LONGEST_REST);
+            }
+        }
+    }
+}
+
+struct Watched { id: u64, place: Place, files: Vec<PathBuf>, known: HashMap<PathBuf, Known>, new: HashSet<PathBuf> }
+
+impl Watched {
+    fn new(id: u64, place: Place, files: Vec<PathBuf>, entries: Vec<Entry>) -> Self {
+        let known = entries.into_iter().map(|e| {
+            let now = Some((e.stamp(), e.sidecar));
+            (e.path.clone(), Known { tags: now, facts: now, picture: e.stamp(), entry: e, tries: 0, gone: false, sidecar_gone: false })
+        }).collect();
+        Watched { id, place, files, known, new: HashSet::new() }
+    }
+
+    fn check(&mut self, news: &mpsc::Sender<News>, reports: &Reports, latest: &AtomicU64) {
+        let list = match &self.place {
+            // A folder that can't be read just now, such as on a sleeping network
+            // drive, says nothing about its files.
+            Place::Folder(p) => match entry::list(p) { Ok(l) => l, Err(_) => return },
+            Place::Collection(_) => self.files.iter().filter_map(|p| entry::load(p)).collect(),
+        };
+        let here: HashSet<&PathBuf> = list.iter().map(|e| &e.path).collect();
+        let before = self.known.len();
+        self.known.retain(|p, k| { let twice = k.gone; k.gone = !here.contains(p); !(k.gone && twice) });
+        let mut differs = self.known.len() != before;
+
+        let mut new = HashSet::new();
+        // Files that may need reading, and whether each has stopped changing.
+        let mut look = Vec::new();
+        for mut e in list {
+            let path = e.path.clone();
+            if let Some(k) = self.known.get_mut(&path) {
+                let twice = k.sidecar_gone;
+                k.sidecar_gone = k.entry.sidecar.is_some() && e.sidecar.is_none();
+                if k.sidecar_gone && !twice { e.sidecar = k.entry.sidecar } else { look.push((path, k.entry.stamp() == e.stamp() && k.entry.sidecar == e.sidecar)) }
+                if k.entry != e { k.entry = e; differs = true }
+            } else if self.new.contains(&path) {
+                // Only new files that last: programs make brief ones while saving.
+                differs = true;
+                look.push((path.clone(), false));
+                self.known.insert(path, Known { tags: None, facts: None, picture: e.stamp(), entry: e, tries: 0, gone: false, sidecar_gone: false });
+            } else { new.insert(path); }
+        }
+        self.new = new;
+        if differs {
+            let _ = news.send(News::Listing(self.id, self.known.values().map(|k| k.entry.clone()).collect()));
+            reports.repaint();
+        }
+
+        for (path, settled) in look {
+            if latest.load(Ordering::SeqCst) != self.id { return }
+            let Some(k) = self.known.get_mut(&path).filter(|k| k.entry.kind != Kind::Folder) else { continue };
+            let now = Some((k.entry.stamp(), k.entry.sidecar));
+            if k.tags != now {
+                // A file caught halfway through a save keeps its old tags for now.
+                if reports.read_tags(&path) { (k.tags, k.tries) = (now, 0) }
+                else {
+                    k.tries = if settled { k.tries + 1 } else { 0 };
+                    if k.tries < TRIES { continue }
+                    k.tags = now;
+                }
+            }
+            if k.facts != now && (settled || k.facts.is_none()) { reports.read_facts(&path); k.facts = now }
+            if settled && k.picture != k.entry.stamp() {
+                k.picture = k.entry.stamp();
+                let _ = news.send(News::Picture(path));
+                reports.repaint();
+            }
+        }
+    }
+}

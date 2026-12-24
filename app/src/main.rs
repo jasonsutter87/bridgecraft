@@ -2,10 +2,15 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod app;
+mod bars;
+mod dialogs;
 mod draw;
+mod icons;
 mod panels;
 mod tagger;
 mod thumbs;
+mod views;
+mod watch;
 #[cfg(test)]
 mod tests;
 
@@ -15,7 +20,7 @@ fn main() -> eframe::Result {
     let start = std::env::args_os().nth(1).map(std::path::PathBuf::from).and_then(|p| std::path::absolute(p).ok());
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")).expect("the bundled icon is a valid PNG");
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size([1360.0, 860.0]).with_min_inner_size([820.0, 520.0]).with_icon(icon),
+        viewport: egui::ViewportBuilder::default().with_inner_size([views::USUAL_WINDOW, 860.0]).with_min_inner_size([820.0, 520.0]).with_icon(icon),
         ..Default::default()
     };
     eframe::run_native("BridgeCraft", options, Box::new(move |cc| Ok(Box::new(app::Bridge::new(&cc.egui_ctx, start)))))

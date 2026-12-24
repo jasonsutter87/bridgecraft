@@ -1,5 +1,7 @@
 //! Reading a folder directly from disk: no import, no catalog.
+use crate::meta::sidecar;
 use std::cmp::Ordering;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 use std::{fs, io};
@@ -32,33 +34,145 @@ impl Kind {
     }
 }
 
-#[derive(Clone, Debug)]
+/// A specific name for a file's type, such as "PNG image".
+pub fn type_name(path: &Path, kind: Kind) -> String {
+    let ext = ext_of(path);
+    if kind == Kind::Folder { return if cfg!(target_os = "macos") && ext == "app" { "Application" } else { "Folder" }.into() }
+    let name = match ext.as_str() {
+        "" => "File",
+        "jpg" | "jpeg" => "JPEG image",
+        "tif" | "tiff" => "TIFF image",
+        "ico" => "Icon",
+        "psd" | "psb" => "Photoshop document",
+        "ai" => "Illustrator document",
+        "indd" => "InDesign document",
+        "aep" => "After Effects project",
+        "prproj" => "Premiere Pro project",
+        "pcraft" => "PhotoCraft document",
+        "ecproj" => "EffectCraft project",
+        "fcproj" => "FilmCraft project",
+        "doc" | "docx" => "Word document",
+        "xls" | "xlsx" => "Excel spreadsheet",
+        "ppt" | "pptx" => "PowerPoint presentation",
+        "txt" => "Text file",
+        "md" => "Markdown file",
+        "htm" | "html" => "Web page",
+        "aif" | "aiff" => "AIFF audio",
+        "mov" => "QuickTime video",
+        "lnk" => "Shortcut",
+        "url" => "Web shortcut",
+        "exe" | "msi" => "Windows program",
+        "zip" => "ZIP archive",
+        _ => "",
+    };
+    if !name.is_empty() { return name.into() }
+    let what = match kind {
+        Kind::Image | Kind::Layered => "image", Kind::Raw => "RAW photo", Kind::Video => "video",
+        Kind::Audio => "audio", Kind::Document => "document", _ => "file",
+    };
+    format!("{} {what}", ext.to_uppercase())
+}
+
+/// A file's size and when it last changed. If neither differs, neither does the file.
+pub type Stamp = (u64, Option<SystemTime>);
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct Entry {
     pub path: PathBuf,
+    /// The name to show. On Windows, shortcuts lose their `.lnk`.
     pub name: String,
     pub kind: Kind,
+    pub type_name: String,
     pub size: u64,
+    pub created: Option<SystemTime>,
     pub modified: Option<SystemTime>,
+    /// The `.xmp` file that holds its tags, if there is one.
+    pub sidecar: Option<Stamp>,
 }
+
+impl Entry {
+    pub fn stamp(&self) -> Stamp { (self.size, self.modified) }
+}
+
+pub fn stamp(path: &Path) -> Option<Stamp> { fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok())) }
+
+/// The local date, like "2026-03-09". Sorts as text.
+pub fn day(t: SystemTime) -> Option<String> {
+    let t = jiff::Timestamp::try_from(t).ok()?;
+    Some(t.to_zoned_datetime(jiff::tz::TimeZone::system()).date().to_string())
+}
+
+/// The local date and time: "Today, 14:32" or "2026-03-09, 14:32".
+pub fn moment(t: SystemTime) -> Option<String> {
+    let at = jiff::Timestamp::try_from(t).ok()?.to_zoned_datetime(jiff::tz::TimeZone::system());
+    let date = day(t)?;
+    let date = if day(SystemTime::now()) == Some(date.clone()) { "Today".into() } else { date };
+    Some(format!("{date}, {:02}:{:02}", at.hour(), at.minute()))
+}
+
+/// A file size the way this system counts: 1024s on Windows, 1000s elsewhere.
+pub fn size_text(bytes: u64) -> String { size_in(bytes, if cfg!(windows) { 1024.0 } else { 1000.0 }) }
+
+fn size_in(bytes: u64, k: f64) -> String {
+    let b = bytes as f64;
+    if b < k { format!("{bytes} {}", if bytes == 1 { "byte" } else { "bytes" }) } else if b < k * k { format!("{:.0} KB", b / k) }
+    else if b < k * k * k { format!("{:.2} MB", b / k / k) } else { format!("{:.2} GB", b / k / k / k) }
+}
+
+fn shown_name(name: &str, windows: bool) -> &str {
+    const LINK: &str = ".lnk";
+    let cut = name.len().saturating_sub(LINK.len());
+    if windows && cut > 0 && name.get(cut..).is_some_and(|e| e.eq_ignore_ascii_case(LINK)) { &name[..cut] } else { name }
+}
+
+#[cfg(windows)]
+fn hidden(item: &fs::DirEntry) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const HIDDEN: u32 = 0x2;
+    item.metadata().is_ok_and(|m| m.file_attributes() & HIDDEN != 0)
+}
+#[cfg(not(windows))]
+fn hidden(item: &fs::DirEntry) -> bool { item.file_name().to_string_lossy().starts_with('.') }
 
 /// One file or folder, or `None` if it is gone or unreadable.
 pub fn load(path: &Path) -> Option<Entry> {
+    let mut e = describe(path)?;
+    if e.kind != Kind::Folder { e.sidecar = stamp(&sidecar(path)) }
+    Some(e)
+}
+
+/// All but the sidecar.
+fn describe(path: &Path) -> Option<Entry> {
     let m = fs::metadata(path).ok()?;
     let kind = if m.is_dir() { Kind::Folder } else { Kind::of(path) };
-    let name = path.file_name()?.to_string_lossy().into_owned();
-    Some(Entry { path: path.to_path_buf(), name, kind, size: m.len(), modified: m.modified().ok() })
+    let full = path.file_name()?.to_string_lossy();
+    let name = shown_name(&full, cfg!(windows) && kind != Kind::Folder).to_owned();
+    Some(Entry {
+        path: path.to_path_buf(), name, kind, type_name: type_name(path, kind),
+        size: m.len(), created: m.created().ok(), modified: m.modified().ok(), sidecar: None,
+    })
 }
 
 /// Lists a folder. Hidden files and `.xmp` sidecars are left out; a file that
 /// disappears while we read is skipped rather than failing the whole folder.
 pub fn scan(dir: &Path) -> io::Result<Vec<Entry>> {
-    let mut out = Vec::new();
+    let mut out = list(dir)?;
+    sort(&mut out, SortBy::Name, false);
+    Ok(out)
+}
+
+/// The same, in no particular order.
+pub fn list(dir: &Path) -> io::Result<Vec<Entry>> {
+    // Some disks ignore case, so `A.XMP` can belong to `a.dng`.
+    let plain = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_lowercase());
+    let (mut out, mut sidecars) = (Vec::new(), HashMap::new());
     for item in fs::read_dir(dir)?.flatten() {
         let path = item.path();
-        if item.file_name().to_string_lossy().starts_with('.') || ext_of(&path) == "xmp" { continue }
-        out.extend(load(&path));
+        if ext_of(&path) == "xmp" { if let Some(s) = stamp(&path) { sidecars.insert(plain(&path), s); } continue }
+        if hidden(&item) { continue }
+        out.extend(describe(&path));
     }
-    sort(&mut out, SortBy::Name, false);
+    for e in &mut out { if e.kind != Kind::Folder { e.sidecar = sidecars.get(&plain(&sidecar(&e.path))).copied() } }
     Ok(out)
 }
 
@@ -109,6 +223,24 @@ pub fn natural(a: &str, b: &str) -> Ordering {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn shortcuts_lose_their_ending_on_windows_only() {
+        assert_eq!(shown_name("Paint.LNK", true), "Paint");
+        assert_eq!(shown_name("Paint.lnk", false), "Paint.lnk");
+        assert_eq!(shown_name("é.png", true), "é.png");
+        assert_eq!(shown_name(".lnk", true), ".lnk");
+    }
+    #[test]
+    fn sizes_follow_the_system() {
+        assert_eq!((size_in(21_380_000, 1024.0), size_in(21_380_000, 1000.0)), ("20.39 MB".into(), "21.38 MB".into()));
+        assert_eq!((size_in(1, 1000.0), size_in(2048, 1024.0)), ("1 byte".into(), "2 KB".into()));
+    }
+    #[test]
+    fn types_are_specific() {
+        let name = |p: &str| type_name(Path::new(p), Kind::of(Path::new(p)));
+        assert_eq!(["a.PNG", "a.jpeg", "a.docx", "a.cr3", "a.xyz", "a"].map(name),
+            ["PNG image", "JPEG image", "Word document", "CR3 RAW photo", "XYZ file", "File"]);
+    }
     #[test]
     fn numbers_sort_by_value() {
         let mut v = vec!["shot10", "Shot2", "shot1", "shot010"];

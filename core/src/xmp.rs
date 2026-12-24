@@ -21,11 +21,24 @@ pub struct Tags {
 }
 
 /// Only the fields that are `Some` are changed.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Change {
     pub rating: Option<i8>,
     pub label: Option<String>,
     pub keywords: Option<Vec<String>>,
+}
+
+impl Change {
+    /// Fills the fields this one leaves open.
+    pub fn or(self, other: Change) -> Change {
+        Change { rating: self.rating.or(other.rating), label: self.label.or(other.label), keywords: self.keywords.or(other.keywords) }
+    }
+}
+
+impl From<Change> for Tags {
+    fn from(c: Change) -> Tags {
+        Tags { rating: c.rating.unwrap_or(0), label: c.label.unwrap_or_default(), keywords: c.keywords.unwrap_or_default() }
+    }
 }
 
 fn descriptions<'a, 'i>(doc: &'a Document<'i>) -> Vec<Node<'a, 'i>> {
@@ -34,23 +47,49 @@ fn descriptions<'a, 'i>(doc: &'a Document<'i>) -> Vec<Node<'a, 'i>> {
         .collect()
 }
 
-pub fn read(text: &str) -> Result<Tags, String> {
+pub fn read(text: &str) -> Result<Tags, String> { present(text).map(Tags::from) }
+
+/// The tags a packet holds. `None` means it doesn't say, unlike a rating of 0.
+pub fn present(text: &str) -> Result<Change, String> {
     let doc = Document::parse(text).map_err(|e| format!("unreadable XMP: {e}"))?;
-    let mut t = Tags::default();
+    let mut t = Change::default();
     for d in descriptions(&doc) {
         let simple = |name: &str| {
             d.attribute((XMP, name)).map(str::to_owned).or_else(|| {
                 d.children().find(|c| c.has_tag_name((XMP, name))).and_then(|c| c.text()).map(|s| s.trim().to_owned())
             })
         };
-        if let Some(r) = simple("Rating").and_then(|s| s.parse::<f32>().ok()) { t.rating = r.clamp(-1.0, 5.0) as i8 }
-        if let Some(l) = simple("Label") { t.label = l }
+        if let Some(r) = simple("Rating").and_then(|s| s.parse::<f32>().ok()) { t.rating = Some(r.clamp(-1.0, 5.0) as i8) }
+        if let Some(l) = simple("Label") { t.label = Some(l) }
         if let Some(s) = d.children().find(|c| c.has_tag_name((DC, "subject"))) {
-            t.keywords = s.descendants().filter(|n| n.has_tag_name((RDF, "li")))
-                .filter_map(|n| n.text()).map(|k| k.trim().to_owned()).filter(|k| !k.is_empty()).collect();
+            t.keywords = Some(s.descendants().filter(|n| n.has_tag_name((RDF, "li")))
+                .filter_map(|n| n.text()).map(|k| k.trim().to_owned()).filter(|k| !k.is_empty()).collect());
         }
     }
     Ok(t)
+}
+
+/// Dublin Core names and what to call them, in the order to show them.
+pub const CREDITS: [(&str, &str); 4] = [("title", "Title"), ("description", "Description"), ("creator", "Creator"), ("rights", "Copyright")];
+
+/// Title, description, creator and copyright, when the packet has them.
+/// Several creators are joined; of several languages, the default one is used.
+pub fn credits(text: &str) -> Result<Vec<(&'static str, String)>, String> {
+    const LANG: (&str, &str) = ("http://www.w3.org/XML/1998/namespace", "lang");
+    let doc = Document::parse(text).map_err(|e| format!("unreadable XMP: {e}"))?;
+    let all = descriptions(&doc);
+    Ok(CREDITS.iter().filter_map(|(name, shown)| {
+        let simple = all.iter().find_map(|d| d.attribute((DC, *name))).map(str::to_owned);
+        let nested = || {
+            let node = all.iter().flat_map(|d| d.children()).find(|c| c.has_tag_name((DC, *name)))?;
+            let items: Vec<Node> = node.descendants().filter(|n| n.has_tag_name((RDF, "li"))).collect();
+            if items.is_empty() { return node.text().map(str::to_owned) }
+            if *name == "creator" { return Some(items.iter().filter_map(|n| n.text()).map(str::trim).collect::<Vec<_>>().join(", ")) }
+            items.iter().find(|n| n.attribute(LANG) == Some("x-default")).or(items.first())?.text().map(str::to_owned)
+        };
+        let value = simple.or_else(nested)?.trim().to_owned();
+        (!value.is_empty()).then_some((*shown, value))
+    }).collect())
 }
 
 fn escape(s: &str) -> String {
@@ -61,10 +100,6 @@ fn escape(s: &str) -> String {
 }
 
 pub fn edit(text: &str, change: &Change) -> Result<String, String> {
-    let doc = Document::parse(text).map_err(|e| format!("unreadable XMP: {e}"))?;
-    let all = descriptions(&doc);
-    let first = *all.first().ok_or("this XMP has no description block")?;
-
     let mut gone: Vec<(&str, &str)> = Vec::new();
     let mut add = String::new();
     if let Some(r) = change.rating {
@@ -84,9 +119,20 @@ pub fn edit(text: &str, change: &Change) -> Result<String, String> {
         }
     }
 
+    splice(text, &gone, add)
+}
+
+/// Takes ratings, labels and keywords out, and leaves everything else.
+pub fn strip(text: &str) -> Result<String, String> { splice(text, &[(XMP, "Rating"), (XMP, "Label"), (DC, "subject")], String::new()) }
+
+/// Cuts the `gone` properties and adds new ones to the first description.
+fn splice(text: &str, gone: &[(&str, &str)], add: String) -> Result<String, String> {
+    let doc = Document::parse(text).map_err(|e| format!("unreadable XMP: {e}"))?;
+    let all = descriptions(&doc);
+    let first = *all.first().ok_or("this XMP has no description block")?;
     let mut cuts: Vec<(Range<usize>, String)> = Vec::new();
     for d in &all {
-        for &(ns, name) in &gone {
+        for &(ns, name) in gone {
             cuts.extend(d.attributes().filter(|a| a.namespace() == Some(ns) && a.name() == name).map(|a| (a.range(), String::new())));
             cuts.extend(d.children().filter(|c| c.has_tag_name((ns, name))).map(|c| (c.range(), String::new())));
         }
@@ -137,6 +183,19 @@ mod tests {
         assert!(out.contains(r#"z:Exposure="+0.35""#));
         let t = read(&out).unwrap();
         assert_eq!((t.rating, t.label.as_str()), (5, "Blue"));
+    }
+    #[test]
+    fn strip_undoes_edit() {
+        assert_eq!(strip(&edit(EMPTY, &change()).unwrap()).unwrap(), EMPTY);
+        assert_eq!(present(EMPTY).unwrap(), Change::default());
+    }
+    #[test]
+    fn credits_come_from_lists_and_languages() {
+        let src = r#"<r:RDF xmlns:r="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><r:Description xmlns:dc="http://purl.org/dc/elements/1.1/">
+            <dc:title><r:Alt><r:li xml:lang="fr">Mer</r:li><r:li xml:lang="x-default">Sea</r:li></r:Alt></dc:title>
+            <dc:creator><r:Seq><r:li>Ann</r:li><r:li>Bo</r:li></r:Seq></dc:creator><dc:rights><r:Alt><r:li/></r:Alt></dc:rights></r:Description></r:RDF>"#;
+        assert_eq!(credits(src).unwrap(), [("Title", "Sea".to_string()), ("Creator", "Ann, Bo".into())]);
+        assert!(credits(EMPTY).unwrap().is_empty());
     }
     #[test]
     fn broken_xmp_is_refused() { assert!(edit("<oops", &change()).is_err()) }
