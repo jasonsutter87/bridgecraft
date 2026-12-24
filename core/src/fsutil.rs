@@ -26,6 +26,7 @@ pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
             f.set_permissions(m.permissions())?;
         }
         f.sync_all()?;
+        drop(f); // Windows won't always rename an open file
         fs::rename(&tmp, &target)
     })();
     if result.is_err() {

@@ -14,7 +14,8 @@ pub fn plan(files: &[PathBuf], pattern: &str, start: usize) -> Result<Vec<Step>,
     for (i, from) in files.iter().enumerate() {
         let stem = from.file_stem().and_then(|s| s.to_str()).ok_or("a file name is not readable text")?;
         let mut name = expand(pattern, stem, start + i)?;
-        if name.trim().is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':', '\0']) {
+        let windows_only = cfg!(windows) && (name.contains(['<', '>', '"', '|', '?', '*']) || name.ends_with([' ', '.']));
+        if name.trim().is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':', '\0']) || windows_only {
             return Err(format!("\"{name}\" can't be used as a file name"));
         }
         if let Some(e) = from.extension() { name = format!("{name}.{}", e.to_string_lossy()) }
