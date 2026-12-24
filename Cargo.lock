@@ -482,6 +482,8 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
+ "trash",
+ "xattr",
 ]
 
 [[package]]

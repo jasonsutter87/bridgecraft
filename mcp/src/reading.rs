@@ -134,11 +134,13 @@ fn shown_facts(path: &Path) -> Facts {
     f
 }
 
-pub fn tags_json(t: Tags) -> Value {
-    let t = shown(t);
+pub fn tags_json(stored: Tags) -> Value {
+    let t = shown(stored.clone());
+    let exact = t == stored;
     let more = t.keywords.len().saturating_sub(MOST_KEYWORDS);
     let mut v = json!({ "rating": t.rating, "label": t.label, "keywords": t.keywords.iter().take(MOST_KEYWORDS).collect::<Vec<_>>() });
     if more > 0 { v["keywords_not_shown"] = more.into() }
+    if !exact { v["cleaned_for_display"] = true.into() }
     v
 }
 

@@ -56,6 +56,13 @@ impl Folders {
         Ok(p)
     }
 
+    /// Checks a path we already have, just before it is used. It must still lead
+    /// to the same place.
+    pub fn again(&self, path: &Path) -> Result<(), String> {
+        let now = self.file(path.to_str().ok_or(OUTSIDE)?)?;
+        if now == path { Ok(()) } else { Err(OUTSIDE.into()) }
+    }
+
     /// For files met in a folder or a collection, which aren't errors when left out.
     pub fn allows(&self, path: &Path) -> bool {
         path.to_str().is_some_and(|s| self.find(s).is_ok_and(|p| p.is_dir() || self.sidecar_is_ours(&p).is_ok()))
@@ -197,6 +204,21 @@ mod tests {
         symlink(p.root.join("out/s.xmp"), at("r.xmp")).unwrap();
         assert!(f.file(&text(&at("r.cr3"))).unwrap_err().contains("tags"));
         assert!(!f.allows(&at("r.cr3")));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_swapped_for_a_link_is_noticed() {
+        let (p, f) = place();
+        let file = f.file(&text(&p.allowed.join("sub/c.jpg"))).unwrap();
+        assert!(f.again(&file).is_ok());
+        fs::rename(p.allowed.join("sub"), p.allowed.join("old")).unwrap();
+        fs::write(p.root.join("out/c.jpg"), "").unwrap();
+        std::os::unix::fs::symlink(p.root.join("out"), p.allowed.join("sub")).unwrap();
+        assert!(f.again(&file).is_err());
+        fs::remove_file(p.allowed.join("sub")).unwrap();
+        std::os::unix::fs::symlink(p.allowed.join("old"), p.allowed.join("sub")).unwrap();
+        assert!(f.again(&file).is_err(), "allowed, but not the file that was checked");
     }
 
     #[test]

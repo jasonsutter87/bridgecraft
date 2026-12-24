@@ -37,6 +37,7 @@ jobs:
       - run: |
           mkdir "$HOME/bridgecraft-scratch"
           BRIDGECRAFT_BIN_TEST="$HOME/bridgecraft-scratch" cargo test --locked -p bridgecraft-core --test files discards -- --ignored
+          BRIDGECRAFT_BIN_TEST="$HOME/bridgecraft-scratch" cargo test --locked -p bridgecraft-mcp --test changing discards -- --ignored
         shell: bash
       - if: runner.os == 'Linux'
         run: cargo test --locked -p bridgecraft large_folder -- --ignored --nocapture

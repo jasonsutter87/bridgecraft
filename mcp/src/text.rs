@@ -14,6 +14,14 @@ pub fn clean(s: &str) -> String {
     out
 }
 
+/// Text from the assistant that is to be stored: refused rather than changed.
+pub fn check<'a>(what: &str, s: &'a str, longest: usize) -> Result<&'a str, String> {
+    if s.trim().is_empty() { return Err(format!("{what} is empty")) }
+    if s.chars().count() > longest { return Err(format!("{what} is longer than {longest} characters")) }
+    if clean(s) != s { return Err(format!("{what} has characters that can't be seen")) }
+    Ok(s)
+}
+
 fn unseen(c: char) -> bool {
     c.is_control() || matches!(c,
         '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}' | '\u{1160}' | '\u{17b4}' | '\u{17b5}' | '\u{180b}'..='\u{180f}'
@@ -31,5 +39,7 @@ mod tests {
         assert_eq!(clean("Zoë 日本 🎄"), "Zoë 日本 🎄");
         let long = clean(&"é".repeat(5_000));
         assert!(long.ends_with(CUT) && long.chars().count() == LONGEST + CUT.len());
+        assert!(check("a keyword", "fine", 10).is_ok());
+        for no in ["", "  ", "a\nb", "a\u{202e}", "much too long"] { assert!(check("a keyword", no, 10).is_err(), "{no:?}") }
     }
 }
