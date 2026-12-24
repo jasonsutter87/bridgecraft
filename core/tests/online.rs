@@ -109,7 +109,8 @@ fn nothing_else_in_the_project_opens_files() {
     let (mut looked, mut found) = (0, vec![]);
     for part in ["core/src", "core/src/meta", "app/src", "mcp/src"] {
         for f in fs::read_dir(root.join(part)).unwrap().flatten().map(|f| f.path()).filter(|f| f.extension().is_some_and(|e| e == "rs")) {
-            let text = fs::read_to_string(&f).unwrap();
+            // Git may have given it the line endings of Windows.
+            let text = fs::read_to_string(&f).unwrap().replace("\r\n", "\n");
             // Tests at the end of a file may read what they made.
             let code = text.split("#[cfg(test)]\nmod ").next().unwrap();
             looked += 1;
