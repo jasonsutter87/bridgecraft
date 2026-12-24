@@ -32,21 +32,88 @@ impl Kind {
     }
 }
 
+/// A specific name for a file's type, such as "PNG image".
+pub fn type_name(path: &Path, kind: Kind) -> String {
+    if kind == Kind::Folder { return "Folder".into() }
+    let ext = ext_of(path);
+    let name = match ext.as_str() {
+        "" => "File",
+        "jpg" | "jpeg" => "JPEG image",
+        "tif" | "tiff" => "TIFF image",
+        "ico" => "Icon",
+        "psd" | "psb" => "Photoshop document",
+        "ai" => "Illustrator document",
+        "indd" => "InDesign document",
+        "aep" => "After Effects project",
+        "prproj" => "Premiere Pro project",
+        "pcraft" => "PhotoCraft document",
+        "ecproj" => "EffectCraft project",
+        "fcproj" => "FilmCraft project",
+        "doc" | "docx" => "Word document",
+        "xls" | "xlsx" => "Excel spreadsheet",
+        "ppt" | "pptx" => "PowerPoint presentation",
+        "txt" => "Text file",
+        "md" => "Markdown file",
+        "htm" | "html" => "Web page",
+        "aif" | "aiff" => "AIFF audio",
+        "mov" => "QuickTime video",
+        "lnk" => "Shortcut",
+        "url" => "Web shortcut",
+        "exe" | "msi" => "Windows program",
+        "zip" => "ZIP archive",
+        _ => "",
+    };
+    if !name.is_empty() { return name.into() }
+    let what = match kind {
+        Kind::Image | Kind::Layered => "image", Kind::Raw => "RAW photo", Kind::Video => "video",
+        Kind::Audio => "audio", Kind::Document => "document", _ => "file",
+    };
+    format!("{} {what}", ext.to_uppercase())
+}
+
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub path: PathBuf,
+    /// The name to show. On Windows, shortcuts lose their `.lnk`.
     pub name: String,
     pub kind: Kind,
+    pub type_name: String,
     pub size: u64,
+    pub created: Option<SystemTime>,
     pub modified: Option<SystemTime>,
 }
+
+/// The local date, like "2026-03-09". Sorts as text.
+pub fn day(t: SystemTime) -> Option<String> {
+    let t = jiff::Timestamp::try_from(t).ok()?;
+    Some(t.to_zoned_datetime(jiff::tz::TimeZone::system()).date().to_string())
+}
+
+fn shown_name(name: &str, windows: bool) -> &str {
+    const LINK: &str = ".lnk";
+    let cut = name.len().saturating_sub(LINK.len());
+    if windows && cut > 0 && name.get(cut..).is_some_and(|e| e.eq_ignore_ascii_case(LINK)) { &name[..cut] } else { name }
+}
+
+#[cfg(windows)]
+fn hidden(item: &fs::DirEntry) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const HIDDEN: u32 = 0x2;
+    item.metadata().is_ok_and(|m| m.file_attributes() & HIDDEN != 0)
+}
+#[cfg(not(windows))]
+fn hidden(item: &fs::DirEntry) -> bool { item.file_name().to_string_lossy().starts_with('.') }
 
 /// One file or folder, or `None` if it is gone or unreadable.
 pub fn load(path: &Path) -> Option<Entry> {
     let m = fs::metadata(path).ok()?;
     let kind = if m.is_dir() { Kind::Folder } else { Kind::of(path) };
-    let name = path.file_name()?.to_string_lossy().into_owned();
-    Some(Entry { path: path.to_path_buf(), name, kind, size: m.len(), modified: m.modified().ok() })
+    let full = path.file_name()?.to_string_lossy();
+    let name = shown_name(&full, cfg!(windows) && kind != Kind::Folder).to_owned();
+    Some(Entry {
+        path: path.to_path_buf(), name, kind, type_name: type_name(path, kind),
+        size: m.len(), created: m.created().ok(), modified: m.modified().ok(),
+    })
 }
 
 /// Lists a folder. Hidden files and `.xmp` sidecars are left out; a file that
@@ -55,7 +122,7 @@ pub fn scan(dir: &Path) -> io::Result<Vec<Entry>> {
     let mut out = Vec::new();
     for item in fs::read_dir(dir)?.flatten() {
         let path = item.path();
-        if item.file_name().to_string_lossy().starts_with('.') || ext_of(&path) == "xmp" { continue }
+        if hidden(&item) || ext_of(&path) == "xmp" { continue }
         out.extend(load(&path));
     }
     sort(&mut out, SortBy::Name, false);
@@ -109,6 +176,19 @@ pub fn natural(a: &str, b: &str) -> Ordering {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn shortcuts_lose_their_ending_on_windows_only() {
+        assert_eq!(shown_name("Paint.LNK", true), "Paint");
+        assert_eq!(shown_name("Paint.lnk", false), "Paint.lnk");
+        assert_eq!(shown_name("é.png", true), "é.png");
+        assert_eq!(shown_name(".lnk", true), ".lnk");
+    }
+    #[test]
+    fn types_are_specific() {
+        let name = |p: &str| type_name(Path::new(p), Kind::of(Path::new(p)));
+        assert_eq!(["a.PNG", "a.jpeg", "a.docx", "a.cr3", "a.xyz", "a"].map(name),
+            ["PNG image", "JPEG image", "Word document", "CR3 RAW photo", "XYZ file", "File"]);
+    }
     #[test]
     fn numbers_sort_by_value() {
         let mut v = vec!["shot10", "Shot2", "shot1", "shot010"];

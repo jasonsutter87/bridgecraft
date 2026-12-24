@@ -85,3 +85,26 @@ fn finds_windows_programs() {
     assert_eq!(names, ["Adobe After Effects 2026", "Adobe Lightroom Classic", "Adobe Photoshop 2026", "Adobe Premiere Pro 2026", "PhotoCraft"]);
     fs::remove_dir_all(d).unwrap();
 }
+
+#[test]
+fn hidden_files_and_sidecars_are_left_out() {
+    let d = dir("hidden");
+    for n in ["seen.png", "seen.png.xmp", ".secret", "desktop.ini"] { fs::write(d.join(n), n).unwrap() }
+    let hidden = if cfg!(windows) { "desktop.ini" } else { ".secret" };
+    #[cfg(windows)]
+    assert!(std::process::Command::new("attrib").arg("+h").arg(d.join(hidden)).status().unwrap().success());
+    let names: Vec<_> = entry::scan(&d).unwrap().into_iter().map(|e| e.name).collect();
+    assert!(names.contains(&"seen.png".to_string()) && !names.contains(&hidden.to_string()));
+    assert_eq!(names.len(), 2, "{names:?}");
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn entries_carry_dates() {
+    let d = dir("dates");
+    fs::write(d.join("a.png"), "").unwrap();
+    let e = &entry::scan(&d).unwrap()[0];
+    let day = entry::day(e.modified.unwrap()).unwrap();
+    assert!(day.len() == 10 && day.starts_with("20"), "{day}");
+    fs::remove_dir_all(d).unwrap();
+}
