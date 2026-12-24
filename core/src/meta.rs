@@ -147,7 +147,7 @@ fn read_png(path: &Path) -> Result<Tags, String> {
     }
 }
 
-fn write_png(path: &Path, change: &Change, was: [Option<Stamp>; 2]) -> Result<(), Refused> {
+fn write_png(path: &Path, change: &Change, was: Stamps) -> Result<(), Refused> {
     let b = fs::read(path).map_err(|e| e.to_string())?;
     let old = png(Cursor::new(&b), true)?;
     let side = sidecar_text(path)?;
@@ -216,7 +216,11 @@ pub fn read(path: &Path) -> Result<Tags, String> {
     packet(path, bytes.as_deref())?.map_or(Ok(Tags::default()), |s| xmp::read(&s))
 }
 
-pub fn write(path: &Path, change: &Change) -> Result<(), String> { save(path, change).map_err(|e| e.to_string()) }
+pub fn write(path: &Path, change: &Change) -> Result<(), String> { save(path, change, stamps(path)).map_err(|e| e.to_string()) }
+
+/// How the picture and its sidecar are now. Take these before reading either.
+type Stamps = [Option<Stamp>; 2];
+fn stamps(path: &Path) -> Stamps { [stamp(path), stamp(&sidecar(path))] }
 
 /// Why tags weren't saved. If another app got there first, it is worth trying again.
 enum Refused { Changed, Other(String) }
@@ -235,10 +239,11 @@ pub enum Edit { Rating(i8), Label(String), AddKeyword(String), RemoveKeyword(Str
 pub fn edit(path: &Path, edits: &[Edit]) -> Result<Tags, String> {
     const TRIES: u32 = 5;
     for n in 1.. {
+        let was = stamps(path);
         let mut tags = read(path)?;
         let change = combine(&mut tags, edits);
         if change == Change::default() { return Ok(tags) }
-        match save(path, &change) {
+        match save(path, &change, was) {
             Ok(()) => return Ok(tags),
             Err(Refused::Changed) if n < TRIES => std::thread::sleep(std::time::Duration::from_millis(10 * n as u64)),
             Err(e) => return Err(e.to_string()),
@@ -262,10 +267,9 @@ fn combine(tags: &mut Tags, edits: &[Edit]) -> Change {
     change
 }
 
-fn save(path: &Path, change: &Change) -> Result<(), Refused> {
+/// Refuses if the file or its sidecar is no longer as it `was`.
+fn save(path: &Path, change: &Change, was: Stamps) -> Result<(), Refused> {
     if !path.is_file() { return Err("only files can be tagged".into()) }
-    // How the picture and its sidecar are before anything is read from them.
-    let was = [stamp(path), stamp(&sidecar(path))];
     if is_png(path) { return write_png(path, change, was) }
     let bytes = if is_jpeg(path) { Some(fs::read(path).map_err(|e| e.to_string())?) } else { None };
     let old = packet(path, bytes.as_deref())?;
