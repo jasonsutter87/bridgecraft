@@ -14,8 +14,8 @@ const BETWEEN: Duration = Duration::from_millis(800);
 /// After a slow check, rest this many times as long as it took.
 const REST: u32 = 10;
 const LONGEST_REST: Duration = Duration::from_secs(30);
-/// A check that takes longer than this may never end.
-const STUCK: Duration = Duration::from_secs(10);
+/// A check that takes longer than this may never end, so the next place doesn't wait for it.
+const STUCK: Duration = Duration::from_secs(1);
 /// How often to retry a file that stays unreadable and doesn't change.
 const TRIES: u8 = 20;
 
