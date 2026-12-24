@@ -12,8 +12,9 @@ rename them in batches, and open them in the Craft apps or in Adobe's.
 
 | Part | State |
 | --- | --- |
-| Browse folders, favorites, thumbnails, preview | Working |
-| Ratings, labels, keywords (XMP) | Working: inside JPEGs, sidecars for other files |
+| Browse folders, favorites, preview; thumbnail, detail and list views | Working |
+| New folder, move to the Trash or Recycle Bin | Working on Mac; not yet tried by a person on Windows or Linux |
+| Ratings, labels, keywords (XMP) | Working: inside JPEGs and PNGs, sidecars for other files |
 | Review: full-size view with keyboard rating | Working |
 | Filters and collections | Working |
 | Batch rename with preview and undo | Working |
