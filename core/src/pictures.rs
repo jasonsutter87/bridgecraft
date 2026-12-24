@@ -7,7 +7,7 @@ use image::{metadata::Orientation, DynamicImage, ImageDecoder, ImageReader, Rgba
 use std::io::{self, BufReader};
 use std::path::Path;
 #[cfg(target_os = "macos")]
-use std::{process::{Command, Stdio}, time::{Duration, Instant}};
+use {crate::icons::memory_of, std::{process::{Command, Stdio}, sync::Mutex, time::{Duration, Instant}}};
 
 pub fn can_show(kind: Kind) -> bool { matches!(kind, Kind::Image | Kind::Raw | Kind::Layered) }
 /// Windows also makes thumbnails of videos.
@@ -80,7 +80,7 @@ fn mac_converter(path: &Path, side: u32) -> Option<DynamicImage> {
     let made = place.path().join("picture.png");
     let mut sips = Command::new("/usr/bin/sips");
     sips.args(["-s", "format", "png", "-Z", &side.to_string()]).arg(path).arg("--out").arg(&made);
-    if within(&mut sips, LONGEST) { open(&made).ok() } else { None }
+    if within(&mut sips, LONGEST, MOST_MEMORY) { open(&made).ok() } else { None }
 }
 #[cfg(not(target_os = "macos"))]
 fn mac_converter(_: &Path, _: u32) -> Option<DynamicImage> { None }
@@ -89,13 +89,22 @@ fn mac_converter(_: &Path, _: u32) -> Option<DynamicImage> { None }
 #[cfg(target_os = "macos")]
 const LONGEST: Duration = Duration::from_secs(30);
 
-/// Whether a program did its work in time. If it takes longer, it is stopped.
+/// Not every format says how large its picture is before it is opened. A RAW photo
+/// of 150 megapixels needs just under this much, and one of 100 about 1.4 GB.
 #[cfg(target_os = "macos")]
-fn within(program: &mut Command, limit: Duration) -> bool {
+const MOST_MEMORY: u64 = 2 << 30;
+
+/// Whether a program did its work within these limits. If it goes over one, it is
+/// stopped. Only one runs at a time, so that two large pictures don't add up.
+#[cfg(target_os = "macos")]
+fn within(program: &mut Command, limit: Duration, memory: u64) -> bool {
+    static TURN: Mutex<()> = Mutex::new(());
+    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     let start = Instant::now();
     let Ok(mut child) = program.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() else { return false };
     while start.elapsed() < limit {
         match child.try_wait() {
+            Ok(None) if memory_of(child.id()) > memory => break,
             Ok(None) => std::thread::sleep(Duration::from_millis(5)),
             done => return done.is_ok_and(|s| s.is_some_and(|s| s.success())),
         }
@@ -122,8 +131,25 @@ mod tests {
     #[test]
     fn a_program_that_takes_too_long_is_stopped() {
         let start = Instant::now();
-        assert!(!within(Command::new("/bin/sleep").arg("60"), Duration::from_millis(200)));
+        assert!(!within(Command::new("/bin/sleep").arg("60"), Duration::from_millis(200), MOST_MEMORY));
         assert!(start.elapsed() < Duration::from_secs(10));
-        assert!(within(&mut Command::new("/usr/bin/true"), LONGEST) && !within(&mut Command::new("/usr/bin/false"), LONGEST));
+        assert!(within(&mut Command::new("/usr/bin/true"), LONGEST, MOST_MEMORY) && !within(&mut Command::new("/usr/bin/false"), LONGEST, MOST_MEMORY));
+    }
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_program_that_uses_too_much_memory_is_stopped() {
+        let start = Instant::now();
+        let mut greedy = Command::new("/usr/bin/perl");
+        greedy.args(["-e", "$x = 'a' x 200_000_000; sleep 20"]);
+        assert!(!within(&mut greedy, LONGEST, 50 << 20));
+        assert!(start.elapsed() < Duration::from_secs(10), "stopped for its memory, not when it was done");
+        assert!(memory_of(std::process::id()) > 1 << 20);
+    }
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn only_one_program_runs_at_a_time() {
+        let start = Instant::now();
+        std::thread::scope(|s| for _ in 0..3 { s.spawn(|| assert!(within(Command::new("/bin/sleep").arg("0.3"), LONGEST, MOST_MEMORY))); });
+        assert!(start.elapsed() > Duration::from_millis(850));
     }
 }

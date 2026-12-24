@@ -14,19 +14,38 @@ impl Session {
     pub fn thumbnail(&self, path: &Path, side: u32) -> Option<RgbaImage> { system::thumbnail(self, path, side) }
 }
 
-/// Whether a shortcut mentions another computer. Windows may contact it just to
+/// How many bytes of memory another program of ours uses, as Activity Monitor counts it. 0 if it has ended.
+#[cfg(target_os = "macos")]
+pub(crate) fn memory_of(program: u32) -> u64 {
+    let mut about = std::mem::MaybeUninit::<libc::rusage_info_v4>::zeroed();
+    // SAFETY: `about` is the kind of record that this version number asks for, and all
+    // zeros is a valid one, should the call fail.
+    unsafe {
+        libc::proc_pid_rusage(program as i32, libc::RUSAGE_INFO_V4, about.as_mut_ptr().cast());
+        about.assume_init().ri_phys_footprint
+    }
+}
+
+/// Whether a shortcut or a folder mentions another computer. Windows may contact it just to
 /// draw the icon, and sign in there. Our own card does for such a file.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn names_a_server(path: &Path) -> bool {
     const LONGEST: u64 = 1024 * 1024;
     let kind = crate::entry::ext_of(path);
-    if !matches!(kind.as_str(), "lnk" | "url") { return false }
+    let folder = path.is_dir();
+    // These are rare, and always say where something else is.
+    if !folder && matches!(kind.as_str(), "scf" | "library-ms" | "searchconnector-ms" | "search-ms") { return true }
+    if !folder && !matches!(kind.as_str(), "lnk" | "url") { return false }
+    // A folder can name its icon in a file of its own.
+    let own = path.join("desktop.ini");
+    if folder && !crate::fsutil::is_taken(&own) { return false }
+    let path = if folder { &own } else { path };
     // Text can be stored with one byte for each letter, or two. Without the empty ones, both look alike.
     let Ok(b) = crate::files::read(path, LONGEST) else { return true };
     let b: Vec<u8> = b.into_iter().filter(|b| *b != 0).map(|b| b.to_ascii_lowercase()).collect();
     let has = |what: &[u8]| b.windows(what.len()).any(|w| w == what);
     // An ordinary web address is only opened, but its icon can be elsewhere.
-    has(b"\\\\") || (kind == "url" && (has(b"file:") || b.split(|c| *c == b'\n').any(|l| l.trim_ascii_start().starts_with(b"iconfile") && l.windows(2).any(|w| w == b"//"))))
+    has(b"\\\\") || (folder && [&b"//"[..], b"/\\", b"\\/", b"file:"].iter().any(|w| has(w))) || (kind == "url" && (has(b"file:") || b.split(|c| *c == b'\n').any(|l| l.trim_ascii_start().starts_with(b"iconfile") && l.windows(2).any(|w| w == b"//"))))
 }
 
 /// Our own mark for a shortcut, bottom left: a white square with an arrow.
@@ -221,6 +240,22 @@ mod tests {
             ("e.url", b"[InternetShortcut]\r\nURL=https://example.org/\r\n".to_vec(), false), ("f.url", b"[InternetShortcut]\r\nURL=https://example.org/\r\nIconFile=//server/i.ico".to_vec(), true),
             ("g.url", b"[InternetShortcut]\r\nURL=FILE://server/x".to_vec(), true), ("h.txt", br"\\server\x".to_vec(), false)] {
             std::fs::write(d.join(n), b).unwrap();
+            assert_eq!(names_a_server(&d.join(n)), yes, "{n}");
+        }
+    }
+
+    #[test]
+    fn so_is_a_folder_or_a_library_with_an_icon_from_there() {
+        let (_keep, d) = scratch();
+        for n in ["a.scf", "a.library-ms", "a.searchconnector-ms"] {
+            std::fs::write(d.join(n), "").unwrap();
+            assert!(names_a_server(&d.join(n)), "{n}");
+        }
+        let wide = |s: &str| s.encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<u8>>();
+        for (n, b, yes) in [("plain", None, false), ("own", Some(wide("[.ShellClassInfo]\r\nIconResource=C:\\icons\\a.ico,0")), false), ("far", Some(wide(r"IconResource=\\server\a.ico,0")), true),
+            ("slashes", Some(b"IconFile=//server/a.ico".to_vec()), true), ("mixed.scf", Some(br"IconFile=/\server\a.ico".to_vec()), true)] {
+            std::fs::create_dir(d.join(n)).unwrap();
+            if let Some(b) = b { std::fs::write(d.join(n).join("desktop.ini"), b).unwrap() }
             assert_eq!(names_a_server(&d.join(n)), yes, "{n}");
         }
     }
