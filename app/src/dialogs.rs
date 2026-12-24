@@ -2,10 +2,11 @@
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
 use crate::commands::{Command, DIGITS};
+use crate::fetch::{plan_text, KEEP_FREE};
 use crate::text::{count, file_name, keys_text};
 use crate::theme::color;
 use crate::widgets::{first_few, typed};
-use bridgecraft_core::discard;
+use bridgecraft_core::{discard, entry::size_text};
 use eframe::egui::{self, Align2, Ui};
 
 impl Bridge {
@@ -15,7 +16,8 @@ impl Bridge {
             Dialog::Rename => "Rename files".into(),
             Dialog::NewFolder => "New folder".into(),
             Dialog::Bin => format!("Move to {}", discard::NAME),
-            Dialog::Run => "Could run a program".into(),
+            Dialog::Run => if self.forms.risky { "Could run a program" } else { "Online only" }.into(),
+            Dialog::Download => "Download".into(),
             Dialog::Keys => "Keyboard shortcuts".into(),
         };
         let mut open = true;
@@ -26,6 +28,7 @@ impl Bridge {
                 Dialog::NewFolder => self.new_folder_box(ui, acts),
                 Dialog::Bin => self.bin_box(ui, acts),
                 Dialog::Run => self.run_box(ui, acts),
+                Dialog::Download => self.download_box(ui, acts),
                 _ => keys_box(ui),
             }
         });
@@ -69,14 +72,29 @@ impl Bridge {
         });
     }
 
+    fn download_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let p = &self.forms.download;
+        ui.label(format!("Download {}?", count(p.files.len(), "file")));
+        first_few(ui, p.files.iter().map(|f| egui::RichText::new(file_name(f)).weak()));
+        ui.label(plan_text(p));
+        if !p.fits() { ui.colored_label(color::REJECTED, format!("That doesn't fit. BridgeCraft leaves at least {} free. Select fewer files.", size_text(KEEP_FREE))); }
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            if ui.add_enabled(p.fits(), egui::Button::new("Download")).clicked() { acts.push(Act::Download) }
+            if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+        });
+    }
+
     fn run_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let with = self.forms.to_app.as_ref().map(|a| format!(" in {}", a.name)).unwrap_or_default();
-        ui.label(format!("Open {}{with}? It could run a program instead of showing a document.", count(self.forms.to_open.len(), "file")));
+        let what = count(self.forms.to_open.len(), "file");
+        ui.label(if self.forms.risky { format!("Open {what}{with}? It could run a program instead of showing a document.") } else { format!("Open {what}{with}? That downloads what isn't on this computer yet.") });
         first_few(ui, self.forms.to_open.iter().map(|p| egui::RichText::new(file_name(p)).weak()));
+        if !self.forms.download.files.is_empty() { ui.weak(plan_text(&self.forms.download)); ui.weak("BridgeCraft can't check what is in a file before it is here."); }
         ui.weak("Only open it if you know where it came from.");
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            if ui.button("Open anyway").clicked() { acts.push(Act::OpenAnyway) }
+            if ui.button(if self.forms.risky { "Open anyway" } else { "Download and open" }).clicked() { acts.push(Act::OpenAnyway) }
             if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
         });
     }

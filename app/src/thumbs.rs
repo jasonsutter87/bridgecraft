@@ -75,12 +75,23 @@ impl Thumbs {
 
     pub fn get(&mut self, path: &Path, size: u32) -> &Pic { self.request((path.to_path_buf(), Want::Picture(size)), path) }
 
+    /// A picture that was made before. Asks for nothing.
+    pub fn had(&mut self, path: &Path) -> Option<&TextureHandle> {
+        let clock = self.clock;
+        let sizes = [PREVIEW, SHARP, THUMB].map(|s| (path.to_path_buf(), Want::Picture(s)));
+        let key = sizes.into_iter().find(|k| self.slots.get(k).is_some_and(|s| matches!(s.pic, Pic::Ready(_))))?;
+        let slot = self.slots.get_mut(&key)?;
+        slot.used = clock;
+        if let Pic::Ready(t) = &slot.pic { Some(t) } else { None }
+    }
+
     /// The icon the system uses for a file.
     pub fn icon(&mut self, path: &Path, kind: Kind) -> Option<egui::TextureId> {
         let name = if has_own_icon(path, kind) { path.to_path_buf() } else { format!("*.{}", ext_of(path)).into() };
         if let Pic::Ready(t) = self.request((name, Want::Icon), path) { Some(t.id()) } else { None }
     }
-    pub fn icon_of(&mut self, e: &Entry) -> Option<egui::TextureId> { self.icon(&e.path, e.kind) }
+    /// None for a file that is online only: asking for it could download the file.
+    pub fn icon_of(&mut self, e: &Entry) -> Option<egui::TextureId> { if e.online_only { None } else { self.icon(&e.path, e.kind) } }
 
     fn request(&mut self, key: Key, from: &Path) -> &Pic {
         let clock = self.clock;

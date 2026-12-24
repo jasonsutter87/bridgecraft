@@ -1,13 +1,14 @@
 //! The Map view: photos where they were taken, those close together in one hotspot,
 //! and below the map a strip with the photos of the hotspot that was clicked.
 use crate::act::Act;
-use crate::app::Bridge;
+use crate::app::{Bridge, Dialog};
 use crate::commands::Command;
 use crate::draw::{self, Icon, icon_button};
 use crate::listing::Listing;
 use crate::squares::Squares;
 use crate::text::{count, keys_text};
 use crate::theme::color;
+use crate::views::told;
 use crate::thumbs::{Pic, THUMB};
 use bridgecraft_core::entry::Kind;
 use bridgecraft_core::map::{flat, round, Flat, Hotspot, Hotspots, Sight, APART};
@@ -25,7 +26,7 @@ const FIT_ZOOM: f64 = 9.0;
 
 /// Which photos the strip shows.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub enum Strip { #[default] Empty, Picked(HashSet<PathBuf>), NoPlace }
+pub enum Strip { #[default] Empty, Picked(HashSet<PathBuf>), NoPlace, Away }
 
 pub struct MapView {
     pub sight: Sight,
@@ -37,6 +38,8 @@ pub struct MapView {
     /// Photos without a location, and how many haven't been read yet.
     pub nowhere: Vec<usize>,
     pub unread: usize,
+    /// Photos that may have a location, but are online only.
+    pub away: Vec<usize>,
     pub strip: Strip,
     strip_photos: Vec<usize>,
     /// Where the photos in the strip were taken, if it is one hotspot.
@@ -52,7 +55,7 @@ pub struct MapView {
 impl Default for MapView {
     fn default() -> MapView {
         MapView {
-            sight: Sight::new([800.0, 500.0]), moved: false, hotspots: Hotspots::default(), places: vec![], nowhere: vec![], unread: 0,
+            sight: Sight::new([800.0, 500.0]), moved: false, hotspots: Hotspots::default(), places: vec![], nowhere: vec![], unread: 0, away: vec![],
             strip: Strip::Empty, strip_photos: vec![], strip_at: None, from: None, refreshed: Instant::now(), squares: None, focus: None,
         }
     }
@@ -64,7 +67,7 @@ impl MapView {
     /// For another folder: start again, but keep the squares.
     pub fn leave(&mut self) { *self = MapView { squares: self.squares.take(), sight: Sight::new(self.sight.size), ..Default::default() } }
 
-    pub fn photos(&self) -> usize { self.places.len() + self.nowhere.len() + self.unread }
+    pub fn photos(&self) -> usize { self.places.len() + self.nowhere.len() + self.away.len() + self.unread }
 
     /// Takes in changes to the files. While many locations are being read, only now and then.
     fn refresh(&mut self, files: &Listing, ctx: &egui::Context) {
@@ -75,11 +78,13 @@ impl MapView {
         if same_files && self.refreshed.elapsed() < BETWEEN { return ctx.request_repaint_after(BETWEEN) }
         let mut found = vec![];
         self.nowhere.clear();
+        self.away.clear();
         self.unread = 0;
         for (i, &e) in files.shown.iter().enumerate() {
             let e = &files.entries[e];
             if !is_photo(e.kind) { continue }
             match files.facts.get(&e.path).map(|f| f.spot) {
+                None | Some(None) if e.online_only || e.sidecar_online_only => self.away.push(i),
                 None => self.unread += 1,
                 Some(None) => self.nowhere.push(i),
                 Some(Some(s)) => found.push((i as u32, flat(s))),
@@ -96,6 +101,7 @@ impl MapView {
         self.strip_photos = match &self.strip {
             Strip::Empty => vec![],
             Strip::NoPlace => self.nowhere.clone(),
+            Strip::Away => self.away.clone(),
             Strip::Picked(p) => (0..files.shown.len()).filter(|&i| files.at(i).is_some_and(|e| p.contains(&e.path))).collect(),
         };
         if self.strip_photos.is_empty() { self.strip = Strip::Empty }
@@ -135,8 +141,7 @@ impl MapView {
         let whereabouts = world::ready().zip(at.filter(together)).and_then(|(w, a)| whereabouts(w, a));
         format!("{}{}", count(photos.len(), "photo"), whereabouts.map_or(String::new(), |w| format!(", {w}")))
     }
-    pub fn show_nowhere(&mut self, files: &Listing) { self.strip = Strip::NoPlace; self.fill_strip(files) }
-    pub fn close_strip(&mut self) { self.strip = Strip::Empty; self.strip_photos.clear() }
+    pub fn show_strip(&mut self, files: &Listing, which: Strip) { self.strip = which; self.fill_strip(files) }
 }
 
 /// "near Oslo", or how far from it.
@@ -284,9 +289,14 @@ impl Bridge {
         if !m.places.is_empty() { return }
         let (title, text) = if m.photos() == 0 { ("No photos here", "The map shows photos where they were taken. Open a folder that has some.".to_owned()) }
             else if m.unread > 0 { ("Looking for locations", format!("{} left to read.", count(m.unread, "photo"))) }
+            else if m.nowhere.is_empty() {
+                ("Not on this computer", format!("{} online only, so BridgeCraft can't tell where {} taken. It never downloads files by itself: click \"{} not downloaded\" below to choose some.",
+                    if m.photos() == 1 { "This photo is".to_owned() } else { format!("These {} photos are", m.photos()) }, if m.photos() == 1 { "it was" } else { "they were" }, m.away.len()))
+            }
             else {
-                let who = if m.photos() == 1 { "This photo doesn't".to_owned() } else { format!("These {} photos don't", m.photos()) };
-                ("Nothing to put on the map", format!("{who} say where {} taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.", if m.photos() == 1 { "it was" } else { "they were" }))
+                let n = m.nowhere.len();
+                let who = if n == 1 { "This photo doesn't".to_owned() } else { format!("These {n} photos don't") };
+                ("Nothing to put on the map", format!("{who} say where {} taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.", if n == 1 { "it was" } else { "they were" }))
             };
         let wide = WIDE.min(area.width() - 24.0);
         let title = ui.painter().layout(title.into(), FontId::proportional(16.0), color::TEXT, wide - 32.0);
@@ -307,15 +317,21 @@ impl Bridge {
         let m = &self.map;
         let photos = m.strip_photos.clone();
         ui.allocate_ui_with_layout(vec2(ui.available_width(), 22.0), Layout::right_to_left(Align::Center), |ui| {
-            if m.strip != Strip::Empty && icon_button(ui, Icon::Clear, false, "Close these photos").clicked() { acts.push(Act::MapStrip(false)) }
+            if m.strip != Strip::Empty && icon_button(ui, Icon::Clear, false, "Close these photos").clicked() { acts.push(Act::MapStrip(Strip::Empty)) }
+            if m.strip == Strip::Away && ui.button(RichText::new("Download all…").size(13.0)).clicked() { acts.push(Act::PickAll(photos.clone(), photos[0])); acts.push(Act::Ask(Dialog::Download)) }
             if m.strip != Strip::NoPlace && !m.nowhere.is_empty() {
                 let n = m.nowhere.len();
                 let text = format!("{} {} no location", count(n, "photo"), if n == 1 { "has" } else { "have" });
-                if ui.button(RichText::new(text).size(13.0)).on_hover_text("Show them here").clicked() { acts.push(Act::MapStrip(true)) }
+                if ui.button(RichText::new(text).size(13.0)).on_hover_text("Show them here").clicked() { acts.push(Act::MapStrip(Strip::NoPlace)) }
+            }
+            if m.strip != Strip::Away && !m.away.is_empty() {
+                let tip = "These are online only, so BridgeCraft can't tell where they were taken. Click to show them here";
+                if ui.button(RichText::new(format!("{} not downloaded", m.away.len())).size(13.0)).on_hover_text(tip).clicked() { acts.push(Act::MapStrip(Strip::Away)) }
             }
             if m.unread > 0 { ui.label(RichText::new(format!("Reading {}…", count(m.unread, "photo"))).size(13.0).weak()); }
             let title = match &m.strip {
                 Strip::NoPlace => format!("{} with no location", count(photos.len(), "photo")),
+                Strip::Away => format!("{} not downloaded", count(photos.len(), "photo")),
                 Strip::Picked(_) => m.describe(&photos, m.strip_at),
                 Strip::Empty if m.places.is_empty() => String::new(),
                 Strip::Empty => "Click a hotspot to see its photos here".into(),
@@ -347,14 +363,14 @@ impl Bridge {
         let Some(e) = self.files.at(at).cloned() else { return };
         let on = self.files.selected.contains(&e.path);
         let resp = ui.interact(r, ui.scope_id().with(&e.path), Sense::click());
-        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &e.name));
+        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, told(&e)));
         if resp.gained_focus() { resp.scroll_to_me(None) }
         ui.painter().rect_filled(r, 6.0, color::SURFACE);
         self.picture(ui, &e, THUMB, r.shrink(4.0));
         self.outline(ui, r, on, &resp);
         // Shift takes in the photos between, which are those in the strip and not all in the folder.
         let shift = resp.clicked() && ui.input(|i| i.modifiers.shift);
-        self.item_events(ui, at, on, resp.on_hover_text(&e.name), acts);
+        self.item_events(ui, at, on, resp.on_hover_text(told(&e)), acts);
         if shift {
             let from = photos.iter().position(|p| *p == self.files.cursor).unwrap_or(n);
             acts.push(Act::PickAll(photos[from.min(n)..=from.max(n)].to_vec(), at));

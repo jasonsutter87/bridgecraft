@@ -1,5 +1,7 @@
 //! Everything a click, a key or a menu can do.
 use crate::app::{Bridge, Dialog, View};
+use crate::fetch::Plan;
+use crate::map::Strip;
 use crate::text::count;
 use bridgecraft_core::entry::{Kind, SortBy};
 use bridgecraft_core::library::Place;
@@ -17,12 +19,12 @@ pub enum Act {
     Sort(SortBy, bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     Rename, UndoRename, NewFolder(String), Bin,
-    Ask(Dialog), Find, View(View), Assistants(bool),
+    Ask(Dialog), Download, StopDownload, Find, View(View), Assistants(bool),
     /// The photos of a hotspot and where it is, and whether they come on top of those picked before.
     PickPlace(Vec<usize>, Flat, bool),
     MapZoom(f64), MapPan([f64; 2]), MapFit, MapTo(Flat),
-    /// Shows the photos without a location in the strip under the map, or empties it.
-    MapStrip(bool),
+    /// Which photos the strip under the map shows, other than those of a hotspot.
+    MapStrip(Strip),
 }
 
 /// A click on a rating or label sets it. A click on the one a file has clears it.
@@ -47,14 +49,16 @@ impl Bridge {
             Act::MapPan(by) => self.map.pan(by),
             Act::MapFit => self.map.fit_all(),
             Act::MapTo(at) => self.map.zoom_to(at),
-            Act::MapStrip(true) => self.map.show_nowhere(&self.files),
-            Act::MapStrip(false) => self.map.close_strip(),
+            Act::MapStrip(which) => self.map.show_strip(&self.files, which),
             Act::Click(i, m) if m.shift => self.files.extend_to(i),
             Act::Click(i, m) if m.command => self.files.toggle(i),
             Act::Click(i, _) => self.files.pick(i),
             Act::Step(by) => { self.files.step(by); self.look.reveal = true }
             Act::SelectAll => self.files.select_all(),
             Act::SelectNone => self.files.selected.clear(),
+            Act::Ask(Dialog::Download) => self.ask_download(),
+            Act::Download => self.download(),
+            Act::StopDownload => self.stop_download(),
             Act::Ask(d) => { self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
             Act::Find => self.forms.find = true,
             Act::View(v) => { (self.look.view, self.look.reveal) = (v, true); self.remote.moved_on() }
@@ -64,7 +68,7 @@ impl Bridge {
             Act::Open => self.open(),
             Act::OpenAnyway => { self.forms.dialog = Dialog::None; let files = std::mem::take(&mut self.forms.to_open); let app = self.forms.to_app.take(); self.hand_over(&files, app.as_ref()) }
             Act::OpenIn(i) => self.open_in(i),
-            Act::Tag(edit) => for p in self.files.selected_files() { self.tagger.edit(p, edit.clone()) },
+            Act::Tag(edit) => self.tag(edit),
             Act::Review(on) => { self.review = on && self.can_review(); self.look.reveal = true }
             Act::Sort(by, down) => self.files.sort_by(by, down),
             Act::Favorite(p) => self.toggle_favorite(p),
@@ -84,6 +88,14 @@ impl Bridge {
     pub fn can_add_folder(&self) -> bool { matches!(self.history.place, Place::Folder(_)) }
     pub fn rename_plan(&self) -> Result<Vec<rename::Step>, String> {
         rename::plan(&self.files.selected_files(), &self.forms.rename.pattern, self.forms.rename.start)
+    }
+
+    /// Files that are online only stay as they are: they may have tags we can't see.
+    fn tag(&mut self, edit: Edit) {
+        let files: Vec<(PathBuf, bool)> = self.files.selection().filter(|e| e.kind != Kind::Folder).map(|e| (e.path.clone(), e.online_only || e.sidecar_online_only)).collect();
+        let away = files.iter().filter(|f| f.1).count();
+        if away > 0 { self.message = format!("{} online only and can't be tagged. Download {} first", if away == 1 { "1 file is".into() } else { format!("{away} files are") }, if away == 1 { "it" } else { "them" }) }
+        for (p, away) in files { if !away { self.tagger.edit(p, edit.clone()) } }
     }
 
     /// Files mustn't move while their tags are being saved.
@@ -114,7 +126,10 @@ impl Bridge {
     }
 
     fn open_or_ask(&mut self, files: Vec<PathBuf>, app: Option<handoff::App>, ask: bool) {
-        if !ask { return self.hand_over(&files, app.as_ref()) }
+        // The other app would download these, so the person sees how much that is first.
+        let absent = self.absent();
+        if !ask && absent.is_empty() { return self.hand_over(&files, app.as_ref()) }
+        (self.forms.risky, self.forms.download) = (ask, Plan::new(absent));
         (self.forms.dialog, self.forms.to_open, self.forms.to_app) = (Dialog::Run, files, app);
     }
 

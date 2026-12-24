@@ -7,7 +7,7 @@ use std::f32::consts::PI;
 #[derive(Clone, Copy, PartialEq)]
 pub enum Icon {
     Back, Forward, Up, Refresh, Down, Folder, NewFolder, Recent, Home, Screen, Page, Download, Film, Sound, Picture,
-    Collection, Filter, Bin, Grid, Details, List, Lines, Plus, Minus, Pin, Clear, Quick, Map, Fit,
+    Collection, Filter, Bin, Grid, Details, List, Lines, Plus, Minus, Pin, Clear, Quick, Map, Fit, Cloud,
 }
 
 type Line = &'static [(f32, f32)];
@@ -55,6 +55,7 @@ fn lines(icon: Icon) -> &'static [Line] {
             &[(12.0, 7.8), (14.0, 9.8), (12.0, 11.8), (10.0, 9.8), (12.0, 7.8)]],
         Icon::Fit => &[&[(4.0, 9.0), (4.0, 4.0), (9.0, 4.0)], &[(15.0, 4.0), (20.0, 4.0), (20.0, 9.0)], &[(20.0, 15.0), (20.0, 20.0), (15.0, 20.0)], &[(9.0, 20.0), (4.0, 20.0), (4.0, 15.0)],
             &[(10.0, 12.0), (14.0, 12.0)], &[(12.0, 10.0), (12.0, 14.0)]],
+        Icon::Cloud => &[&[(7.0, 19.0), (4.2, 17.8), (3.0, 15.0), (4.2, 12.2), (6.6, 11.0), (7.6, 7.6), (10.4, 5.4), (13.8, 5.4), (16.6, 7.4), (17.6, 10.6), (20.0, 11.8), (21.0, 14.8), (19.8, 17.8), (17.0, 19.0), (7.0, 19.0)]],
         Icon::Quick => &[&[(13.0, 3.0), (5.0, 14.0), (12.0, 14.0), (11.0, 21.0), (19.0, 10.0), (12.0, 10.0), (13.0, 3.0)]],
     }
 }

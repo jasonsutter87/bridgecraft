@@ -1,6 +1,7 @@
 //! What the window knows, and how it takes in what happens in the background.
 use crate::act::Act;
 use crate::draw::Icon;
+use crate::fetch::{Fetching, Plan};
 use crate::history::History;
 use crate::listing::Listing;
 use crate::map::MapView;
@@ -22,7 +23,7 @@ pub use bridgecraft_core::link::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, NewFolder, Bin, Run, Keys }
+pub enum Dialog { None, Rename, NewFolder, Bin, Run, Download, Keys }
 
 /// What the app is told when it starts. Tests use folders of their own.
 pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf }
@@ -73,8 +74,12 @@ pub struct Forms {
     pub find: bool,
     /// Waiting for a yes, because some of them could run a program.
     pub to_open: Vec<PathBuf>,
+    /// They could run a program. If not, they are online only.
+    pub risky: bool,
     /// The app to open them with, or none for each file's usual one.
     pub to_app: Option<handoff::App>,
+    /// What would be downloaded, by itself or by opening files.
+    pub download: Plan,
     pub rename: RenameBox,
     pub new_folder: String,
     pub new_keyword: String,
@@ -84,11 +89,12 @@ pub struct Forms {
 impl Default for Forms {
     fn default() -> Forms {
         let rename = RenameBox { pattern: "{name}_{n:3}".into(), start: 1 };
-        Forms { dialog: Dialog::None, find: false, to_open: vec![], to_app: None, rename, new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
+        Forms { dialog: Dialog::None, find: false, to_open: vec![], risky: false, to_app: None, download: Plan::default(), rename, new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
     }
 }
 
 pub struct Bridge {
+    pub ctx: egui::Context,
     pub history: History,
     pub files: Listing,
     pub look: Look,
@@ -113,6 +119,7 @@ pub struct Bridge {
     news: bool,
     filtered: (Instant, Duration),
     pub remote: Remote,
+    pub fetching: Option<Fetching>,
     #[cfg(debug_assertions)]
     pub shot: Option<(PathBuf, Instant)>,
 }
@@ -132,11 +139,12 @@ impl Bridge {
         });
         let tagger = Tagger::new(ctx);
         let mut b = Bridge {
+            ctx: ctx.clone(),
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look::default(), map: MapView::default(), forms: Forms::default(),
             review: false, message, undo: vec![], library, library_file,
             standard: standard_folders(&home), home, tree: HashMap::new(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
-            remote: Remote::new(ctx, config),
+            remote: Remote::new(ctx, config), fetching: None,
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
@@ -227,7 +235,7 @@ impl Bridge {
         let entries = source.list().unwrap_or_else(|e| { self.message = format!("Can't open {}: {e}", place_name(&self.history.place)); vec![] });
         self.files.replace(entries);
         self.watcher.watch(source, self.files.entries.clone());
-        self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder).map(|e| e.path.clone()).collect());
+        self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect());
     }
 
     /// Shows the place that history now points at.
@@ -265,6 +273,7 @@ impl Bridge {
         self.thumbs.update(&ctx);
         self.collect_news();
         self.collect_tags();
+        self.collect_downloads();
         if self.news { ctx.request_repaint_after(self.filtered.1) }
         self.remote.note_use(&ctx);
         let mut acts = Vec::new();

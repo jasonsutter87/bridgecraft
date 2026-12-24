@@ -35,6 +35,7 @@ impl Bridge {
     fn file_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.row(ui, acts, Command::Open);
         ui.add_enabled_ui(self.files.has_files(), |ui| ui.menu_button("Open in", |ui| self.open_menu(ui, acts)));
+        self.row(ui, acts, Command::Download);
         ui.separator();
         for c in [Command::NewFolder, Command::Rename, Command::Bin] { self.row(ui, acts, c) }
         ui.separator();
@@ -251,6 +252,7 @@ impl Bridge {
             ui.add_space(4.0);
             ui.add_enabled_ui(!matches!(self.look.view, View::List | View::Map), |ui| self.size_controls(ui));
             ui.add_space(6.0);
+            if self.fetching.is_some() && icon_button(ui, Icon::Clear, false, "Stop downloading").clicked() { acts.push(Act::StopDownload) }
             let text = RichText::new(self.status_text()).font(FontId::proportional(13.0));
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| ui.add(egui::Label::new(text).truncate()));
         });
@@ -272,6 +274,7 @@ impl Bridge {
         let f = &self.files;
         // First, so that a narrow window doesn't cut it off.
         let mut text = if self.remote.is_on() { "Assistants allowed. ".to_owned() } else { String::new() };
+        if let Some(t) = self.download_text() { text += &format!("{t} ") }
         text += &count(f.shown.len(), "item");
         let hidden = f.entries.len() - f.shown.len();
         if hidden > 0 { text += &format!(", {hidden} hidden by filters") }

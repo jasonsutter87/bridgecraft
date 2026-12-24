@@ -1,5 +1,6 @@
 //! Debug builds can photograph their own window: set BRIDGECRAFT_SHOT to a PNG path.
 use crate::act::Act;
+use crate::map::Strip;
 use crate::app::{Bridge, View};
 use bridgecraft_core::pictures;
 use eframe::egui;
@@ -22,7 +23,7 @@ impl Bridge {
         }
         // Where to look on the map, such as "59.9,10.7,6", and which strip to open.
         if let Ok(at) = std::env::var("BRIDGECRAFT_SHOT_MAP") { self.map.look_at(&at) }
-        let strip = std::env::var("BRIDGECRAFT_SHOT_STRIP").ok().and_then(|s| if s == "none" { Some(Act::MapStrip(true)) } else { self.map.largest() });
+        let strip = std::env::var("BRIDGECRAFT_SHOT_STRIP").ok().and_then(|s| if s == "none" { Some(Act::MapStrip(Strip::NoPlace)) } else { self.map.largest() });
         if let Some(a) = strip { self.act(a) }
         if since.elapsed().as_secs() >= settle {
             let done = ctx.clone();

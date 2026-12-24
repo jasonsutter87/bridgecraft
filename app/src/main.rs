@@ -7,6 +7,7 @@ mod bars;
 mod commands;
 mod dialogs;
 mod draw;
+mod fetch;
 mod filters;
 mod history;
 mod info;

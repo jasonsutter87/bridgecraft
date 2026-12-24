@@ -127,7 +127,7 @@ impl Bridge {
             place: self.history.place.clone(), files: f.entries.iter().map(|e| e.path.clone()).collect(), shown: f.shown.len(),
             selected: f.selection().map(|e| e.path.clone()).collect(), current: f.current().map(|e| e.path.clone()),
             filter: f.filter.clone(), sort: f.sort, view: self.look.view, review: self.review,
-            reading: self.tagger.pending > 0 || f.entries.iter().any(|e| e.kind != bridgecraft_core::entry::Kind::Folder && !f.tags.contains_key(&e.path) && !f.problems.contains_key(&e.path)),
+            reading: self.tagger.pending > 0 || f.entries.iter().any(|e| e.kind != bridgecraft_core::entry::Kind::Folder && !e.online_only && !f.tags.contains_key(&e.path) && !f.problems.contains_key(&e.path)),
             used: self.remote.used.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs(),
         }
     }

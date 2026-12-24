@@ -3,7 +3,7 @@ use super::*;
 use egui::{Key, KeyboardShortcut, Modifiers};
 
 /// A small photo that says it was taken here.
-fn photo_at(p: &Path, lat: f64, lon: f64) {
+pub fn photo_at(p: &Path, lat: f64, lon: f64) {
     let mut jpeg = std::io::Cursor::new(vec![]);
     image::RgbImage::from_pixel(12, 8, image::Rgb([200, 90, 60])).write_to(&mut jpeg, image::ImageFormat::Jpeg).unwrap();
     let jpeg = jpeg.into_inner();

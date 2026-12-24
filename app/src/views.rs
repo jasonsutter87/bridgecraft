@@ -31,6 +31,9 @@ fn fit(size: Vec2, into: Rect) -> Rect {
     Rect::from_center_size(into.center(), size * s)
 }
 
+/// What a pointer and a screen reader are told about a file.
+pub fn told(e: &Entry) -> String { if e.online_only { format!("{}, online only", e.name) } else { e.name.clone() } }
+
 /// Text cut to `rows` lines, ending in "…" when it doesn't fit.
 fn cut(ui: &Ui, text: &str, size: f32, tint: Color32, wide: f32, rows: usize) -> std::sync::Arc<egui::Galley> {
     let mut job = egui::text::LayoutJob::simple(text.to_owned(), FontId::proportional(size), tint, wide);
@@ -38,6 +41,9 @@ fn cut(ui: &Ui, text: &str, size: f32, tint: Color32, wide: f32, rows: usize) ->
     job.wrap.break_anywhere = rows == 1;
     ui.painter().layout_job(job)
 }
+
+/// "JPG", for a card.
+fn ending(e: &Entry) -> String { e.path.extension().map_or("FILE".into(), |x| x.to_string_lossy().to_uppercase()) }
 
 /// The square at the top of a thumbnail, without the stars and name.
 fn picture_cell(r: Rect) -> Rect { Rect::from_min_size(r.min, vec2(r.width(), r.width())) }
@@ -89,6 +95,7 @@ impl Bridge {
     /// Draws a picture, the system's icon for the file, or a card of our own.
     pub fn picture(&mut self, ui: &Ui, e: &Entry, size: u32, area: Rect) {
         let painter = ui.painter_at(area);
+        if e.online_only { return self.picture_online(&painter, e, area) }
         if has_thumbnail(e.kind) {
             let mut coming = false;
             // Show a smaller version while the large one loads.
@@ -114,8 +121,29 @@ impl Bridge {
             painter.rect_filled(Rect::from_min_size(r.min - vec2(0.0, side * 0.08), vec2(side * 0.42, side * 0.2)), 4.0, Color32::from_rgb(120, 98, 74));
             painter.rect_filled(r, 5.0, Color32::from_rgb(160, 128, 92));
         } else {
-            let ext = e.path.extension().map_or("FILE".into(), |x| x.to_string_lossy().to_uppercase());
-            draw::card(&painter, area, e.kind, &ext);
+            draw::card(&painter, area, e.kind, &ending(e));
+        }
+    }
+
+    /// The mark for a file that isn't on this computer, with the picture we had
+    /// before it went away, or else a card.
+    fn picture_online(&mut self, painter: &egui::Painter, e: &Entry, area: Rect) {
+        const WORDS: f32 = 96.0;
+        const HIGH: f32 = 20.0;
+        const SIDE: f32 = 16.0;
+        let roomy = area.width() >= WORDS + SIDE && area.height() >= WORDS;
+        let (top, row) = if roomy { area.split_top_bottom_at_y(area.max.y - HIGH) } else { (area, area) };
+        if let Some(t) = self.thumbs.had(&e.path) { painter.image(t.id(), fit(t.resolution_vec2(), top), WHOLE, Color32::WHITE); }
+        else { draw::card(painter, top, e.kind, &ending(e)) }
+        if roomy {
+            let g = painter.layout_no_wrap("Online only".into(), FontId::proportional(SMALL), color::MUTED);
+            let left = row.center().x - (SIDE + 5.0 + g.size().x) / 2.0;
+            draw::icon(painter, Icon::Cloud, pos2(left + SIDE / 2.0, row.center().y), SIDE, color::MUTED);
+            painter.galley(pos2(left + SIDE + 5.0, row.center().y - g.size().y / 2.0), g, color::MUTED);
+        } else {
+            let at = area.right_bottom() - vec2(10.0, 10.0);
+            painter.circle(at, 10.0, color::BG, Stroke::new(1.0, color::CONTROL));
+            draw::icon(painter, Icon::Cloud, at, 14.0, color::TEXT);
         }
     }
 
@@ -173,7 +201,7 @@ impl Bridge {
         let t = self.files.tags_of(&e.path);
         let on = self.files.selected.contains(&e.path);
         let (r, resp) = ui.allocate_exact_size(size, Sense::click());
-        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &e.name));
+        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, told(&e)));
         if self.look.grid_lines {
             let line = Stroke::new(1.0, color::BORDER);
             if self.look.view == View::Thumbnails { ui.painter().rect_stroke(r.expand(GAP / 2.0), 0.0, line, StrokeKind::Middle); }
@@ -185,7 +213,7 @@ impl Bridge {
             View::List | View::Map => { let icon = self.thumbs.icon_of(&e); list_face(ui, &e, &t, icon, r) }
         }
         self.outline(ui, if self.look.view == View::Thumbnails { picture_cell(r) } else { r }, on, &resp);
-        self.item_events(ui, at, on, resp.on_hover_text(&e.name), acts);
+        self.item_events(ui, at, on, resp.on_hover_text(told(&e)), acts);
     }
 
     /// An outline marks the item, never a fill, so pictures keep their surroundings.
@@ -218,6 +246,7 @@ impl Bridge {
         p.galley(pos2(left, y), name, color::TEXT);
         y += high + 2.0;
         let mut facts = vec![e.type_name.clone()];
+        if e.online_only { facts.insert(0, "Online only".into()) }
         if e.kind != Kind::Folder { facts.push(size_text(e.size)) }
         facts.extend(e.modified.and_then(day));
         facts.extend((!t.keywords.is_empty()).then(|| t.keywords.join(", ")));
@@ -232,6 +261,7 @@ impl Bridge {
         resp.context_menu(|ui| {
             self.row(ui, acts, Command::Open);
             if self.can_review() { self.row(ui, acts, Command::Review) }
+            if self.any_absent() { self.row(ui, acts, Command::Download) }
             ui.add_enabled_ui(self.files.has_files(), |ui| {
                 ui.menu_button("Open in", |ui| self.open_menu(ui, acts));
                 self.row(ui, acts, Command::Rename);
@@ -275,9 +305,10 @@ fn list_face(ui: &Ui, e: &Entry, t: &Tags, icon: Option<egui::TextureId>, r: Rec
         };
         match column {
             Column::Name => {
-                small_icon(ui, icon, kind_icon(e.kind), pos2(c.min.x + 9.0, c.center().y), color::MUTED);
+                small_icon(ui, icon, if e.online_only { Icon::Cloud } else { kind_icon(e.kind) }, pos2(c.min.x + 9.0, c.center().y), color::MUTED);
                 write(c.min.x + NAME_INSET, &e.name, color::TEXT);
             }
+            Column::Type if e.online_only => write(c.min.x, &format!("Online only · {}", e.type_name), color::MUTED),
             Column::Type => write(c.min.x, &e.type_name, color::MUTED),
             Column::Size => if e.kind != Kind::Folder { write(c.min.x, &size_text(e.size), color::MUTED) },
             Column::Modified => write(c.min.x, &e.modified.and_then(day).unwrap_or_default(), color::MUTED),

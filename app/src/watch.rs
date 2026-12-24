@@ -57,13 +57,19 @@ impl Watcher {
     pub fn tagged(&self, path: PathBuf, before: Stamp, after: Stamp) { let _ = self.orders.send(Order::Tagged(path, before, after)); }
 }
 
+/// How a file and its sidecar are, and whether each can be read without a download.
+type Seen = (Stamp, Option<Stamp>, bool, bool);
+fn seen(e: &Entry) -> Seen { (e.stamp(), e.sidecar, e.online_only, e.sidecar_online_only) }
+
 /// A file or folder, and what the window has been told about it.
 struct Known {
     entry: Entry,
     /// How the file and its sidecar were when each part was last read.
-    tags: Option<(Stamp, Option<Stamp>)>,
-    facts: Option<(Stamp, Option<Stamp>)>,
+    tags: Option<Seen>,
+    facts: Option<Seen>,
     picture: Stamp,
+    /// It was online only since its picture was last made.
+    was_away: bool,
     tries: u8,
     /// Missing in the last check. Some apps save by deleting and writing anew,
     /// so a file or sidecar is only gone when two checks in a row say so.
@@ -98,8 +104,8 @@ struct Watched { id: u64, source: Source, known: HashMap<PathBuf, Known>, new: H
 impl Watched {
     fn new(id: u64, source: Source, entries: Vec<Entry>) -> Self {
         let known = entries.into_iter().map(|e| {
-            let now = Some((e.stamp(), e.sidecar));
-            (e.path.clone(), Known { tags: now, facts: now, picture: e.stamp(), entry: e, tries: 0, gone: false, sidecar_gone: false })
+            let now = Some(seen(&e));
+            (e.path.clone(), Known { tags: now, facts: now, picture: e.stamp(), was_away: e.online_only, entry: e, tries: 0, gone: false, sidecar_gone: false })
         }).collect();
         Watched { id, source, known, new: HashSet::new() }
     }
@@ -140,7 +146,7 @@ impl Watched {
                 // Only new files that last: programs make brief ones while saving.
                 differs = true;
                 look.push((path.clone(), false));
-                self.known.insert(path, Known { tags: None, facts: None, picture: e.stamp(), entry: e, tries: 0, gone: false, sidecar_gone: false });
+                self.known.insert(path, Known { tags: None, facts: None, picture: e.stamp(), was_away: e.online_only, entry: e, tries: 0, gone: false, sidecar_gone: false });
             } else { new.insert(path); }
         }
         self.new = new;
@@ -150,7 +156,9 @@ impl Watched {
     /// Reads again whatever is out of date about one file.
     fn read_changes(&mut self, path: PathBuf, settled: bool, news: &mpsc::Sender<News>, reports: &Reports) {
         let Some(k) = self.known.get_mut(&path).filter(|k| k.entry.kind != Kind::Folder) else { return };
-        let now = Some((k.entry.stamp(), k.entry.sidecar));
+        // Reading it would download it. Once something else has, it is read here.
+        if k.entry.online_only { k.was_away = true; return }
+        let now = Some(seen(&k.entry));
         if k.tags != now {
             // A file caught halfway through a save keeps its old tags for now.
             let tries = if settled { k.tries + 1 } else { 0 };
@@ -159,7 +167,8 @@ impl Watched {
             else { k.tries = tries; return }
         }
         if k.facts != now && (settled || k.facts.is_none()) { reports.read_facts(&path); k.facts = now }
-        if settled && k.picture != k.entry.stamp() {
+        if settled && (k.picture != k.entry.stamp() || k.was_away) {
+            k.was_away = false;
             k.picture = k.entry.stamp();
             let _ = news.send(News::Picture(path));
             reports.repaint();
