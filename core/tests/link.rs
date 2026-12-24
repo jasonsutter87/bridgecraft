@@ -115,6 +115,11 @@ mod unix {
             let _ = s.read_to_end(&mut reply);
             assert!(reply.is_empty());
         }
+        // Too long to accept, so it hangs up at once instead of waiting for the rest.
+        let mut s = UnixStream::connect(&at).unwrap();
+        s.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        s.write_all(&u32::MAX.to_le_bytes()).unwrap();
+        assert_eq!(s.read(&mut [0]).unwrap(), 0);
         let quiet: Vec<_> = (0..3).map(|_| UnixStream::connect(&at).unwrap()).collect();
         std::thread::sleep(Duration::from_millis(100));
         assert!(ask(&at, &Request::State).is_ok(), "one place is left");
