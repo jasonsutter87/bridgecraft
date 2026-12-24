@@ -142,7 +142,7 @@ fn a_window_with_the_map_gives_nothing_away() {
     let p = place();
     let f = photos(&p);
     let state = State { place: Place::Folder(p.inside.clone()), files: f.to_vec(), shown: 4, selected: f[..2].to_vec(), current: Some(f[0].clone()), filter: Filter::default(),
-        sort: (SortBy::Name, false), view: View::Map, on_map: true, review: false, reading: false, used: 1 };
+        sort: (SortBy::Name, false), view: View::Map, on_map: true, review: true, reading: false, used: 1 };
     let now = Arc::new(Mutex::new(state));
     let seen = now.clone();
     // A window that would give its picture to anyone.
@@ -157,7 +157,7 @@ fn a_window_with_the_map_gives_nothing_away() {
         write(&p.home, Locations::Private).unwrap();
         for tool in ["window_state", "window_show"] {
             let s = c.ok(tool, json!({}));
-            assert!(s["selected"] == json!([]) && s["current"].is_null() && s["selected_not_shown"] == 0 && s["selection"].as_str().unwrap().contains(OFF) && !s.to_string().contains("a.jpg"), "{s}");
+            assert!(s["selected"] == json!([]) && s["current"].is_null() && s["selected_not_shown"] == 0 && s["review"].is_null() && s["selection"].as_str().unwrap().contains(OFF) && !s.to_string().contains("a.jpg"), "{s}");
         }
         assert!(c.refused("window_picture", json!({})).contains("turned off"));
         write(&p.home, Locations::Full).unwrap();

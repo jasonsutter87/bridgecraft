@@ -87,7 +87,8 @@ impl State {
             "current": s.current.as_ref().filter(|p| !hidden && self.folders.allows(p)), "filter": cleaned(serde_json::to_value(&s.filter).unwrap_or_default()),
             "sort": s.sort.0, "descending": s.sort.1, "view": s.view, "review": s.review, "still_reading_tags": s.reading,
         });
-        if hidden { v["selection"] = OFF.into() }
+        // Review needs a selected photo, so it says something about that as well.
+        if hidden { (v["selection"], v["review"]) = (OFF.into(), Value::Null) }
         Ok(v)
     }
 

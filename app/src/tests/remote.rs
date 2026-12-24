@@ -184,6 +184,60 @@ fn photos_picked_on_the_map_say_so_in_every_view() {
     assert!(!r.ask(Request::State).unwrap().0.on_map && r.ask(Request::Picture).is_ok());
 }
 
+/// Picks one photo on the map and leaves the map.
+fn picked_on_the_map(name: &str) -> Room {
+    let mut r = map_room();
+    let at = (0..r.b.files.shown.len()).filter(|&i| r.b.files.at(i).unwrap().name == name).collect();
+    r.b.act(Act::PickPlace(at, [0.5, 0.5], false));
+    r.b.act(Act::View(View::Thumbnails));
+    r
+}
+
+#[test]
+fn nothing_tells_what_was_picked_on_the_map() {
+    use bridgecraft_core::entry::SortBy;
+    let text = |t: &str| { let mut f = Filter::default(); f.text = t.into(); Show { filter: Some(f), ..Default::default() } };
+    // Whether the filter leaves the picked one or not.
+    for name in ["far.jpg", "a.jpg"] {
+        let mut r = picked_on_the_map(name);
+        let steps = [text("far"), Show { review: Some(true), ..Default::default() }, Show { review: Some(false), ..Default::default() }, text(""),
+            Show { sort: Some((SortBy::Name, true)), ..Default::default() }, Show { view: Some(View::List), ..Default::default() }];
+        for (n, s) in steps.into_iter().enumerate() {
+            assert!(r.show(s).unwrap().0.on_map && r.ask(Request::Picture).is_err(), "{name}, step {n}");
+        }
+        // The current file is still from there after these.
+        for a in [Act::SelectNone, Act::SelectAll, Act::Step(1), Act::Refresh] { r.b.act(a); assert!(r.ask(Request::State).unwrap().0.on_map); }
+        // The assistant's own choice, even of nothing, leaves no trace of it.
+        let (s, _) = r.show(Show { select: Some(vec![]), ..Default::default() }).unwrap();
+        assert_eq!((s.on_map, s.current, s.selected.len(), r.b.files.cursor), (false, None, 0, 0));
+        r.b.act(Act::Click(1, egui::Modifiers::SHIFT));
+        assert_eq!(picked(&r.b).len(), 2, "from the first file on, not from the one on the map");
+    }
+    let mut r = picked_on_the_map("far.jpg");
+    let to = Place::Folder(r.photos.join("sub"));
+    assert!(!r.show(Show { place: Some(to), ..Default::default() }).unwrap().0.on_map, "another folder");
+}
+
+#[test]
+fn an_assistant_cant_take_the_street_map_elsewhere() {
+    let mut r = map_room();
+    let to = |r: &Room, sub: bool, view| Show { place: Some(Place::Folder(if sub { r.photos.join("sub") } else { r.photos.to_path_buf() })), view, ..Default::default() };
+    // The built-in map asks nobody.
+    let s = to(&r, true, None);
+    assert_eq!(r.show(s).unwrap().0.view, View::Map);
+    // Never drawn while it is on, so nothing is asked for in this test.
+    r.b.act(Act::View(View::Thumbnails));
+    r.b.act(Act::Streets(true));
+    r.b.look.view = View::Map;
+    r.b.streets.rest();
+    for (sub, view) in [(false, None), (true, Some(View::Map))] {
+        r.b.look.view = View::Map;
+        let s = to(&r, sub, view);
+        r.b.show(&r.s.ctx, s).unwrap();
+        assert_eq!((r.b.look.view, r.b.streets.is_on()), (View::Thumbnails, true));
+    }
+}
+
 #[test]
 fn a_picture_asked_for_under_the_old_choice_is_not_sent() {
     use bridgecraft_core::locations::Locations;

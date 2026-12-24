@@ -135,7 +135,7 @@ impl Bridge {
         if busy { Err("the person is in the middle of something in this window. Try again later".into()) } else { Ok(()) }
     }
 
-    fn on_map(&self) -> bool { self.look.view == View::Map || self.files.from_map && !self.files.selected.is_empty() }
+    fn on_map(&self) -> bool { self.look.view == View::Map || self.files.from_map }
 
     fn state(&self) -> State {
         let f = &self.files;
@@ -148,8 +148,12 @@ impl Bridge {
         }
     }
 
-    fn show(&mut self, ctx: &egui::Context, s: Show) -> Result<(), String> {
+    pub fn show(&mut self, ctx: &egui::Context, mut s: Show) -> Result<(), String> {
         self.undisturbed(ctx)?;
+        // With the street map on, the map tells its makers where it is. Only the person
+        // may take that to other photos.
+        let to_map = s.view.unwrap_or(self.look.view) == View::Map;
+        if s.place.is_some() && to_map && self.streets.is_on() { self.act(Act::View(View::Thumbnails)); s.view = None }
         if let Some(p) = s.place { self.act(Act::Go(p)) }
         if let Some((by, down)) = s.sort { self.act(Act::Sort(by, down)) }
         if let Some(v) = s.view { self.act(Act::View(v)) }
@@ -157,9 +161,7 @@ impl Bridge {
         if let Some(all) = s.select {
             let wanted = |e: &Entry| all.iter().any(|p| same_file(p, &e.path));
             let at: Vec<usize> = (0..self.files.shown.len()).filter(|&i| self.files.at(i).is_some_and(wanted)).collect();
-            self.files.selected.clear();
-            self.files.from_map = false;
-            for i in at { self.files.toggle(i) }
+            self.files.choose(&at);
             self.look.reveal = true;
         }
         if let Some(on) = s.review { self.act(Act::Review(on)) }

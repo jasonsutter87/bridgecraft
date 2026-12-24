@@ -25,7 +25,9 @@ pub struct Listing {
     newest_tags: HashMap<PathBuf, Ticket>,
     newest_facts: HashMap<PathBuf, Ticket>,
     pub selected: HashSet<PathBuf>,
-    /// The selection was made on the map, which an assistant may not be told.
+    /// What is selected, or was last, was chosen on the map, which an assistant may not
+    /// be told. It stays so until something else is chosen or another place is opened.
+    /// If it went with the selection, a filter could be used to find out what that was.
     pub from_map: bool,
     /// The file that Preview, Metadata and the arrow keys are about, as an index into `shown`.
     pub cursor: usize,
@@ -61,6 +63,12 @@ impl Listing {
         self.selected = all.iter().filter_map(|&i| self.at(i)).map(|e| e.path.clone()).collect();
         if all.contains(&current) { (self.cursor, self.anchor) = (current, current) }
     }
+    /// Selects only these, with nothing left of the choice before.
+    pub fn choose(&mut self, all: &[usize]) {
+        self.selected.clear();
+        (self.cursor, self.anchor, self.from_map) = (0, 0, false);
+        for &i in all { self.toggle(i) }
+    }
     /// Selects a file as well, or takes it out of the selection.
     pub fn toggle(&mut self, i: usize) {
         let Some(p) = self.at(i).map(|e| e.path.clone()) else { return };
@@ -95,7 +103,7 @@ impl Listing {
         self.facts.clear();
         self.problems.clear();
         self.selected.clear();
-        (self.cursor, self.anchor) = (0, 0);
+        (self.cursor, self.anchor, self.from_map) = (0, 0, false);
         if !self.keep_filter { self.filter.clear() }
     }
 

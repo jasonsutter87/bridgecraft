@@ -73,7 +73,7 @@ impl Bridge {
             Act::NewFolder(name) => self.new_folder(&name),
             Act::Bin => self.discard(),
             Act::Open => self.open(),
-            Act::OpenAnyway => { self.forms.dialog = Dialog::None; let files = std::mem::take(&mut self.forms.to_open); let app = self.forms.to_app.take(); self.hand_over(&files, app.as_ref()) }
+            Act::OpenAnyway => if self.forms.download.fits() { self.forms.dialog = Dialog::None; let files = std::mem::take(&mut self.forms.to_open); let app = self.forms.to_app.take(); self.hand_over(&files, app.as_ref()) }
             Act::OpenIn(i) => self.open_in(i),
             Act::Tag(edit) => self.tag(edit),
             Act::Review(on) => { self.review = on && self.can_review(); self.look.reveal = true }
@@ -92,10 +92,11 @@ impl Bridge {
     }
 
     /// Remembers whether the selection comes from the map. Adding to one that does,
-    /// or stepping on from it, doesn't make it a new one.
+    /// stepping on from it, selecting all or nothing doesn't make it a new choice: the
+    /// current file, or where the next Shift-click starts, would still be from there.
     fn note_origin(&mut self, a: &Act) {
-        let anew = match a { Act::Click(_, m) => !m.shift && !m.command, Act::Pick(_) | Act::PickAll(..) | Act::PickPlace(..) | Act::SelectAll | Act::SelectNone => true, _ => false };
-        if self.look.view == View::Map && matches!(a, Act::Click(..)) || anew { self.files.from_map = self.look.view == View::Map }
+        let anew = match a { Act::Click(_, m) => !m.shift && !m.command, Act::Pick(_) | Act::PickAll(..) | Act::PickPlace(..) => true, _ => false };
+        if self.look.view == View::Map && matches!(a, Act::Click(..) | Act::SelectAll) || anew { self.files.from_map = self.look.view == View::Map }
     }
 
     pub fn can_review(&self) -> bool { self.files.current().is_some_and(|e| can_show(e.kind)) }
