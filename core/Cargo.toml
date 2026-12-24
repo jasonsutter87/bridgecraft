@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+crc32fast = "1"
 jiff = "1"
 roxmltree = "0.20"
 serde = { version = "1", features = ["derive"] }

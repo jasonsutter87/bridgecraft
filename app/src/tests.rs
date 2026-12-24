@@ -192,6 +192,7 @@ fn stars_checkboxes_and_shortcuts_work_from_the_window() {
     settle(&mut b);
     assert_eq!(b.tags_of(&d.join("a.png")).rating, 4);
     assert_eq!(b.tags_of(&d.join("b.jpg")).rating, 0);
+    assert_eq!(image::open(d.join("a.png")).unwrap().width(), 360, "a tagged picture still opens");
 
     s.click_text(&mut b, "JPEG image");
     assert_eq!(b.shown.len(), 1);

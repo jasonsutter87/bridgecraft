@@ -1,5 +1,5 @@
 use bridgecraft_core::filter::{Facet, Filter};
-use bridgecraft_core::{bin, entry, handoff, meta, rename, xmp::{Change, Tags}};
+use bridgecraft_core::{bin, entry, handoff, meta, rename, xmp::{self, Change, Tags}};
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
@@ -172,4 +172,120 @@ fn discards_a_file_with_its_sidecar() {
     bin::discard(&[d.join("bin-1.cr3")]).unwrap();
     assert!(!d.join("bin-1.cr3").exists() && !d.join("bin-1.xmp").exists() && d.join("bin-2.png").exists());
     assert!(bin::discard(&[d.join("missing.png")]).is_err());
+}
+
+fn chunk(kind: &[u8; 4], data: &[u8]) -> Vec<u8> {
+    let body = [kind, data].concat();
+    [&(data.len() as u32).to_be_bytes()[..], &body, &crc32fast::hash(&body).to_be_bytes()].concat()
+}
+/// A real one-pixel PNG, with a few extra chunks around the pixels.
+fn png(before: &[u8], after: &[u8]) -> Vec<u8> {
+    let pixels = [0x78, 0x9C, 0x63, 0x60, 0x00, 0x00, 0x00, 0x02, 0x00, 0x01];
+    [b"\x89PNG\r\n\x1a\n", &chunk(b"IHDR", &[0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0, 0, 0])[..], &chunk(b"tEXt", b"Title\0Sea"),
+        before, &chunk(b"IDAT", &pixels), after, &chunk(b"IEND", b"")].concat()
+}
+fn xmp_chunk(text: &str) -> Vec<u8> { chunk(b"iTXt", &[b"XML:com.adobe.xmp\0\0\0\0\0", text.as_bytes()].concat()) }
+fn count(b: &[u8], what: &[u8]) -> usize { b.windows(what.len()).filter(|w| *w == what).count() }
+fn rate(n: i8) -> Change { Change { rating: Some(n), ..Default::default() } }
+
+#[test]
+fn png_tags_go_inside_and_other_chunks_stay() {
+    let d = dir("png");
+    let p = d.join("a.png");
+    // The XMP packet of another app, once before the pixels and once after them.
+    let theirs = xmp_chunk(r#"<r:RDF xmlns:r="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><r:Description xmlns:z="urn:z" z:Exposure="+0.35"/></r:RDF>"#);
+    for (before, after) in [(vec![], vec![]), (theirs.clone(), vec![]), (vec![], theirs.clone())] {
+        fs::write(&p, png(&before, &after)).unwrap();
+        meta::write(&p, &rate(3)).unwrap();
+        meta::write(&p, &Change { keywords: Some(vec!["sea".into(), "été".into()]), ..Default::default() }).unwrap();
+        let t = meta::read(&p).unwrap();
+        assert_eq!((t.rating, t.keywords), (3, vec!["sea".to_string(), "été".into()]));
+
+        let b = fs::read(&p).unwrap();
+        assert_eq!(count(&b, b"XML:com.adobe.xmp"), 1, "one block, replaced");
+        assert_eq!(count(&b, b"z:Exposure"), count(&[before, after].concat(), b"z:Exposure"), "their settings survive");
+        // Take our chunk out again: it sits right after the header, and the rest is the plain file.
+        const HEADER: usize = 33;
+        let len = u32::from_be_bytes(b[HEADER..HEADER + 4].try_into().unwrap()) as usize;
+        let ours = &b[HEADER..HEADER + 12 + len];
+        assert_eq!(ours, chunk(b"iTXt", &ours[8..8 + len]), "length and CRC are right");
+        assert_eq!([&b[..HEADER], &b[HEADER + 12 + len..]].concat(), png(&[], &[]));
+        assert_eq!(fs::read_dir(&d).unwrap().count(), 1, "no sidecar or temp file left");
+    }
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn damaged_pngs_are_left_alone() {
+    let d = dir("badpng");
+    let p = d.join("a.png");
+    let good = png(&[], &[]);
+    let mut flipped = good.clone();
+    let at = good.windows(4).position(|w| w == b"IDAT").unwrap() + 6;
+    flipped[at] ^= 1;
+    let mut long = good.clone();
+    long[33] = 0x7F; // a chunk that claims to be 2 GB
+    let headless = [&good[..8], &good[33..]].concat();
+    let zipped = png(&chunk(b"iTXt", b"XML:com.adobe.xmp\0\x01\0\0\0xx"), &[]);
+    let twice = png(&xmp_chunk("<a/>"), &xmp_chunk("<a/>"));
+    let unreadable = png(&xmp_chunk("<oops"), &[]);
+    for bad in [b"not a png".to_vec(), vec![], good[..good.len() - 12].to_vec(), good[..60].to_vec(), flipped, long, headless, zipped, twice, unreadable] {
+        fs::write(&p, &bad).unwrap();
+        assert!(meta::write(&p, &rate(3)).is_err(), "{} bytes", bad.len());
+        assert_eq!(fs::read(&p).unwrap(), bad);
+        assert_eq!(fs::read_dir(&d).unwrap().count(), 1);
+    }
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn older_png_sidecars_are_read_then_moved_inside() {
+    let d = dir("oldpng");
+    let (p, side) = (d.join("a.png"), d.join("a.png.xmp"));
+    let label = |l: &str| Change { label: Some(l.into()), ..Default::default() };
+    let tags = Change { rating: Some(4), label: Some("Red".into()), keywords: Some(vec!["sea".into()]) };
+    let ours = xmp::edit(xmp::EMPTY, &tags).unwrap();
+
+    // Only our sidecar: everything moves in, and the empty sidecar goes.
+    fs::write(&p, png(&[], &[])).unwrap();
+    fs::write(&side, &ours).unwrap();
+    assert_eq!(meta::read(&p).unwrap().rating, 4);
+    meta::write(&p, &label("Blue")).unwrap();
+    let t = meta::read(&p).unwrap();
+    assert_eq!((t.rating, t.label.as_str(), t.keywords), (4, "Blue", vec!["sea".to_string()]));
+    assert!(!side.exists());
+
+    // Tags in both places: the sidecar's are the ones BridgeCraft was showing.
+    // Its other settings are not ours to move or remove.
+    fs::write(&p, png(&xmp_chunk(&xmp::edit(xmp::EMPTY, &rate(1)).unwrap()), &[])).unwrap();
+    fs::write(&side, ours.replace("rdf:about=\"\"", "rdf:about=\"\" xmlns:z=\"urn:z\" z:Exposure=\"1\"")).unwrap();
+    assert_eq!(meta::read(&p).unwrap().rating, 4);
+    meta::write(&p, &label("")).unwrap();
+    let t = meta::read(&p).unwrap();
+    assert_eq!((t.rating, t.label.as_str(), t.keywords), (4, "", vec!["sea".to_string()]));
+    let left = fs::read_to_string(&side).unwrap();
+    assert!(left.contains("z:Exposure") && xmp::present(&left).unwrap() == Change::default());
+    meta::write(&p, &rate(0)).unwrap();
+    assert_eq!(meta::read(&p).unwrap().rating, 0, "an old rating doesn't come back");
+
+    // A sidecar we can't read stops the save before the picture is touched.
+    let before = fs::read(&p).unwrap();
+    fs::write(&side, "<oops").unwrap();
+    assert!(meta::write(&p, &rate(2)).is_err());
+    assert!(fs::read(&p).unwrap() == before && fs::read_to_string(&side).unwrap() == "<oops");
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+#[cfg(any(windows, target_os = "macos"))]
+fn tagging_keeps_the_created_date() {
+    let d = dir("born");
+    let p = d.join("a.png");
+    fs::write(&p, png(&[], &[])).unwrap();
+    let born = fs::metadata(&p).unwrap().created().unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    meta::write(&p, &rate(3)).unwrap();
+    let now = fs::metadata(&p).unwrap().created().unwrap();
+    assert!(now.duration_since(born).unwrap_or_default().as_millis() < 5);
+    fs::remove_dir_all(d).unwrap();
 }

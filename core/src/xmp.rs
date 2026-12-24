@@ -21,11 +21,24 @@ pub struct Tags {
 }
 
 /// Only the fields that are `Some` are changed.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Change {
     pub rating: Option<i8>,
     pub label: Option<String>,
     pub keywords: Option<Vec<String>>,
+}
+
+impl Change {
+    /// Fills the fields this one leaves open.
+    pub fn or(self, other: Change) -> Change {
+        Change { rating: self.rating.or(other.rating), label: self.label.or(other.label), keywords: self.keywords.or(other.keywords) }
+    }
+}
+
+impl From<Change> for Tags {
+    fn from(c: Change) -> Tags {
+        Tags { rating: c.rating.unwrap_or(0), label: c.label.unwrap_or_default(), keywords: c.keywords.unwrap_or_default() }
+    }
 }
 
 fn descriptions<'a, 'i>(doc: &'a Document<'i>) -> Vec<Node<'a, 'i>> {
@@ -34,20 +47,23 @@ fn descriptions<'a, 'i>(doc: &'a Document<'i>) -> Vec<Node<'a, 'i>> {
         .collect()
 }
 
-pub fn read(text: &str) -> Result<Tags, String> {
+pub fn read(text: &str) -> Result<Tags, String> { present(text).map(Tags::from) }
+
+/// The tags a packet holds. `None` means it doesn't say, unlike a rating of 0.
+pub fn present(text: &str) -> Result<Change, String> {
     let doc = Document::parse(text).map_err(|e| format!("unreadable XMP: {e}"))?;
-    let mut t = Tags::default();
+    let mut t = Change::default();
     for d in descriptions(&doc) {
         let simple = |name: &str| {
             d.attribute((XMP, name)).map(str::to_owned).or_else(|| {
                 d.children().find(|c| c.has_tag_name((XMP, name))).and_then(|c| c.text()).map(|s| s.trim().to_owned())
             })
         };
-        if let Some(r) = simple("Rating").and_then(|s| s.parse::<f32>().ok()) { t.rating = r.clamp(-1.0, 5.0) as i8 }
-        if let Some(l) = simple("Label") { t.label = l }
+        if let Some(r) = simple("Rating").and_then(|s| s.parse::<f32>().ok()) { t.rating = Some(r.clamp(-1.0, 5.0) as i8) }
+        if let Some(l) = simple("Label") { t.label = Some(l) }
         if let Some(s) = d.children().find(|c| c.has_tag_name((DC, "subject"))) {
-            t.keywords = s.descendants().filter(|n| n.has_tag_name((RDF, "li")))
-                .filter_map(|n| n.text()).map(|k| k.trim().to_owned()).filter(|k| !k.is_empty()).collect();
+            t.keywords = Some(s.descendants().filter(|n| n.has_tag_name((RDF, "li")))
+                .filter_map(|n| n.text()).map(|k| k.trim().to_owned()).filter(|k| !k.is_empty()).collect());
         }
     }
     Ok(t)
@@ -61,10 +77,6 @@ fn escape(s: &str) -> String {
 }
 
 pub fn edit(text: &str, change: &Change) -> Result<String, String> {
-    let doc = Document::parse(text).map_err(|e| format!("unreadable XMP: {e}"))?;
-    let all = descriptions(&doc);
-    let first = *all.first().ok_or("this XMP has no description block")?;
-
     let mut gone: Vec<(&str, &str)> = Vec::new();
     let mut add = String::new();
     if let Some(r) = change.rating {
@@ -84,9 +96,20 @@ pub fn edit(text: &str, change: &Change) -> Result<String, String> {
         }
     }
 
+    splice(text, &gone, add)
+}
+
+/// Takes ratings, labels and keywords out, and leaves everything else.
+pub fn strip(text: &str) -> Result<String, String> { splice(text, &[(XMP, "Rating"), (XMP, "Label"), (DC, "subject")], String::new()) }
+
+/// Cuts the `gone` properties and adds new ones to the first description.
+fn splice(text: &str, gone: &[(&str, &str)], add: String) -> Result<String, String> {
+    let doc = Document::parse(text).map_err(|e| format!("unreadable XMP: {e}"))?;
+    let all = descriptions(&doc);
+    let first = *all.first().ok_or("this XMP has no description block")?;
     let mut cuts: Vec<(Range<usize>, String)> = Vec::new();
     for d in &all {
-        for &(ns, name) in &gone {
+        for &(ns, name) in gone {
             cuts.extend(d.attributes().filter(|a| a.namespace() == Some(ns) && a.name() == name).map(|a| (a.range(), String::new())));
             cuts.extend(d.children().filter(|c| c.has_tag_name((ns, name))).map(|c| (c.range(), String::new())));
         }
@@ -137,6 +160,11 @@ mod tests {
         assert!(out.contains(r#"z:Exposure="+0.35""#));
         let t = read(&out).unwrap();
         assert_eq!((t.rating, t.label.as_str()), (5, "Blue"));
+    }
+    #[test]
+    fn strip_undoes_edit() {
+        assert_eq!(strip(&edit(EMPTY, &change()).unwrap()).unwrap(), EMPTY);
+        assert_eq!(present(EMPTY).unwrap(), Change::default());
     }
     #[test]
     fn broken_xmp_is_refused() { assert!(edit("<oops", &change()).is_err()) }
