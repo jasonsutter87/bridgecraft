@@ -1,0 +1,84 @@
+//! What the actions do to real files.
+use super::*;
+
+#[test]
+fn every_picture_loads_every_time() {
+    let d = scratch();
+    let files: Vec<PathBuf> = (0..24).map(|i| d.join(format!("{i}.{}", if i % 2 == 0 { "png" } else { "jpg" }))).collect();
+    for f in &files { picture(f) }
+    let ctx = egui::Context::default();
+    for round in 0..5 {
+        let mut t = Thumbs::new(&ctx);
+        let start = Instant::now();
+        loop {
+            t.update(&ctx);
+            let loading = files.iter().filter(|f| matches!(t.get(f, THUMB), Pic::Loading)).count();
+            if loading == 0 { break }
+            assert!(start.elapsed() < WAIT, "round {round}: {loading} never loaded");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let failed = files.iter().filter(|f| !matches!(t.get(f, THUMB), Pic::Ready(_))).count();
+        assert_eq!(failed, 0, "round {round}");
+        println!("round {round}: 24 pictures in {:?}", start.elapsed());
+    }
+}
+
+#[test]
+fn tag_filter_collect_rename_undo() {
+    let d = scratch();
+    let home = scratch();
+    for n in ["a.jpg", "b.jpg", "c.png"] { picture(&d.join(n)) }
+    let ctx = egui::Context::default();
+    let mut b = open(&ctx, &d, &home);
+    settle(&mut b);
+
+    b.act(Act::Pick(0));
+    b.act(Act::Click(2, egui::Modifiers::COMMAND));
+    b.act(Act::Tag(Edit::Rating(4)));
+    b.act(Act::Tag(Edit::AddKeyword("sea".into())));
+    settle(&mut b);
+    assert_eq!(b.tags_of(&d.join("a.jpg")).rating, 4);
+    assert_eq!(b.tags_of(&d.join("c.png")).keywords, ["sea"]);
+    assert_eq!(b.tags_of(&d.join("b.jpg")).rating, 0);
+
+    b.filter.toggle(Facet::Rating, "4");
+    b.refilter();
+    assert_eq!(b.shown.len(), 2);
+
+    b.act(Act::NewCollection("Best".into()));
+    b.rename.pattern = "best_{n:2}".into();
+    b.act(Act::Rename);
+    settle(&mut b);
+    assert!(d.join("best_01.jpg").exists() && d.join("best_02.png").exists() && !d.join("a.jpg").exists());
+    assert_eq!(b.tags_of(&d.join("best_02.png")).rating, 4, "the sidecar moved too");
+    assert_eq!(b.library.collections["Best"], [d.join("best_01.jpg"), d.join("best_02.png")]);
+
+    b.act(Act::UndoRename);
+    settle(&mut b);
+    b.act(Act::Go(Place::Collection("Best".into())));
+    settle(&mut b);
+    assert_eq!(b.entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["a.jpg", "c.png"]);
+    b.act(Act::Back);
+    assert_eq!(b.entries.len(), 3);
+
+    drop(b);
+    let again = open(&ctx, &d, &home);
+    assert_eq!(again.library.collections["Best"].len(), 2, "collections survive a restart");
+}
+
+#[test]
+fn a_kept_filter_survives_a_folder_change() {
+    let d = scratch();
+    let home = scratch();
+    fs::create_dir(d.join("sub")).unwrap();
+    for n in ["a.png", "sub/b.png", "sub/c.jpg"] { picture(&d.join(n)) }
+    let mut b = open(&egui::Context::default(), &d, &home);
+    for (keep, shown) in [(true, 1), (false, 2)] {
+        b.keep_filter = keep;
+        if b.filter.is_empty() { b.filter.toggle(Facet::Type, "PNG image") }
+        b.act(Act::Go(Place::Folder(d.join("sub"))));
+        assert_eq!(b.shown.len(), shown);
+        b.act(Act::Back);
+    }
+    assert_eq!(b.library.recent[..2], [d.clone(), d.join("sub")]);
+}

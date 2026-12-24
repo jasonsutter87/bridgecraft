@@ -1,0 +1,122 @@
+//! Changes made outside the app.
+use super::*;
+
+#[test]
+fn changes_by_other_apps_show_up_by_themselves() {
+    let d = scratch();
+    let home = scratch();
+    for n in ["b.jpg", "c.png"] { picture(&d.join(n)) }
+    fs::write(d.join("d.psd"), "8BPS").unwrap();
+    // The rating as an attribute, the way other apps write it.
+    let jpg = fs::read(d.join("b.jpg")).unwrap();
+    let rated = |r: char| {
+        let xmp = format!("http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" xmp:Rating=\"{r}\"/></rdf:RDF></x:xmpmeta>");
+        [&jpg[..2], &[0xFF, 0xE1], &(xmp.len() as u16 + 2).to_be_bytes(), xmp.as_bytes(), &jpg[2..]].concat()
+    };
+    fs::write(d.join("b.jpg"), rated('2')).unwrap();
+    let mut b = open(&egui::Context::default(), &d, &home);
+    settle(&mut b);
+    assert_eq!(b.tags_of(&d.join("b.jpg")).rating, 2);
+    b.act(Act::Pick(1));
+    b.act(Act::Ask(Dialog::Rename));
+    b.rename.pattern = "half typed".into();
+    b.new_folder = "Pi".into();
+
+    let rate = |n: &str, r| bridgecraft_core::meta::write(&d.join(n), &Change { rating: Some(r), ..Default::default() }).unwrap();
+    fs::write(d.join("b.jpg"), rated('5')).unwrap(); // the same size as before
+    rate("c.png", 3);
+    rate("d.psd", 4); // in a sidecar
+    until(&mut b, "outside ratings", |b| ["b.jpg", "c.png", "d.psd"].map(|n| b.tags_of(&d.join(n)).rating) == [5, 3, 4]);
+
+    picture(&d.join("a.png"));
+    until(&mut b, "a new file", |b| names(b) == ["a.png", "b.jpg", "c.png", "d.psd"]);
+    until(&mut b, "its details", |b| b.facts.get(&d.join("a.png")).is_some_and(|f| f.size == Some([360, 240])));
+    assert_eq!(b.current().unwrap().name, "c.png", "the cursor follows its file");
+    fs::remove_file(d.join("b.jpg")).unwrap();
+    fs::remove_file(d.join("d.psd.xmp")).unwrap();
+    until(&mut b, "a removed file and sidecar", |b| names(b) == ["a.png", "c.png", "d.psd"] && b.tags_of(&d.join("d.psd")).rating == 0);
+    fs::rename(d.join("a.png"), d.join("z.png")).unwrap();
+    until(&mut b, "a renamed file", |b| names(b) == ["c.png", "d.psd", "z.png"]);
+    assert_eq!((b.current().unwrap().name.as_str(), b.selected.len()), ("c.png", 1));
+    assert_eq!((b.dialog, b.rename.pattern.as_str(), b.new_folder.as_str()), (Dialog::Rename, "half typed", "Pi"));
+
+    // Reviewing goes on when a file comes or goes.
+    b.act(Act::Ask(Dialog::None));
+    b.act(Act::Review(true));
+    fs::remove_file(d.join("d.psd")).unwrap();
+    until(&mut b, "one gone during review", |b| names(b) == ["c.png", "z.png"]);
+    assert!(b.review && b.current().unwrap().name == "c.png");
+    fs::remove_file(d.join("c.png")).unwrap();
+    until(&mut b, "the reviewed one gone", |b| names(b) == ["z.png"]);
+    assert!(b.review && b.current().unwrap().name == "z.png");
+
+    b.act(Act::NewCollection("Outside".into()));
+    b.act(Act::Go(Place::Collection("Outside".into())));
+    rate("z.png", 1);
+    until(&mut b, "a rating in a collection", |b| b.tags_of(&d.join("z.png")).rating == 1);
+    b.act(Act::DeleteCollection("Outside".into()));
+}
+
+#[test]
+fn a_file_caught_mid_save_keeps_its_stars_and_picture() {
+    let d = scratch();
+    let home = scratch();
+    let files = ["a.jpg", "b.png"].map(|n| d.join(n));
+    let rate = |p: &Path, r| bridgecraft_core::meta::write(p, &Change { rating: Some(r), ..Default::default() }).unwrap();
+    for p in &files { picture(p); rate(p, 4) }
+    let whole = files.each_ref().map(|p| { rate(p, 5); let b = fs::read(p).unwrap(); rate(p, 4); b });
+    let mut b = open(&egui::Context::default(), &d, &home);
+    settle(&mut b);
+    let ready = |b: &mut Bridge| files.iter().all(|p| matches!(b.thumbs.get(p, THUMB), Pic::Ready(_)));
+    until(&mut b, "pictures", ready);
+
+    for (p, all) in files.iter().zip(&whole) { fs::write(p, &all[..40]).unwrap() }
+    throughout(&mut b, "halfway through a save", |b| ready(b) && b.message.is_empty() && names(b).len() == 2 && files.iter().all(|p| b.tags_of(p).rating == 4));
+    // Some apps delete the file first.
+    fs::remove_file(&files[0]).unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    for (p, all) in files.iter().zip(&whole) { fs::write(p, all).unwrap() }
+    until(&mut b, "saved", |b| files.iter().all(|p| b.tags_of(p).rating == 5));
+    assert!(ready(&mut b));
+
+    // A different picture under the same name replaces the one shown.
+    let id = |b: &mut Bridge| if let Pic::Ready(t) = b.thumbs.get(&files[1], THUMB) { Some(t.resolution()) } else { None };
+    image::RgbImage::new(100, 300).save(&files[1]).unwrap();
+    until(&mut b, "a new picture", |b| { assert!(ready(b), "never blank"); id(b) == Some([120, 360]) || id(b) == Some([100, 300]) });
+}
+
+#[test]
+fn our_own_edits_win_and_then_all_is_quiet() {
+    let d = scratch();
+    let home = scratch();
+    let p = d.join("a.jpg");
+    picture(&p);
+    let ctx = egui::Context::default();
+    let repaints = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counter = repaints.clone();
+    let count = move || repaints.load(std::sync::atomic::Ordering::SeqCst);
+    ctx.set_request_repaint_callback(move |_| { counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst); });
+    let mut b = open(&ctx, &d, &home);
+    settle(&mut b);
+    until(&mut b, "picture", |b| matches!(b.thumbs.get(&p, THUMB), Pic::Ready(_)));
+    let shown = |b: &mut Bridge| if let Pic::Ready(t) = b.thumbs.get(&p, THUMB) { Some(t.id()) } else { None };
+    let before = shown(&mut b);
+
+    b.act(Act::Pick(0));
+    b.act(Act::Tag(Edit::Rating(4)));
+    settle(&mut b);
+    // A read that began before the edit was saved, but arrives after it.
+    b.tagger.reports.tags.send(Done { path: p.clone(), ticket: 0, result: Ok(Default::default()), wrote: false, stamps: None }).unwrap();
+    throughout(&mut b, "an old read must not undo the edit", |b| b.tags_of(&p).rating == 4);
+    assert_eq!(shown(&mut b), before, "tagging doesn't decode the picture again");
+
+    // Another app's label and our rating, at about the same time.
+    bridgecraft_core::meta::write(&p, &Change { label: Some("Red".into()), ..Default::default() }).unwrap();
+    b.act(Act::Tag(Edit::Rating(2)));
+    until(&mut b, "both changes", |b| b.tags_of(&p).rating == 2 && b.tags_of(&p).label == "Red");
+    throughout(&mut b, "both stay", |b| b.tags_of(&p).rating == 2 && b.tags_of(&p).label == "Red");
+
+    let quiet = count();
+    throughout(&mut b, "nothing changed", |_| true);
+    assert_eq!(count(), quiet, "no repaints while nothing changes");
+}
