@@ -1,0 +1,32 @@
+# Security
+
+## Reporting a problem
+
+Please report security problems privately, not in a public issue:
+
+1. Go to the [Security tab](https://github.com/jasonsutter87/bridgecraft/security) of this repository.
+2. Choose **Report a vulnerability**. Only the maintainers can see what you write there.
+
+It helps to say what happens, which version and system you use, and how to make it
+happen again. If a file is needed, please describe how to make one rather than
+sending a private photo.
+
+There is no bug bounty. You will be credited in the fix if you want to be.
+
+## Which versions get fixes
+
+BridgeCraft is young: only the latest version and the `main` branch do.
+
+## What we consider a security problem
+
+- A file that BridgeCraft only lists, shows or reads, and that makes it run
+  something, crash, stop answering, or use up the computer's memory.
+- Anything that loses or damages a file, or its tags, that BridgeCraft didn't say
+  it would change.
+- An AI assistant, through `bridgecraft-mcp`, reaching files outside the folders you
+  allowed, starting a program, or changing something without the preview it needs.
+  [docs/MCP.md](docs/MCP.md) says what it promises and what it can't.
+- Another user of the same computer reading your library or using your window.
+
+Not included: what other programs running as you can do, and text in your files
+that misleads an assistant without getting past the limits above.
