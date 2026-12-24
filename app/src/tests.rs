@@ -1,5 +1,5 @@
 //! Drives the app's own actions on real files, without opening a window.
-use crate::app::{shortcut, Act, Bridge, Dialog, Place, View};
+use crate::app::{color, shortcut, Act, Bridge, Dialog, Place, View};
 use crate::tagger::Edit;
 use crate::thumbs::{Pic, Thumbs, THUMB};
 use bridgecraft_core::filter::Facet;
@@ -112,20 +112,32 @@ fn tag_filter_collect_rename_undo() {
 
 /// The whole window without a screen: every piece of text, where it is, and what clips it.
 struct Screen { ctx: egui::Context, size: egui::Vec2 }
+struct Block { at: Rect, fill: egui::Color32, edge: egui::Color32 }
 struct Text { text: String, at: Rect, clip: Rect }
 
 impl Screen {
-    fn frame(&self, b: &mut Bridge, events: Vec<egui::Event>) -> Vec<Text> {
+    fn shapes(&self, b: &mut Bridge, events: Vec<egui::Event>) -> Vec<egui::epaint::ClippedShape> {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), self.size)), events, ..Default::default() };
         let mut out = self.ctx.run_ui(input, |ui| b.frame(ui));
         out.textures_delta.clear();
+        std::mem::take(&mut out.shapes)
+    }
+    fn frame(&self, b: &mut Bridge, events: Vec<egui::Event>) -> Vec<Text> {
         let mut found = vec![];
-        for s in out.shapes {
+        for s in self.shapes(b, events) {
             if let egui::Shape::Text(t) = &s.shape {
                 found.push(Text { text: t.galley.text().into(), at: t.galley.rect.translate(t.pos.to_vec2()), clip: s.clip_rect });
             }
         }
         found
+    }
+    /// Every plain rectangle on screen.
+    fn blocks(&self, b: &mut Bridge) -> Vec<Block> {
+        self.rest(b);
+        self.shapes(b, vec![]).into_iter().filter_map(|s| match s.shape {
+            egui::Shape::Rect(r) => Some(Block { at: r.rect, fill: r.fill, edge: r.stroke.color }),
+            _ => None,
+        }).collect()
     }
     /// A few frames, so sizes and animations come to rest.
     fn rest(&self, b: &mut Bridge) -> Vec<Text> {
@@ -221,6 +233,36 @@ fn stars_checkboxes_and_shortcuts_work_from_the_window() {
     assert!(d.join("Picks").is_dir() && b.current().unwrap().name == "Picks");
     b.act(Act::NewFolder("Picks".into()));
     assert!(b.message.contains("already exists"));
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn selected_files_get_an_outline_and_no_fill() {
+    let d = dir("outline");
+    let _config = config();
+    for n in ["a.png", "b.png", "c.png"] { picture(&d.join(n)) }
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = Bridge::new(&s.ctx, Some(d.clone()));
+    settle(&mut b);
+    for v in [View::Thumbnails, View::Details, View::List] {
+        b.act(Act::View(v));
+        b.act(Act::SelectNone);
+        // Only the middle column: the side panels change with the selection.
+        let fills = |all: &[Block]| all.iter().filter(|r| r.fill.a() > 0 && r.at.min.x > 205.0 && r.at.max.x < 975.0 && r.at.min.y > 100.0 && r.at.max.y < 820.0)
+            .map(|r| (r.at, r.fill)).collect::<Vec<_>>();
+        let gold = |all: &[Block]| all.iter().filter(|r| r.edge == color::GOLD).map(|r| r.at).collect::<Vec<_>>();
+        let plain = s.blocks(&mut b);
+        b.act(Act::Pick(0));
+        b.act(Act::Click(1, egui::Modifiers::COMMAND));
+        let picked = s.blocks(&mut b);
+        assert_eq!(fills(&plain), fills(&picked), "{v:?}: selecting changed a fill");
+        assert!(gold(&plain).is_empty() && gold(&picked).len() == 2, "{v:?}: each selected file has its own outline");
+        if v == View::Thumbnails {
+            let cell = gold(&picked)[0];
+            assert!((cell.width() - cell.height()).abs() < 0.1, "around the picture, not the name");
+            assert!(fills(&plain).contains(&(cell, color::SURFACE)));
+        }
+    }
     fs::remove_dir_all(d).unwrap();
 }
 

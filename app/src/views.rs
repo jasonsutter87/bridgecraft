@@ -42,6 +42,9 @@ pub fn middle(ui: &Ui, text: &str, size: f32, wide: f32) -> String {
     short(low)
 }
 
+/// The square at the top of a thumbnail, without the stars and name.
+fn picture_cell(r: Rect) -> Rect { Rect::from_min_size(r.min, vec2(r.width(), r.width())) }
+
 fn kind_icon(kind: Kind) -> Icon {
     match kind {
         Kind::Folder => Icon::Folder,
@@ -151,10 +154,6 @@ impl Bridge {
         let on = self.selected.contains(&e.path);
         let (r, resp) = ui.allocate_exact_size(size, Sense::click());
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &e.name));
-        let radius = if self.view == View::List { 3.0 } else { 6.0 };
-        let fill = if on { color::TEAL.gamma_multiply(0.55) } else if resp.hovered() { color::SURFACE } else { color::PANEL };
-        ui.painter().rect_filled(r, radius, fill);
-        if on && self.view != View::List { ui.painter().rect_stroke(r, radius, Stroke::new(1.5, color::GOLD), StrokeKind::Inside); }
         if self.grid_lines {
             let line = Stroke::new(1.0, color::BORDER);
             if self.view == View::Thumbnails { ui.painter().rect_stroke(r.expand(GAP / 2.0), 0.0, line, StrokeKind::Middle); }
@@ -165,12 +164,17 @@ impl Bridge {
             View::Details => self.details_face(ui, &e, &t, on, r, acts),
             View::List => list_face(ui, &e, &t, r),
         }
+        // An outline marks the item, never a fill, so pictures keep their surroundings.
+        let edge = if self.view == View::Thumbnails { picture_cell(r) } else { r };
+        let outline = |r: Rect, wide, tint| { ui.painter().rect_stroke(r, 6.0, Stroke::new(wide, tint), StrokeKind::Inside); };
+        if on { outline(edge, 2.0, color::GOLD) } else if resp.hovered() { outline(edge, 1.0, color::CONTROL) }
+        if resp.has_focus() { outline(edge.shrink(if on { 3.0 } else { 0.0 }), 1.5, color::TEXT) }
         self.item_events(ui, at, on, resp.on_hover_text(&e.name), acts);
     }
 
     fn cell_face(&mut self, ui: &mut Ui, e: &Entry, t: &Tags, on: bool, r: Rect, acts: &mut Vec<Act>) {
-        let square = Rect::from_min_size(r.min, vec2(r.width(), r.width()));
-        if !on { ui.painter().rect_filled(square, 6.0, color::SURFACE); }
+        let square = picture_cell(r);
+        ui.painter().rect_filled(square, 6.0, color::SURFACE);
         self.picture(ui, e, self.thumb, square.shrink(8.0));
         if !self.captions { return }
         let row = Rect::from_min_size(pos2(r.min.x + 6.0, square.max.y), vec2(r.width() - 12.0, RATING_ROW));
