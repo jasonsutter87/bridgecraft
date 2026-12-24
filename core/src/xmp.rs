@@ -41,6 +41,86 @@ impl From<Change> for Tags {
     }
 }
 
+/// The largest packet we read. The limits here are far above what real files
+/// have: a Lightroom sidecar holds some 400 settings as attributes of one element,
+/// about 20 namespaces and 15 levels, and a Photoshop file with ten thousand
+/// edits in its history has some 60,000 names in 3 MB. Yet a packet at every
+/// limit is still read in a few seconds.
+pub const MOST_BYTES: usize = 16 * 1024 * 1024;
+const MOST_LEVELS: usize = 100;
+/// Elements and attributes together.
+const MOST_NAMES: usize = 500_000;
+/// On one element. Each is compared with all others.
+const MOST_ATTRIBUTES: usize = 1_000;
+/// Every element that declares one copies all those around it.
+const MOST_NAMESPACES: usize = 1_000;
+/// In bytes. Comparing names compares these too.
+const LONGEST_NAMESPACE: usize = 256;
+
+fn parse(text: &str) -> Result<Document<'_>, String> {
+    check_size(text)?;
+    Document::parse(text).map_err(|e| format!("unreadable XMP: {e}"))
+}
+
+/// One quick pass that counts what makes a packet slow to read. It needn't notice
+/// damage: up to where a packet is damaged, it counts what the reader will see.
+fn check_size(text: &str) -> Result<(), String> {
+    let too = |what: &str| Err(format!("its XMP has too {what} to read safely"));
+    if text.len() > MOST_BYTES { return too("many bytes") }
+    let (mut rest, mut levels, mut names, mut namespaces) = (text, 0usize, 0, 0);
+    while let Some(at) = rest.find('<') {
+        rest = &rest[at..];
+        // Nothing in these counts, whatever it looks like.
+        let aside = [("<!--", "-->"), ("<![CDATA[", "]]>"), ("<?", "?>")].into_iter().find(|(start, _)| rest.starts_with(start));
+        if let Some((start, end)) = aside {
+            let Some(at) = rest[start.len()..].find(end) else { return Ok(()) };
+            rest = &rest[start.len() + at + end.len()..];
+            continue;
+        }
+        let (tag, after) = split_tag(rest);
+        rest = after;
+        if tag.text.starts_with("</") { levels = levels.saturating_sub(1); continue }
+        names += 1 + tag.attributes;
+        namespaces += tag.namespaces;
+        if !tag.text.ends_with("/>") { levels += 1 }
+        if levels > MOST_LEVELS { return too("many levels") }
+        if tag.attributes > MOST_ATTRIBUTES || names > MOST_NAMES { return too("many properties") }
+        if tag.longest_namespace > LONGEST_NAMESPACE { return too("long a namespace") }
+        if namespaces > MOST_NAMESPACES { return too("many namespaces") }
+    }
+    Ok(())
+}
+
+struct Tag<'a> { text: &'a str, attributes: usize, namespaces: usize, longest_namespace: usize }
+
+/// One tag, up to the first `>` that isn't in quotes, and what follows it. Stops
+/// early when there are too many attributes.
+fn split_tag(text: &str) -> (Tag<'_>, &str) {
+    let (mut quote, mut word, mut attributes, mut namespaces) = (None, None, 0, 0);
+    let (mut declares, mut longest_namespace) = (false, 0);
+    let mut end = text.len();
+    for (i, b) in text.bytes().enumerate() {
+        match (quote, b) {
+            (Some((q, from)), _) => if b == q {
+                if declares { longest_namespace = longest_namespace.max(i - from) }
+                (quote, word) = (None, None);
+            },
+            (None, b'"' | b'\'') => quote = Some((b, i + 1)),
+            (None, b'=') => {
+                attributes += 1;
+                declares = word.is_some_and(|w: (usize, bool)| text.as_bytes()[w.0..].starts_with(b"xmlns"));
+                namespaces += declares as usize;
+                if attributes > MOST_ATTRIBUTES { break }
+            }
+            (None, b'>') => { end = i + 1; break }
+            // Where the last word began, and whether it is still going on.
+            (None, _) if b.is_ascii_whitespace() => word = word.map(|w| (w.0, false)),
+            (None, _) => if !word.is_some_and(|w| w.1) { word = Some((i, true)) },
+        }
+    }
+    (Tag { text: &text[..end], attributes, namespaces, longest_namespace }, &text[end..])
+}
+
 fn descriptions<'a, 'i>(doc: &'a Document<'i>) -> Vec<Node<'a, 'i>> {
     doc.descendants()
         .filter(|n| n.has_tag_name((RDF, "Description")) && n.parent().is_some_and(|p| p.has_tag_name((RDF, "RDF"))))
@@ -51,7 +131,7 @@ pub fn read(text: &str) -> Result<Tags, String> { present(text).map(Tags::from) 
 
 /// The tags a packet holds. `None` means it doesn't say, unlike a rating of 0.
 pub fn present(text: &str) -> Result<Change, String> {
-    let doc = Document::parse(text).map_err(|e| format!("unreadable XMP: {e}"))?;
+    let doc = parse(text)?;
     let mut t = Change::default();
     for d in descriptions(&doc) {
         let simple = |name: &str| {
@@ -76,7 +156,7 @@ pub const CREDITS: [(&str, &str); 4] = [("title", "Title"), ("description", "Des
 /// Several creators are joined; of several languages, the default one is used.
 pub fn credits(text: &str) -> Result<Vec<(&'static str, String)>, String> {
     const LANG: (&str, &str) = ("http://www.w3.org/XML/1998/namespace", "lang");
-    let doc = Document::parse(text).map_err(|e| format!("unreadable XMP: {e}"))?;
+    let doc = parse(text)?;
     let all = descriptions(&doc);
     Ok(CREDITS.iter().filter_map(|(name, shown)| {
         let simple = all.iter().find_map(|d| d.attribute((DC, *name))).map(str::to_owned);
@@ -127,7 +207,7 @@ pub fn strip(text: &str) -> Result<String, String> { splice(text, &[(XMP, "Ratin
 
 /// Cuts the `gone` properties and adds new ones to the first description.
 fn splice(text: &str, gone: &[(&str, &str)], add: String) -> Result<String, String> {
-    let doc = Document::parse(text).map_err(|e| format!("unreadable XMP: {e}"))?;
+    let doc = parse(text)?;
     let all = descriptions(&doc);
     let first = *all.first().ok_or("this XMP has no description block")?;
     let mut cuts: Vec<(Range<usize>, String)> = Vec::new();
@@ -153,12 +233,13 @@ fn splice(text: &str, gone: &[(&str, &str)], add: String) -> Result<String, Stri
     let mut out = String::with_capacity(text.len() + 256);
     let mut pos = 0;
     for (r, s) in cuts {
+        if r.start < pos { continue } // inside something that is already gone
         out += &text[pos..r.start];
         out += &s;
         pos = r.end;
     }
     out += &text[pos..];
-    Document::parse(&out).map_err(|e| format!("edit would break the XMP: {e}"))?;
+    parse(&out).map_err(|e| format!("edit would break the XMP: {e}"))?;
     Ok(out)
 }
 
@@ -196,6 +277,25 @@ mod tests {
             <dc:creator><r:Seq><r:li>Ann</r:li><r:li>Bo</r:li></r:Seq></dc:creator><dc:rights><r:Alt><r:li/></r:Alt></dc:rights></r:Description></r:RDF>"#;
         assert_eq!(credits(src).unwrap(), [("Title", "Sea".to_string()), ("Creator", "Ann, Bo".into())]);
         assert!(credits(EMPTY).unwrap().is_empty());
+    }
+    #[test]
+    fn a_tag_is_counted_the_way_a_reader_sees_it() {
+        let of = |s: &str| { let (t, after) = split_tag(s); (t.attributes, t.namespaces, after.len()) };
+        assert_eq!(of("<a>x"), (0, 0, 1));
+        assert_eq!(of("<a xmlns='u' xmlns:b = \"=>'\" c=\"/>\"/>xy"), (3, 2, 2));
+        assert_eq!(of("<a b='xmlns' xml:lang=''>"), (2, 0, 0));
+        assert_eq!(split_tag("<a xmlns:b='four' c='longer'>").0.longest_namespace, 4);
+        // Tags in comments and the like aren't tags.
+        let hidden = "<!-- <a> --><![CDATA[ <a> ]]><?x <a> ?>".repeat(MOST_LEVELS + 1);
+        assert!(check_size(&format!("<r>{hidden}</r>")).is_ok());
+        for open in ["<", "<a", "<a b='", "<!--", "<?", "</"] { assert!(check_size(open).is_ok(), "damaged, not too large: {open}") }
+    }
+    #[test]
+    fn a_property_inside_a_removed_one_goes_with_it() {
+        let src = format!(r#"<r:RDF xmlns:r="{RDF}" xmlns:d="{DC}" xmlns:x="{XMP}"><r:Description><d:subject><r:RDF><r:Description><x:Rating>2</x:Rating></r:Description></r:RDF></d:subject></r:Description></r:RDF>"#);
+        let all = Change { rating: Some(4), label: None, keywords: Some(vec!["sea".into()]) };
+        let t = read(&edit(&src, &all).unwrap()).unwrap();
+        assert_eq!((t.rating, t.keywords), (4, vec!["sea".to_string()]));
     }
     #[test]
     fn broken_xmp_is_refused() { assert!(edit("<oops", &change()).is_err()) }
