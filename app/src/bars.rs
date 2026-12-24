@@ -116,9 +116,8 @@ impl Bridge {
 
     fn help_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.row(ui, acts, Command::Keys);
-        ui.hyperlink_to("BridgeCraft on GitHub", "https://github.com/jasonsutter87/bridgecraft");
         ui.separator();
-        ui.weak(concat!("Version ", env!("CARGO_PKG_VERSION")));
+        self.row(ui, acts, Command::About);
     }
 
     fn clear_filter_row(&mut self, ui: &mut Ui) {

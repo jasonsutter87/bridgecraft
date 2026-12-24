@@ -9,7 +9,7 @@ use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Command {
-    Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys,
+    Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys, About,
     MapIn, MapOut, MapFit, Download,
 }
 use Command::*;
@@ -23,7 +23,7 @@ pub const DIGITS: [KeyboardShortcut; 10] = [cmd(Key::Num0), cmd(Key::Num1), cmd(
 
 impl Command {
     /// In the order the shortcut window lists them.
-    pub const ALL: [Command; 19] = [Open, Review, Download, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, MapIn, MapOut, MapFit, Keys];
+    pub const ALL: [Command; 20] = [Open, Review, Download, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, MapIn, MapOut, MapFit, Keys, About];
     /// Only for the map.
     pub const MAP: [Command; 3] = [MapIn, MapOut, MapFit];
 
@@ -33,7 +33,7 @@ impl Command {
             Open => "Open", Review => "Review full size", Rename => "Rename…", Bin => return format!("Move to {}…", discard::NAME),
             NewFolder => "New folder…", Undo => "Undo rename", SelectAll => "Select all", SelectNone => "Select none", Find => "Find in this view",
             Up => "Up one folder", Back => "Back", Forward => "Forward", Refresh => "Refresh", TakeOut => "Remove from collection",
-            MapIn => "Zoom in on the map", MapOut => "Zoom out of the map", MapFit => "Fit all photos on the map", Keys => "Keyboard shortcuts", Download => "Download…",
+            MapIn => "Zoom in on the map", MapOut => "Zoom out of the map", MapFit => "Fit all photos on the map", Keys => "Keyboard shortcuts", Download => "Download…", About => "About BridgeCraft",
         }.into()
     }
 
@@ -45,7 +45,7 @@ impl Command {
             Undo => cmd(Key::Z), SelectAll => cmd(Key::A), Find => cmd(Key::F),
             Up => cmd(Key::ArrowUp), Back => cmd(Key::OpenBracket), Forward => cmd(Key::CloseBracket), Refresh => cmd(Key::R),
             MapIn => plain(Key::Plus), MapOut => plain(Key::Minus), MapFit => plain(Key::Num0),
-            SelectNone | TakeOut | Keys | Download => return None,
+            SelectNone | TakeOut | Keys | About | Download => return None,
         })
     }
 
@@ -63,7 +63,7 @@ impl Command {
             Forward => b.history.can_go(true),
             TakeOut => !b.files.selected.is_empty() && !b.can_add_folder(),
             MapIn | MapOut | MapFit => b.look.view == View::Map && !b.review && !b.files.shown.is_empty(),
-            Find | Refresh | Keys => true,
+            Find | Refresh | Keys | About => true,
         }
     }
 
@@ -73,7 +73,7 @@ impl Command {
             NewFolder => Act::Ask(Dialog::NewFolder), Undo => Act::UndoRename, SelectAll => Act::SelectAll, SelectNone => Act::SelectNone,
             Find => Act::Find, Up => Act::Up, Back => Act::Back, Forward => Act::Forward, Refresh => Act::Refresh,
             MapIn => Act::MapZoom(1.0), MapOut => Act::MapZoom(-1.0), MapFit => Act::MapFit,
-            TakeOut => Act::TakeOut, Keys => Act::Ask(Dialog::Keys), Download => Act::Ask(Dialog::Download),
+            TakeOut => Act::TakeOut, Keys => Act::Ask(Dialog::Keys), Download => Act::Ask(Dialog::Download), About => Act::Ask(Dialog::About),
         }
     }
 }

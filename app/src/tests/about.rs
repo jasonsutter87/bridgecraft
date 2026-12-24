@@ -1,0 +1,77 @@
+//! Help > About, and who it thanks.
+use super::*;
+use crate::about;
+
+#[path = "../../contributors.rs"]
+mod contributors;
+
+fn at_height(height: f32) -> (Scratch, Scratch, Screen, Bridge) {
+    let (d, home) = (scratch(), scratch());
+    let s = Screen::new(vec2(820.0, height));
+    let b = open(&s.ctx, &d, &home);
+    (d, home, s, b)
+}
+
+#[test]
+fn help_says_what_this_is_and_who_made_it() {
+    let (_d, _home, s, mut b) = at_height(860.0);
+    s.click_text(&mut b, "Help");
+    s.click_text(&mut b, "About BridgeCraft");
+    let t = s.rest(&mut b);
+    let shown = |what: &str| t.iter().any(|t| t.text == what && t.clip.contains_rect(t.at) && Rect::from_min_size(pos2(0.0, 0.0), s.size).contains_rect(t.at));
+    assert!(shown("BridgeCraft") && shown(concat!("Version ", env!("CARGO_PKG_VERSION"))));
+    for (name, to) in about::LINKS { assert!(shown(name) && to.starts_with("https://github.com/jasonsutter87/bridgecraft"), "{name}") }
+    if about::contributors().next().is_some() { assert!(t.iter().any(|t| t.text == "Thank you")) }
+    s.click_text(&mut b, "Close");
+    assert_eq!(b.forms.dialog, Dialog::None);
+}
+
+#[test]
+fn there_is_always_a_way_out_however_much_is_unfolded() {
+    // The smallest window the app allows, and one that is full once the licence is open.
+    for (height, unfold) in [(520.0, false), (660.0, true)] {
+        let (_d, _home, s, mut b) = at_height(height);
+        b.act(Act::Ask(Dialog::About));
+        if unfold {
+            s.click_text(&mut b, "Familjen Grotesk font · SIL Open Font License 1.1");
+            until(&mut b, "the licence unfolds", |b| s.rest(b).iter().any(|t| t.text.contains("PERMISSION & CONDITIONS")));
+        }
+        let t = s.rest(&mut b);
+        let close = t.iter().find(|t| t.text == "Close").unwrap().at;
+        assert!(close.max.y < height, "{height}: {close:?}");
+        s.click_text(&mut b, "Close");
+        assert_eq!(b.forms.dialog, Dialog::None);
+    }
+}
+
+#[test]
+fn a_long_list_of_people_stays_in_the_window() {
+    let ctx = egui::Context::default();
+    let names: Vec<String> = (0..500).map(|n| format!("Person {n}")).collect();
+    let mut tall = 0.0;
+    for _ in 0..3 {
+        let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, names.iter().map(String::as_str)); tall = ui.min_rect().height() });
+        out.textures_delta.clear();
+    }
+    assert!(tall > 100.0 && tall < 260.0, "{tall}");
+    let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, std::iter::empty()); tall = ui.min_rect().height() });
+    out.textures_delta.clear();
+    assert!(tall < 1.0, "no empty heading");
+}
+
+#[test]
+fn everyone_is_thanked_once_and_programs_are_not() {
+    let log = "Ann Lee\tann@example.com\n\
+        dependabot[bot]\t49699333+dependabot[bot]@users.noreply.github.com\n\
+        Bo\t12+BoB@users.noreply.github.com\n\
+        Ann L.\tAnn@Example.com\n\
+        Robert\tbob@users.noreply.github.com\n\
+        ann lee\tother@example.com\n\
+        GitHub\tnoreply@github.com\n\
+        \tnobody@example.com\n\
+        no tab here\n\
+        Zo\u{202e}\u{eb}\u{200b}  X\tzoe@example.com\n";
+    assert_eq!(contributors::from_log(log), ["Ann Lee", "Bo", "Zo\u{eb} X"]);
+    assert_eq!(contributors::from_log(&format!("{}\ta@example.com", "n".repeat(500)))[0].len(), 60);
+    assert!(contributors::from_log("").is_empty());
+}

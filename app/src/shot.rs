@@ -15,6 +15,12 @@ impl Bridge {
             self.files.cursor = first;
         }
         if std::env::var_os("BRIDGECRAFT_SHOT_REVIEW").is_some() { self.review = true }
+        if std::env::var_os("BRIDGECRAFT_SHOT_ABOUT").is_some() && self.forms.dialog == crate::app::Dialog::None {
+            #[cfg(target_os = "macos")]
+            crate::mac_menu::choose_about();
+            #[cfg(not(target_os = "macos"))]
+            { self.forms.dialog = crate::app::Dialog::About }
+        }
         match std::env::var("BRIDGECRAFT_SHOT_VIEW").as_deref() { Ok("details") => self.look.view = View::Details, Ok("list") => self.look.view = View::List, Ok("map") => self.look.view = View::Map, _ => {} }
         // A layout width such as 1920, whatever the size of this screen.
         if let Some(w) = std::env::var("BRIDGECRAFT_SHOT_WIDTH").ok().and_then(|w| w.parse::<f32>().ok()) {
