@@ -133,7 +133,7 @@ fn drop_doubles(files: &[Move], sides: &mut Vec<Move>) {
 /// What `apply` has done so far, to take back if a later part fails.
 enum Done { Moved(PathBuf, PathBuf), Made(PathBuf) }
 
-/// Goes through temporary names, so swaps work. Any failure puts everything back.
+/// Swaps work too. Any failure puts everything back.
 /// Passing the steps reversed (`to` and `from` swapped) is undo.
 pub fn apply(steps: &[Step]) -> Result<(), String> {
     let mut done = vec![];
@@ -150,26 +150,55 @@ fn run(mut all: Vec<Move>, done: &mut Vec<Done>) -> Result<(), String> {
     let step = |from: &Path, to: &Path, done: &mut Vec<Done>| fs::rename(from, to).map(|_| done.push(Done::Moved(from.into(), to.into())));
     // Copies first, while the sidecar they are made from is still there.
     all.sort_by_key(|m| m.how != How::Copy);
-    let mut waiting = vec![];
-    for m in all {
+    let aside = needs_temporary_name(&all);
+    let mut from = vec![];
+    for (m, aside) in all.iter().zip(&aside) {
         let tmp = temp_beside(&m.from);
-        if m.how == How::Copy {
-            fsutil::copy_new(&m.from, &tmp).map_err(|e| says(&m.from, e))?;
-            done.push(Done::Made(tmp.clone()));
-        } else { step(&m.from, &tmp, done).map_err(|e| says(&m.from, e))? }
-        waiting.push((tmp, m));
-    }
-    let (drops, waiting): (Vec<_>, Vec<_>) = waiting.into_iter().partition(|(_, m)| m.how == How::Drop);
-    for (tmp, m) in &waiting {
-        if m.to.exists() {
-            let what = if is_sidecar(&m.to) { "already exists with other tags" } else { "already exists" };
-            return Err(format!("{} {what}", m.to.display()));
+        match (m.how, aside) {
+            (How::Copy, _) => {
+                fsutil::copy_new(&m.from, &tmp).map_err(|e| says(&m.from, e))?;
+                done.push(Done::Made(tmp.clone()));
+            }
+            (_, true) => step(&m.from, &tmp, done).map_err(|e| says(&m.from, e))?,
+            (_, false) => { from.push(m.from.clone()); continue }
         }
-        step(tmp, &m.to, done).map_err(|e| says(&m.to, e))?;
+        from.push(tmp);
+    }
+    // Files under their own names first: that frees the names others wait for.
+    let mut order: Vec<usize> = (0..all.len()).collect();
+    order.sort_by_key(|&i| aside[i]);
+    for i in order {
+        let to = &all[i].to;
+        if all[i].how == How::Drop { continue }
+        if to.exists() {
+            let what = if is_sidecar(to) { "already exists with other tags" } else { "already exists" };
+            return Err(format!("{} {what}", to.display()));
+        }
+        step(&from[i], to, done).map_err(|e| says(to, e))?;
     }
     // Everything worked. An identical sidecar is in place, so these aren't needed.
-    for (tmp, _) in drops { let _ = fs::remove_file(tmp); }
+    for i in 0..all.len() { if all[i].how == How::Drop { let _ = fs::remove_file(&from[i]); } }
     Ok(())
 }
 
+/// Only files whose new name is still in use by this rename, as in a swap. If the
+/// computer stops halfway, all other files have their old name or their new one.
+fn needs_temporary_name(all: &[Move]) -> Vec<bool> {
+    let leaving: HashSet<_> = all.iter().filter(|m| m.how != How::Copy).map(|m| key(&m.from)).collect();
+    all.iter().map(|m| m.how != How::Move || leaving.contains(&key(&m.to))).collect()
+}
+
 fn is_sidecar(p: &Path) -> bool { ext_of(p) == "xmp" }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_names_still_in_use_need_a_temporary_one() {
+        let aside = |pairs: &[(&str, &str)]| needs_temporary_name(&pairs.iter().map(|(a, b)| Move { from: a.into(), to: b.into(), how: How::Move }).collect::<Vec<_>>());
+        assert_eq!(aside(&[("a", "x"), ("b", "y")]), [false, false]);
+        assert_eq!(aside(&[("a", "b"), ("b", "a")]), [true, true]);
+        assert_eq!(aside(&[("a", "b"), ("b", "c"), ("c", "d")]), [true, true, false]);
+        assert_eq!(aside(&[("a", "A")]), [true], "some disks see one name");
+    }
+}
