@@ -126,7 +126,7 @@ impl Bridge {
             if outlined(ui, |ui| ui.radio(now == l, name)).clicked() && now != l { acts.push(Act::Locations(l)) }
         }
         ui.set_max_width(WIDE.max(ui.min_rect().width()));
-        ui.add(egui::Label::new(RichText::new(FULL).weak().size(12.0)).wrap());
+        ui.vertical(|ui| ui.add(egui::Label::new(RichText::new(FULL).weak().size(12.0)).wrap()));
     }
 
     fn help_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
