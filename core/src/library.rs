@@ -9,6 +9,8 @@ use std::{fs, io};
 #[serde(default)]
 pub struct Library {
     pub favorites: Vec<PathBuf>,
+    /// Folders opened lately, newest first.
+    pub recent: Vec<PathBuf>,
     pub collections: BTreeMap<String, Vec<PathBuf>>,
 }
 

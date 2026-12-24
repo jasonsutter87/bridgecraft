@@ -1,7 +1,8 @@
 //! Drives the app's own actions on real files, without opening a window.
-use crate::app::{Act, Bridge, Place};
+use crate::app::{shortcut, Act, Bridge, Dialog, Place, View};
 use crate::tagger::Edit;
 use crate::thumbs::{Pic, Thumbs, THUMB};
+use bridgecraft_core::filter::Facet;
 use eframe::egui::{self, pos2, vec2, Rect};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -82,7 +83,7 @@ fn tag_filter_collect_rename_undo() {
     assert_eq!(b.tags_of(&d.join("c.png")).keywords, ["sea"]);
     assert_eq!(b.tags_of(&d.join("b.jpg")).rating, 0);
 
-    b.filter.ratings.insert(4);
+    b.filter.toggle(Facet::Rating, "4");
     b.refilter();
     assert_eq!(b.shown.len(), 2);
 
@@ -133,6 +134,107 @@ impl Screen {
     }
 }
 
+impl Screen {
+    fn new(size: egui::Vec2) -> Screen { Screen { ctx: egui::Context::default(), size } }
+    /// Clicks a point the way a mouse does: move, press, release.
+    fn click(&self, b: &mut Bridge, at: egui::Pos2) {
+        let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        self.frame(b, vec![egui::Event::PointerMoved(at)]);
+        self.frame(b, vec![button(true)]);
+        self.frame(b, vec![button(false)]);
+    }
+    fn click_text(&self, b: &mut Bridge, text: &str) {
+        let t = self.rest(b);
+        let t = t.iter().find(|t| t.text == text).unwrap_or_else(|| panic!("{text} is not on screen"));
+        self.click(b, t.at.center());
+    }
+    fn press(&self, b: &mut Bridge, s: egui::KeyboardShortcut) {
+        self.frame(b, vec![egui::Event::Key { key: s.logical_key, physical_key: None, pressed: true, repeat: false, modifiers: s.modifiers }]);
+    }
+}
+
+#[test]
+fn panels_sit_where_people_look_for_them() {
+    let d = dir("places");
+    let _config = config();
+    for n in ["a.png", "b.png", "c.png"] { picture(&d.join(n)) }
+    let s = Screen::new(vec2(1920.0, 1040.0));
+    let mut b = Bridge::new(&s.ctx, Some(d.clone()));
+    let t = s.rest(&mut b);
+    let find = |name: &str| t.iter().find(|t| t.text == name).unwrap_or_else(|| panic!("{name} is missing")).at.min;
+    let folder = d.file_name().unwrap().to_str().unwrap();
+    let header = t.iter().filter(|t| t.text == folder).map(|t| t.at.min).max_by(|a, b| a.y.total_cmp(&b.y)).unwrap();
+    let (left, right) = (find("Collections"), find("Preview"));
+    assert!(find("File").y < find("Name").y && find("Name").y < header.y, "menus, then one row, then the folder's tab");
+    assert!(left.x < find("Filter").x && find("Favorites").y < left.y);
+    assert!(left.x < header.x && header.x < right.x && right.y < find("Metadata").y);
+    let count = find("3 items");
+    assert!(count.x > left.x + 100.0 && count.x < right.x && count.y > 1000.0, "the item count belongs to the middle column");
+    assert_eq!(b.columns, 3);
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn stars_checkboxes_and_shortcuts_work_from_the_window() {
+    let d = dir("clicks");
+    let _config = config();
+    for n in ["a.png", "b.jpg"] { picture(&d.join(n)) }
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = Bridge::new(&s.ctx, Some(d.clone()));
+    settle(&mut b);
+
+    s.click_text(&mut b, "a.png");
+    assert_eq!(b.current().unwrap().name, "a.png");
+    // The row above the name is: clear or reject, then five stars.
+    let names = s.rest(&mut b).into_iter().filter(|t| t.text == "a.png").map(|t| t.at);
+    let name = names.min_by(|a, b| a.min.x.total_cmp(&b.min.x)).expect("the name under the thumbnail");
+    s.click(&mut b, pos2(name.min.x + 10.0 + 4.0 * 20.0, name.min.y - 11.0));
+    settle(&mut b);
+    assert_eq!(b.tags_of(&d.join("a.png")).rating, 4);
+    assert_eq!(b.tags_of(&d.join("b.jpg")).rating, 0);
+
+    s.click_text(&mut b, "JPEG image");
+    assert_eq!(b.shown.len(), 1);
+    s.click_text(&mut b, "JPEG image");
+    assert_eq!(b.shown.len(), 2);
+
+    s.press(&mut b, shortcut::SELECT_ALL);
+    assert_eq!(b.selected.len(), 2);
+    s.press(&mut b, shortcut::BIN);
+    assert_eq!(b.dialog, Dialog::Bin, "asks before moving anything");
+    s.rest(&mut b);
+    s.click_text(&mut b, "Cancel");
+    assert!(b.dialog == Dialog::None && d.join("a.png").exists());
+
+    for v in [View::Details, View::List, View::Thumbnails] {
+        b.act(Act::View(v));
+        assert!(s.rest(&mut b).iter().any(|t| t.text == "a.png"), "{v:?}");
+    }
+    b.act(Act::NewFolder("Picks".into()));
+    assert!(d.join("Picks").is_dir() && b.current().unwrap().name == "Picks");
+    b.act(Act::NewFolder("Picks".into()));
+    assert!(b.message.contains("already exists"));
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn a_kept_filter_survives_a_folder_change() {
+    let d = dir("keep");
+    let _config = config();
+    fs::create_dir(d.join("sub")).unwrap();
+    for n in ["a.png", "sub/b.png", "sub/c.jpg"] { picture(&d.join(n)) }
+    let mut b = Bridge::new(&egui::Context::default(), Some(d.clone()));
+    for (keep, shown) in [(true, 1), (false, 2)] {
+        b.keep_filter = keep;
+        if b.filter.is_empty() { b.filter.toggle(Facet::Type, "PNG image") }
+        b.act(Act::Go(Place::Folder(d.join("sub"))));
+        assert_eq!(b.shown.len(), shown);
+        b.act(Act::Back);
+    }
+    assert_eq!(b.library.recent[..2], [d.clone(), d.join("sub")]);
+    fs::remove_dir_all(d).unwrap();
+}
+
 const LONG: &str = "4a0dff54-87ba-4daa-b2bd-14de773ab61a Some Very Long Name 2304x4096 Some Very Long Name 2304x4096_20261218_092942_100.png";
 
 #[test]
@@ -145,7 +247,7 @@ fn long_names_never_move_or_widen_a_panel() {
     fs::create_dir(&deep).unwrap();
     picture(&deep.join("a.png"));
     for size in [vec2(820.0, 520.0), vec2(1360.0, 860.0)] {
-        let s = Screen { ctx: egui::Context::default(), size };
+        let s = Screen::new(size);
         let mut b = Bridge::new(&s.ctx, Some(d.clone()));
         let fixed = |t: &[Text]| ["Favorites", "Folders", "Collections", "Preview", "Metadata", "Keywords", "Reject"].map(|name| {
             let t = t.iter().find(|t| t.text == name).unwrap_or_else(|| panic!("{name} is missing"));

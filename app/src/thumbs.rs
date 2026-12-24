@@ -9,22 +9,28 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex};
 
 pub const THUMB: u32 = 360;
+/// For large thumbnails and high-density screens.
+pub const SHARP: u32 = 720;
 pub const PREVIEW: u32 = 1800;
 /// Two decoders keep memory in check: one large photo can need over 100 MB.
 const WORKERS: usize = 2;
 const KEEP_THUMBS: usize = 400;
+const KEEP_SHARP: usize = 100;
 const KEEP_PREVIEWS: usize = 6;
 
 type Key = (PathBuf, u32);
 type Queue = Arc<(Mutex<VecDeque<Key>>, Condvar)>;
 
 pub enum Pic { Loading, Failed, Ready(TextureHandle) }
+type Decoded = (ColorImage, Option<[u32; 2]>);
 struct Slot { pic: Pic, used: u64 }
 
 pub struct Thumbs {
     queue: Queue,
-    results: mpsc::Receiver<(Key, Option<ColorImage>)>,
+    results: mpsc::Receiver<(Key, Option<Decoded>)>,
     slots: HashMap<Key, Slot>,
+    /// Full width and height of the pictures decoded so far, once upright.
+    pub pixels: HashMap<PathBuf, [u32; 2]>,
     clock: u64,
 }
 
@@ -50,7 +56,7 @@ impl Thumbs {
                 ctx.request_repaint();
             });
         }
-        Thumbs { queue, results, slots: HashMap::new(), clock: 0 }
+        Thumbs { queue, results, slots: HashMap::new(), pixels: HashMap::new(), clock: 0 }
     }
 
     pub fn get(&mut self, path: &Path, size: u32) -> &Pic {
@@ -71,9 +77,12 @@ impl Thumbs {
         self.clock += 1;
         while let Ok((key, img)) = self.results.try_recv() {
             let Some(slot) = self.slots.get_mut(&key) else { continue };
-            slot.pic = img.map_or(Pic::Failed, |i| Pic::Ready(ctx.load_texture("picture", i, TextureOptions::LINEAR)));
+            slot.pic = img.map_or(Pic::Failed, |(i, full)| {
+                if let Some(f) = full { self.pixels.insert(key.0, f); }
+                Pic::Ready(ctx.load_texture("picture", i, TextureOptions::LINEAR))
+            });
         }
-        for (size, keep) in [(THUMB, KEEP_THUMBS), (PREVIEW, KEEP_PREVIEWS)] {
+        for (size, keep) in [(THUMB, KEEP_THUMBS), (SHARP, KEEP_SHARP), (PREVIEW, KEEP_PREVIEWS)] {
             let mut ready: Vec<(u64, Key)> = self.slots.iter()
                 .filter(|(k, s)| k.1 == size && matches!(s.pic, Pic::Ready(_)))
                 .map(|(k, s)| (s.used, k.clone())).collect();
@@ -90,14 +99,17 @@ impl Thumbs {
     pub fn clear(&mut self) {
         self.queue.0.lock().unwrap().clear();
         self.slots.clear();
+        self.pixels.clear();
     }
 }
 
-fn decode(path: &Path, size: u32) -> Option<ColorImage> {
+fn decode(path: &Path, size: u32) -> Option<Decoded> {
     let native = Kind::of(path) == Kind::Image && !matches!(ext_of(path).as_str(), "heic" | "avif" | "jxl" | "svg" | "exr" | "hdr");
-    let img = if native { open(path) } else { None }.or_else(|| system(path, size))?;
+    let own = if native { open(path) } else { None };
+    let full = own.as_ref().map(|i| [i.width(), i.height()]);
+    let img = own.or_else(|| system(path, size))?;
     let rgba = img.thumbnail(size, size).to_rgba8();
-    Some(ColorImage::from_rgba_unmultiplied([rgba.width() as usize, rgba.height() as usize], rgba.as_raw()))
+    Some((ColorImage::from_rgba_unmultiplied([rgba.width() as usize, rgba.height() as usize], rgba.as_raw()), full))
 }
 
 fn open(path: &Path) -> Option<DynamicImage> {
