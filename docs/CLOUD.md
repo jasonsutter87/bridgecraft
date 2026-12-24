@@ -19,6 +19,8 @@ Its name, size and dates are known; its picture, tags and location aren't.
   by themselves.
 - **Filters** by rating or label leave these files out, since nothing is known.
 - **AI assistants** can see that a file is online only. They can't download it.
+- **Drives of a cloud service** are only asked for their name. BridgeCraft looks inside one
+  when you open it, and lists it like any other folder.
 
 ## How it knows
 

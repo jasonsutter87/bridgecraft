@@ -131,6 +131,8 @@ you before each tool in the second.
   don't get around that. Neither do collections: files elsewhere are counted, not named.
   One limit: another program of yours that swaps a file for a link and back again in
   the middle of a reading isn't noticed. Assistants can't make links with these tools.
+- **Your drives stay private.** An assistant isn't told which drives this computer has.
+  While the window lists them, it can't be seen, and pictures of it leave out the Folders tree.
 - **Hidden files are off limits,** also when you have the app show them, and so are
   BridgeCraft's own. While the window shows hidden files, it can't be photographed.
 - **Previews first.** Renaming and the Trash need a preview. It can be carried out
