@@ -244,6 +244,9 @@ fn selected_files_get_an_outline_and_no_fill() {
     let s = Screen::new(vec2(1360.0, 860.0));
     let mut b = Bridge::new(&s.ctx, Some(d.clone()));
     settle(&mut b);
+    // Let the properties appear once first, so the columns have their final width.
+    b.act(Act::Pick(0));
+    s.rest(&mut b);
     for v in [View::Thumbnails, View::Details, View::List] {
         b.act(Act::View(v));
         b.act(Act::SelectNone);
@@ -299,7 +302,8 @@ fn long_names_never_move_or_widen_a_panel() {
         let s = Screen::new(size);
         let mut b = Bridge::new(&s.ctx, Some(d.clone()));
         let fixed = |t: &[Text]| ["Favorites", "Folders", "Collections", "Preview", "Metadata", "Keywords", "Reject"].map(|name| {
-            let t = t.iter().find(|t| t.text == name).unwrap_or_else(|| panic!("{name} is missing"));
+            // "Keywords" is also a filter group, further left.
+            let t = t.iter().filter(|t| t.text == name).max_by(|a, b| a.at.min.x.total_cmp(&b.at.min.x)).unwrap_or_else(|| panic!("{name} is missing"));
             assert!(t.clip.expand(1.0).contains_rect(t.at), "{name} is cut off at {:?} by {:?}", t.at, t.clip);
             assert!(t.at.max.x <= size.x, "{name} is off the window");
             t.at.min.x

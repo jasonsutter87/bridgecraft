@@ -1,0 +1,210 @@
+//! The icons this computer uses for files, asked for while the app runs. They
+//! belong to the system and to other apps, so they are shown and never saved.
+//!
+//! All unsafe code in the app is in this file.
+use image::RgbaImage;
+use std::path::Path;
+
+pub use system::Session;
+
+impl Session {
+    /// The file's icon, up to `side` pixels wide. `None` where the system can't say.
+    pub fn icon(&self, path: &Path, side: u32) -> Option<RgbaImage> { system::icon(self, path, side) }
+    /// The system's own picture of the file's contents, if it has a reader for them.
+    pub fn thumbnail(&self, path: &Path, side: u32) -> Option<RgbaImage> { system::thumbnail(self, path, side) }
+}
+
+#[cfg(target_os = "macos")]
+mod system {
+    use super::*;
+    use objc2::{rc::autoreleasepool, AnyThread};
+    use objc2_app_kit::{NSBitmapImageFileType, NSBitmapImageRep, NSWorkspace};
+    use objc2_foundation::{NSDictionary, NSPoint, NSRect, NSSize, NSString};
+    use std::sync::Mutex;
+
+    pub struct Session;
+    impl Session { pub fn start() -> Self { Session } }
+
+    /// Apple allows NSImage on any thread, one thread at a time.
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+
+    pub fn icon(_: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
+        let name = path.to_str()?;
+        let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        let png = autoreleasepool(|_| {
+            let image = NSWorkspace::sharedWorkspace().iconForFile(&NSString::from_str(name));
+            let mut area = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(side.into(), side.into()));
+            // SAFETY: `area` is a live local for the whole call, and there are no hints to have a wrong type.
+            let picture = unsafe { image.CGImageForProposedRect_context_hints(&mut area, None, None) }?;
+            let bitmap = NSBitmapImageRep::initWithCGImage(NSBitmapImageRep::alloc(), &picture);
+            // SAFETY: the properties are empty, so none can have a wrong type.
+            let png = unsafe { bitmap.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }?;
+            Some(png.to_vec())
+        })?;
+        Some(image::load_from_memory(&png).ok()?.thumbnail(side, side).into_rgba8())
+    }
+
+    /// Not needed: `thumbs` uses the Mac's image converter.
+    pub fn thumbnail(_: &Session, _: &Path, _: u32) -> Option<RgbaImage> { None }
+}
+
+#[cfg(windows)]
+mod system {
+    use super::*;
+    use std::marker::PhantomData;
+    use windows::core::HSTRING;
+    use windows::Win32::Foundation::SIZE;
+    use windows::Win32::Graphics::Gdi::{DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP};
+    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, IBindCtx, COINIT_APARTMENTTHREADED};
+    use windows::Win32::UI::Shell::{IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF, SIIGBF_ICONONLY, SIIGBF_THUMBNAILONLY};
+
+    /// COM, switched on for one thread. The pointer keeps it from moving to another.
+    pub struct Session { on: bool, _here: PhantomData<*const ()> }
+    impl Session {
+        pub fn start() -> Self {
+            // SAFETY: always allowed; the matching call is in `drop`, on this same thread.
+            let on = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok();
+            Session { on, _here: PhantomData }
+        }
+    }
+    impl Drop for Session {
+        fn drop(&mut self) {
+            // SAFETY: only undoes a start that worked. Every COM object made here is
+            // released inside `fetch`, so none outlives this.
+            if self.on { unsafe { CoUninitialize() } }
+        }
+    }
+
+    /// Frees the bitmap however we leave.
+    struct Bitmap(HBITMAP);
+    impl Drop for Bitmap {
+        // SAFETY: we own the handle, and nothing uses it after this.
+        fn drop(&mut self) { let _ = unsafe { DeleteObject(self.0.into()) }; }
+    }
+
+    pub fn icon(s: &Session, path: &Path, side: u32) -> Option<RgbaImage> { fetch(s, path, side, SIIGBF_ICONONLY) }
+    pub fn thumbnail(s: &Session, path: &Path, side: u32) -> Option<RgbaImage> { fetch(s, path, side, SIIGBF_THUMBNAILONLY) }
+
+    /// The shell doesn't take the `\\?\` form that `canonicalize` gives.
+    fn plain(path: &Path) -> String {
+        let p = path.to_string_lossy();
+        p.strip_prefix(r"\\?\UNC\").map(|r| format!(r"\\{r}")).or_else(|| p.strip_prefix(r"\\?\").map(str::to_owned)).unwrap_or_else(|| p.into_owned())
+    }
+
+    fn fetch(_: &Session, path: &Path, side: u32, flags: SIIGBF) -> Option<RgbaImage> {
+        let side = i32::try_from(side).ok()?;
+        // SAFETY: COM is on for this thread, which `Session` proves. The name is a
+        // live, zero-ended string, and the call returns an object we own.
+        let item: IShellItemImageFactory = unsafe { SHCreateItemFromParsingName(&HSTRING::from(plain(path)), None::<&IBindCtx>) }.ok()?;
+        // SAFETY: the object is alive. The bitmap becomes ours, and `Bitmap` frees it.
+        let bitmap = Bitmap(unsafe { item.GetImage(SIZE { cx: side, cy: side }, flags) }.ok()?);
+        pixels(&bitmap)
+    }
+
+    fn pixels(b: &Bitmap) -> Option<RgbaImage> {
+        const LARGEST: i32 = 4096;
+        let mut about = BITMAP::default();
+        // SAFETY: the handle is a bitmap, and `about` is as large as we say.
+        let got = unsafe { GetObjectW(b.0.into(), size_of::<BITMAP>() as i32, Some((&raw mut about).cast())) };
+        let (w, h) = (about.bmWidth, about.bmHeight.abs());
+        if got == 0 || !(1..=LARGEST).contains(&w) || !(1..=LARGEST).contains(&h) { return None }
+        // A negative height asks for the top row first, whichever way it is stored.
+        let mut want = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: w, biHeight: -h, biPlanes: 1, biBitCount: 32, biCompression: BI_RGB.0, ..Default::default() },
+            ..Default::default()
+        };
+        let mut data = vec![0u8; w as usize * h as usize * 4];
+        // SAFETY: `data` holds exactly the `h` rows of `w` 4-byte pixels that `want`
+        // describes. The screen's device context is given back right after.
+        let rows = unsafe {
+            let screen = GetDC(None);
+            let rows = GetDIBits(screen, b.0, 0, h as u32, Some(data.as_mut_ptr().cast()), &mut want, DIB_RGB_COLORS);
+            ReleaseDC(None, screen);
+            rows
+        };
+        if rows != h { return None }
+        // Bitmaps without transparency leave the fourth byte at zero.
+        let solid = about.bmBitsPixel < 32 || data.chunks_exact(4).all(|p| p[3] == 0);
+        for p in data.chunks_exact_mut(4) {
+            p.swap(0, 2); // blue first, to red first
+            if solid { p[3] = 255 }
+            // Windows stores colour already multiplied by alpha; our pictures don't.
+            else if p[3] > 0 { for i in 0..3 { p[i] = (p[i] as u32 * 255 / p[3] as u32).min(255) as u8 } }
+        }
+        RgbaImage::from_raw(w as u32, h as u32, data)
+    }
+}
+
+/// Linux desktops each do this their own way, so we draw our own cards there.
+#[cfg(not(any(windows, target_os = "macos")))]
+mod system {
+    use super::*;
+    pub struct Session;
+    impl Session { pub fn start() -> Self { Session } }
+    pub fn icon(_: &Session, _: &Path, _: u32) -> Option<RgbaImage> { None }
+    pub fn thumbnail(_: &Session, _: &Path, _: u32) -> Option<RgbaImage> { None }
+}
+
+#[cfg(test)]
+#[cfg(any(windows, target_os = "macos"))]
+mod tests {
+    use super::*;
+    const SIDE: u32 = 256;
+
+    fn dir(name: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("bridgecraft-icons-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d.canonicalize().unwrap()
+    }
+
+    #[test]
+    fn a_text_file_has_an_icon() {
+        let d = dir("txt");
+        let p = d.join("note.txt");
+        std::fs::write(&p, "hello").unwrap();
+        // On another thread, the way the app asks.
+        let i = std::thread::spawn(move || Session::start().icon(&p, SIDE)).join().unwrap().expect("an icon");
+        assert!(i.width().max(i.height()) >= SIDE / 2, "large: {:?}", i.dimensions());
+        let shown = i.pixels().filter(|p| p[3] > 200).count();
+        assert!(shown > 1000, "only {shown} visible pixels");
+        assert!(i.pixels().any(|p| p[3] == 0), "the corners are see-through");
+        let first = i.pixels().find(|p| p[3] > 200).unwrap();
+        assert!(i.pixels().any(|p| p[3] > 200 && p != first), "more than one flat colour");
+        assert!(Session::start().icon(&d, SIDE).is_some(), "folders have one too");
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn pictures_come_back_the_right_way_up() {
+        let d = dir("up");
+        let p = d.join("flag.png");
+        RgbaImage::from_fn(200, 100, |_, y| image::Rgba(if y < 50 { [220, 20, 20, 255] } else { [20, 20, 220, 255] })).save(&p).unwrap();
+        let t = Session::start().thumbnail(&p, SIDE).expect("Windows reads PNG");
+        let (x, h) = (t.width() / 2, t.height());
+        let (top, bottom) = (t.get_pixel(x, h / 4), t.get_pixel(x, h * 3 / 4));
+        assert!(top[0] > 150 && top[2] < 100 && bottom[2] > 150 && bottom[0] < 100 && top[3] == 255, "{top:?} {bottom:?}");
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn shortcuts_show_their_program_and_an_arrow() {
+        let d = dir("lnk");
+        let program = Path::new(r"C:\Windows\System32\notepad.exe");
+        let link = d.join("Notes.lnk");
+        let script = format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}');$s.TargetPath='{}';$s.Save()", link.display().to_string().trim_start_matches(r"\\?\"), program.display());
+        assert!(std::process::Command::new("powershell").args(["-NoProfile", "-Command", &script]).status().unwrap().success());
+        let s = Session::start();
+        let (a, b) = (s.icon(program, SIDE).unwrap(), s.icon(&link, SIDE).unwrap());
+        assert_eq!(a.dimensions(), b.dimensions());
+        // How many pixels differ in each quarter: top left, top right, bottom left, bottom right.
+        let mut changed = [0; 4];
+        for (x, y, p) in a.enumerate_pixels() {
+            if p != b.get_pixel(x, y) { changed[(y * 2 / a.height() * 2 + x * 2 / a.width()) as usize] += 1 }
+        }
+        assert!(changed[2] > 100 && changed[1] == 0, "only the bottom left has an arrow: {changed:?}");
+        std::fs::remove_dir_all(d).unwrap();
+    }
+}

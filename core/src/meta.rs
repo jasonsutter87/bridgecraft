@@ -174,6 +174,14 @@ fn packet(path: &Path, bytes: Option<&[u8]>) -> Result<Option<String>, String> {
     sidecar_text(path)
 }
 
+/// Title, description, creator and copyright. A file that can't be read has none.
+pub fn credits(path: &Path) -> Vec<(&'static str, String)> {
+    let inside = if is_jpeg(path) { jpeg_header(path).ok().and_then(|b| embedded(&b).ok().flatten()) }
+        else if is_png(path) { fs::File::open(path).ok().and_then(|f| png(BufReader::new(f), false).ok().flatten()).map(|p| p.text) }
+        else { None };
+    inside.or_else(|| sidecar_text(path).ok().flatten()).and_then(|s| xmp::credits(&s).ok()).unwrap_or_default()
+}
+
 /// Enough of a JPEG to hold its header; the whole file when the header is longer.
 fn jpeg_header(path: &Path) -> io::Result<Vec<u8>> {
     const HEADER: u64 = 512 * 1024;

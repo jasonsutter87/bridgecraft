@@ -4,10 +4,11 @@ use crate::bars::outlined;
 use crate::draw::{self, Icon};
 use crate::tagger::Edit;
 use crate::thumbs::{can_show, PREVIEW};
-use crate::views::{middle, rating_buttons};
-use bridgecraft_core::entry::{day, Kind};
+use crate::views::{middle, rating_buttons, small_icon};
+use bridgecraft_core::entry::{moment, size_text, Entry, Kind};
+use bridgecraft_core::facts::{named, Facts};
 use bridgecraft_core::filter::Facet;
-use eframe::egui::{self, pos2, vec2, Align, Align2, Button, Color32, FontId, Frame, Layout, Margin, Panel, Response, Sense, Stroke, StrokeKind, Ui};
+use eframe::egui::{self, pos2, vec2, Align, Align2, Button, Color32, FontId, Frame, Label, Layout, Margin, Panel, Response, RichText, Sense, Stroke, StrokeKind, Ui};
 use std::path::{Path};
 
 /// Standard colour words, so other apps that match labels by text agree.
@@ -33,13 +34,6 @@ pub fn facet_text(f: Facet, value: &str) -> String {
     }
 }
 
-pub fn size_text(b: u64) -> String {
-    const K: f64 = 1000.0;
-    let b = b as f64;
-    if b < K { format!("{b} {}", if b == 1.0 { "byte" } else { "bytes" }) } else if b < K * K { format!("{:.0} KB", b / K) }
-    else if b < K * K * K { format!("{:.1} MB", b / K / K) } else { format!("{:.2} GB", b / K / K / K) }
-}
-
 pub fn place_name(p: &Path) -> String { p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned()) }
 
 /// A panel a little lighter than the gaps around it, so it reads as its own block.
@@ -57,15 +51,20 @@ fn tabs(ui: &mut Ui, names: &[&str], at: &mut usize) {
     ui.add_space(6.0);
 }
 
-/// One line of metadata. A long value is shortened, never allowed to widen the
-/// panel; pointing at it shows all of it.
+/// A thin line around a group of things.
+fn bordered() -> Frame { Frame::new().stroke(Stroke::new(1.0, color::BORDER)).corner_radius(4).inner_margin(Margin::symmetric(6, 4)) }
+
+/// One line of metadata: a grey name on the right of its column, then the value.
+/// A long value is shortened, never allowed to widen the panel; pointing at it
+/// shows all of it.
 fn fact(ui: &mut Ui, name: &str, value: &str) {
-    const NAMES: f32 = 78.0;
     ui.horizontal(|ui| {
-        let left = ui.cursor().min.x;
-        ui.weak(name);
-        ui.add_space((left + NAMES - ui.cursor().min.x).max(0.0));
-        ui.add(egui::Label::new(value).truncate());
+        let names = (ui.available_width() * 0.36).clamp(74.0, 110.0);
+        ui.allocate_ui_with_layout(vec2(names, 16.0), Layout::right_to_left(Align::Center), |ui| {
+            ui.set_min_width(names);
+            ui.add(Label::new(RichText::new(name).size(12.5).weak()).truncate());
+        });
+        ui.add(Label::new(RichText::new(value).size(12.5)).truncate());
     });
 }
 
@@ -94,9 +93,10 @@ impl Bridge {
                 egui::CentralPanel::default().frame(block(PAD)).show(ui, |ui| {
                     tabs(ui, &["Collections", "Filter"], &mut self.left_bottom);
                     if self.left_bottom == 1 { Panel::bottom("filter_bar").frame(Frame::NONE).show_separator_line(false).show(ui, |ui| self.filter_bar(ui)); }
-                    egui::ScrollArea::vertical().id_salt(("filter", self.left_bottom)).min_scrolled_height(0.0).auto_shrink(false).show(ui, |ui| {
+                    let frame = if self.left_bottom == 1 { bordered() } else { Frame::NONE };
+                    frame.show(ui, |ui| egui::ScrollArea::vertical().id_salt(("filter", self.left_bottom)).min_scrolled_height(0.0).auto_shrink(false).show(ui, |ui| {
                         if self.left_bottom == 1 { self.filters(ui) } else { self.collections(ui, acts) }
-                    });
+                    }));
                 });
             });
         }
@@ -107,8 +107,11 @@ impl Bridge {
                 self.half(ui, "right_top", 0.55, |b, ui| b.preview(ui, acts));
                 egui::CentralPanel::default().frame(block(PAD)).show(ui, |ui| {
                     tabs(ui, &["Metadata", "Keywords"], &mut self.right_bottom);
+                    // With room to spare, only the properties scroll, inside their own box.
+                    const ROOMY: f32 = 260.0;
+                    if self.right_bottom == 0 && ui.available_height() > ROOMY { return self.metadata(ui, acts, true) }
                     egui::ScrollArea::vertical().id_salt(("info", self.right_bottom)).min_scrolled_height(0.0).auto_shrink(false).show(ui, |ui| {
-                        if self.right_bottom == 0 { self.metadata(ui, acts) } else { self.keywords(ui, acts) }
+                        if self.right_bottom == 0 { self.metadata(ui, acts, false) } else { self.keywords(ui, acts) }
                     });
                 });
             });
@@ -159,9 +162,9 @@ impl Bridge {
     }
 
     fn favorites(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        for (icon, p) in &self.standard { self.place_row(ui, *icon, p, acts) }
+        for (icon, p) in self.standard.clone() { self.place_row(ui, icon, &p, acts) }
         if !self.library.favorites.is_empty() { ui.separator(); }
-        for p in &self.library.favorites { self.place_row(ui, Icon::Folder, p, acts) }
+        for p in self.library.favorites.clone() { self.place_row(ui, Icon::Folder, &p, acts) }
         if let Place::Folder(p) = &self.place {
             if !self.standard.iter().any(|s| s.1 == *p) && !self.library.favorites.contains(p) {
                 ui.add_space(6.0);
@@ -171,10 +174,11 @@ impl Bridge {
     }
 
     /// A folder with its icon. The whole row is the button.
-    fn place_row(&self, ui: &mut Ui, icon: Icon, p: &Path, acts: &mut Vec<Act>) {
+    fn place_row(&mut self, ui: &mut Ui, icon: Icon, p: &Path, acts: &mut Vec<Act>) {
         let here = self.place == Place::Folder(p.to_path_buf());
         let name = place_name(p);
-        let r = wide_row(ui, icon, &name, "", here).on_hover_text(p.display().to_string());
+        let system = self.thumbs.icon(p, Kind::Folder);
+        let r = wide_row(ui, (icon, system), &name, "", here).on_hover_text(p.display().to_string());
         if r.clicked() { acts.push(Act::Go(Place::Folder(p.to_path_buf()))) }
         let kept = self.library.favorites.iter().any(|f| f == p);
         if !kept && self.standard.iter().any(|s| s.1 == p) { return }
@@ -198,50 +202,70 @@ impl Bridge {
     }
 
     fn filters(&mut self, ui: &mut Ui) {
-        for (f, title) in [(Facet::Label, "Labels"), (Facet::Rating, "Ratings"), (Facet::Type, "File type"), (Facet::Keyword, "Keywords"),
-            (Facet::Created, "Date created"), (Facet::Modified, "Date modified")] {
-            if self.counts.get(&f).is_none_or(Vec::is_empty) { continue }
+        const INDENT: f32 = 20.0;
+        for (i, f) in Facet::ALL.into_iter().enumerate() {
+            let title = match f {
+                Facet::Label => "Labels", Facet::Rating => "Ratings", Facet::Type => "File type", Facet::Keyword => "Keywords", Facet::Copyright => "Copyright",
+                Facet::Created => "Date created", Facet::Modified => "Date modified", Facet::Orientation => "Orientation", Facet::Aspect => "Aspect ratio",
+            };
+            if i > 0 { ui.separator(); }
             let open = matches!(f, Facet::Label | Facet::Rating | Facet::Type);
-            egui::CollapsingHeader::new(title).default_open(open).show_unindented(ui, |ui| self.facet_rows(ui, f));
+            egui::CollapsingHeader::new(RichText::new(title).strong()).default_open(open).show_unindented(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.add_space(INDENT);
+                    ui.vertical(|ui| {
+                        if self.counts.get(&f).is_none_or(Vec::is_empty) { ui.weak("None here"); }
+                        self.facet_rows(ui, f);
+                    });
+                });
+            });
         }
     }
 
-    /// A checkbox, a name and a count for each value.
+    /// For each value: a checkbox, its name, and the count in brackets.
     pub fn facet_rows(&mut self, ui: &mut Ui, f: Facet) {
-        const COUNT: f32 = 34.0;
+        const DOT: f32 = 20.0;
         let mut flip = None;
         for (value, n) in self.counts.get(&f).into_iter().flatten() {
             ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 5.0;
                 let mut on = self.filter.has(f, value);
-                let text = egui::RichText::new(facet_text(f, value)).size(13.0);
+                let count = format!("({n})");
+                let font = FontId::proportional(13.0);
+                let after = ui.painter().layout_no_wrap(count.clone(), font, color::MUTED).size().x + DOT;
                 ui.scope(|ui| {
-                    ui.set_max_width((ui.available_width() - COUNT).max(60.0));
+                    ui.set_max_width((ui.available_width() - after).max(40.0));
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
-                    if outlined(ui, |ui| ui.checkbox(&mut on, text)).changed() { flip = Some(value.clone()) }
+                    if outlined(ui, |ui| ui.checkbox(&mut on, RichText::new(facet_text(f, value)).size(13.0))).changed() { flip = Some(value.clone()) }
                 });
+                ui.label(RichText::new(count).size(13.0).weak());
                 if let Some(c) = (f == Facet::Label).then(|| label_color(value)).flatten() {
                     let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
                     ui.painter().circle_filled(r.center(), 4.5, c);
                 }
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.weak(n.to_string()));
             });
         }
         if let Some(v) = flip { self.filter.toggle(f, &v); self.refilter() }
     }
 
-    pub fn clear_filter(&mut self) { self.filter = Default::default(); self.refilter() }
+    pub fn clear_filter(&mut self) { self.filter.clear(); self.refilter() }
 
     fn filter_bar(&mut self, ui: &mut Ui) {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if ui.add_enabled_ui(!self.filter.is_empty(), |ui| draw::icon_button(ui, Icon::Clear, false, "Clear filters")).inner.clicked() { self.clear_filter() }
             if draw::icon_button(ui, Icon::Pin, self.keep_filter, "Keep filters when changing folder").clicked() { self.keep_filter = !self.keep_filter }
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
+                let all = outlined(ui, |ui| ui.checkbox(&mut self.filter.all_keywords, RichText::new("All keywords").size(13.0)));
+                if all.on_hover_text("Files must have every checked keyword, not just one").changed() { self.refilter() }
+            });
         });
     }
 
     fn collections(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         for (n, files) in &self.library.collections {
             let here = self.place == Place::Collection(n.clone());
-            let r = wide_row(ui, Icon::Collection, n, &files.len().to_string(), here).on_hover_text(n);
+            let r = wide_row(ui, (Icon::Collection, None), n, &files.len().to_string(), here).on_hover_text(n);
             if r.clicked() { acts.push(Act::Go(Place::Collection(n.clone()))) }
             r.context_menu(|ui| {
                 if ui.button("Delete collection").on_hover_text("Your files stay where they are").clicked() { acts.push(Act::DeleteCollection(n.clone())); ui.close() }
@@ -257,7 +281,7 @@ impl Bridge {
         ui.weak("Starts with the files you have selected.");
     }
 
-    fn metadata(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
+    fn metadata(&mut self, ui: &mut Ui, acts: &mut Vec<Act>, roomy: bool) {
         let Some(e) = self.current().cloned() else { ui.weak("Nothing selected"); return };
         let t = self.tags_of(&e.path);
         if e.kind != Kind::Folder {
@@ -276,17 +300,11 @@ impl Bridge {
             if self.selected.len() > 1 { ui.weak(format!("Changes apply to all {} selected.", self.selected.len())); }
             ui.add_space(4.0);
         }
-        egui::CollapsingHeader::new("File properties").default_open(true).show_unindented(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 4.0;
-            fact(ui, "Name", &e.name);
-            fact(ui, "Type", &e.type_name);
-            if e.kind != Kind::Folder { fact(ui, "Size", &size_text(e.size)) }
-            if let Some([w, h]) = self.thumbs.pixels.get(&e.path) { fact(ui, "Dimensions", &format!("{w} × {h} pixels")) }
-            if let Some(d) = e.created.and_then(day) { fact(ui, "Created", &d) }
-            if let Some(d) = e.modified.and_then(day) { fact(ui, "Modified", &d) }
-            if !t.keywords.is_empty() { fact(ui, "Keywords", &t.keywords.join(", ")) }
-            if let Some(d) = e.path.parent() { fact(ui, "Folder", &d.display().to_string()) }
-        });
+        let unread = Facts::default();
+        let f = self.facts.get(&e.path).unwrap_or(&unread);
+        if e.kind != Kind::Folder { summary(ui, &e, f) }
+        if !roomy { return groups(ui, &e, f, &t.keywords) }
+        bordered().show(ui, |ui| egui::ScrollArea::vertical().id_salt("properties").auto_shrink(false).show(ui, |ui| groups(ui, &e, f, &t.keywords)));
     }
 
     fn keywords(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -330,14 +348,14 @@ impl Bridge {
 }
 
 /// A row across the whole panel, highlighted when it is the current one.
-fn wide_row(ui: &mut Ui, icon: Icon, name: &str, note: &str, here: bool) -> Response {
+fn wide_row(ui: &mut Ui, (icon, system): (Icon, Option<egui::TextureId>), name: &str, note: &str, here: bool) -> Response {
     const HIGH: f32 = 25.0;
     let wide = ui.available_width().max(80.0);
     let (r, resp) = ui.allocate_exact_size(vec2(wide, HIGH), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, here, name));
     if here || resp.hovered() || resp.has_focus() { ui.painter().rect_filled(r, 4.0, if here { color::TEAL } else { color::BORDER }); }
     let quiet = if here { Color32::WHITE } else { color::MUTED };
-    draw::icon(ui.painter(), icon, pos2(r.min.x + 13.0, r.center().y), 15.0, quiet);
+    small_icon(ui, system, icon, pos2(r.min.x + 13.0, r.center().y), quiet);
     let note = ui.painter().text(r.right_center() - vec2(6.0, 0.0), Align2::RIGHT_CENTER, note, FontId::proportional(12.0), quiet);
     let left = r.min.x + 26.0;
     let mut job = egui::text::LayoutJob::simple_singleline(name.into(), FontId::proportional(13.5), if here { Color32::WHITE } else { color::TEXT });
@@ -345,4 +363,78 @@ fn wide_row(ui: &mut Ui, icon: Icon, name: &str, note: &str, here: bool) -> Resp
     let g = ui.painter().layout_job(job);
     ui.painter().galley(pos2(left, r.center().y - g.size().y / 2.0), g, color::TEXT);
     resp
+}
+
+fn dpi_text(d: [f64; 2]) -> String {
+    let (x, y) = (d[0].round(), d[1].round());
+    if x == y { format!("{x} ppi") } else { format!("{x} × {y} ppi") }
+}
+
+/// Two small boxes: how the picture was taken, and what it is. A dash means the
+/// file doesn't say.
+fn summary(ui: &mut Ui, e: &Entry, f: &Facts) {
+    let cell = |ui: &mut Ui, value: Option<String>, tip: &str| {
+        ui.add(Label::new(RichText::new(value.as_deref().unwrap_or("–")).size(12.5)).truncate()).on_hover_text(tip);
+    };
+    let shot = |name| named(&f.camera, name).map(str::to_owned);
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing = vec2(6.0, 3.0);
+        ui.columns(2, |c| {
+            bordered().show(&mut c[0], |ui| {
+                ui.set_min_width(ui.available_width());
+                for (a, b) in [("Aperture", "Shutter"), ("Exposure bias", "ISO"), ("Focal length", "White balance")] {
+                    ui.columns(2, |c| {
+                        let iso = |n| if n == "ISO" { shot(n).map(|v| format!("ISO {v}")) } else { shot(n) };
+                        cell(&mut c[0], shot(a), a);
+                        cell(&mut c[1], iso(b), b);
+                    });
+                }
+            });
+            bordered().show(&mut c[1], |ui| {
+                ui.set_min_width(ui.available_width());
+                cell(ui, f.size.map(|[w, h]| format!("{w} × {h}")), "Width and height in pixels");
+                ui.columns(2, |c| {
+                    cell(&mut c[0], Some(size_text(e.size)), "File size");
+                    cell(&mut c[1], f.dpi.map(dpi_text), "Resolution");
+                });
+                let color: Vec<&str> = f.mode.into_iter().chain(f.profile.as_deref()).collect();
+                cell(ui, (!color.is_empty()).then(|| color.join(", ")), "Color mode and profile");
+            });
+        });
+    });
+    ui.add_space(4.0);
+}
+
+/// Everything known about a file, in groups that fold.
+fn groups(ui: &mut Ui, e: &Entry, f: &Facts, keywords: &[String]) {
+    const CM: f64 = 2.54;
+    ui.spacing_mut().item_spacing.y = 4.0;
+    let group = |ui: &mut Ui, title: &str, rows: &[(&str, Option<String>)]| {
+        if rows.iter().all(|r| r.1.is_none()) { return }
+        egui::CollapsingHeader::new(RichText::new(title).strong()).default_open(true).show_unindented(ui, |ui| {
+            for (name, value) in rows { if let Some(v) = value { fact(ui, name, v) } }
+        });
+    };
+    let printed = f.size.zip(f.dpi).map(|(s, d)| [s[0] as f64 / d[0], s[1] as f64 / d[1]]);
+    group(ui, "File properties", &[
+        ("Name", Some(e.name.clone())),
+        ("Type", Some(e.type_name.clone())),
+        ("Date taken", f.taken.clone()),
+        ("File created", e.created.and_then(moment)),
+        ("File modified", e.modified.and_then(moment)),
+        ("File size", (e.kind != Kind::Folder).then(|| size_text(e.size))),
+        ("Dimensions", f.size.map(|[w, h]| format!("{w} × {h} pixels"))),
+        ("In inches", printed.map(|[w, h]| format!("{w:.1} × {h:.1} in"))),
+        ("In centimeters", printed.map(|[w, h]| format!("{:.1} × {:.1} cm", w * CM, h * CM))),
+        ("Resolution", f.dpi.map(dpi_text)),
+        ("Bit depth", f.bits.map(|b| format!("{b} bits per channel"))),
+        ("Color mode", f.mode.map(str::to_owned)),
+        ("Color profile", f.profile.clone()),
+        ("Folder", e.path.parent().map(|d| d.display().to_string())),
+    ]);
+    let copy = |list: &[(&'static str, String)]| list.iter().map(|(n, v)| (*n, Some(v.clone()))).collect::<Vec<_>>();
+    let mut credits = copy(&f.credits);
+    credits.push(("Keywords", (!keywords.is_empty()).then(|| keywords.join(", "))));
+    group(ui, "Title and credits", &credits);
+    group(ui, "Camera", &copy(&f.camera));
 }

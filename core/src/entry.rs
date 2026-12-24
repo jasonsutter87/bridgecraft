@@ -34,8 +34,8 @@ impl Kind {
 
 /// A specific name for a file's type, such as "PNG image".
 pub fn type_name(path: &Path, kind: Kind) -> String {
-    if kind == Kind::Folder { return "Folder".into() }
     let ext = ext_of(path);
+    if kind == Kind::Folder { return if cfg!(target_os = "macos") && ext == "app" { "Application" } else { "Folder" }.into() }
     let name = match ext.as_str() {
         "" => "File",
         "jpg" | "jpeg" => "JPEG image",
@@ -87,6 +87,23 @@ pub struct Entry {
 pub fn day(t: SystemTime) -> Option<String> {
     let t = jiff::Timestamp::try_from(t).ok()?;
     Some(t.to_zoned_datetime(jiff::tz::TimeZone::system()).date().to_string())
+}
+
+/// The local date and time: "Today, 14:32" or "2026-03-09, 14:32".
+pub fn moment(t: SystemTime) -> Option<String> {
+    let at = jiff::Timestamp::try_from(t).ok()?.to_zoned_datetime(jiff::tz::TimeZone::system());
+    let date = day(t)?;
+    let date = if day(SystemTime::now()) == Some(date.clone()) { "Today".into() } else { date };
+    Some(format!("{date}, {:02}:{:02}", at.hour(), at.minute()))
+}
+
+/// A file size the way this system counts: 1024s on Windows, 1000s elsewhere.
+pub fn size_text(bytes: u64) -> String { size_in(bytes, if cfg!(windows) { 1024.0 } else { 1000.0 }) }
+
+fn size_in(bytes: u64, k: f64) -> String {
+    let b = bytes as f64;
+    if b < k { format!("{bytes} {}", if bytes == 1 { "byte" } else { "bytes" }) } else if b < k * k { format!("{:.0} KB", b / k) }
+    else if b < k * k * k { format!("{:.2} MB", b / k / k) } else { format!("{:.2} GB", b / k / k / k) }
 }
 
 fn shown_name(name: &str, windows: bool) -> &str {
@@ -182,6 +199,11 @@ mod tests {
         assert_eq!(shown_name("Paint.lnk", false), "Paint.lnk");
         assert_eq!(shown_name("é.png", true), "é.png");
         assert_eq!(shown_name(".lnk", true), ".lnk");
+    }
+    #[test]
+    fn sizes_follow_the_system() {
+        assert_eq!((size_in(21_380_000, 1024.0), size_in(21_380_000, 1000.0)), ("20.39 MB".into(), "21.38 MB".into()));
+        assert_eq!((size_in(1, 1000.0), size_in(2048, 1024.0)), ("1 byte".into(), "2 KB".into()));
     }
     #[test]
     fn types_are_specific() {

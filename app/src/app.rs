@@ -3,6 +3,7 @@ use crate::tagger::{Edit, Tagger};
 use crate::draw::Icon;
 use crate::thumbs::{self, Thumbs};
 use bridgecraft_core::entry::{self, Entry, Kind, SortBy};
+use bridgecraft_core::facts::Facts;
 use bridgecraft_core::filter::{Counts, Filter};
 use bridgecraft_core::{bin, handoff, library::Library, rename, xmp::Tags};
 use eframe::egui::{self, Color32, Key, KeyboardShortcut, Modifiers};
@@ -83,6 +84,7 @@ pub struct Bridge {
     /// Indexes into `entries` that pass the filter, in order.
     pub shown: Vec<usize>,
     pub tags: HashMap<PathBuf, Tags>,
+    pub facts: HashMap<PathBuf, Facts>,
     pub selected: HashSet<PathBuf>,
     pub cursor: usize,
     anchor: usize,
@@ -163,7 +165,7 @@ impl Bridge {
             .map(|(i, n)| (i, if n.is_empty() { home.clone() } else { home.join(n) })).into_iter().filter(|(_, p)| p.is_dir()).collect();
         let mut b = Bridge {
             place: Place::Folder(start), past: vec![], future: vec![], entries: vec![], shown: vec![],
-            tags: HashMap::new(), selected: HashSet::new(), cursor: 0, anchor: 0, reveal: false,
+            tags: HashMap::new(), facts: HashMap::new(), selected: HashSet::new(), cursor: 0, anchor: 0, reveal: false,
             filter: Filter::default(), counts: Counts::new(), keep_filter: false, sort: (SortBy::Name, false),
             thumbs: Thumbs::new(ctx), tagger: Tagger::new(ctx), library, library_file,
             apps: handoff::installed(), home, tree: HashMap::new(),
@@ -214,12 +216,14 @@ impl Bridge {
                 Err(_) => {}
             }
         }
+        while let Ok((p, f)) = self.tagger.facts.try_recv() { self.facts.insert(p, f); changed = true }
         if changed { self.refilter() }
     }
 
     fn load(&mut self) {
         self.thumbs.clear();
         self.tags.clear();
+        self.facts.clear();
         self.tree.clear();
         self.entries = match &self.place {
             Place::Folder(p) => entry::scan(p).unwrap_or_else(|e| { self.message = format!("Can't open {}: {e}", p.display()); vec![] }),
@@ -232,12 +236,15 @@ impl Bridge {
 
     pub fn refilter(&mut self) {
         let at = self.shown.get(self.cursor).and_then(|&i| self.entries.get(i)).map(|e| e.path.clone());
-        let none = Tags::default();
+        let (none, unread) = (Tags::default(), Facts::default());
         self.shown = (0..self.entries.len())
-            .filter(|&i| self.filter.allows(&self.entries[i], self.tags.get(&self.entries[i].path).unwrap_or(&none))).collect();
+            .filter(|&i| {
+                let e = &self.entries[i];
+                self.filter.allows(e, self.tags.get(&e.path).unwrap_or(&none), self.facts.get(&e.path).unwrap_or(&unread))
+            }).collect();
         let visible: HashSet<&PathBuf> = self.shown.iter().map(|&i| &self.entries[i].path).collect();
         self.selected.retain(|p| visible.contains(p));
-        self.counts = self.filter.count(&self.entries, &self.tags);
+        self.counts = self.filter.count(&self.entries, &self.tags, &self.facts);
         let found = at.and_then(|p| self.shown.iter().position(|&i| self.entries[i].path == p));
         self.cursor = found.unwrap_or(self.cursor).min(self.shown.len().saturating_sub(1));
         self.anchor = self.anchor.min(self.shown.len().saturating_sub(1));
@@ -247,7 +254,7 @@ impl Bridge {
         self.place = to;
         self.selected.clear();
         (self.cursor, self.anchor, self.reveal) = (0, 0, true);
-        if !self.keep_filter { self.filter = Filter::default() }
+        if !self.keep_filter { self.filter.clear() }
         self.review = false;
         self.message.clear();
         self.remember();
@@ -286,7 +293,7 @@ impl Bridge {
             Act::Up => if let Place::Folder(p) = &self.place {
                 if let Some(up) = p.parent() { let up = up.to_path_buf(); self.act(Act::Go(Place::Folder(up))) }
             },
-            Act::Refresh => self.load(),
+            Act::Refresh => { self.thumbs.clear_all(); self.load() }
             Act::Pick(i) => self.pick(i),
             Act::Click(i, m) => {
                 let Some(&e) = self.shown.get(i) else { return };

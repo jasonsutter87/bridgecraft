@@ -1,4 +1,5 @@
 //! Reads and writes ratings, labels and keywords away from the window.
+use bridgecraft_core::facts::{self, Facts};
 use bridgecraft_core::{meta, xmp::{Change, Tags}};
 use eframe::egui;
 use std::path::{Path, PathBuf};
@@ -16,6 +17,8 @@ pub struct Tagger {
     writer: Option<JoinHandle<()>>,
     tx: mpsc::Sender<Done>,
     pub done: mpsc::Receiver<Done>,
+    facts_tx: mpsc::Sender<(PathBuf, Facts)>,
+    pub facts: mpsc::Receiver<(PathBuf, Facts)>,
     ctx: egui::Context,
     reading: Arc<AtomicU64>,
     pub pending: usize,
@@ -42,6 +45,7 @@ fn apply(path: &Path, edit: Edit) -> Result<Tags, String> {
 impl Tagger {
     pub fn new(ctx: &egui::Context) -> Self {
         let (tx, done) = mpsc::channel();
+        let (facts_tx, facts) = mpsc::channel();
         let (edits, inbox) = mpsc::channel::<(PathBuf, Edit)>();
         let (out, repaint) = (tx.clone(), ctx.clone());
         let writer = std::thread::spawn(move || {
@@ -51,22 +55,30 @@ impl Tagger {
                 repaint.request_repaint();
             }
         });
-        Tagger { edits: Some(edits), writer: Some(writer), tx, done, ctx: ctx.clone(), reading: Default::default(), pending: 0 }
+        Tagger { edits: Some(edits), writer: Some(writer), tx, done, facts_tx, facts, ctx: ctx.clone(), reading: Default::default(), pending: 0 }
     }
 
     pub fn edit(&mut self, path: PathBuf, edit: Edit) {
         if self.edits.as_ref().is_some_and(|e| e.send((path, edit)).is_ok()) { self.pending += 1 }
     }
 
-    /// Starts reading a folder's tags. A newer call stops an older one.
+    /// Starts reading a folder's tags, then what the headers say. A newer call
+    /// stops an older one.
     pub fn read(&self, paths: Vec<PathBuf>) {
         let mine = self.reading.fetch_add(1, Ordering::SeqCst) + 1;
-        let (latest, tx, ctx) = (self.reading.clone(), self.tx.clone(), self.ctx.clone());
+        let (latest, tx, facts, ctx) = (self.reading.clone(), self.tx.clone(), self.facts_tx.clone(), self.ctx.clone());
         std::thread::spawn(move || {
+            for path in &paths {
+                if latest.load(Ordering::SeqCst) != mine { return }
+                let result = meta::read(path);
+                if tx.send(Done { path: path.clone(), wrote: false, result }).is_err() { return }
+                ctx.request_repaint();
+            }
             for path in paths {
                 if latest.load(Ordering::SeqCst) != mine { return }
-                let result = meta::read(&path);
-                if tx.send(Done { path, wrote: false, result }).is_err() { return }
+                // One strange file must not cost the rest theirs.
+                let found = std::panic::catch_unwind(|| facts::read(&path)).unwrap_or_default();
+                if facts.send((path, found)).is_err() { return }
                 ctx.request_repaint();
             }
         });

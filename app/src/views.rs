@@ -1,14 +1,16 @@
 //! The files themselves: thumbnails, details or a list.
 use crate::app::{color, Act, Bridge, Dialog, Place, View};
 use crate::draw::{self, Icon};
-use crate::panels::{label_color, size_text};
+use crate::panels::label_color;
 use crate::tagger::Edit;
-use crate::thumbs::{can_show, Pic};
+use crate::thumbs::{has_thumbnail, Pic};
 use bridgecraft_core::bin;
-use bridgecraft_core::entry::{day, Entry, Kind, SortBy};
+use bridgecraft_core::entry::{day, size_text, Entry, Kind, SortBy};
 use bridgecraft_core::xmp::Tags;
 use eframe::egui::{self, pos2, vec2, Align2, Button, Color32, FontId, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
 
+/// All of a texture.
+const WHOLE: Rect = Rect { min: pos2(0.0, 0.0), max: pos2(1.0, 1.0) };
 const GAP: f32 = 8.0;
 const NAME: f32 = 13.0;
 const SMALL: f32 = 12.0;
@@ -45,6 +47,15 @@ pub fn middle(ui: &Ui, text: &str, size: f32, wide: f32) -> String {
 /// The square at the top of a thumbnail, without the stars and name.
 fn picture_cell(r: Rect) -> Rect { Rect::from_min_size(r.min, vec2(r.width(), r.width())) }
 
+/// The system's icon at text size, or ours while there is none.
+pub fn small_icon(ui: &Ui, system: Option<egui::TextureId>, ours: Icon, center: egui::Pos2, tint: Color32) {
+    const SIDE: f32 = 18.0;
+    match system {
+        Some(t) => { ui.painter().image(t, Rect::from_center_size(center, vec2(SIDE, SIDE)), WHOLE, Color32::WHITE); }
+        None => draw::icon(ui.painter(), ours, center, 16.0, tint),
+    }
+}
+
 fn kind_icon(kind: Kind) -> Icon {
     match kind {
         Kind::Folder => Icon::Folder,
@@ -75,29 +86,36 @@ fn columns(area: Rect) -> Vec<(&'static str, Option<SortBy>, Rect)> {
 }
 
 impl Bridge {
-    /// Draws a picture, or a plain card naming the file type.
+    /// Draws a picture, the system's icon for the file, or a card of our own.
     pub fn picture(&mut self, ui: &Ui, e: &Entry, size: u32, area: Rect) {
         let painter = ui.painter_at(area);
-        if can_show(e.kind) {
+        if has_thumbnail(e.kind) {
+            let mut coming = false;
             // Show a smaller version while the large one loads.
             let small = self.thumb;
             for s in if size > small { vec![size, small] } else { vec![size] } {
-                if let Pic::Ready(t) = self.thumbs.get(&e.path, s) {
-                    painter.image(t.id(), fit(t.resolution_vec2(), area), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
-                    return;
+                match self.thumbs.get(&e.path, s) {
+                    Pic::Ready(t) => {
+                        painter.image(t.id(), fit(t.resolution_vec2(), area), WHOLE, Color32::WHITE);
+                        return;
+                    }
+                    Pic::Loading => coming = true,
+                    Pic::Failed => {}
                 }
             }
+            if coming { return }
         }
-        let side = area.width().min(area.height()) * 0.62;
-        if e.kind == Kind::Folder {
+        let side = area.width().min(area.height());
+        if let Some(icon) = self.thumbs.icon_of(e) {
+            painter.image(icon, Rect::from_center_size(area.center(), vec2(side, side) * 0.8), WHOLE, Color32::WHITE);
+        } else if e.kind == Kind::Folder {
+            let side = side * 0.62;
             let r = Rect::from_center_size(area.center(), vec2(side, side * 0.7));
             painter.rect_filled(Rect::from_min_size(r.min - vec2(0.0, side * 0.08), vec2(side * 0.42, side * 0.2)), 4.0, Color32::from_rgb(120, 98, 74));
             painter.rect_filled(r, 5.0, Color32::from_rgb(160, 128, 92));
         } else {
-            let r = Rect::from_center_size(area.center(), vec2(side * 0.78, side));
-            painter.rect_filled(r, 5.0, Color32::from_gray(70));
             let ext = e.path.extension().map_or("FILE".into(), |x| x.to_string_lossy().to_uppercase());
-            painter.text(r.center(), Align2::CENTER_CENTER, ext, FontId::proportional((side * 0.16).max(10.0)), Color32::from_gray(215));
+            draw::card(&painter, area, e.kind, &ext);
         }
     }
 
@@ -162,7 +180,7 @@ impl Bridge {
         match self.view {
             View::Thumbnails => self.cell_face(ui, &e, &t, on, r, acts),
             View::Details => self.details_face(ui, &e, &t, on, r, acts),
-            View::List => list_face(ui, &e, &t, r),
+            View::List => { let icon = self.thumbs.icon_of(&e); list_face(ui, &e, &t, icon, r) }
         }
         // An outline marks the item, never a fill, so pictures keep their surroundings.
         let edge = if self.view == View::Thumbnails { picture_cell(r) } else { r };
@@ -245,7 +263,7 @@ pub fn rating_buttons(ui: &mut Ui, rating: i8, acts: &mut Vec<Act>) {
     }
 }
 
-fn list_face(ui: &Ui, e: &Entry, t: &Tags, r: Rect) {
+fn list_face(ui: &Ui, e: &Entry, t: &Tags, icon: Option<egui::TextureId>, r: Rect) {
     for (name, _, c) in columns(r.shrink2(vec2(6.0, 0.0))) {
         let write = |x: f32, text: &str, tint| {
             let g = cut(ui, text, NAME, tint, c.max.x - x, 1);
@@ -253,7 +271,7 @@ fn list_face(ui: &Ui, e: &Entry, t: &Tags, r: Rect) {
         };
         match name {
             "Name" => {
-                draw::icon(ui.painter(), kind_icon(e.kind), pos2(c.min.x + 9.0, c.center().y), 16.0, color::MUTED);
+                small_icon(ui, icon, kind_icon(e.kind), pos2(c.min.x + 9.0, c.center().y), color::MUTED);
                 write(c.min.x + 24.0, &e.name, color::TEXT);
             }
             "Type" => write(c.min.x, &e.type_name, color::MUTED),

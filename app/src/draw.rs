@@ -1,4 +1,5 @@
 //! BridgeCraft's own icons and stars, drawn from shapes rather than a font.
+use bridgecraft_core::entry::Kind;
 use eframe::egui::{self, vec2, Color32, Mesh, Painter, Pos2, Rect, Response, Sense, Shape, Stroke, Ui};
 use std::f32::consts::PI;
 
@@ -112,4 +113,33 @@ pub fn no_star_button(ui: &mut Ui, rating: i8) -> Response {
     ui.painter().circle_stroke(r.center(), 6.0, s);
     ui.painter().line_segment([r.center() + vec2(-4.2, 4.2), r.center() + vec2(4.2, -4.2)], s);
     resp.on_hover_text(name)
+}
+
+/// Our own picture of a file, for when the system has none: a sheet of paper
+/// with a folded corner, and its type on a coloured band.
+pub fn card(p: &Painter, area: Rect, kind: Kind, ext: &str) {
+    const PAPER: Color32 = Color32::from_rgb(232, 236, 236);
+    const FOLD: Color32 = Color32::from_rgb(185, 194, 195);
+    let band = match kind {
+        Kind::Image | Kind::Raw | Kind::Layered => Color32::from_rgb(31, 107, 69),
+        Kind::Video => Color32::from_rgb(112, 72, 160),
+        Kind::Audio => Color32::from_rgb(133, 86, 0),
+        Kind::Document => Color32::from_rgb(160, 52, 44),
+        Kind::Project => Color32::from_rgb(38, 86, 158),
+        _ => Color32::from_rgb(79, 95, 98),
+    };
+    let high = area.width().min(area.height()) * 0.72;
+    let r = Rect::from_center_size(area.center(), vec2(high * 0.76, high));
+    let fold = high * 0.2;
+    let corner = r.right_top() + vec2(-fold, fold);
+    p.add(Shape::convex_polygon(vec![r.left_top(), r.right_top() - vec2(fold, 0.0), r.right_top() + vec2(0.0, fold), r.right_bottom(), r.left_bottom()], PAPER, Stroke::NONE));
+    p.add(Shape::convex_polygon(vec![r.right_top() - vec2(fold, 0.0), r.right_top() + vec2(0.0, fold), corner], FOLD, Stroke::NONE));
+    for (row, wide) in [(0.28, 0.42), (0.40, 0.72), (0.52, 0.62)] {
+        let left = r.left_top() + vec2(r.width() * 0.14, high * row);
+        p.line_segment([left, left + vec2(r.width() * wide, 0.0)], Stroke::new((high * 0.025).max(1.0), FOLD));
+    }
+    let strip = Rect::from_min_max(r.left_bottom() - vec2(0.0, high * 0.32), r.right_bottom() - vec2(0.0, high * 0.08));
+    p.rect_filled(strip, 0.0, band);
+    let size = (high * 0.15).min(strip.width() * 1.3 / ext.chars().count().max(1) as f32);
+    if size > 5.0 { p.text(strip.center(), egui::Align2::CENTER_CENTER, ext, egui::FontId::proportional(size), Color32::WHITE); }
 }

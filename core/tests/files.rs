@@ -1,3 +1,4 @@
+use bridgecraft_core::facts::{self, named, Facts};
 use bridgecraft_core::filter::{Facet, Filter};
 use bridgecraft_core::{bin, entry, handoff, meta, rename, xmp::{self, Change, Tags}};
 use std::collections::HashMap;
@@ -108,6 +109,7 @@ fn entries_carry_dates() {
     let e = &entry::scan(&d).unwrap()[0];
     let day = entry::day(e.modified.unwrap()).unwrap();
     assert!(day.len() == 10 && day.starts_with("20"), "{day}");
+    assert!(entry::moment(e.modified.unwrap()).unwrap().contains(", ") && entry::moment(std::time::UNIX_EPOCH).unwrap().starts_with("19"));
     fs::remove_dir_all(d).unwrap();
 }
 
@@ -119,15 +121,29 @@ fn filters_count_and_combine() {
     let entries = entry::scan(&d).unwrap();
     let tag = |rating, label: &str, word: &str| Tags { rating, label: label.into(), keywords: vec![word.into()] };
     let tags = HashMap::from([(d.join("a.png"), tag(4, "Red", "sea")), (d.join("c.docx"), tag(-1, "Red", "land"))]);
-    let shown = |f: &Filter| entries.iter().filter(|e| f.allows(e, tags.get(&e.path).unwrap_or(&Tags::default()))).map(|e| e.name.clone()).collect::<Vec<_>>();
+    let facts = HashMap::from([(d.join("a.png"), Facts { size: Some([400, 600]), credits: vec![("Copyright", "Ann".into())], ..Default::default() })]);
+    let shown = |f: &Filter| entries.iter().filter(|e| f.allows(e, tags.get(&e.path).unwrap_or(&Tags::default()), facts.get(&e.path).unwrap_or(&Facts::default()))).map(|e| e.name.clone()).collect::<Vec<_>>();
     let text = |v: &[(&str, usize)]| v.iter().map(|(a, n)| (a.to_string(), *n)).collect::<Vec<_>>();
 
     let mut f = Filter::default();
-    let counts = f.count(&entries, &tags);
+    let counts = f.count(&entries, &tags, &facts);
     assert_eq!(counts[&Facet::Label], text(&[("", 1), ("Red", 2)]), "folders have no label");
     assert_eq!(counts[&Facet::Rating], text(&[("4", 1), ("0", 1), ("-1", 1)]));
     assert_eq!(counts[&Facet::Type], text(&[("Folder", 1), ("PNG image", 2), ("Word document", 1)]));
     assert_eq!(counts[&Facet::Modified].iter().map(|c| c.1).sum::<usize>(), 4);
+
+    assert_eq!(counts[&Facet::Orientation], text(&[("Portrait", 1)]));
+    assert_eq!((&counts[&Facet::Aspect], &counts[&Facet::Copyright]), (&text(&[("3:2", 1)]), &text(&[("Ann", 1)])));
+    f.toggle(Facet::Aspect, "3:2");
+    assert_eq!(shown(&f), ["a.png"]);
+    f.toggle(Facet::Aspect, "3:2");
+    for k in ["sea", "land"] { f.toggle(Facet::Keyword, k) }
+    assert_eq!(shown(&f), ["a.png", "c.docx"]);
+    f.all_keywords = true;
+    assert!(shown(&f).is_empty(), "no file has both keywords");
+    f.toggle(Facet::Keyword, "land");
+    assert_eq!(shown(&f), ["a.png"]);
+    f.toggle(Facet::Keyword, "sea");
 
     f.toggle(Facet::Label, "Red");
     assert_eq!(shown(&f), ["a.png", "c.docx"]);
@@ -136,7 +152,7 @@ fn filters_count_and_combine() {
     f.toggle(Facet::Label, "");
     assert_eq!(shown(&f), ["a.png", "b.png"], "values in one group add up");
     f.toggle(Facet::Keyword, "gone");
-    assert!(shown(&f).is_empty() && f.count(&entries, &tags)[&Facet::Keyword].contains(&("gone".into(), 0)));
+    assert!(shown(&f).is_empty() && f.count(&entries, &tags, &facts)[&Facet::Keyword].contains(&("gone".into(), 0)));
     for (g, v) in [(Facet::Label, "Red"), (Facet::Label, ""), (Facet::Type, "PNG image"), (Facet::Keyword, "gone")] { f.toggle(g, v) }
     assert!(f.is_empty() && shown(&f).len() == 4);
     fs::remove_dir_all(d).unwrap();
@@ -287,5 +303,78 @@ fn tagging_keeps_the_created_date() {
     meta::write(&p, &rate(3)).unwrap();
     let now = fs::metadata(&p).unwrap().created().unwrap();
     assert!(now.duration_since(born).unwrap_or_default().as_millis() < 5);
+    fs::remove_dir_all(d).unwrap();
+}
+
+/// A little-endian TIFF directory with one entry for each field, as Exif uses.
+/// Long values go after the entries. `sub` becomes the Exif directory.
+fn exif(main: &[(u16, u16, Vec<u8>)], sub: &[(u16, u16, Vec<u8>)]) -> Vec<u8> {
+    fn directory(at: usize, fields: &[(u16, u16, Vec<u8>)]) -> Vec<u8> {
+        let (mut list, mut rest) = ((fields.len() as u16).to_le_bytes().to_vec(), vec![]);
+        let after = at + 2 + fields.len() * 12 + 4;
+        for (tag, kind, data) in fields {
+            let each = match kind { 2 => 1, 3 => 2, 4 => 4, _ => 8 };
+            list.extend([&tag.to_le_bytes()[..], &kind.to_le_bytes(), &((data.len() / each) as u32).to_le_bytes()].concat());
+            if data.len() <= 4 { list.extend(data.iter().copied().chain([0; 4]).take(4)) }
+            else { list.extend(((after + rest.len()) as u32).to_le_bytes()); rest.extend(data) }
+        }
+        [list, vec![0; 4], rest].concat()
+    }
+    let mut main = main.to_vec();
+    main.push((0x8769, 4, vec![0; 4]));
+    let at = 8 + directory(8, &main).len();
+    main.last_mut().unwrap().2 = (at as u32).to_le_bytes().to_vec();
+    [b"II*\0\x08\0\0\0".to_vec(), directory(8, &main), directory(at, sub)].concat()
+}
+fn ratio(a: i32, b: i32) -> Vec<u8> { [a.to_le_bytes(), b.to_le_bytes()].concat() }
+fn segment(marker: u8, body: &[u8]) -> Vec<u8> { [&[0xFF, marker][..], &(body.len() as u16 + 2).to_be_bytes(), body].concat() }
+
+#[test]
+fn facts_from_a_camera_jpeg() {
+    let d = dir("facts");
+    let p = d.join("a.jpg");
+    let e = exif(&[(0x010F, 2, b"Acme\0".to_vec()), (0x0110, 2, b"One\0".to_vec()), (0x0112, 3, vec![6, 0]), (0x8298, 2, b"Ann\0".to_vec())],
+        &[(0x829A, 5, ratio(10, 2000)), (0x829D, 5, ratio(28, 10)), (0x8827, 3, vec![200, 0]), (0x9003, 2, b"2026:12:18 09:29:42\0".to_vec()),
+            (0x9204, 10, ratio(-1, 3)), (0x920A, 5, ratio(0, 0))]);
+    let frame = [8, 0x0F, 0xA0, 0x17, 0x70, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]; // 6000 x 4000, 3 channels
+    fs::write(&p, [&[0xFF, 0xD8][..], &segment(0xE0, b"JFIF\0\x01\x02\x01\x01\x2c\x01\x2c\0\0"), &segment(0xE1, &[b"Exif\0\0", &e[..]].concat()),
+        &segment(0xC0, &frame), &[0xFF, 0xDA, 0, 2, 1, 2, 3, 0xFF, 0xD9]].concat()).unwrap();
+    let f = facts::read(&p);
+    assert_eq!((f.size, f.bits, f.mode, f.dpi), (Some([4000, 6000]), Some(8), Some("RGB"), Some([300.0, 300.0])), "turned upright");
+    assert_eq!(f.taken.as_deref(), Some("2026-12-18 09:29:42"));
+    let say = |n| named(&f.camera, n);
+    assert_eq!([say("Camera"), say("Aperture"), say("Shutter"), say("ISO"), say("Exposure bias")], [Some("Acme One"), Some("f/2.8"), Some("1/200 s"), Some("200"), Some("-0.3 EV")]);
+    assert_eq!((say("Focal length"), say("Lens"), f.profile.as_ref()), (None, None, None), "unknown stays unknown");
+    assert_eq!(named(&f.credits, "Copyright"), Some("Ann"));
+    // Tagging the file must not lose any of it.
+    meta::write(&p, &rate(3)).unwrap();
+    assert_eq!(facts::read(&p), f);
+    fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn facts_from_png_and_photoshop_headers() {
+    let d = dir("facts2");
+    let p = d.join("a.png");
+    let dots = [&2835u32.to_be_bytes()[..], &2835u32.to_be_bytes(), &[1]].concat();
+    let credit = r#"<r:RDF xmlns:r="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><r:Description xmlns:dc="http://purl.org/dc/elements/1.1/" dc:rights="Bo"/></r:RDF>"#;
+    fs::write(&p, png(&[chunk(b"pHYs", &dots), chunk(b"sRGB", &[0]), xmp_chunk(credit)].concat(), &[])).unwrap();
+    let f = facts::read(&p);
+    assert_eq!((f.size, f.bits, f.mode, f.profile.as_deref()), (Some([1, 1]), Some(8), Some("Grayscale"), Some("sRGB")));
+    assert_eq!(f.dpi.unwrap()[0].round(), 72.0);
+    assert_eq!(f.credits, [("Copyright", "Bo".to_string())]);
+
+    let p = d.join("a.psd");
+    fs::write(&p, b"8BPS\0\x01\0\0\0\0\0\0\0\x04\0\0\x01\0\0\0\x02\0\0\x10\0\x04").unwrap();
+    let f = facts::read(&p);
+    assert_eq!((f.size, f.bits, f.mode), (Some([512, 256]), Some(16), Some("CMYK")));
+
+    // Broken and empty files say nothing, and never stop the reader.
+    for n in ["x.jpg", "x.png", "x.psd", "x.tif", "x.cr2", "x.heic", "x.txt"] {
+        for b in [&b""[..], b"\xFF\xD8\xFF\xE1\xFF\xFF", b"\x89PNG\r\n\x1a\n\xFF\xFF\xFF\xFFIHDR", b"II*\0\xFF\xFF\xFF\xFF"] {
+            fs::write(d.join(n), b).unwrap();
+            assert_eq!(facts::read(&d.join(n)), Facts::default(), "{n}");
+        }
+    }
     fs::remove_dir_all(d).unwrap();
 }

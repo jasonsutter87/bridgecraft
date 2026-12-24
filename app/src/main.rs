@@ -5,6 +5,7 @@ mod app;
 mod bars;
 mod dialogs;
 mod draw;
+mod icons;
 mod panels;
 mod tagger;
 mod thumbs;

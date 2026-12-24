@@ -1,10 +1,10 @@
 //! The menu bar, the path row under it, and the bar below the files.
 use crate::app::{color, count, keys_text, shortcut, Act, Bridge, Dialog, Place, View};
 use crate::draw::{icon, icon_button, Icon};
-use crate::panels::{facet_text, place_name, size_text, LABELS};
+use crate::panels::{facet_text, place_name, LABELS};
 use crate::tagger::Edit;
 use crate::thumbs::{can_show, SHARP, THUMB};
-use bridgecraft_core::entry::{Kind, SortBy};
+use bridgecraft_core::entry::{size_text, Kind, SortBy};
 use bridgecraft_core::{bin, filter::Facet};
 use eframe::egui::{self, vec2, Align, Button, FontId, KeyboardShortcut, Layout, Popup, PopupCloseBehavior, Sense, Ui};
 use std::path::Path;
