@@ -137,3 +137,65 @@ fn tags_that_cannot_be_read_say_so() {
     until(&mut b, "readable again", |b| b.files.tags_of(&d.join("a.psd")).rating == 2);
     assert!(!warned(&mut b));
 }
+
+#[test]
+fn a_folder_that_goes_away_comes_back_whole() {
+    let (d, home) = (scratch(), scratch());
+    let (open_one, aside) = (d.join("open"), d.join("aside"));
+    fs::create_dir(&open_one).unwrap();
+    for n in ["a.png", "b.png"] { picture(&open_one.join(n)) }
+    let mut b = open(&egui::Context::default(), &open_one, &home);
+    settle(&mut b);
+    b.act(Act::Pick(1));
+    // As when a network drive sleeps: the files stay on screen.
+    fs::rename(&open_one, &aside).unwrap();
+    throughout(&mut b, "a folder that can't be read says nothing", |b| names(b) == ["a.png", "b.png"] && current(b) == "b.png");
+    fs::rename(&aside, &open_one).unwrap();
+    picture(&open_one.join("c.png"));
+    until(&mut b, "the new file", |b| names(b) == ["a.png", "b.png", "c.png"]);
+    assert_eq!(current(&b), "b.png");
+}
+
+#[test]
+fn a_file_can_turn_into_a_folder_and_many_can_arrive_at_once() {
+    let (d, home) = (scratch(), scratch());
+    fs::write(d.join("thing"), "a file").unwrap();
+    let mut b = open(&egui::Context::default(), &d, &home);
+    settle(&mut b);
+    fs::remove_file(d.join("thing")).unwrap();
+    fs::create_dir(d.join("thing")).unwrap();
+    for i in 0..500 { fs::write(d.join(format!("{i}.txt")), "x").unwrap() }
+    until(&mut b, "all of them", |b| b.files.entries.len() == 501);
+    assert_eq!(b.files.entries[0].kind, Kind::Folder, "folders first");
+    settle_files(&mut b);
+    fs::remove_dir(d.join("thing")).unwrap();
+    until(&mut b, "one fewer", |b| b.files.entries.len() == 500);
+}
+
+/// The limits are many times what a slow computer needs. They catch work that
+/// grows with the square of the number of files, not small changes.
+#[test]
+#[ignore = "about time, so it only runs on its own: cargo test -- --ignored large_folder"]
+fn a_large_folder_stays_quick() {
+    const FILES: usize = 5000;
+    let (d, home) = (scratch(), scratch());
+    for i in 0..FILES { fs::write(d.join(format!("{i}.txt")), "x").unwrap() }
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let time = |what: &str, most: u64, work: &mut dyn FnMut()| {
+        let start = Instant::now();
+        work();
+        println!("{what}: {:?}", start.elapsed());
+        assert!(start.elapsed() < Duration::from_millis(most), "{what} took {:?}", start.elapsed());
+    };
+    let mut b = None;
+    time("opening", 5_000, &mut || b = Some(open(&s.ctx, &d, &home)));
+    let mut b = b.unwrap();
+    time("reading, while drawing", 60_000, &mut || while b.files.facts.len() < FILES || b.files.tags.len() < FILES { s.frame(&mut b, vec![]); });
+    time("a frame", 1_000, &mut || { s.frame(&mut b, vec![]); });
+    b.files.filter.text = "77".into();
+    time("filtering", 1_000, &mut || b.files.refilter());
+    b.act(Act::SelectAll);
+    time("a frame with many selected", 1_000, &mut || { s.frame(&mut b, vec![]); });
+    b.act(Act::Ask(Dialog::Rename));
+    time("a frame of the rename window", 1_000, &mut || { s.frame(&mut b, vec![]); });
+}
