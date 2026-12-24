@@ -127,6 +127,7 @@ impl Bridge {
             for (what, tip, on, act) in [
                 (Icon::Back, "Back", self.can_go(false), Act::Back), (Icon::Forward, "Forward", self.can_go(true), Act::Forward),
                 (Icon::Up, "Up one folder", self.can_add_folder(), Act::Up),
+                (Icon::Refresh, "Refresh", true, Act::Refresh),
             ] {
                 if ui.add_enabled_ui(on, |ui| icon_button(ui, what, false, tip)).inner.clicked() { acts.push(act) }
             }

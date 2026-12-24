@@ -5,7 +5,7 @@ use std::f32::consts::PI;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Icon {
-    Back, Forward, Up, Down, Folder, NewFolder, Recent, Home, Screen, Page, Download, Film, Sound, Picture,
+    Back, Forward, Up, Refresh, Down, Folder, NewFolder, Recent, Home, Screen, Page, Download, Film, Sound, Picture,
     Collection, Filter, Bin, Grid, Details, List, Lines, Plus, Minus, Pin, Clear, Quick,
 }
 
@@ -23,6 +23,8 @@ fn lines(icon: Icon) -> &'static [Line] {
         Icon::Back => &[&[(20.0, 12.0), (4.0, 12.0)], &[(10.0, 6.0), (4.0, 12.0), (10.0, 18.0)]],
         Icon::Forward => &[&[(4.0, 12.0), (20.0, 12.0)], &[(14.0, 6.0), (20.0, 12.0), (14.0, 18.0)]],
         Icon::Up => &[&[(12.0, 20.0), (12.0, 4.0)], &[(6.0, 10.0), (12.0, 4.0), (18.0, 10.0)]],
+        Icon::Refresh => &[&[(20.0, 5.0), (20.0, 10.0), (15.0, 10.0)], &[(20.0, 10.0), (18.9, 7.8), (17.1, 6.0), (14.9, 4.9), (12.4, 4.5), (9.9, 4.9), (7.7, 6.0), (5.9, 7.8), (4.8, 10.0), (4.4, 12.5),
+            (4.8, 15.0), (5.9, 17.2), (7.7, 19.0), (9.9, 20.1), (12.4, 20.5), (14.9, 20.1), (17.1, 19.0), (18.9, 17.2), (20.0, 15.0)]],
         Icon::Down => &[&[(12.0, 4.0), (12.0, 20.0)], &[(6.0, 14.0), (12.0, 20.0), (18.0, 14.0)]],
         Icon::Folder => &[FOLDER],
         Icon::NewFolder => &[FOLDER, &[(12.0, 10.5), (12.0, 16.5)], &[(9.0, 13.5), (15.0, 13.5)]],
