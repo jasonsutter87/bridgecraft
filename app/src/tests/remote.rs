@@ -132,3 +132,70 @@ fn consent_is_apart_from_the_library() {
     assert_eq!(Library::load(&r.home.join("config/library.json")).unwrap().favorites, [r.photos.to_path_buf()]);
     assert!(r.b.remote.is_on());
 }
+
+/// Three photos at one place and one far away, on the map.
+fn map_room() -> Room {
+    let r = room();
+    for n in ["a.jpg", "b.jpg", "c.jpg"] { super::map::photo_at(&r.photos.join(n), 20.0, 30.0) }
+    super::map::photo_at(&r.photos.join("far.jpg"), -40.0, -70.0);
+    let mut r = Room { b: open(&r.s.ctx, &r.photos, &r.home), ..r };
+    until(&mut r.b, "every header read", |b| b.files.facts.len() == 4);
+    r.b.act(Act::Assistants(true));
+    r.b.act(Act::View(View::Map));
+    r.s.rest(&mut r.b);
+    r
+}
+
+#[test]
+fn the_map_stays_private_until_the_person_says_otherwise() {
+    use bridgecraft_core::locations::{read, Locations};
+    let mut r = map_room();
+    let config = r.home.join("config");
+    assert_eq!(read(&config), Locations::Private, "without being asked");
+    assert!(r.ask(Request::Picture).unwrap_err().contains("turned off"));
+    // The menu says what Full means before anyone picks it.
+    r.s.click_text(&mut r.b, "Window");
+    assert!(r.s.rest(&mut r.b).iter().any(|t| t.text == crate::bars::FULL && t.clip.contains_rect(t.at)));
+    r.s.click_text(&mut r.b, "Full");
+    assert_eq!(read(&config), Locations::Full);
+    r.s.press(&mut r.b, egui::KeyboardShortcut::new(Default::default(), egui::Key::Escape));
+    r.s.rest(&mut r.b);
+    assert!(r.ask(Request::Picture).is_ok());
+    r.b.act(Act::Locations(Locations::Private));
+    assert!(read(&config) == Locations::Private && r.ask(Request::Picture).is_err(), "and back at once");
+}
+
+#[test]
+fn photos_picked_on_the_map_say_so_in_every_view() {
+    let mut r = map_room();
+    let hotspot = r.b.files.shown.iter().enumerate().filter(|(_, &i)| r.b.files.entries[i].name.len() == 5).map(|(at, _)| at).collect::<Vec<_>>();
+    r.b.act(Act::PickPlace(hotspot, [0.5, 0.5], false));
+    assert_eq!(picked(&r.b).len(), 3);
+    for v in [View::Map, View::List, View::Thumbnails] {
+        // An assistant may change the view, but not to find out what was picked.
+        let (s, _) = r.show(Show { view: (v != View::Map).then_some(v), ..Default::default() }).unwrap();
+        assert!(s.on_map && s.view == v && r.ask(Request::Picture).is_err(), "{v:?}");
+    }
+    let shift = egui::Modifiers { command: true, ..Default::default() };
+    r.b.act(Act::Click(0, shift));
+    r.b.act(Act::Step(1));
+    assert!(r.ask(Request::State).unwrap().0.on_map, "more or fewer, but still from there");
+    // A new choice, by the person or by the assistant, isn't.
+    r.b.act(Act::Pick(1));
+    assert!(!r.ask(Request::State).unwrap().0.on_map && r.ask(Request::Picture).is_ok());
+}
+
+#[test]
+fn a_picture_asked_for_under_the_old_choice_is_not_sent() {
+    use bridgecraft_core::locations::Locations;
+    let mut r = map_room();
+    r.b.act(Act::Locations(Locations::Full));
+    let at = r.windows().pop().unwrap();
+    let asking = std::thread::spawn(move || ask(&at, &Request::Picture));
+    let start = Instant::now();
+    while !r.s.ctx.has_requested_repaint() || start.elapsed() < Duration::from_millis(200) { std::thread::sleep(Duration::from_millis(2)); assert!(start.elapsed() < WAIT) }
+    r.b.answer_assistants(&r.s.ctx);
+    r.b.act(Act::Locations(Locations::Private));
+    while !asking.is_finished() { r.step() }
+    assert!(asking.join().unwrap().is_err());
+}

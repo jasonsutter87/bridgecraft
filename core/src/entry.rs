@@ -20,6 +20,8 @@ pub fn ext_of(path: &Path) -> String {
 }
 
 impl Kind {
+    pub fn is_photo(self) -> bool { matches!(self, Kind::Image | Kind::Raw | Kind::Layered) }
+
     pub fn of(path: &Path) -> Kind {
         let ext = ext_of(path);
         match ext.as_str() {

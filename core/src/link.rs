@@ -47,6 +47,9 @@ pub struct State {
     pub filter: Filter,
     pub sort: (SortBy, bool),
     pub view: View,
+    /// The window shows the map, or files that were picked on it. Those were taken
+    /// close together, which is private like the places themselves.
+    pub on_map: bool,
     pub review: bool,
     /// Tags are still being read, so a filter may not show everything yet.
     pub reading: bool,

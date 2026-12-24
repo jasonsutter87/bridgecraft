@@ -4,6 +4,7 @@ use crate::act::Act;
 use crate::app::{Bridge, Dialog, View};
 use bridgecraft_core::entry::Entry;
 use bridgecraft_core::link::{Host, Reply, Request, Show, State};
+use bridgecraft_core::locations::{self, Locations};
 use bridgecraft_core::{fsutil, pictures};
 use eframe::egui::{self, ColorImage, ViewportCommand};
 use std::path::{Path, PathBuf};
@@ -58,6 +59,14 @@ impl Remote {
         fsutil::replace(&file, b"")
     }
 
+    /// What assistants may know, in every window and for every assistant.
+    pub fn locations(&self) -> Locations { locations::read(&self.config) }
+    pub fn share_locations(&self, to: Locations) -> io::Result<()> {
+        // A picture that is on its way was asked for under the old choice.
+        self.moved_on();
+        locations::write(&self.config, to)
+    }
+
     fn listen(&self) -> io::Result<Host> {
         let (send, ctx) = (self.send.clone(), self.ctx.clone());
         Host::open(&self.config, move |request| wait_for_window(&send, &ctx, request))
@@ -94,7 +103,7 @@ impl Bridge {
                 Request::State => Ok((self.state(), None)),
                 Request::Show(s) => self.show(ctx, *s).map(|_| (self.state(), None)),
                 // It would give away where photos were taken.
-                Request::Picture if self.look.view == View::Map => Err("the window shows a map of where photos were taken, which stays private".into()),
+                Request::Picture if self.on_map() && self.remote.locations() == Locations::Private => Err("the window can't be shown now. Photo locations are turned off for assistants".into()),
                 Request::Picture => match self.undisturbed(ctx) {
                     Ok(()) => { self.photograph(ctx, c.answer); continue }
                     Err(e) => Err(e),
@@ -121,12 +130,14 @@ impl Bridge {
         if busy { Err("the person is in the middle of something in this window. Try again later".into()) } else { Ok(()) }
     }
 
+    fn on_map(&self) -> bool { self.look.view == View::Map || self.files.from_map && !self.files.selected.is_empty() }
+
     fn state(&self) -> State {
         let f = &self.files;
         State {
             place: self.history.place.clone(), files: f.entries.iter().map(|e| e.path.clone()).collect(), shown: f.shown.len(),
             selected: f.selection().map(|e| e.path.clone()).collect(), current: f.current().map(|e| e.path.clone()),
-            filter: f.filter.clone(), sort: f.sort, view: self.look.view, review: self.review,
+            filter: f.filter.clone(), sort: f.sort, view: self.look.view, on_map: self.on_map(), review: self.review,
             reading: self.tagger.pending > 0 || f.entries.iter().any(|e| e.kind != bridgecraft_core::entry::Kind::Folder && !e.online_only && !f.tags.contains_key(&e.path) && !f.problems.contains_key(&e.path)),
             used: self.remote.used.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs(),
         }
@@ -142,6 +153,7 @@ impl Bridge {
             let wanted = |e: &Entry| all.iter().any(|p| same_file(p, &e.path));
             let at: Vec<usize> = (0..self.files.shown.len()).filter(|&i| self.files.at(i).is_some_and(wanted)).collect();
             self.files.selected.clear();
+            self.files.from_map = false;
             for i in at { self.files.toggle(i) }
             self.look.reveal = true;
         }

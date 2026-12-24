@@ -6,8 +6,10 @@ use base64::Engine;
 use bridgecraft_core::entry::{self, sort, Entry, Kind, SortBy};
 use bridgecraft_core::facts::{self, Facts, Named};
 use bridgecraft_core::filter::{Facet, Filter};
+use bridgecraft_core::geo::Spot;
 use bridgecraft_core::icons::Session;
 use bridgecraft_core::library::{Library, Place};
+use bridgecraft_core::locations::{self, Locations};
 use bridgecraft_core::xmp::Tags;
 use bridgecraft_core::{files, handoff, meta, pictures};
 use schemars::JsonSchema;
@@ -18,6 +20,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Instant;
 
+/// Not a word about how to turn it on: that is for the person to come up with.
+pub const OFF: &str = "photo locations are turned off for assistants";
 const PAGE: usize = 200;
 const PAGE_BYTES: usize = 256 * 1024;
 const MOST_KEYWORDS: usize = 100;
@@ -111,6 +115,40 @@ pub struct Look {
     pub size: Option<u32>,
 }
 
+/// An area on the map, in degrees. North and east are above zero.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Area {
+    /// Full path of a folder. Give this or `collection`.
+    pub folder: Option<String>,
+    /// Name of a collection.
+    pub collection: Option<String>,
+    pub south: f64,
+    pub north: f64,
+    /// May be larger than `east`, for an area across the 180 degree line.
+    pub west: f64,
+    pub east: f64,
+    /// How many to pass over: `next` from the page before.
+    #[serde(default)]
+    pub skip: usize,
+    /// Photos on a page, at most 200.
+    pub limit: Option<usize>,
+}
+
+impl Area {
+    fn check(&self) -> Result<(), String> {
+        let ok = [self.south, self.north].iter().all(|v| v.abs() <= 90.0) && [self.west, self.east].iter().all(|v| v.abs() <= 180.0);
+        if !ok { return Err("latitude goes from -90 to 90, and longitude from -180 to 180".into()) }
+        if self.south > self.north { return Err("south must not be above north".into()) }
+        Ok(())
+    }
+
+    fn holds(&self, s: Spot) -> bool {
+        let across = if self.west <= self.east { s.lon >= self.west && s.lon <= self.east } else { s.lon >= self.west || s.lon <= self.east };
+        s.lat >= self.south && s.lat <= self.north && across
+    }
+}
+
 impl Order {
     pub fn by(self) -> SortBy { match self { Order::Name => SortBy::Name, Order::Size => SortBy::Size, Order::Modified => SortBy::Modified, Order::Type => SortBy::Type } }
 }
@@ -172,6 +210,8 @@ fn facts_json(f: &Facts) -> Value {
     json!({ "pixels": f.size, "bits": f.bits, "mode": f.mode, "profile": f.profile.as_deref().map(clean), "dpi": f.dpi,
         "taken": f.taken.as_deref().map(clean), "camera": named(&f.camera), "credits": named(&f.credits) })
 }
+
+fn spot_json(s: Spot) -> Value { json!({ "latitude": s.lat, "longitude": s.lon }) }
 
 /// Takes items until the reply is long enough. At least one, so there is always progress.
 fn page(items: impl Iterator<Item = Value>, most: usize) -> Vec<Value> {
@@ -257,16 +297,52 @@ impl State {
 
     pub fn file_info(&self, a: Paths) -> Result<Value, String> {
         at_most(&a.paths, MOST_INFO)?;
+        let shared = self.locations_are_shared();
         let files = page(a.paths.iter().map(|p| match self.folders.file(&text::path(p)) {
             Err(e) => json!({ "path": p, "error": e }),
             Ok(path) => {
                 let mut v = entry::load(&path).map_or(Value::Null, |e| entry_json(&e));
-                if !files::is_online_only(&path) { v["facts"] = facts_json(&shown_facts(&path)) }
+                if !files::is_online_only(&path) {
+                    let f = shown_facts(&path);
+                    v["facts"] = facts_json(&f);
+                    if shared { v["facts"]["location"] = f.spot.map(spot_json).into() }
+                }
                 v
             }
         }), MOST_INFO);
         let left = a.paths.len() - files.len();
-        Ok(json!({ "files": files, "not_done": left }))
+        let mut v = json!({ "files": files, "not_done": left });
+        // The same for every file, so that it says nothing about any of them.
+        if !shared { v["locations"] = OFF.into(); return Ok(v) }
+        self.still_shared()?;
+        Ok(v)
+    }
+
+    pub fn locations_are_shared(&self) -> bool { locations::read(&self.config) == Locations::Full }
+    /// Asked again before an answer leaves, because reading takes a while.
+    fn still_shared(&self) -> Result<(), String> { if self.locations_are_shared() { Ok(()) } else { Err(OFF.into()) } }
+
+    pub fn photos_in_area(&self, a: Area) -> Result<Value, String> {
+        self.still_shared()?;
+        a.check()?;
+        let (mut found, left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
+        found.retain(|e| e.kind.is_photo());
+        sort(&mut found, SortBy::Name, false);
+        let (mut there, mut nowhere, mut away, clock) = (vec![], 0, 0, Clock::start());
+        for e in &found {
+            clock.check()?;
+            match facts::read(&e.path).spot {
+                Some(s) => if a.holds(s) { there.push((e, s)) },
+                None if e.online_only || e.sidecar_online_only => away += 1,
+                None => nowhere += 1,
+            }
+        }
+        let files = page(there.iter().skip(a.skip).map(|(e, s)| json!({ "path": e.path, "name": clean(&e.name), "location": spot_json(*s) })), a.limit.unwrap_or(PAGE).clamp(1, PAGE));
+        let next = a.skip.saturating_add(files.len());
+        let mut v = json!({ "files": files, "total": there.len(), "photos_without_location": nowhere, "photos_online_only": away, "left_out": left_out });
+        if next < there.len() { v["next"] = next.into() }
+        self.still_shared()?;
+        Ok(v)
     }
 
     /// A JPEG of the picture, as text.

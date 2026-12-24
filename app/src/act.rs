@@ -5,6 +5,7 @@ use crate::map::Strip;
 use crate::text::count;
 use bridgecraft_core::entry::{Kind, SortBy};
 use bridgecraft_core::library::Place;
+use bridgecraft_core::locations::Locations;
 use bridgecraft_core::map::Flat;
 use bridgecraft_core::meta::Edit;
 use bridgecraft_core::{discard, handoff, rename};
@@ -19,7 +20,7 @@ pub enum Act {
     Sort(SortBy, bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     Rename, UndoRename, NewFolder(String), Bin,
-    Ask(Dialog), Download, StopDownload, Find, View(View), Assistants(bool), Streets(bool),
+    Ask(Dialog), Download, StopDownload, Find, View(View), Assistants(bool), Locations(Locations), Streets(bool),
     /// The photos of a hotspot and where it is, and whether they come on top of those picked before.
     PickPlace(Vec<usize>, Flat, bool),
     MapZoom(f64), MapPan([f64; 2]), MapFit, MapTo(Flat),
@@ -33,6 +34,7 @@ pub fn label(now: &str, to: &str) -> Act { Act::Tag(Edit::Label(if now == to { S
 
 impl Bridge {
     pub fn act(&mut self, a: Act) {
+        self.note_origin(&a);
         match a {
             Act::Go(p) => if self.history.go(p) { self.enter() },
             Act::Back => if self.history.back() { self.enter() },
@@ -63,6 +65,7 @@ impl Bridge {
             Act::Find => self.forms.find = true,
             Act::View(v) => { (self.look.view, self.look.reveal) = (v, true); self.remote.moved_on() }
             Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
+            Act::Locations(l) => if let Err(e) = self.remote.share_locations(l) { self.message = format!("Couldn't change what assistants see: {e}") },
             Act::Streets(on) => {
                 self.forms.dialog = Dialog::None;
                 if let Err(e) = self.streets.turn(&self.ctx, on) { self.message = format!("Couldn't turn the street map {}: {e}", if on { "on" } else { "off" }) }
@@ -86,6 +89,13 @@ impl Bridge {
             },
             Act::UndoRename => if !self.undo.is_empty() { self.run_rename(self.undo.clone(), true) },
         }
+    }
+
+    /// Remembers whether the selection comes from the map. Adding to one that does,
+    /// or stepping on from it, doesn't make it a new one.
+    fn note_origin(&mut self, a: &Act) {
+        let anew = match a { Act::Click(_, m) => !m.shift && !m.command, Act::Pick(_) | Act::PickAll(..) | Act::PickPlace(..) | Act::SelectAll | Act::SelectNone => true, _ => false };
+        if self.look.view == View::Map && matches!(a, Act::Click(..)) || anew { self.files.from_map = self.look.view == View::Map }
     }
 
     pub fn can_review(&self) -> bool { self.files.current().is_some_and(|e| can_show(e.kind)) }

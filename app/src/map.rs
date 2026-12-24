@@ -12,7 +12,6 @@ use crate::text::{count, keys_text};
 use crate::theme::color;
 use crate::views::told;
 use crate::thumbs::{Pic, THUMB};
-use bridgecraft_core::entry::Kind;
 use bridgecraft_core::map::{flat, round, Flat, Hotspot, Hotspots, Sight, APART};
 use bridgecraft_core::world::{self, World};
 use eframe::egui::{self, pos2, vec2, Align, Color32, CornerRadius, FontId, Frame, Layout, Margin, Pos2, Rect, Response, RichText, Sense, Shape, Stroke, StrokeKind, Ui};
@@ -65,7 +64,6 @@ impl Default for MapView {
     }
 }
 
-fn is_photo(k: Kind) -> bool { matches!(k, Kind::Image | Kind::Raw | Kind::Layered) }
 
 impl MapView {
     /// For another folder: start again, but keep the squares.
@@ -86,7 +84,7 @@ impl MapView {
         self.unread = 0;
         for (i, &e) in files.shown.iter().enumerate() {
             let e = &files.entries[e];
-            if !is_photo(e.kind) { continue }
+            if !e.kind.is_photo() { continue }
             match files.facts.get(&e.path).map(|f| f.spot) {
                 None | Some(None) if e.online_only || e.sidecar_online_only => self.away.push(i),
                 None => self.unread += 1,

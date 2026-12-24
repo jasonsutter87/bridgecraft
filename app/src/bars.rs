@@ -12,6 +12,7 @@ use bridgecraft_core::meta::Edit;
 use bridgecraft_core::entry::{size_text, Kind, SortBy};
 use bridgecraft_core::filter::Facet;
 use bridgecraft_core::library::Place;
+use bridgecraft_core::locations::Locations;
 use eframe::egui::{self, vec2, Align, Button, FontId, Layout, Popup, PopupCloseBehavior, RichText, Sense, Ui};
 use std::path::Path;
 
@@ -110,8 +111,22 @@ impl Bridge {
         let mut on = self.remote.is_on();
         let tip = "An AI assistant that you set up with bridgecraft-mcp can then see what this window shows and change what it shows";
         if outlined(ui, |ui| ui.checkbox(&mut on, "Let assistants use this window")).on_hover_text(tip).changed() { acts.push(Act::Assistants(on)) }
+        self.locations_choice(ui, acts);
         ui.separator();
         if ui.button("Minimize").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Minimized(true)); ui.close() }
+    }
+
+    /// For every assistant that uses bridgecraft-mcp, with or without a window.
+    fn locations_choice(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        const WIDE: f32 = 270.0;
+        let now = self.remote.locations();
+        ui.add_space(4.0);
+        ui.label("Photo locations for assistants");
+        for (l, name) in [(Locations::Private, "Private"), (Locations::Full, "Full")] {
+            if outlined(ui, |ui| ui.radio(now == l, name)).clicked() && now != l { acts.push(Act::Locations(l)) }
+        }
+        ui.set_max_width(WIDE.max(ui.min_rect().width()));
+        ui.add(egui::Label::new(RichText::new(FULL).weak().size(12.0)).wrap());
     }
 
     fn help_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -294,6 +309,9 @@ impl Bridge {
 
 /// Turning it on asks first, every time.
 pub fn street_act(on: bool) -> Act { if on { Act::Ask(Dialog::Streets) } else { Act::Streets(false) } }
+
+/// What the choice means, beside it, before anyone makes it.
+pub const FULL: &str = "Full: assistants you connect can see exactly where your photos were taken, and may send that to the company that runs them.";
 
 fn paint_icon(ui: &mut Ui, what: Icon) {
     let (r, _) = ui.allocate_exact_size(vec2(22.0, 20.0), Sense::hover());

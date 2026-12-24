@@ -67,6 +67,20 @@ To let an assistant see and steer an open window too, tick **Let assistants use
 this window** in BridgeCraft's Window menu. BridgeCraft remembers it until you
 untick it, and the bar under the files says "Assistants allowed" meanwhile.
 
+**Photo locations are private.** In the same menu, *Photo locations for assistants* has
+two choices, for every assistant that uses `bridgecraft-mcp`:
+
+- **Private**, which it is until you change it. An assistant gets no coordinates and
+  can't find or count photos by place. It only learns that locations are turned off,
+  the same for every photo, and not which photos have one. It can't see the window
+  while that shows the map, or which photos you picked on the map.
+- **Full.** Assistants you connect can see exactly where your photos were taken, and
+  may send that to the company that runs them.
+
+Only you can change this, in BridgeCraft. It counts from the next answer on, also for an
+assistant that is already running. What an assistant has read, it can't forget. If the
+setting is missing or damaged, it is Private.
+
 ## What it can do
 
 All names start with `bridgecraft_`.
@@ -79,6 +93,7 @@ All names start with `bridgecraft_`.
 | `browse` | Lists a folder or collection, with filters, sorting and pages |
 | `filter_counts` | Counts files by rating, label, type, keyword, date and more |
 | `file_info` | Tags, size, camera details and credits of up to 50 files |
+| `photos_in_area` | Finds a folder's photos by where they were taken. Only with Full, see above |
 | `look_at_file` | Shows the assistant a picture |
 | `library` | Collections, favorites and recent folders |
 | `apps` | The Craft and Adobe apps it can open files in |
@@ -127,6 +142,9 @@ you before each tool in the second.
   it or have a menu or a small window open. It can't see the window at all while
   it shows a place you didn't allow.
 
+- **Pictures without extras.** A picture an assistant gets is drawn anew, without the
+  camera data, location or tags of the original.
+
 What this can't do:
 
 - **What an assistant reads leaves BridgeCraft.** Names, tags and pictures go to
@@ -137,6 +155,8 @@ What this can't do:
   `\u{202e}`, because a path must stay exact to work. An assistant might still be
   fooled. Look at previews before you
   agree to them.
+- **A picture can show where it is.** Private locations don't hide a street sign in a
+  photo, or a place that a file name, folder name or keyword mentions.
 - **A picture of the window shows the side panels too,** with the names of your
   favorites, collections and other folders.
 - **Other programs running as you** can already use your files. BridgeCraft can't

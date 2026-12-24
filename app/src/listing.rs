@@ -25,6 +25,8 @@ pub struct Listing {
     newest_tags: HashMap<PathBuf, Ticket>,
     newest_facts: HashMap<PathBuf, Ticket>,
     pub selected: HashSet<PathBuf>,
+    /// The selection was made on the map, which an assistant may not be told.
+    pub from_map: bool,
     /// The file that Preview, Metadata and the arrow keys are about, as an index into `shown`.
     pub cursor: usize,
     /// Where a Shift-click selects from.
