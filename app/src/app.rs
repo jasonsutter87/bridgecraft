@@ -81,9 +81,15 @@ impl Bridge {
     pub fn new(ctx: &egui::Context, start: Option<PathBuf>) -> Self {
         ctx.set_theme(egui::Theme::Dark);
         ctx.all_styles_mut(|s| {
-            s.visuals.selection.bg_fill = egui::Color32::from_rgb(122, 74, 34);
+            // "River teal", from brand/tokens
+            s.visuals.selection.bg_fill = egui::Color32::from_rgb(15, 107, 114);
             s.visuals.selection.stroke.color = egui::Color32::WHITE;
         });
+        // The brand font first; egui's own fonts still cover what it lacks.
+        let mut fonts = egui::FontDefinitions::default();
+        fonts.font_data.insert("brand".into(), std::sync::Arc::new(egui::FontData::from_static(include_bytes!("../assets/FamiljenGrotesk.ttf"))));
+        fonts.families.entry(egui::FontFamily::Proportional).or_default().insert(0, "brand".into());
+        ctx.set_fonts(fonts);
         let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| "/".into());
         let config = std::env::var_os("BRIDGECRAFT_HOME").map(PathBuf::from).unwrap_or_else(|| {
             if cfg!(target_os = "macos") { home.join("Library/Application Support/BridgeCraft") } else { home.join(".config/bridgecraft") }

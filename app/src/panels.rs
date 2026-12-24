@@ -14,7 +14,8 @@ pub const LABELS: [(&str, Color32); 5] = [
     ("Green", Color32::from_rgb(86, 168, 92)), ("Blue", Color32::from_rgb(74, 134, 214)),
     ("Purple", Color32::from_rgb(150, 100, 200)),
 ];
-const ACCENT: Color32 = Color32::from_rgb(240, 150, 70);
+/// "Golden coat", from brand/tokens.
+const ACCENT: Color32 = Color32::from_rgb(243, 200, 119);
 const CARD: Color32 = Color32::from_gray(38);
 const CAPTION: f32 = 44.0;
 
