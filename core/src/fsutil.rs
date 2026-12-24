@@ -24,6 +24,7 @@ pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
                 return Err(io::Error::new(io::ErrorKind::PermissionDenied, "the file is locked"));
             }
             f.set_permissions(m.permissions())?;
+            keep_created(&f, &m);
         }
         f.sync_all()?;
         drop(f); // Windows won't always rename an open file
@@ -34,3 +35,16 @@ pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
     }
     result
 }
+
+/// A replaced file is a new file to the disk. Keep the date the old one was
+/// created where the system allows it; if that fails, the bytes still matter more.
+#[cfg(any(windows, target_os = "macos"))]
+fn keep_created(f: &File, old: &fs::Metadata) {
+    #[cfg(target_os = "macos")]
+    use std::os::macos::fs::FileTimesExt;
+    #[cfg(windows)]
+    use std::os::windows::fs::FileTimesExt;
+    if let Ok(t) = old.created() { let _ = f.set_times(fs::FileTimes::new().set_created(t)); }
+}
+#[cfg(not(any(windows, target_os = "macos")))]
+fn keep_created(_: &File, _: &fs::Metadata) {}
