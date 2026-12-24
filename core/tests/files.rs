@@ -78,9 +78,19 @@ fn finds_windows_programs() {
 
 /// Marks something as hidden without changing its name, where the system can.
 fn hide(p: &std::path::Path, system: bool) {
-    let run = |program: &str, args: &[&str]| assert!(std::process::Command::new(program).args(args).arg(p).status().unwrap().success());
-    if cfg!(windows) { run("attrib", &[if system { "+s" } else { "+h" }]) }
-    if cfg!(target_os = "macos") { run("chflags", &["hidden"]) }
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        #[link(name = "kernel32")]
+        unsafe extern "system" { fn SetFileAttributesW(name: *const u16, attributes: u32) -> i32; }
+        let name: Vec<u16> = p.as_os_str().encode_wide().chain([0]).collect();
+        // SAFETY: the name is live and zero-ended.
+        assert_ne!(unsafe { SetFileAttributesW(name.as_ptr(), if system { 0x4 } else { 0x2 }) }, 0);
+    }
+    #[cfg(target_os = "macos")]
+    { let _ = system; assert!(std::process::Command::new("chflags").arg("hidden").arg(p).status().unwrap().success()) }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let _ = (p, system);
 }
 
 #[test]

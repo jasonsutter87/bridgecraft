@@ -31,6 +31,22 @@ fn speaks_the_old_protocol_and_the_current_one() {
     assert!(c.receive()["error"].is_object(), "a version nobody speaks");
 }
 
+/// Marks something as hidden without changing its name.
+#[cfg(any(windows, target_os = "macos"))]
+fn hide(p: &std::path::Path, system: bool) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        #[link(name = "kernel32")]
+        unsafe extern "system" { fn SetFileAttributesW(name: *const u16, attributes: u32) -> i32; }
+        let name: Vec<u16> = p.as_os_str().encode_wide().chain([0]).collect();
+        // SAFETY: the name is live and zero-ended.
+        assert_ne!(unsafe { SetFileAttributesW(name.as_ptr(), if system { 0x4 } else { 0x2 }) }, 0);
+    }
+    #[cfg(target_os = "macos")]
+    { let _ = system; assert!(std::process::Command::new("chflags").arg("hidden").arg(p).status().unwrap().success()) }
+}
+
 #[test]
 fn lists_filters_counts_and_shows() {
     let p = place();
@@ -46,8 +62,7 @@ fn lists_filters_counts_and_shows() {
     for n in ["marked.jpg", "marked"] {
         let at = p.inside.join(n);
         if n == "marked" { fs::create_dir(&at).unwrap() } else { fs::write(&at, "").unwrap() }
-        let (program, how) = if cfg!(windows) { ("attrib", "+s") } else { ("chflags", "hidden") };
-        assert!(std::process::Command::new(program).arg(how).arg(&at).status().unwrap().success());
+        hide(&at, n == "marked");
     }
     // What the person sees in the app makes no difference.
     fs::create_dir_all(&p.home).unwrap();
