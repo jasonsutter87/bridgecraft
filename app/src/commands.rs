@@ -9,7 +9,7 @@ use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Command {
-    Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys,
+    Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys, About,
 }
 use Command::*;
 
@@ -22,14 +22,14 @@ pub const DIGITS: [KeyboardShortcut; 10] = [cmd(Key::Num0), cmd(Key::Num1), cmd(
 
 impl Command {
     /// In the order the shortcut window lists them.
-    pub const ALL: [Command; 15] = [Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys];
+    pub const ALL: [Command; 16] = [Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys, About];
 
     /// "…" means that it asks something first.
     pub fn name(self) -> String {
         match self {
             Open => "Open", Review => "Review full size", Rename => "Rename…", Bin => return format!("Move to {}…", discard::NAME),
             NewFolder => "New folder…", Undo => "Undo rename", SelectAll => "Select all", SelectNone => "Select none", Find => "Find in this view",
-            Up => "Up one folder", Back => "Back", Forward => "Forward", Refresh => "Refresh", TakeOut => "Remove from collection", Keys => "Keyboard shortcuts",
+            Up => "Up one folder", Back => "Back", Forward => "Forward", Refresh => "Refresh", TakeOut => "Remove from collection", Keys => "Keyboard shortcuts", About => "About BridgeCraft",
         }.into()
     }
 
@@ -40,7 +40,7 @@ impl Command {
             NewFolder => KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::N),
             Undo => cmd(Key::Z), SelectAll => cmd(Key::A), Find => cmd(Key::F),
             Up => cmd(Key::ArrowUp), Back => cmd(Key::OpenBracket), Forward => cmd(Key::CloseBracket), Refresh => cmd(Key::R),
-            SelectNone | TakeOut | Keys => return None,
+            SelectNone | TakeOut | Keys | About => return None,
         })
     }
 
@@ -56,7 +56,7 @@ impl Command {
             Back => b.history.can_go(false),
             Forward => b.history.can_go(true),
             TakeOut => !b.files.selected.is_empty() && !b.can_add_folder(),
-            Find | Refresh | Keys => true,
+            Find | Refresh | Keys | About => true,
         }
     }
 
@@ -65,7 +65,7 @@ impl Command {
             Open => Act::Open, Review => Act::Review(!b.review), Rename => Act::Ask(Dialog::Rename), Bin => Act::Ask(Dialog::Bin),
             NewFolder => Act::Ask(Dialog::NewFolder), Undo => Act::UndoRename, SelectAll => Act::SelectAll, SelectNone => Act::SelectNone,
             Find => Act::Find, Up => Act::Up, Back => Act::Back, Forward => Act::Forward, Refresh => Act::Refresh,
-            TakeOut => Act::TakeOut, Keys => Act::Ask(Dialog::Keys),
+            TakeOut => Act::TakeOut, Keys => Act::Ask(Dialog::Keys), About => Act::Ask(Dialog::About),
         }
     }
 }
