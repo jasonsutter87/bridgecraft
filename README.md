@@ -30,6 +30,9 @@ rename them in batches, and open them in the Craft apps or in Adobe's.
 cargo run --release -p bridgecraft -- ~/Pictures
 ```
 
+On a Mac, `packaging/mac.sh` builds `target/BridgeCraft.app` with its icon. It needs
+`rsvg-convert` (`brew install librsvg`), and the app is signed for your own Mac only.
+
 Run the tests with `cargo test`.
 
 BridgeCraft is built clean-room, from public documentation and published
