@@ -17,9 +17,9 @@ rename them in batches, and open them in the Craft apps or in Adobe's.
 | Review: full-size view with keyboard rating | Working |
 | Filters and collections | Working |
 | Batch rename with preview and undo | Working |
-| Open in Craft and Adobe apps | Written for Mac; not yet tried with the real apps |
+| Open in Craft and Adobe apps | Written for Mac and Windows; not yet tried with the real apps |
 | RAW, layered and HEIC previews | Written for Mac; not yet tried with real files |
-| Windows and Linux | Not tried yet; "Open in" is still Mac only |
+| Windows and Linux | Built and tested on every push; not yet used by a person. "Open in" doesn't cover Linux |
 | Video and PDF previews, camera details, stacks, smart collections | Not started |
 
 ## Run it
