@@ -1,26 +1,31 @@
 //! Debug builds can photograph their own window: set BRIDGECRAFT_SHOT to a PNG path.
+use crate::act::Act;
 use crate::app::{Bridge, View};
 use bridgecraft_core::pictures;
 use eframe::egui;
 
 impl Bridge {
     pub fn self_shot(&mut self, ctx: &egui::Context) {
-        const SETTLE: u64 = 3;
-        let Some((path, since)) = &self.shot else { return };
+        let settle = std::env::var("BRIDGECRAFT_SHOT_AFTER").ok().and_then(|s| s.parse().ok()).unwrap_or(3);
+        let Some((path, since)) = self.shot.clone() else { return };
         if self.files.selected.is_empty() && !self.files.shown.is_empty() {
             let first = self.files.shown.iter().position(|&i| pictures::can_show(self.files.entries[i].kind)).unwrap_or(0);
             self.files.selected.insert(self.files.entries[self.files.shown[first]].path.clone());
             self.files.cursor = first;
         }
         if std::env::var_os("BRIDGECRAFT_SHOT_REVIEW").is_some() { self.review = true }
-        match std::env::var("BRIDGECRAFT_SHOT_VIEW").as_deref() { Ok("details") => self.look.view = View::Details, Ok("list") => self.look.view = View::List, _ => {} }
+        match std::env::var("BRIDGECRAFT_SHOT_VIEW").as_deref() { Ok("details") => self.look.view = View::Details, Ok("list") => self.look.view = View::List, Ok("map") => self.look.view = View::Map, _ => {} }
         // A layout width such as 1920, whatever the size of this screen.
         if let Some(w) = std::env::var("BRIDGECRAFT_SHOT_WIDTH").ok().and_then(|w| w.parse::<f32>().ok()) {
             let now = ctx.content_rect().width() * ctx.zoom_factor();
             ctx.set_zoom_factor(now / w);
         }
-        if since.elapsed().as_secs() >= SETTLE {
-            let (path, done) = (path.clone(), ctx.clone());
+        // Where to look on the map, such as "59.9,10.7,6", and which strip to open.
+        if let Ok(at) = std::env::var("BRIDGECRAFT_SHOT_MAP") { self.map.look_at(&at) }
+        let strip = std::env::var("BRIDGECRAFT_SHOT_STRIP").ok().and_then(|s| if s == "none" { Some(Act::MapStrip(true)) } else { self.map.largest() });
+        if let Some(a) = strip { self.act(a) }
+        if since.elapsed().as_secs() >= settle {
+            let done = ctx.clone();
             self.shot = None;
             ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::ScreenshotCallback::new(move |img| {
                 let bytes: Vec<u8> = img.pixels().iter().flat_map(|p| p.to_array()).collect();

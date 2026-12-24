@@ -1,7 +1,7 @@
 //! Lets an AI assistant see and steer this window, if the person allows it. The
 //! questions come from `bridgecraft-mcp` on this computer. None can change a file.
 use crate::act::Act;
-use crate::app::{Bridge, Dialog};
+use crate::app::{Bridge, Dialog, View};
 use bridgecraft_core::entry::Entry;
 use bridgecraft_core::link::{Host, Reply, Request, Show, State};
 use bridgecraft_core::{fsutil, pictures};
@@ -93,6 +93,8 @@ impl Bridge {
             let answer = match c.request {
                 Request::State => Ok((self.state(), None)),
                 Request::Show(s) => self.show(ctx, *s).map(|_| (self.state(), None)),
+                // It would give away where photos were taken.
+                Request::Picture if self.look.view == View::Map => Err("the window shows a map of where photos were taken, which stays private".into()),
                 Request::Picture => match self.undisturbed(ctx) {
                     Ok(()) => { self.photograph(ctx, c.answer); continue }
                     Err(e) => Err(e),

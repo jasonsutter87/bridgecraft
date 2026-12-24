@@ -3,6 +3,7 @@ use crate::act::Act;
 use crate::draw::Icon;
 use crate::history::History;
 use crate::listing::Listing;
+use crate::map::MapView;
 use crate::remote::Remote;
 use crate::tagger::Tagger;
 use crate::text::place_name;
@@ -91,6 +92,7 @@ pub struct Bridge {
     pub history: History,
     pub files: Listing,
     pub look: Look,
+    pub map: MapView,
     pub forms: Forms,
     pub review: bool,
     pub message: String,
@@ -130,7 +132,7 @@ impl Bridge {
         });
         let tagger = Tagger::new(ctx);
         let mut b = Bridge {
-            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look::default(), forms: Forms::default(),
+            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look::default(), map: MapView::default(), forms: Forms::default(),
             review: false, message, undo: vec![], library, library_file,
             standard: standard_folders(&home), home, tree: HashMap::new(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
@@ -231,6 +233,7 @@ impl Bridge {
     /// Shows the place that history now points at.
     pub fn enter(&mut self) {
         self.files.leave();
+        self.map.leave();
         self.look.reveal = true;
         self.review = false;
         self.message.clear();

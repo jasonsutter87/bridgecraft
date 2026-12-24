@@ -19,7 +19,7 @@ use std::{fs, thread};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum View { Thumbnails, Details, List }
+pub enum View { Thumbnails, Details, List, Map }
 
 #[derive(Debug, Serialize, Deserialize)]
 pub enum Request { State, Show(Box<Show>), Picture }

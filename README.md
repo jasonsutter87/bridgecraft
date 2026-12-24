@@ -17,6 +17,7 @@ rename them in batches, and open them in the Craft apps or in Adobe's.
 | Ratings, labels, keywords (XMP) | Working: inside JPEGs and PNGs, sidecars for other files |
 | Review: full-size view with keyboard rating | Working |
 | Filters and collections | Working |
+| Map: photos where they were taken, offline | Working on Mac; tested on Windows and Linux, not yet used by a person. [How it works](docs/MAP.md) |
 | System icons for files; camera, colour and copyright details | Working on Mac; tested on Windows, not yet tried by a person. Linux gets our own cards instead of icons |
 | Batch rename with preview and undo | Working |
 | Open in Craft and Adobe apps | Written for Mac and Windows; not yet tried with the real apps |

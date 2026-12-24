@@ -1,4 +1,4 @@
-//! The files themselves: thumbnails, details or a list.
+//! The files themselves: thumbnails, details or a list. The map has its own file.
 use crate::act::{Act, rate};
 use crate::app::{Bridge, View};
 use crate::bars::sort_name;
@@ -124,6 +124,7 @@ impl Bridge {
             ui.centered_and_justified(|ui| ui.weak(if self.files.entries.is_empty() { "Nothing here yet" } else { "No files match your filters" }));
             return;
         }
+        if self.look.view == View::Map { return self.map_view(ui, acts) }
         if self.look.view == View::List { self.list_header(ui, acts) }
         let gap = if self.look.view == View::List { 0.0 } else { GAP };
         ui.spacing_mut().item_spacing = vec2(gap, gap);
@@ -136,7 +137,7 @@ impl Bridge {
         let cell = vec2(wide, match self.look.view {
             View::Thumbnails => wide + if self.look.captions { RATING_ROW + NAME_ROWS + 4.0 } else { 0.0 },
             View::Details => (self.look.cell * 0.45).max(84.0),
-            View::List => LIST_ROW,
+            View::List | View::Map => LIST_ROW,
         });
         let rows = self.files.shown.len().div_ceil(self.look.columns);
         let mut scroll = egui::ScrollArea::vertical().id_salt(("files", self.look.view as u8)).auto_shrink(false);
@@ -181,14 +182,17 @@ impl Bridge {
         match self.look.view {
             View::Thumbnails => self.cell_face(ui, &e, &t, on, r, acts),
             View::Details => self.details_face(ui, &e, &t, on, r, acts),
-            View::List => { let icon = self.thumbs.icon_of(&e); list_face(ui, &e, &t, icon, r) }
+            View::List | View::Map => { let icon = self.thumbs.icon_of(&e); list_face(ui, &e, &t, icon, r) }
         }
-        // An outline marks the item, never a fill, so pictures keep their surroundings.
-        let edge = if self.look.view == View::Thumbnails { picture_cell(r) } else { r };
+        self.outline(ui, if self.look.view == View::Thumbnails { picture_cell(r) } else { r }, on, &resp);
+        self.item_events(ui, at, on, resp.on_hover_text(&e.name), acts);
+    }
+
+    /// An outline marks the item, never a fill, so pictures keep their surroundings.
+    pub fn outline(&self, ui: &Ui, edge: Rect, on: bool, resp: &Response) {
         let outline = |r: Rect, wide, tint| { ui.painter().rect_stroke(r, 6.0, Stroke::new(wide, tint), StrokeKind::Inside); };
         if on { outline(edge, 2.0, color::GOLD) } else if resp.hovered() { outline(edge, 1.0, color::CONTROL) }
         if resp.has_focus() { outline(edge.shrink(if on { 3.0 } else { 0.0 }), 1.5, color::TEXT) }
-        self.item_events(ui, at, on, resp.on_hover_text(&e.name), acts);
     }
 
     fn cell_face(&mut self, ui: &mut Ui, e: &Entry, t: &Tags, on: bool, r: Rect, acts: &mut Vec<Act>) {
@@ -221,7 +225,7 @@ impl Bridge {
         rating_row(ui, e, t, on, Rect::from_min_size(pos2(left, y + 17.0), vec2(wide, RATING_ROW)), acts);
     }
 
-    fn item_events(&mut self, ui: &Ui, at: usize, on: bool, resp: Response, acts: &mut Vec<Act>) {
+    pub fn item_events(&mut self, ui: &Ui, at: usize, on: bool, resp: Response, acts: &mut Vec<Act>) {
         if resp.clicked() { acts.push(Act::Click(at, ui.input(|i| i.modifiers))) }
         if resp.double_clicked() { acts.push(Act::Pick(at)); acts.push(Act::Open) }
         if resp.secondary_clicked() && !on { acts.push(Act::Pick(at)) }

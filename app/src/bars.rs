@@ -17,7 +17,7 @@ use std::path::Path;
 pub const CELLS: std::ops::RangeInclusive<f32> = 100.0..=480.0;
 const SORTS: [(SortBy, &str); 4] = [(SortBy::Name, "Name"), (SortBy::Modified, "Date modified"), (SortBy::Size, "Size"), (SortBy::Type, "Type")];
 pub fn sort_name(by: SortBy) -> &'static str { SORTS.iter().find(|s| s.0 == by).map_or("", |s| s.1) }
-pub const VIEWS: [(View, Icon, &str); 3] = [(View::Thumbnails, Icon::Grid, "Thumbnails"), (View::Details, Icon::Details, "Details"), (View::List, Icon::List, "List")];
+pub const VIEWS: [(View, Icon, &str); 4] = [(View::Thumbnails, Icon::Grid, "Thumbnails"), (View::Details, Icon::Details, "Details"), (View::List, Icon::List, "List"), (View::Map, Icon::Map, "Map")];
 
 impl Bridge {
     pub fn menu_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -59,6 +59,10 @@ impl Bridge {
         let mut sharp = self.look.thumb == SHARP;
         if outlined(ui, |ui| ui.checkbox(&mut sharp, "Sharp thumbnails")).changed() { self.look.thumb = if sharp { SHARP } else { THUMB } }
         ui.menu_button("Sort by", |ui| self.sort_menu(ui, acts));
+        if self.look.view == View::Map {
+            ui.separator();
+            for c in Command::MAP { self.row(ui, acts, c) }
+        }
         ui.separator();
         for c in [Command::Back, Command::Forward, Command::Up, Command::Refresh] { self.row(ui, acts, c) }
         ui.separator();
@@ -245,7 +249,7 @@ impl Bridge {
             }
             if icon_button(ui, Icon::Lines, self.look.grid_lines, "Grid lines").clicked() { self.look.grid_lines = !self.look.grid_lines }
             ui.add_space(4.0);
-            ui.add_enabled_ui(self.look.view != View::List, |ui| self.size_controls(ui));
+            ui.add_enabled_ui(!matches!(self.look.view, View::List | View::Map), |ui| self.size_controls(ui));
             ui.add_space(6.0);
             let text = RichText::new(self.status_text()).font(FontId::proportional(13.0));
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| ui.add(egui::Label::new(text).truncate()));
@@ -254,9 +258,10 @@ impl Bridge {
 
     fn size_controls(&mut self, ui: &mut Ui) {
         const STEP: f32 = 40.0;
+        const NARROW: f32 = 280.0;
         let mut to = self.look.cell;
         if icon_button(ui, Icon::Plus, false, "Larger").clicked() { to += STEP }
-        ui.spacing_mut().slider_width = 80.0;
+        ui.spacing_mut().slider_width = if ui.available_width() > NARROW { 80.0 } else { 50.0 };
         ui.add(egui::Slider::new(&mut to, CELLS).show_value(false)).on_hover_text("Thumbnail size");
         if icon_button(ui, Icon::Minus, false, "Smaller").clicked() { to -= STEP }
         self.look.cell = to.clamp(*CELLS.start(), *CELLS.end());

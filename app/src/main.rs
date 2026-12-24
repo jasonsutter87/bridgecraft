@@ -11,11 +11,13 @@ mod filters;
 mod history;
 mod info;
 mod listing;
+mod map;
 mod panels;
 mod remote;
 mod review;
 #[cfg(debug_assertions)]
 mod shot;
+mod squares;
 mod tagger;
 mod text;
 mod theme;

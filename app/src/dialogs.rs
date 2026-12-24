@@ -86,7 +86,7 @@ fn keys_box(ui: &mut Ui) {
     egui::Grid::new("keys").num_columns(2).spacing([24.0, 6.0]).show(ui, |ui| {
         let f = |k| keys_text(ui.ctx(), k);
         let mut rows = vec![
-            ("Arrow keys".into(), "Move the selection".into()),
+            ("Arrow keys".into(), "Move the selection, or the map".into()),
             (format!("{} to {}", f(DIGITS[1]), f(DIGITS[5])), "Rate 1 to 5 stars".into()), (f(DIGITS[0]), "Clear the rating".into()),
             (format!("{} to {}", f(DIGITS[6]), f(DIGITS[9])), "Red, yellow, green, blue label".into()),
         ];

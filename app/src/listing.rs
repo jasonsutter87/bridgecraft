@@ -16,6 +16,9 @@ pub struct Listing {
     pub shown: Vec<usize>,
     pub tags: HashMap<PathBuf, Tags>,
     pub facts: HashMap<PathBuf, Facts>,
+    /// These count up when other files are shown, and when more is known about them.
+    pub version: u64,
+    pub facts_version: u64,
     /// Why a file's tags can't be read.
     pub problems: HashMap<PathBuf, String>,
     /// How new the tags and facts shown for each file are.
@@ -50,6 +53,11 @@ impl Listing {
         let Some(e) = self.at(i) else { return };
         self.selected = HashSet::from([e.path.clone()]);
         (self.cursor, self.anchor) = (i, i);
+    }
+    /// Selects these, and makes one of them the current file.
+    pub fn pick_all(&mut self, all: &[usize], current: usize) {
+        self.selected = all.iter().filter_map(|&i| self.at(i)).map(|e| e.path.clone()).collect();
+        if all.contains(&current) { (self.cursor, self.anchor) = (current, current) }
     }
     /// Selects a file as well, or takes it out of the selection.
     pub fn toggle(&mut self, i: usize) {
@@ -98,6 +106,7 @@ impl Listing {
         entry::sort(&mut entries, self.sort.0, self.sort.1);
         let at = self.marks();
         self.entries = entries;
+        self.version += 1;
         self.show(at);
     }
     /// Renamed files keep what is known about them.
@@ -112,6 +121,7 @@ impl Listing {
     }
     pub fn sort_by(&mut self, by: SortBy, down: bool) {
         self.sort = (by, down);
+        self.version += 1;
         let at = self.marks();
         entry::sort(&mut self.entries, by, down);
         self.show(at);
@@ -129,7 +139,9 @@ impl Listing {
         if newer(&mut self.newest_tags, &path, ticket) { self.problems.insert(path, why); }
     }
     pub fn take_facts(&mut self, path: PathBuf, ticket: Ticket, facts: Facts) -> bool {
-        newer(&mut self.newest_facts, &path, ticket) && self.facts.insert(path, facts.clone()) != Some(facts)
+        if !newer(&mut self.newest_facts, &path, ticket) { return false }
+        self.facts_version += 1;
+        self.facts.insert(path, facts.clone()) != Some(facts)
     }
 
     /// The files at the cursor and at the anchor. Ask before reordering `entries`.
@@ -140,10 +152,12 @@ impl Listing {
     /// Applies the filter, and puts the cursor and anchor back on their files.
     fn show(&mut self, marks: [Option<PathBuf>; 2]) {
         let (none, unread) = (Tags::default(), Facts::default());
+        let before = std::mem::take(&mut self.shown);
         self.shown = (0..self.entries.len()).filter(|&i| {
             let e = &self.entries[i];
             self.filter.allows(e, self.tags.get(&e.path).unwrap_or(&none), self.facts.get(&e.path).unwrap_or(&unread))
         }).collect();
+        if self.shown != before { self.version += 1 }
         let visible: HashSet<&PathBuf> = self.shown.iter().map(|&i| &self.entries[i].path).collect();
         self.selected.retain(|p| visible.contains(p));
         self.counts = self.filter.count(&self.entries, &self.tags, &self.facts);

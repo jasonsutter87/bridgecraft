@@ -3,6 +3,7 @@ use crate::app::{Bridge, Dialog, View};
 use crate::text::count;
 use bridgecraft_core::entry::{Kind, SortBy};
 use bridgecraft_core::library::Place;
+use bridgecraft_core::map::Flat;
 use bridgecraft_core::meta::Edit;
 use bridgecraft_core::{discard, handoff, rename};
 use bridgecraft_core::pictures::can_show;
@@ -11,12 +12,17 @@ use std::path::PathBuf;
 
 pub enum Act {
     Go(Place), Back, Forward, Up, Refresh,
-    Click(usize, Modifiers), Pick(usize), Step(isize), SelectAll, SelectNone,
+    Click(usize, Modifiers), Pick(usize), PickAll(Vec<usize>, usize), Step(isize), SelectAll, SelectNone,
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
     Sort(SortBy, bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     Rename, UndoRename, NewFolder(String), Bin,
     Ask(Dialog), Find, View(View), Assistants(bool),
+    /// The photos of a hotspot and where it is, and whether they come on top of those picked before.
+    PickPlace(Vec<usize>, Flat, bool),
+    MapZoom(f64), MapPan([f64; 2]), MapFit, MapTo(Flat),
+    /// Shows the photos without a location in the strip under the map, or empties it.
+    MapStrip(bool),
 }
 
 /// A click on a rating or label sets it. A click on the one a file has clears it.
@@ -32,6 +38,17 @@ impl Bridge {
             Act::Up => self.up(),
             Act::Refresh => { self.thumbs.clear_all(); self.load() }
             Act::Pick(i) => self.files.pick(i),
+            Act::PickAll(all, current) => self.files.pick_all(&all, current),
+            Act::PickPlace(photos, at, more) => {
+                let all = self.map.pick(&self.files, &photos, Some(at), more);
+                self.files.pick_all(&all, photos.iter().copied().min().filter(|p| all.contains(p)).or(all.first().copied()).unwrap_or(0));
+            }
+            Act::MapZoom(by) => self.map.zoom(by),
+            Act::MapPan(by) => self.map.pan(by),
+            Act::MapFit => self.map.fit_all(),
+            Act::MapTo(at) => self.map.zoom_to(at),
+            Act::MapStrip(true) => self.map.show_nowhere(&self.files),
+            Act::MapStrip(false) => self.map.close_strip(),
             Act::Click(i, m) if m.shift => self.files.extend_to(i),
             Act::Click(i, m) if m.command => self.files.toggle(i),
             Act::Click(i, _) => self.files.pick(i),
@@ -40,7 +57,7 @@ impl Bridge {
             Act::SelectNone => self.files.selected.clear(),
             Act::Ask(d) => { self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
             Act::Find => self.forms.find = true,
-            Act::View(v) => (self.look.view, self.look.reveal) = (v, true),
+            Act::View(v) => { (self.look.view, self.look.reveal) = (v, true); self.remote.moved_on() }
             Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
             Act::NewFolder(name) => self.new_folder(&name),
             Act::Bin => self.discard(),
