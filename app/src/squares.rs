@@ -6,6 +6,7 @@ use bridgecraft_core::world::{world, Paint};
 use eframe::egui::{self, pos2, vec2, Color32, ColorImage, Painter, Rect, TextureHandle, TextureOptions};
 use std::collections::HashMap;
 use std::sync::{mpsc, Arc, Condvar, Mutex};
+use std::time::{Duration, Instant};
 
 /// Enough for a large window and a step back. Each takes a megabyte or less.
 const KEEP: usize = 64;
@@ -17,13 +18,15 @@ struct Wanted { now: Vec<Tile>, busy: Vec<Tile>, closed: bool }
 type Queue = Arc<(Mutex<Wanted>, Condvar)>;
 
 /// Nothing for a square that can't be had.
-struct Slot { picture: Option<TextureHandle>, used: u64 }
+struct Slot { picture: Option<TextureHandle>, used: u64, since: Instant }
 
 pub struct Squares {
     queue: Queue,
     made: mpsc::Receiver<(Tile, Option<ColorImage>)>,
     kept: HashMap<Tile, Slot>,
     clock: u64,
+    /// Start with a picture of the whole world, so that there is something to look at.
+    world_first: bool,
 }
 
 impl Drop for Squares {
@@ -33,11 +36,13 @@ impl Drop for Squares {
 impl Squares {
     /// The map inside the app. It needs nothing from anywhere else.
     pub fn built_in(ctx: &egui::Context) -> Squares {
-        Squares::new(ctx, 1, |t| {
+        let mut all = Squares::new(ctx, 1, |t| {
             let rgb = |c: Color32| [c.r(), c.g(), c.b()];
             let paint = Paint { water: rgb(color::WATER), land: rgb(color::LAND), border: rgb(color::FRONTIER) };
             Some(ColorImage::from_rgb([SIDE as usize; 2], world().draw(t, SIDE, &paint).as_raw()))
-        })
+        });
+        all.world_first = true;
+        all
     }
 
     pub fn new(ctx: &egui::Context, workers: usize, make: impl Fn(Tile) -> Option<ColorImage> + Send + Sync + 'static) -> Squares {
@@ -53,18 +58,20 @@ impl Squares {
                 ctx.request_repaint();
             });
         }
-        Squares { queue, made, kept: HashMap::new(), clock: 0 }
+        Squares { queue, made, kept: HashMap::new(), clock: 0, world_first: false }
     }
 
     /// The level whose squares look sharp at this zoom without being drawn too small.
     pub fn level(zoom: f64, pixels: f32) -> u8 { (zoom + (pixels as f64 * 256.0 / SIDE as f64).log2()).round().clamp(0.0, bridgecraft_core::map::MOST_ZOOM) as u8 }
 
     /// Draws what is there, and asks for what isn't. A larger square stands in meanwhile.
-    pub fn draw(&mut self, painter: &Painter, area: Rect, sight: &Sight, level: u8) {
+    pub fn draw(&mut self, painter: &Painter, area: Rect, sight: &Sight, level: u8, ask: bool) {
+        /// Then a square that couldn't be had is tried again.
+        const LATER: Duration = Duration::from_secs(35);
         self.clock += 1;
         while let Ok((t, picture)) = self.made.try_recv() {
             let picture = picture.map(|p| painter.ctx().load_texture("map", p, TextureOptions::LINEAR));
-            self.kept.insert(t, Slot { picture, used: self.clock });
+            self.kept.insert(t, Slot { picture, used: self.clock, since: Instant::now() });
         }
         let mut in_view = sight.tiles(level);
         // From the middle outwards.
@@ -73,11 +80,11 @@ impl Squares {
         let mut missing = vec![];
         for (tile, [x, y], side) in &in_view {
             let r = Rect::from_min_size(area.min + vec2(*x as f32, *y as f32), vec2(*side as f32, *side as f32));
-            if !self.kept.contains_key(tile) && !missing.contains(tile) { missing.push(*tile) }
+            let have = self.kept.get(tile).is_some_and(|s| s.picture.is_some() || s.since.elapsed() < LATER);
+            if ask && !have && !missing.contains(tile) { missing.push(*tile) }
             self.paint(painter, *tile, r);
         }
-        // At first, the whole world at once: soon there, and something to look at.
-        if self.kept.is_empty() { missing.insert(0, Tile { level: 0, x: 0, y: 0 }) }
+        if self.world_first && self.kept.is_empty() { missing.insert(0, Tile { level: 0, x: 0, y: 0 }) }
         {
             let mut q = self.queue.0.lock().unwrap();
             missing.retain(|t| !q.busy.contains(t));
@@ -88,13 +95,16 @@ impl Squares {
         self.forget();
     }
 
+    /// Forgets what was asked for and isn't being made yet.
+    pub fn rest(&self) { self.queue.0.lock().unwrap().now.clear() }
+
     fn paint(&mut self, painter: &Painter, tile: Tile, r: Rect) {
         /// Enlarged more than this it is only a blur.
         const STAND_INS: u8 = 3;
         // Which part of the square that is drawn this one is.
         let (mut from, mut part) = (tile, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)));
         loop {
-            if let Some(Slot { picture: Some(p), used }) = self.kept.get_mut(&from) {
+            if let Some(Slot { picture: Some(p), used, .. }) = self.kept.get_mut(&from) {
                 *used = self.clock;
                 painter.image(p.id(), r, part, Color32::WHITE);
                 return;

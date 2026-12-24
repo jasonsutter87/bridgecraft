@@ -2,10 +2,12 @@
 //! and below the map a strip with the photos of the hotspot that was clicked.
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
+use crate::bars::street_act;
 use crate::commands::Command;
 use crate::draw::{self, Icon, icon_button};
 use crate::listing::Listing;
 use crate::squares::Squares;
+use crate::streets::{self, Trouble};
 use crate::text::{count, keys_text};
 use crate::theme::color;
 use crate::views::told;
@@ -48,6 +50,8 @@ pub struct MapView {
     from: Option<(u64, u64)>,
     refreshed: Instant,
     squares: Option<Squares>,
+    /// The level of the street map in view, and since when.
+    level: (u8, Instant),
     /// Where the hotspot is that has the keyboard, for zooming.
     pub focus: Option<[f64; 2]>,
 }
@@ -56,7 +60,7 @@ impl Default for MapView {
     fn default() -> MapView {
         MapView {
             sight: Sight::new([800.0, 500.0]), moved: false, hotspots: Hotspots::default(), places: vec![], nowhere: vec![], unread: 0, away: vec![],
-            strip: Strip::Empty, strip_photos: vec![], strip_at: None, from: None, refreshed: Instant::now(), squares: None, focus: None,
+            strip: Strip::Empty, strip_photos: vec![], strip_at: None, from: None, refreshed: Instant::now(), squares: None, level: (0, Instant::now()), focus: None,
         }
     }
 }
@@ -189,7 +193,8 @@ impl Bridge {
         painter.rect_filled(area, 4.0, color::WATER);
         let sight = self.map.sight;
         let squares = self.map.squares.get_or_insert_with(|| Squares::built_in(ui.ctx()));
-        squares.draw(&painter, area, &sight, Squares::level(sight.zoom, ui.ctx().pixels_per_point()));
+        squares.draw(&painter, area, &sight, Squares::level(sight.zoom, ui.ctx().pixels_per_point()), true);
+        let streets = self.draw_streets(ui, &painter, area, &sight);
         if self.look.grid_lines { parallels(&painter, area, &sight) }
 
         // Hotspots that are partly in view count too.
@@ -197,14 +202,47 @@ impl Bridge {
         let spots: Vec<(Hotspot, Pos2)> = self.map.hotspots.at_zoom(sight.zoom).iter().map(|h| (*h, sight.on_screen(h.at)))
             .filter(|(_, [x, y])| *x > -room && *y > -room && *x < size[0] + room && *y < size[1] + room).map(|(h, p)| (h, on(area, p))).collect();
         let covers: Vec<Rect> = spots.iter().map(|s| Rect::from_center_size(s.1, vec2(COVER, COVER))).collect();
-        let named = world::ready().map(|w| cities(&painter, area, &sight, w, &covers));
+        // The street map has names of its own.
+        let named = world::ready().filter(|_| !streets).map(|w| cities(&painter, area, &sight, w, &covers));
         self.map.focus = None;
         let selected = self.selected_flags();
         for (h, r) in spots.iter().zip(covers) { self.hotspot(ui, &h.0, r, area, &selected, acts) }
-        scale_bar(&painter, area, &sight, if named == Some(0) && sight.zoom > ALONE { nearest_city(sight.center) } else { None });
+        scale_bar(&painter, area, &sight, if named == Some(0) && sight.zoom > ALONE { nearest_city(sight.center) } else { None }, streets);
         self.map_buttons(ui, area, acts);
+        if streets { self.street_credit(ui, area) }
         self.map_message(ui, area);
         painter.rect_stroke(area, 4.0, Stroke::new(1.0, color::BORDER), StrokeKind::Inside);
+    }
+
+    /// Over the built-in map, which shows until each picture is there.
+    fn draw_streets(&mut self, ui: &Ui, painter: &egui::Painter, area: Rect, sight: &Sight) -> bool {
+        /// Levels that are only passed on the way to another aren't asked for.
+        const PASSING: Duration = Duration::from_millis(250);
+        let Some(squares) = self.streets.squares() else { return false };
+        let level = streets::level(sight.zoom);
+        if self.map.level.0 != level { self.map.level = (level, Instant::now()) }
+        let rests = self.map.level.1.elapsed() >= PASSING;
+        squares.draw(painter, area, sight, level, rests);
+        if !rests { ui.ctx().request_repaint_after(PASSING) }
+        true
+    }
+
+    /// Who made the street map. Their licence asks for this to be in plain sight.
+    fn street_credit(&self, ui: &mut Ui, area: Rect) {
+        const ROOMY: f32 = 560.0;
+        const HIGH: f32 = 22.0;
+        let row = Rect::from_min_max(area.right_bottom() - vec2(area.width(), HIGH + 2.0), area.right_bottom() - vec2(2.0, 2.0));
+        ui.scope_builder(egui::UiBuilder::new().max_rect(row).layout(Layout::right_to_left(Align::Max)), |ui| {
+            Frame::new().fill(color::PANEL).corner_radius(3).inner_margin(Margin::symmetric(6, 2)).show(ui, |ui| {
+                let link = |ui: &mut Ui, (text, to): (&str, &str)| { ui.hyperlink_to(RichText::new(text).size(11.5), to); };
+                link(ui, streets::CREDIT);
+                if area.width() > ROOMY { link(ui, streets::REPORT) }
+            });
+        });
+        let Some(t) = self.streets.trouble() else { return };
+        let text = if t == Trouble::Refused { "OpenStreetMap asked us to wait. This is the built-in map" } else { "The street map can't be reached. This is the built-in map" };
+        let g = ui.painter().layout(text.into(), FontId::proportional(12.5), color::TEXT, (area.width() - 80.0).max(80.0));
+        label(&ui.painter_at(area), area.min + vec2(12.0, 10.0), g);
     }
 
     fn move_map(&mut self, ui: &Ui, area: Rect, back: &Response) {
@@ -270,7 +308,7 @@ impl Bridge {
 
     fn map_buttons(&mut self, ui: &mut Ui, area: Rect, acts: &mut Vec<Act>) {
         const ALL: [(Icon, Command, &str); 3] = [(Icon::Plus, Command::MapIn, "Zoom in"), (Icon::Minus, Command::MapOut, "Zoom out"), (Icon::Fit, Command::MapFit, "Fit all photos")];
-        let r = Rect::from_min_size(area.right_top() + vec2(-44.0, 10.0), vec2(34.0, 88.0));
+        let r = Rect::from_min_size(area.right_top() + vec2(-44.0, 10.0), vec2(34.0, 114.0));
         ui.scope_builder(egui::UiBuilder::new().max_rect(r), |ui| {
             Frame::new().fill(color::PANEL).stroke(Stroke::new(1.0, color::BORDER)).corner_radius(6).inner_margin(Margin::same(3)).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
@@ -278,6 +316,8 @@ impl Bridge {
                     let tip = c.shortcut().map_or(name.to_owned(), |k| format!("{name}. {}", keys_text(ui.ctx(), k)));
                     if icon_button(ui, what, false, &tip).clicked() { acts.push(c.act(self)) }
                 }
+                let on = self.streets.is_on();
+                if icon_button(ui, Icon::Streets, on, if on { "Street map from the internet. Click to turn it off" } else { "Street map from the internet. It is off" }).clicked() { acts.push(street_act(!on)) }
             });
         });
     }
@@ -410,7 +450,7 @@ fn cities(painter: &egui::Painter, area: Rect, sight: &Sight, world: &World, cov
 }
 
 /// The distance on the ground of a stretch of the map, in the corner.
-fn scale_bar(painter: &egui::Painter, area: Rect, sight: &Sight, whereabouts: Option<String>) {
+fn scale_bar(painter: &egui::Painter, area: Rect, sight: &Sight, whereabouts: Option<String>, plate: bool) {
     const LONGEST: f64 = 110.0;
     const MILE: f64 = 1.609344;
     const AROUND_EARTH: f64 = 40_030.0;
@@ -423,10 +463,13 @@ fn scale_bar(painter: &egui::Painter, area: Rect, sight: &Sight, whereabouts: Op
     if let Some(w) = whereabouts { text += &format!("     {w}") }
     let left = area.left_bottom() + vec2(12.0, -12.0);
     let right = left + vec2((km / km_per_point) as f32, 0.0);
+    let g = painter.layout_no_wrap(text, FontId::proportional(12.0), color::TEXT);
+    // The street map is light, and would shine through the words.
+    let size = vec2(g.size().x.max(right.x - left.x), 8.0 + g.size().y);
+    if plate { painter.rect_filled(Rect::from_min_size(left - vec2(0.0, size.y), size).expand(6.0), 3.0, color::PANEL); }
     for (wide, tint) in [(4.0, color::BG), (1.5, color::TEXT)] {
         painter.add(Shape::line(vec![left - vec2(0.0, 5.0), left, right, right - vec2(0.0, 5.0)], Stroke::new(wide, tint)));
     }
-    let g = painter.layout_no_wrap(text, FontId::proportional(12.0), color::TEXT);
     label(painter, left - vec2(0.0, 8.0 + g.size().y), g);
 }
 

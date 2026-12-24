@@ -23,6 +23,7 @@ mod online;
 mod remote;
 mod review;
 mod selection;
+mod streets;
 mod window;
 mod work;
 
@@ -38,8 +39,10 @@ fn scratch() -> Scratch {
 
 /// The app on `start`, with its home and its library in `home`, away from the real ones.
 fn open(ctx: &egui::Context, start: &Path, home: &Path) -> Bridge {
-    Bridge::new(ctx, Setup { start: Some(start.into()), home: home.into(), config: home.join("config") })
+    Bridge::new(ctx, Setup { start: Some(start.into()), home: home.into(), config: home.join("config"), web: no_web() })
 }
+/// No test may use the internet, and only those about the street map expect a question.
+fn no_web() -> crate::streets::Web { std::sync::Arc::new(|a| panic!("asked the internet for {}", a.url)) }
 
 fn picture(p: &Path) {
     image::RgbImage::from_fn(360, 240, |x, y| image::Rgb([x as u8, y as u8, 90])).save(p).unwrap();

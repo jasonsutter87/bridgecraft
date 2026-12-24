@@ -18,6 +18,7 @@ impl Bridge {
             Dialog::Bin => format!("Move to {}", discard::NAME),
             Dialog::Run => if self.forms.risky { "Could run a program" } else { "Online only" }.into(),
             Dialog::Download => "Download".into(),
+            Dialog::Streets => "Street map".into(),
             Dialog::Keys => "Keyboard shortcuts".into(),
         };
         let mut open = true;
@@ -29,6 +30,7 @@ impl Bridge {
                 Dialog::Bin => self.bin_box(ui, acts),
                 Dialog::Run => self.run_box(ui, acts),
                 Dialog::Download => self.download_box(ui, acts),
+                Dialog::Streets => streets_box(ui, acts),
                 _ => keys_box(ui),
             }
         });
@@ -98,6 +100,15 @@ impl Bridge {
             if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
         });
     }
+}
+
+fn streets_box(ui: &mut Ui, acts: &mut Vec<Act>) {
+    ui.label("The map provider, OpenStreetMap, can see which area you look at, and never your photos.");
+    ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        if ui.button("Turn on").clicked() { acts.push(Act::Streets(true)) }
+        if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+    });
 }
 
 fn keys_box(ui: &mut Ui) {

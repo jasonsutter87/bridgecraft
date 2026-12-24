@@ -6,6 +6,7 @@ use crate::history::History;
 use crate::listing::Listing;
 use crate::map::MapView;
 use crate::remote::Remote;
+use crate::streets::{internet, Streets, Web};
 use crate::tagger::Tagger;
 use crate::text::place_name;
 use crate::theme::{self, color};
@@ -23,16 +24,16 @@ pub use bridgecraft_core::link::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, NewFolder, Bin, Run, Download, Keys }
+pub enum Dialog { None, Rename, NewFolder, Bin, Run, Download, Streets, Keys }
 
 /// What the app is told when it starts. Tests use folders of their own.
-pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf }
+pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, pub web: Web }
 
 impl Setup {
     pub fn on_this_computer(start: Option<PathBuf>) -> Setup {
         let home = places::home();
         let config = places::config(&home);
-        Setup { start, home, config }
+        Setup { start, home, config, web: internet() }
     }
 }
 
@@ -119,6 +120,7 @@ pub struct Bridge {
     news: bool,
     filtered: (Instant, Duration),
     pub remote: Remote,
+    pub streets: Streets,
     pub fetching: Option<Fetching>,
     #[cfg(debug_assertions)]
     pub shot: Option<(PathBuf, Instant)>,
@@ -127,7 +129,7 @@ pub struct Bridge {
 impl Bridge {
     pub fn new(ctx: &egui::Context, setup: Setup) -> Self {
         theme::apply(ctx);
-        let Setup { start, home, config } = setup;
+        let Setup { start, home, config, web } = setup;
         let file = config.join("library.json");
         let (library, library_file, message) = match Library::load(&file) {
             Ok(l) => (l, Some(file), String::new()),
@@ -144,7 +146,7 @@ impl Bridge {
             review: false, message, undo: vec![], library, library_file,
             standard: standard_folders(&home), home, tree: HashMap::new(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
-            remote: Remote::new(ctx, config), fetching: None,
+            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config), fetching: None,
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
@@ -276,6 +278,7 @@ impl Bridge {
         self.collect_downloads();
         if self.news { ctx.request_repaint_after(self.filtered.1) }
         self.remote.note_use(&ctx);
+        if self.look.view != View::Map || self.review { self.streets.rest() }
         let mut acts = Vec::new();
         self.keys(&ctx, &mut acts);
         if self.review { self.review_screen(ui, &mut acts) } else { self.panels(ui, &mut acts) }

@@ -1,8 +1,9 @@
 //! The menu bar, the path row under it, and the bar below the files.
 use crate::act::Act;
-use crate::app::{Bridge, View};
+use crate::app::{Bridge, Dialog, View};
 use crate::commands::{Command, digit_act, DIGITS, item};
 use crate::draw::{icon, Icon, icon_button};
+use crate::streets::REPORT;
 use crate::text::{count, facet_text, file_name};
 use crate::theme::{color, LABELS};
 use crate::thumbs::{SHARP, THUMB};
@@ -63,6 +64,9 @@ impl Bridge {
         if self.look.view == View::Map {
             ui.separator();
             for c in Command::MAP { self.row(ui, acts, c) }
+            let mut on = self.streets.is_on();
+            if outlined(ui, |ui| ui.checkbox(&mut on, "Street map from the internet")).changed() { acts.push(street_act(on)); ui.close() }
+            if self.streets.is_on() { ui.hyperlink_to(REPORT.0, REPORT.1); }
         }
         ui.separator();
         for c in [Command::Back, Command::Forward, Command::Up, Command::Refresh] { self.row(ui, acts, c) }
@@ -288,6 +292,9 @@ impl Bridge {
         text
     }
 }
+
+/// Turning it on asks first, every time.
+pub fn street_act(on: bool) -> Act { if on { Act::Ask(Dialog::Streets) } else { Act::Streets(false) } }
 
 fn paint_icon(ui: &mut Ui, what: Icon) {
     let (r, _) = ui.allocate_exact_size(vec2(22.0, 20.0), Sense::hover());

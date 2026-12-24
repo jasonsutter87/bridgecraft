@@ -19,7 +19,7 @@ pub enum Act {
     Sort(SortBy, bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     Rename, UndoRename, NewFolder(String), Bin,
-    Ask(Dialog), Download, StopDownload, Find, View(View), Assistants(bool),
+    Ask(Dialog), Download, StopDownload, Find, View(View), Assistants(bool), Streets(bool),
     /// The photos of a hotspot and where it is, and whether they come on top of those picked before.
     PickPlace(Vec<usize>, Flat, bool),
     MapZoom(f64), MapPan([f64; 2]), MapFit, MapTo(Flat),
@@ -63,6 +63,10 @@ impl Bridge {
             Act::Find => self.forms.find = true,
             Act::View(v) => { (self.look.view, self.look.reveal) = (v, true); self.remote.moved_on() }
             Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
+            Act::Streets(on) => {
+                self.forms.dialog = Dialog::None;
+                if let Err(e) = self.streets.turn(&self.ctx, on) { self.message = format!("Couldn't turn the street map {}: {e}", if on { "on" } else { "off" }) }
+            }
             Act::NewFolder(name) => self.new_folder(&name),
             Act::Bin => self.discard(),
             Act::Open => self.open(),

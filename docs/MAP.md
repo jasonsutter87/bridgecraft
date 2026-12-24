@@ -35,13 +35,36 @@ can't know where they were taken. See [Files in the cloud](CLOUD.md).
 ## The built-in map
 
 Land, large lakes, borders and some 7,300 cities are part of the app. Nothing is
-downloaded. The map is meant for finding your way, not for measuring: it has no
-streets, and close up its coasts are only roughly right.
+downloaded for it. The map is meant for finding your way, not for measuring: it has no
+streets of its own, and close up its coasts are only roughly right.
 
 It is made from [Natural Earth](https://www.naturalearthdata.com), version 5.1.2,
 which is [in the public domain](https://www.naturalearthdata.com/about/terms-of-use/).
 Borders are drawn as Natural Earth draws them, which is by who controls the land in
 practice. Disputed ones are fainter. BridgeCraft takes no side.
+
+## The street map
+
+It is **off** until you turn it on, with the last button on the map or in the View
+menu. While it is off, BridgeCraft uses no network at all.
+
+It comes from [OpenStreetMap](https://www.openstreetmap.org). To show it, BridgeCraft
+asks their server for the squares of the area in view. So **they can see which area
+you look at, and your internet address, and never your photos**, their names or how
+many there are. Often that area is where your photos were taken. If you'd rather
+nobody knew, stay with the built-in map. Their
+[privacy policy](https://osmfoundation.org/wiki/Privacy_Policy) says what they keep.
+
+- Only the squares in view are asked for, once you stay at a zoom level. Nothing is
+  fetched ahead, and there is no download for offline use: their
+  [rules](https://operations.osmfoundation.org/policies/tiles/) don't allow it.
+- Squares are kept on your disk for as long as OpenStreetMap says, 100 MB at most,
+  in `street-map` in BridgeCraft's own folder. Only your user account can read them.
+  They show where you looked, so turning the street map off deletes them.
+- If the server can't be reached or asks for a rest, you see the built-in map.
+- OpenStreetMap is run by volunteers and donations. They may refuse an app at any time.
+
+## How the built-in map is made
 
 `tools/worldmap.py` downloads the original data, checks it and makes
 `core/assets/world.bin` from it.

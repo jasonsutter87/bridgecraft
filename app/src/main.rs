@@ -19,6 +19,7 @@ mod review;
 #[cfg(debug_assertions)]
 mod shot;
 mod squares;
+mod streets;
 mod tagger;
 mod text;
 mod theme;
