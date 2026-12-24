@@ -1,5 +1,6 @@
 //! The window's layout, and the panels on either side of the files.
 use crate::app::{color, count, Act, Bridge, Dialog, Place};
+use crate::bars::outline;
 use crate::draw::{self, Icon};
 use crate::tagger::Edit;
 use crate::thumbs::{can_show, PREVIEW};
@@ -215,7 +216,7 @@ impl Bridge {
                 let text = egui::RichText::new(facet_text(f, value)).size(13.0);
                 ui.scope(|ui| {
                     ui.set_max_width((ui.available_width() - COUNT).max(60.0));
-                    ui.visuals_mut().widgets.inactive.bg_stroke = Stroke::new(1.0, color::CONTROL);
+                    outline(ui);
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
                     if ui.checkbox(&mut on, text).changed() { flip = Some(value.clone()) }
                 });

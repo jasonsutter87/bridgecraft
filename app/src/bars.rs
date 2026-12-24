@@ -1,5 +1,5 @@
 //! The menu bar, the path row under it, and the bar below the files.
-use crate::app::{color, count, shortcut, Act, Bridge, Dialog, Place, View};
+use crate::app::{color, count, keys_text, shortcut, Act, Bridge, Dialog, Place, View};
 use crate::draw::{icon, icon_button, Icon};
 use crate::panels::{facet_text, place_name, size_text, LABELS};
 use crate::tagger::Edit;
@@ -16,7 +16,7 @@ pub const VIEWS: [(View, Icon, &str); 3] = [(View::Thumbnails, Icon::Grid, "Thum
 /// A menu row that does `act`, with its shortcut beside it.
 fn item(ui: &mut Ui, acts: &mut Vec<Act>, on: bool, name: &str, key: Option<KeyboardShortcut>, act: Act) {
     let mut b = Button::new(name);
-    if let Some(k) = key { b = b.shortcut_text(ui.ctx().format_shortcut(&k)) }
+    if let Some(k) = key { b = b.shortcut_text(keys_text(ui.ctx(), k)) }
     if ui.add_enabled(on, b).clicked() { acts.push(act); ui.close() }
 }
 
@@ -45,6 +45,7 @@ impl Bridge {
                 item(ui, acts, true, "Find in this view", Some(shortcut::FIND), Act::Find);
             });
             ui.menu_button("View", |ui| {
+                outline(ui);
                 for (v, _, name) in VIEWS {
                     if ui.radio(self.view == v, name).clicked() { acts.push(Act::View(v)); ui.close() }
                 }
@@ -54,6 +55,7 @@ impl Bridge {
                 let mut sharp = self.thumb == SHARP;
                 if ui.checkbox(&mut sharp, "Sharp thumbnails").changed() { self.thumb = if sharp { SHARP } else { THUMB } }
                 ui.menu_button("Sort by", |ui| {
+                    outline(ui);
                     let (by, down) = self.sort;
                     for (s, name) in SORTS { if ui.radio(by == s, name).clicked() { acts.push(Act::Sort(s, down)) } }
                     ui.separator();
@@ -85,10 +87,12 @@ impl Bridge {
                 ui.add_enabled_ui(files, |ui| ui.menu_button("Add to collection", |ui| self.collection_menu(ui, acts)));
                 item(ui, acts, some && !in_folder, "Remove from collection", None, Act::TakeOut);
                 ui.separator();
+                outline(ui);
                 ui.checkbox(&mut self.keep_filter, "Keep filters when changing folder");
                 if ui.add_enabled(!self.filter.is_empty(), Button::new("Clear filters")).clicked() { self.clear_filter(); ui.close() }
             });
             ui.menu_button("Window", |ui| {
+                outline(ui);
                 ui.checkbox(&mut self.left_open, "Left panels");
                 ui.checkbox(&mut self.right_open, "Right panels");
                 ui.separator();
@@ -147,7 +151,8 @@ impl Bridge {
                     if ui.selectable_label(by == s, name).clicked() { acts.push(Act::Sort(s, down)) }
                 }).response.on_hover_text("Sort by");
                 let filter = icon_button(ui, Icon::Filter, !self.filter.is_empty(), "Filter by rating or label");
-                Popup::menu(&filter).close_behavior(PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+                Popup::menu(&filter).width(190.0).close_behavior(PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+                    ui.set_max_width(190.0);
                     self.facet_rows(ui, Facet::Rating);
                     ui.separator();
                     self.facet_rows(ui, Facet::Label);
@@ -203,7 +208,7 @@ impl Bridge {
 
     fn captions_box(&mut self, ui: &mut Ui) {
         let mut only = !self.captions;
-        ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, color::CONTROL);
+        outline(ui);
         if ui.checkbox(&mut only, "Thumbnails only").on_hover_text("Hide names and ratings").changed() { self.captions = !only }
     }
 
@@ -249,3 +254,6 @@ fn paint_icon(ui: &mut Ui, what: Icon) {
     let (r, _) = ui.allocate_exact_size(vec2(22.0, 20.0), Sense::hover());
     icon(ui.painter(), what, r.center(), 16.0, color::MUTED);
 }
+
+/// Gives empty checkboxes an edge that shows on a dark panel.
+pub fn outline(ui: &mut Ui) { ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, color::CONTROL) }

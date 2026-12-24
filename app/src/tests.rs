@@ -199,6 +199,12 @@ fn stars_checkboxes_and_shortcuts_work_from_the_window() {
     s.click_text(&mut b, "JPEG image");
     assert_eq!(b.shown.len(), 2);
 
+    for (menu, inside) in [("File", "New folder…"), ("Edit", "Select none"), ("View", "Refresh"), ("Label", "3 stars"), ("Tools", "Batch rename…"), ("Window", "Minimize"), ("Help", "Keyboard shortcuts")] {
+        s.click_text(&mut b, menu);
+        assert!(s.rest(&mut b).iter().any(|t| t.text == inside), "{menu} has no {inside}");
+        s.click_text(&mut b, menu);
+    }
+
     s.press(&mut b, shortcut::SELECT_ALL);
     assert_eq!(b.selected.len(), 2);
     s.press(&mut b, shortcut::BIN);

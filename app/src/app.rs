@@ -51,6 +51,11 @@ pub mod shortcut {
         cmd(Key::Num5), cmd(Key::Num6), cmd(Key::Num7), cmd(Key::Num8), cmd(Key::Num9)];
 }
 
+/// How a shortcut reads in a menu.
+pub fn keys_text(ctx: &egui::Context, k: KeyboardShortcut) -> String {
+    ctx.format_shortcut(&k).replace("OpenBracket", "[").replace("CloseBracket", "]")
+}
+
 /// "1 file", "2 files".
 pub fn count(n: usize, what: &str) -> String { format!("{n} {what}{}", if n == 1 { "" } else { "s" }) }
 

@@ -1,5 +1,5 @@
 //! The small windows: batch rename, new folder, the bin, and the shortcut list.
-use crate::app::{count, shortcut, Act, Bridge, Dialog};
+use crate::app::{count, keys_text, shortcut, Act, Bridge, Dialog};
 use crate::draw::REJECTED;
 use crate::panels::place_name;
 use bridgecraft_core::bin;
@@ -62,7 +62,7 @@ impl Bridge {
         ui.label(format!("Move {} to the {}?", count(names.len(), "item"), bin::NAME));
         for n in names.iter().take(LISTED) { ui.add(Label::new(egui::RichText::new(*n).weak()).truncate()); }
         if names.len() > LISTED { ui.weak(format!("and {} more", names.len() - LISTED)); }
-        ui.weak("Their tags go with them. You can bring them back from there.");
+        ui.weak("Tags stay with their files. You can restore them from there.");
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             if ui.button(format!("Move to {}", bin::NAME)).clicked() { acts.push(Act::Bin) }
@@ -73,7 +73,7 @@ impl Bridge {
 
 fn keys_box(ui: &mut Ui) {
     egui::Grid::new("keys").num_columns(2).spacing([24.0, 6.0]).show(ui, |ui| {
-        let f = |k| ui.ctx().format_shortcut(&k);
+        let f = |k| keys_text(ui.ctx(), k);
         let d = shortcut::DIGITS;
         let rows = [
             ("Arrow keys".into(), "Move the selection"), (f(shortcut::OPEN), "Open"), (f(shortcut::REVIEW), "Review full size"),
