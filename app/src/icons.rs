@@ -16,7 +16,7 @@ impl Session {
 
 /// Our own mark for a shortcut, bottom left: a white square with an arrow.
 /// Windows hands out a shortcut's icon without one.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, all(test, target_os = "macos")))]
 fn mark_shortcut(icon: &mut RgbaImage) {
     const SIZE: f32 = 0.3; // of the icon
     const HALF_LINE: f32 = 0.06; // of the mark, like the points below
@@ -154,8 +154,8 @@ mod system {
         };
         if rows != h { return None }
         // Bitmaps without transparency leave the fourth byte at zero.
-        let solid = about.bmBitsPixel < 32 || data.chunks_exact(4).all(|p| p[3] == 0);
-        for p in data.chunks_exact_mut(4) {
+        let solid = about.bmBitsPixel < 32 || data.as_chunks::<4>().0.iter().all(|p| p[3] == 0);
+        for p in data.as_chunks_mut::<4>().0 {
             p.swap(0, 2); // blue first, to red first
             if solid { p[3] = 255 }
             // Windows stores colour already multiplied by alpha; our pictures don't.
