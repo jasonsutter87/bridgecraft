@@ -10,6 +10,7 @@ mod panels;
 mod tagger;
 mod thumbs;
 mod views;
+mod watch;
 #[cfg(test)]
 mod tests;
 

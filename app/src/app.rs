@@ -1,7 +1,8 @@
 //! What the window knows, and what each action does to it.
-use crate::tagger::{Edit, Tagger};
+use crate::tagger::{Edit, Tagger, Ticket};
 use crate::draw::Icon;
 use crate::thumbs::{self, Thumbs};
+use crate::watch::{News, Watcher};
 use bridgecraft_core::entry::{self, Entry, Kind, SortBy};
 use bridgecraft_core::facts::Facts;
 use bridgecraft_core::filter::{Counts, Filter};
@@ -85,6 +86,8 @@ pub struct Bridge {
     pub shown: Vec<usize>,
     pub tags: HashMap<PathBuf, Tags>,
     pub facts: HashMap<PathBuf, Facts>,
+    /// How new the tags and facts shown for each file are.
+    newest: [HashMap<PathBuf, Ticket>; 2],
     pub selected: HashSet<PathBuf>,
     pub cursor: usize,
     anchor: usize,
@@ -96,6 +99,7 @@ pub struct Bridge {
     pub sort: (SortBy, bool),
     pub thumbs: Thumbs,
     pub tagger: Tagger,
+    watcher: Watcher,
     pub library: Library,
     library_file: Option<PathBuf>,
     pub apps: Vec<handoff::App>,
@@ -163,11 +167,12 @@ impl Bridge {
         let movies = if cfg!(target_os = "macos") { "Movies" } else { "Videos" };
         let standard = [(Icon::Home, ""), (Icon::Screen, "Desktop"), (Icon::Page, "Documents"), (Icon::Download, "Downloads"), (Icon::Film, movies), (Icon::Picture, "Pictures")]
             .map(|(i, n)| (i, if n.is_empty() { home.clone() } else { home.join(n) })).into_iter().filter(|(_, p)| p.is_dir()).collect();
+        let tagger = Tagger::new(ctx);
         let mut b = Bridge {
             place: Place::Folder(start), past: vec![], future: vec![], entries: vec![], shown: vec![],
-            tags: HashMap::new(), facts: HashMap::new(), selected: HashSet::new(), cursor: 0, anchor: 0, reveal: false,
+            tags: HashMap::new(), facts: HashMap::new(), newest: Default::default(), selected: HashSet::new(), cursor: 0, anchor: 0, reveal: false,
             filter: Filter::default(), counts: Counts::new(), keep_filter: false, sort: (SortBy::Name, false),
-            thumbs: Thumbs::new(ctx), tagger: Tagger::new(ctx), library, library_file,
+            thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, library, library_file,
             apps: handoff::installed(), home, tree: HashMap::new(),
             review: false, view: View::Thumbnails, cell: 236.0, columns: 1, captions: true, grid_lines: false, thumb: thumbs::SHARP,
             left_open: true, right_open: true, standard, left_top: 0, left_bottom: 1, right_bottom: 0,
@@ -211,16 +216,49 @@ impl Bridge {
         while let Ok(d) = self.tagger.done.try_recv() {
             if d.wrote { self.tagger.pending = self.tagger.pending.saturating_sub(1) }
             match d.result {
-                Ok(t) => { self.tags.insert(d.path, t); changed = true }
+                Ok(t) => {
+                    if let Some((before, after)) = d.stamps { self.watcher.tagged(d.path.clone(), before, after) }
+                    if newer(&mut self.newest[0], &d.path, d.ticket) && self.tags.get(&d.path) != Some(&t) { self.tags.insert(d.path, t); changed = true }
+                }
                 Err(e) if d.wrote => self.message = format!("Couldn't tag {}: {e}", d.path.display()),
                 Err(_) => {}
             }
         }
-        while let Ok((p, f)) = self.tagger.facts.try_recv() { self.facts.insert(p, f); changed = true }
-        if changed { self.refilter() }
+        while let Ok((p, ticket, f)) = self.tagger.facts.try_recv() {
+            if newer(&mut self.newest[1], &p, ticket) && self.facts.get(&p) != Some(&f) { self.facts.insert(p, f); changed = true }
+        }
+        if changed { self.refilter(); self.keep_reviewing() }
+    }
+
+    /// If the picture under review left the view, carries on with the next one.
+    fn keep_reviewing(&mut self) {
+        if self.review && self.current().is_none() { self.pick(self.cursor); self.act(Act::Review(true)) }
+    }
+
+    /// Takes in what other apps did to the open place. Only what changed is touched.
+    pub fn collect_news(&mut self) {
+        let mut listing = None;
+        while let Ok(n) = self.watcher.news.try_recv() {
+            match n {
+                News::Listing(id, entries) => if self.watcher.is_current(id) { listing = Some(entries) },
+                News::Picture(p) => self.thumbs.refresh(&p),
+            }
+        }
+        let Some(mut entries) = listing else { return };
+        let here: HashSet<&PathBuf> = entries.iter().map(|e| &e.path).collect();
+        self.tags.retain(|p, _| here.contains(p));
+        self.facts.retain(|p, _| here.contains(p));
+        let folders = |all: &[Entry]| all.iter().filter(|e| e.kind == Kind::Folder).map(|e| e.path.clone()).collect::<HashSet<_>>();
+        if folders(&entries) != folders(&self.entries) { self.tree.clear() }
+        entry::sort(&mut entries, self.sort.0, self.sort.1);
+        let at = self.places();
+        self.entries = entries;
+        self.show(at);
+        self.keep_reviewing();
     }
 
     fn load(&mut self) {
+        let at = self.places();
         self.thumbs.clear();
         self.tags.clear();
         self.facts.clear();
@@ -230,12 +268,21 @@ impl Bridge {
             Place::Collection(n) => self.library.collections.get(n).into_iter().flatten().filter_map(|p| entry::load(p)).collect(),
         };
         entry::sort(&mut self.entries, self.sort.0, self.sort.1);
+        let files = if let Place::Collection(n) = &self.place { self.library.collections.get(n).cloned().unwrap_or_default() } else { vec![] };
+        self.watcher.watch(self.place.clone(), files, self.entries.clone());
         self.tagger.read(self.entries.iter().filter(|e| e.kind != Kind::Folder).map(|e| e.path.clone()).collect());
-        self.refilter();
+        self.show(at);
     }
 
-    pub fn refilter(&mut self) {
-        let at = self.shown.get(self.cursor).and_then(|&i| self.entries.get(i)).map(|e| e.path.clone());
+    pub fn refilter(&mut self) { let at = self.places(); self.show(at) }
+
+    /// The files at the cursor and at the anchor. Ask before reordering `entries`.
+    fn places(&self) -> [Option<PathBuf>; 2] {
+        [self.cursor, self.anchor].map(|n| self.shown.get(n).and_then(|&i| self.entries.get(i)).map(|e| e.path.clone()))
+    }
+
+    /// Applies the filter, and puts the cursor and anchor back on their files.
+    fn show(&mut self, at: [Option<PathBuf>; 2]) {
         let (none, unread) = (Tags::default(), Facts::default());
         self.shown = (0..self.entries.len())
             .filter(|&i| {
@@ -245,9 +292,10 @@ impl Bridge {
         let visible: HashSet<&PathBuf> = self.shown.iter().map(|&i| &self.entries[i].path).collect();
         self.selected.retain(|p| visible.contains(p));
         self.counts = self.filter.count(&self.entries, &self.tags, &self.facts);
-        let found = at.and_then(|p| self.shown.iter().position(|&i| self.entries[i].path == p));
-        self.cursor = found.unwrap_or(self.cursor).min(self.shown.len().saturating_sub(1));
-        self.anchor = self.anchor.min(self.shown.len().saturating_sub(1));
+        let [cursor, anchor] = at.map(|p| p.and_then(|p| self.shown.iter().position(|&i| self.entries[i].path == p)));
+        let last = self.shown.len().saturating_sub(1);
+        self.cursor = cursor.unwrap_or(self.cursor).min(last);
+        self.anchor = anchor.unwrap_or(self.anchor).min(last);
     }
 
     fn go(&mut self, to: Place) {
@@ -336,7 +384,7 @@ impl Bridge {
                 self.message = bin::discard(&going).map_or_else(|e| format!("Couldn't move {e}"), |_| format!("Moved {} to the {}", count(going.len(), "item"), bin::NAME));
                 self.load();
                 // While reviewing, carry on with the next picture.
-                if self.review { self.pick(self.cursor); self.act(Act::Review(true)) }
+                self.keep_reviewing();
             }
             Act::Open => {
                 let Some(e) = self.current().cloned() else { return };
@@ -354,7 +402,7 @@ impl Bridge {
                 self.review = on && self.current().is_some_and(|e| thumbs::can_show(e.kind));
                 self.reveal = true;
             }
-            Act::Sort(by, down) => { self.sort = (by, down); entry::sort(&mut self.entries, by, down); self.refilter() }
+            Act::Sort(by, down) => { self.sort = (by, down); let at = self.places(); entry::sort(&mut self.entries, by, down); self.show(at) }
             Act::Favorite(p) => {
                 if let Some(i) = self.library.favorites.iter().position(|f| *f == p) { self.library.favorites.remove(i); }
                 else { self.library.favorites.push(p) }
@@ -460,6 +508,13 @@ impl Bridge {
     }
 }
 
+/// Whether this ticket is the newest for the file, and if so, notes it.
+fn newer(newest: &mut HashMap<PathBuf, Ticket>, path: &Path, ticket: Ticket) -> bool {
+    if newest.get(path).is_some_and(|t| *t > ticket) { return false }
+    newest.insert(path.to_path_buf(), ticket);
+    true
+}
+
 impl eframe::App for Bridge {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] { color::BG.to_normalized_gamma_f32() }
@@ -471,6 +526,7 @@ impl Bridge {
         #[cfg(debug_assertions)]
         self.self_shot(&ctx);
         self.thumbs.update(&ctx);
+        self.collect_news();
         self.collect_tags();
         let mut acts = Vec::new();
         self.keys(&ctx, &mut acts);

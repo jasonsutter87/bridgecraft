@@ -25,18 +25,19 @@ const KEEP_ICONS: usize = 200;
 /// What to show and how large. An icon that a whole file type shares has a
 /// relative name, `*.txt`, which no real path here has.
 type Key = (PathBuf, u32);
-/// A picture to make, and the file to make it from.
-type Job = (Key, PathBuf);
+/// A picture to make, the file to make it from, and which request it answers.
+type Job = (Key, PathBuf, u64);
 type Queue = Arc<(Mutex<VecDeque<Job>>, Condvar)>;
 
 pub enum Pic { Loading, Failed, Ready(TextureHandle) }
-struct Slot { pic: Pic, used: u64 }
+struct Slot { pic: Pic, used: u64, request: u64 }
 
 pub struct Thumbs {
     queue: Queue,
-    results: mpsc::Receiver<(Key, Option<ColorImage>)>,
+    results: mpsc::Receiver<(Key, u64, Option<ColorImage>)>,
     slots: HashMap<Key, Slot>,
     clock: u64,
+    requests: u64,
 }
 
 pub fn can_show(kind: Kind) -> bool { matches!(kind, Kind::Image | Kind::Raw | Kind::Layered) }
@@ -56,7 +57,7 @@ impl Thumbs {
         for _ in 0..WORKERS {
             let (queue, tx, ctx) = (queue.clone(), tx.clone(), ctx.clone());
             std::thread::spawn(move || { let session = Session::start(); loop {
-                let (key, from) = {
+                let (key, from, request) = {
                     let mut q = queue.0.lock().unwrap();
                     loop {
                         // Newest first: what is on screen now matters most.
@@ -65,11 +66,11 @@ impl Thumbs {
                     }
                 };
                 let img = std::panic::catch_unwind(|| decode(&session, &from, key.1)).ok().flatten();
-                if tx.send((key, img)).is_err() { return }
+                if tx.send((key, request, img)).is_err() { return }
                 ctx.request_repaint();
             } });
         }
-        Thumbs { queue, results, slots: HashMap::new(), clock: 0 }
+        Thumbs { queue, results, slots: HashMap::new(), clock: 0, requests: 0 }
     }
 
     pub fn get(&mut self, path: &Path, size: u32) -> &Pic { self.request((path.to_path_buf(), size), path) }
@@ -83,21 +84,39 @@ impl Thumbs {
 
     fn request(&mut self, key: Key, from: &Path) -> &Pic {
         let clock = self.clock;
-        let queue = &self.queue;
+        let (queue, requests) = (&self.queue, &mut self.requests);
         let slot = self.slots.entry(key.clone()).or_insert_with(|| {
-            queue.0.lock().unwrap().push_back((key, from.to_path_buf()));
+            *requests += 1;
+            queue.0.lock().unwrap().push_back((key, from.to_path_buf(), *requests));
             queue.1.notify_one();
-            Slot { pic: Pic::Loading, used: clock }
+            Slot { pic: Pic::Loading, used: clock, request: *requests }
         });
         slot.used = clock;
         &slot.pic
     }
 
+    /// The file has changed. What is on screen stays until its new picture is
+    /// ready; the rest is made again when it is next shown.
+    pub fn refresh(&mut self, path: &Path) {
+        let clock = self.clock;
+        self.slots.retain(|k, s| k.0 != path || s.used + 1 >= clock);
+        let mut queue = self.queue.0.lock().unwrap();
+        queue.retain(|job| job.0.0 != path);
+        for (key, slot) in self.slots.iter_mut().filter(|(k, _)| k.0 == path) {
+            self.requests += 1;
+            slot.request = self.requests;
+            queue.push_back((key.clone(), path.to_path_buf(), slot.request));
+        }
+        self.queue.1.notify_all();
+    }
+
     /// Call once a frame.
     pub fn update(&mut self, ctx: &egui::Context) {
         self.clock += 1;
-        while let Ok((key, img)) = self.results.try_recv() {
-            let Some(slot) = self.slots.get_mut(&key) else { continue };
+        while let Ok((key, request, img)) = self.results.try_recv() {
+            let Some(slot) = self.slots.get_mut(&key).filter(|s| s.request == request) else { continue };
+            // A picture that can't be made again is better old than missing.
+            if img.is_none() && matches!(slot.pic, Pic::Ready(_)) { continue }
             // Icons are often drawn far smaller than they are; mipmaps keep them smooth.
             let how = if key.1 == ICON { TextureOptions::LINEAR.with_mipmap_mode(Some(TextureFilter::Linear)) } else { TextureOptions::LINEAR };
             slot.pic = img.map_or(Pic::Failed, |i| Pic::Ready(ctx.load_texture("picture", i, how)));
