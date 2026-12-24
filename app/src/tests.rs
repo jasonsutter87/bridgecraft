@@ -328,3 +328,41 @@ fn long_names_never_move_or_widen_a_panel() {
     }
     fs::remove_dir_all(d).unwrap();
 }
+
+#[test]
+fn filter_and_metadata_panels_say_what_the_file_says() {
+    let d = dir("panels");
+    let _config = config();
+    picture(&d.join("a.png"));
+    fs::write(d.join("b.txt"), "hello").unwrap();
+    let s = Screen::new(vec2(1360.0, 1800.0));
+    let mut b = Bridge::new(&s.ctx, Some(d.clone()));
+    settle(&mut b);
+    let start = Instant::now();
+    while b.facts.len() < 2 {
+        b.collect_tags();
+        assert!(start.elapsed() < WAIT, "headers never read");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    b.act(Act::Pick(0));
+    let t = s.rest(&mut b);
+    let mut last = 0.0;
+    for name in ["Labels", "Ratings", "File type", "Keywords", "Copyright", "Date created", "Date modified", "Orientation", "Aspect ratio"] {
+        let y = t.iter().find(|t| t.text == name && t.at.max.x < 210.0).unwrap_or_else(|| panic!("{name} is missing")).at.min.y;
+        assert!(y > last, "{name} is out of order");
+        last = y;
+    }
+    let (name, count) = (t.iter().find(|t| t.text == "PNG image" && t.at.max.x < 210.0).unwrap().at, t.iter().find(|t| t.text == "(1)").unwrap().at);
+    assert!((0.0..12.0).contains(&(count.min.x - name.max.x)), "the count follows the name");
+    assert!(name.min.x > t.iter().find(|t| t.text == "File type").unwrap().at.min.x + 15.0, "rows are indented");
+    for text in ["360 × 240", "360 × 240 pixels", "8 bits per channel", "RGB"] { assert!(t.iter().any(|t| t.text == text), "{text} is missing") }
+    assert!(t.iter().filter(|t| t.text == "–").count() >= 6, "unknown camera values are dashes");
+    assert!(!t.iter().any(|t| ["Camera", "In inches", "Resolution"].contains(&t.text.as_str())), "unknown details are left out");
+
+    s.click_text(&mut b, "Copyright");
+    assert!(s.rest(&mut b).iter().any(|t| t.text == "None here"));
+    b.filter.toggle(Facet::Orientation, "Landscape");
+    b.refilter();
+    assert_eq!(b.shown.len(), 1);
+    fs::remove_dir_all(d).unwrap();
+}
