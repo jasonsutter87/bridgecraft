@@ -11,11 +11,18 @@ pub struct Step { pub from: PathBuf, pub to: PathBuf }
 
 /// Refuses names that would be hidden, land in another folder, or not work here.
 fn check_name(name: &str) -> Result<(), String> {
-    let windows_only = cfg!(windows) && (name.contains(['<', '>', '"', '|', '?', '*']) || name.ends_with([' ', '.']));
-    if name.trim().is_empty() || name.starts_with('.') || name.contains(['/', '\\', ':', '\0']) || windows_only {
+    let windows_only = cfg!(windows) && (name.contains(['<', '>', '"', '|', '?', '*']) || name.ends_with([' ', '.']) || is_device(name));
+    if name.trim().is_empty() || name.contains(char::is_control) || name.starts_with('.') || name.contains(['/', '\\', ':', '\0']) || windows_only {
         return Err(format!("\"{name}\" can't be used as a name"));
     }
     Ok(())
+}
+
+/// Names Windows keeps for devices, with or without something after a dot.
+fn is_device(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or(name).trim_end().to_uppercase();
+    let numbered = |s: &str| ["COM", "LPT"].iter().any(|d| s.strip_prefix(d).is_some_and(|n| n.chars().count() == 1 && n.contains(|c: char| c.is_ascii_digit() || "¹²³".contains(c))));
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$") || numbered(&stem)
 }
 
 pub fn new_folder(parent: &Path, name: &str) -> Result<PathBuf, String> {
@@ -211,6 +218,12 @@ fn is_sidecar(p: &Path) -> bool { ext_of(p) == "xmp" }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn names_that_mean_something_else_are_refused() {
+        for no in ["con", "NUL.jpg", "com1", "LPT9.x.y", "Aux .txt"] { assert!(is_device(no), "{no}") }
+        for yes in ["console", "com", "com10", "nullify.jpg", "x.con"] { assert!(!is_device(yes), "{yes}") }
+        for no in ["", " ", ".x", "a/b", "a\\b", "a:b", "a\nb", "a\0"] { assert!(check_name(no).is_err(), "{no:?}") }
+    }
     #[test]
     fn only_names_still_in_use_need_a_temporary_one() {
         let aside = |pairs: &[(&str, &str)]| needs_temporary_name(&pairs.iter().map(|(a, b)| Move { from: a.into(), to: b.into(), how: How::Move }).collect::<Vec<_>>());

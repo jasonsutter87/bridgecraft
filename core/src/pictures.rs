@@ -18,8 +18,12 @@ pub fn decode(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
     Some(img.thumbnail(side, side).to_rgba8())
 }
 
+/// A small file can claim to be a huge picture. Past this, we don't try.
+const MOST_BYTES: u64 = 2 << 30;
+
 fn open(path: &Path) -> Option<DynamicImage> {
     let mut d = ImageReader::open(path).ok()?.with_guessed_format().ok()?.into_decoder().ok()?;
+    if d.total_bytes() > MOST_BYTES { return None }
     let turn = d.orientation().unwrap_or(Orientation::NoTransforms);
     let mut img = DynamicImage::from_decoder(d).ok()?;
     img.apply_orientation(turn);
