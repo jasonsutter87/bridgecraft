@@ -2,10 +2,12 @@
 use crate::entry::{day, natural, Entry, Kind};
 use crate::facts::{named, Facts};
 use crate::xmp::Tags;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Facet { Label, Rating, Type, Keyword, Copyright, Created, Modified, Orientation, Aspect }
 
 impl Facet {
@@ -32,7 +34,7 @@ impl Facet {
 
 pub type Counts = BTreeMap<Facet, Vec<(String, usize)>>;
 
-#[derive(Default)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Filter {
     pub text: String,
     /// Files need every checked keyword, not just one of them.

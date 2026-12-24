@@ -11,6 +11,7 @@ crc32fast = "1"
 flate2 = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff", "tga", "ico"] }
 imagesize = "0.15"
+interprocess = "2.4"
 jiff = "1"
 kamadak-exif = "0.6"
 roxmltree = "0.20"
@@ -18,20 +19,21 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 trash = "5.4"
 
-# To keep Finder tags and other attributes when a file is saved.
+# To keep Finder tags and other attributes when a file is saved, and to know which user this is.
 [target.'cfg(unix)'.dependencies]
+libc = "0.2"
 xattr = "1"
 
-# libc is for access rules. The rest is for file icons: Apple's and Microsoft's
-# own interfaces, in versions already used by eframe and trash.
+# Apple's and Microsoft's own interfaces, for file icons, saving, and the link
+# between a window and the assistant's server, in versions already used by eframe and trash.
 [target.'cfg(target_os = "macos")'.dependencies]
-libc = "0.2"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSBitmapImageRep", "NSGraphicsContext", "NSImage", "NSImageRep", "NSWorkspace", "objc2-core-graphics"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSDictionary", "NSGeometry", "NSString"] }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_UI_Shell"] }
+widestring = "1"
+windows = { version = "0.62", features = ["Win32_Graphics_Gdi", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Threading", "Win32_UI_Shell"] }
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
