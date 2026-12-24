@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 mod keys;
 mod layout;
 mod live;
+mod remote;
 mod review;
 mod selection;
 mod window;

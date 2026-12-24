@@ -3,6 +3,7 @@ use crate::act::Act;
 use crate::draw::Icon;
 use crate::history::History;
 use crate::listing::Listing;
+use crate::remote::Remote;
 use crate::tagger::Tagger;
 use crate::text::place_name;
 use crate::theme::{self, color};
@@ -15,8 +16,7 @@ use eframe::egui;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum View { Thumbnails, Details, List }
+pub use bridgecraft_core::link::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -102,6 +102,7 @@ pub struct Bridge {
     pub thumbs: Thumbs,
     pub tagger: Tagger,
     watcher: Watcher,
+    pub remote: Remote,
     #[cfg(debug_assertions)]
     pub shot: Option<(PathBuf, std::time::Instant)>,
 }
@@ -125,6 +126,7 @@ impl Bridge {
             review: false, message, undo: vec![], library, library_file,
             standard: standard_folders(&home), home, tree: HashMap::new(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger,
+            remote: Remote::new(ctx, config),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), std::time::Instant::now())),
         };
@@ -198,6 +200,7 @@ impl Bridge {
     /// Lists the open place again and reads everything in it. What was known about
     /// the files stays until the new readings arrive.
     pub fn load(&mut self) {
+        self.remote.moved_on();
         self.thumbs.clear();
         self.tree.clear();
         let source = self.history.place.source(&self.library);
@@ -226,6 +229,8 @@ fn standard_folders(home: &Path) -> Vec<(Icon, PathBuf)> {
 }
 
 impl eframe::App for Bridge {
+    /// Runs before each frame, and also while the window is hidden behind others.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) { self.answer_assistants(ctx) }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] { color::BG.to_normalized_gamma_f32() }
 }
@@ -238,6 +243,7 @@ impl Bridge {
         self.thumbs.update(&ctx);
         self.collect_news();
         self.collect_tags();
+        self.remote.note_use(&ctx);
         let mut acts = Vec::new();
         self.keys(&ctx, &mut acts);
         if self.review { self.review_screen(ui, &mut acts) } else { self.panels(ui, &mut acts) }

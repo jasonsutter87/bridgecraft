@@ -27,7 +27,7 @@ impl Bridge {
             ui.menu_button("View", |ui| self.view_menu(ui, acts));
             ui.menu_button("Label", |ui| self.label_menu(ui, acts));
             ui.menu_button("Tools", |ui| self.tools_menu(ui, acts));
-            ui.menu_button("Window", |ui| self.window_menu(ui));
+            ui.menu_button("Window", |ui| self.window_menu(ui, acts));
             ui.menu_button("Help", |ui| self.help_menu(ui, acts));
         });
     }
@@ -94,9 +94,13 @@ impl Bridge {
         self.clear_filter_row(ui);
     }
 
-    fn window_menu(&mut self, ui: &mut Ui) {
+    fn window_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         outlined(ui, |ui| ui.checkbox(&mut self.look.left_open, "Left panels"));
         outlined(ui, |ui| ui.checkbox(&mut self.look.right_open, "Right panels"));
+        ui.separator();
+        let mut on = self.remote.is_on();
+        let tip = "An AI assistant that you set up with bridgecraft-mcp can then see what this window shows and change what it shows";
+        if outlined(ui, |ui| ui.checkbox(&mut on, "Let assistants use this window")).on_hover_text(tip).changed() { acts.push(Act::Assistants(on)) }
         ui.separator();
         if ui.button("Minimize").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Minimized(true)); ui.close() }
     }
@@ -270,6 +274,7 @@ impl Bridge {
             if size > 0 { text += &format!(" ({})", size_text(size)) }
         }
         if self.tagger.pending > 0 { text += &format!(". Saving {}…", count(self.tagger.pending, "tag")) }
+        if self.remote.is_on() { text += ". Assistants can use this window" }
         if !self.message.is_empty() { text += &format!(". {}", self.message) }
         text
     }
