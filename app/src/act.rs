@@ -19,6 +19,10 @@ pub enum Act {
     Ask(Dialog), Find, View(View),
 }
 
+/// A click on a rating or label sets it. A click on the one a file has clears it.
+pub fn rate(now: i8, to: i8) -> Act { Act::Tag(Edit::Rating(if now == to { 0 } else { to })) }
+pub fn label(now: &str, to: &str) -> Act { Act::Tag(Edit::Label(if now == to { String::new() } else { to.into() })) }
+
 impl Bridge {
     pub fn act(&mut self, a: Act) {
         match a {

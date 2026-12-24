@@ -2,10 +2,11 @@
 use crate::act::Act;
 use crate::app::{Bridge, View};
 use crate::commands::{Command, digit_act, DIGITS, item};
-use crate::draw::{Icon, icon, icon_button};
+use crate::draw::{icon, Icon, icon_button};
 use crate::text::{count, facet_text, file_name};
 use crate::theme::{color, LABELS};
 use crate::thumbs::{SHARP, THUMB};
+use crate::widgets::outlined;
 use bridgecraft_core::meta::Edit;
 use bridgecraft_core::entry::{size_text, Kind, SortBy};
 use bridgecraft_core::filter::Facet;
@@ -15,6 +16,7 @@ use std::path::Path;
 
 pub const CELLS: std::ops::RangeInclusive<f32> = 100.0..=480.0;
 const SORTS: [(SortBy, &str); 4] = [(SortBy::Name, "Name"), (SortBy::Modified, "Date modified"), (SortBy::Size, "Size"), (SortBy::Type, "Type")];
+pub fn sort_name(by: SortBy) -> &'static str { SORTS.iter().find(|s| s.0 == by).map_or("", |s| s.1) }
 pub const VIEWS: [(View, Icon, &str); 3] = [(View::Thumbnails, Icon::Grid, "Thumbnails"), (View::Details, Icon::Details, "Details"), (View::List, Icon::List, "List")];
 
 impl Bridge {
@@ -166,8 +168,7 @@ impl Bridge {
         let (by, down) = self.files.sort;
         let (arrow, tip) = if down { (Icon::Down, "Descending. Click to reverse") } else { (Icon::Up, "Ascending. Click to reverse") };
         if icon_button(ui, arrow, false, tip).clicked() { acts.push(Act::Sort(by, !down)) }
-        let name = SORTS.iter().find(|s| s.0 == by).map_or("", |s| s.1);
-        egui::ComboBox::from_id_salt("sort").width(112.0).selected_text(name).show_ui(ui, |ui| for (s, name) in SORTS {
+        egui::ComboBox::from_id_salt("sort").width(112.0).selected_text(sort_name(by)).show_ui(ui, |ui| for (s, name) in SORTS {
             if ui.selectable_label(by == s, name).clicked() { acts.push(Act::Sort(s, down)) }
         }).response.on_hover_text("Sort by");
     }
@@ -277,12 +278,4 @@ impl Bridge {
 fn paint_icon(ui: &mut Ui, what: Icon) {
     let (r, _) = ui.allocate_exact_size(vec2(22.0, 20.0), Sense::hover());
     icon(ui.painter(), what, r.center(), 16.0, color::MUTED);
-}
-
-/// Gives an empty checkbox an edge that shows on a dark panel.
-pub fn outlined<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
-    ui.scope(|ui| {
-        ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, color::CONTROL);
-        add(ui)
-    }).inner
 }

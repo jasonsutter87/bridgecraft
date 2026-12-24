@@ -145,3 +145,13 @@ fn a_folder_alone_cannot_be_renamed() {
     s.press(&mut b, keys_of(Command::Rename));
     assert_eq!(b.forms.dialog, Dialog::None, "as in the menu");
 }
+
+#[test]
+fn enter_makes_a_collection() {
+    let (_d, _home, s, mut b) = desk();
+    b.look.left_bottom = 0;
+    s.click_text(&mut b, "New collection");
+    s.frame(&mut b, vec![egui::Event::Text("Trip".into())]);
+    s.press(&mut b, plain(Key::Enter));
+    assert!(b.library.collections.contains_key("Trip"));
+}

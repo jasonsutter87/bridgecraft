@@ -4,8 +4,9 @@ use crate::app::{Bridge, Dialog};
 use crate::commands::{Command, DIGITS};
 use crate::text::{count, file_name, keys_text};
 use crate::theme::color;
+use crate::widgets::{first_few, typed};
 use bridgecraft_core::bin;
-use eframe::egui::{self, Align2, Label, Ui};
+use eframe::egui::{self, Align2, Ui};
 
 impl Bridge {
     pub fn dialogs(&mut self, ctx: &egui::Context, acts: &mut Vec<Act>) {
@@ -30,7 +31,6 @@ impl Bridge {
     }
 
     fn rename_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        const LISTED: usize = 8;
         ui.horizontal(|ui| { ui.label("New name"); ui.text_edit_singleline(&mut self.forms.rename.pattern); });
         ui.horizontal(|ui| { ui.label("Start at"); ui.add(egui::DragValue::new(&mut self.forms.rename.start).range(0..=999_999)); });
         ui.weak("{name} is the current name, {n} counts up, {n:3} counts 001, 002…");
@@ -39,8 +39,7 @@ impl Bridge {
             Err(e) => { ui.colored_label(color::REJECTED, e); }
             Ok(s) if s.is_empty() => { ui.weak("Select some files first."); }
             Ok(s) => {
-                for x in s.iter().take(LISTED) { ui.add(Label::new(format!("{}  to  {}", file_name(&x.from), file_name(&x.to))).truncate()); }
-                if s.len() > LISTED { ui.weak(format!("and {} more", s.len() - LISTED)); }
+                first_few(ui, s.iter().map(|x| format!("{}  to  {}", file_name(&x.from), file_name(&x.to)).into()));
                 ui.add_space(6.0);
                 if ui.button(format!("Rename {}", count(s.len(), "file"))).clicked() { acts.push(Act::Rename) }
             }
@@ -49,21 +48,17 @@ impl Bridge {
 
     fn new_folder_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         ui.horizontal(|ui| {
-            let r = ui.add(egui::TextEdit::singleline(&mut self.forms.new_folder).hint_text("Folder name").desired_width(330.0));
-            let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if ui.memory(|m| m.focused().is_none()) { r.request_focus() }
-            let ready = !self.forms.new_folder.trim().is_empty();
-            if (ui.add_enabled(ready, egui::Button::new("Create")).clicked() || enter) && ready { acts.push(Act::NewFolder(self.forms.new_folder.clone())) }
+            let (line, ready) = typed(ui, &mut self.forms.new_folder, "Folder name", "Create", 330.0);
+            if ui.memory(|m| m.focused().is_none()) { line.request_focus() }
+            if ready { acts.push(Act::NewFolder(self.forms.new_folder.clone())) }
         });
         if !self.message.is_empty() { ui.colored_label(color::REJECTED, &self.message); }
     }
 
     fn bin_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        const LISTED: usize = 8;
         let names: Vec<_> = self.files.selection().map(|e| &e.name).collect();
         ui.label(format!("Move {} to the {}?", count(names.len(), "item"), bin::NAME));
-        for n in names.iter().take(LISTED) { ui.add(Label::new(egui::RichText::new(*n).weak()).truncate()); }
-        if names.len() > LISTED { ui.weak(format!("and {} more", names.len() - LISTED)); }
+        first_few(ui, names.iter().map(|n| egui::RichText::new(*n).weak()));
         ui.weak("Tags stay with their files. You can restore them from there.");
         ui.add_space(6.0);
         ui.horizontal(|ui| {

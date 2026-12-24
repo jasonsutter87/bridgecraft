@@ -7,10 +7,13 @@ mod bars;
 mod commands;
 mod dialogs;
 mod draw;
+mod filters;
 mod history;
 mod icons;
+mod info;
 mod listing;
 mod panels;
+mod review;
 #[cfg(debug_assertions)]
 mod shot;
 mod tagger;
@@ -19,6 +22,7 @@ mod theme;
 mod thumbs;
 mod views;
 mod watch;
+mod widgets;
 #[cfg(test)]
 mod tests;
 
