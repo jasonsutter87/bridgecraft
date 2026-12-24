@@ -1,5 +1,7 @@
 //! What the actions do to real files.
 use super::*;
+#[cfg(target_os = "macos")]
+use std::process::Command;
 
 #[test]
 fn every_picture_loads_every_time() {
@@ -167,16 +169,21 @@ fn asks_before_sending_a_script_to_an_app() {
     assert!(b.forms.dialog == Dialog::None && !b.message.is_empty(), "a document needs no question");
 }
 
-/// These take the Mac's converter as long as we let it, and one hides that in its name.
+#[cfg(target_os = "macos")]
+fn slow_drawing() -> String {
+    let line: String = (0..5000).map(|i| format!("L{} {}", i * 1919 % 3000, i * 2729 % 3000)).collect();
+    let path = format!(r#"<path d="M0 0{line}" opacity=".5"/>"#);
+    format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="3000">{}</svg>"#, path.repeat(100))
+}
+
+/// These take the Mac's converter as long as we let it.
 #[cfg(target_os = "macos")]
 #[test]
 fn slow_pictures_do_not_hold_up_the_others() {
     let d = scratch();
-    let (good, slow) = (d.join("good.jpg"), ["a.svg", "b.jpg"].map(|n| d.join(n)));
+    let (good, slow) = (d.join("good.jpg"), ["a.svg", "b.svg"].map(|n| d.join(n)));
     picture(&good);
-    let line: String = (0..5000).map(|i| format!("L{} {}", i * 1919 % 3000, i * 2729 % 3000)).collect();
-    let path = format!(r#"<path d="M0 0{line}" opacity=".5"/>"#);
-    let drawing = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="3000">{}</svg>"#, path.repeat(100));
+    let drawing = slow_drawing();
     for p in &slow { fs::write(p, &drawing).unwrap() }
     let ctx = egui::Context::default();
     let mut t = Thumbs::new(&ctx);
@@ -192,4 +199,26 @@ fn slow_pictures_do_not_hold_up_the_others() {
     wait(&|t| { assert!(slow.iter().all(|p| matches!(t.get(p, THUMB), Pic::Loading)), "the good one had to wait"); true });
     // Leaves no converter behind when the tests end.
     wait(&|t| slow.iter().all(|p| !matches!(t.get(p, THUMB), Pic::Loading)));
+}
+
+/// Closing ends the converter for this whole program, so this has one to itself.
+#[cfg(target_os = "macos")]
+#[test]
+fn closing_ends_the_picture_under_way() {
+    let run = Command::new(std::env::current_exe().unwrap()).args(["--ignored", "--exact", "tests::work::closes_during_a_picture"]).output().unwrap();
+    let said = String::from_utf8_lossy(&run.stdout);
+    assert!(run.status.success() && said.contains("1 passed"), "{said}");
+}
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "run by the test above"]
+fn closes_during_a_picture() {
+    let (d, home) = (scratch(), scratch());
+    let slow = d.join("a.svg");
+    fs::write(&slow, slow_drawing()).unwrap();
+    let mut b = open(&egui::Context::default(), &d, &home);
+    let converters = || Command::new("/usr/bin/pgrep").args(["-P", &std::process::id().to_string(), "sips"]).output().unwrap().stdout;
+    until(&mut b, "a picture under way", |b| { b.thumbs.get(&slow, THUMB); !converters().is_empty() });
+    eframe::App::on_exit(&mut b, None);
+    assert!(converters().is_empty());
 }

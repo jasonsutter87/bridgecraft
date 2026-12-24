@@ -9,7 +9,7 @@ use std::path::Path;
 #[cfg(target_os = "macos")]
 use {
     crate::icons::memory_of,
-    std::collections::BTreeMap, std::io::Read, std::path::PathBuf, std::process::{Command, Stdio},
+    std::collections::BTreeMap, std::io::Read, std::os::unix::process::ExitStatusExt, std::path::PathBuf, std::process::{Command, Stdio},
     std::sync::{atomic::{AtomicBool, Ordering::SeqCst}, Mutex}, std::time::{Duration, Instant, SystemTime},
 };
 
@@ -100,7 +100,8 @@ fn mac_converter(path: &Path, side: u32) -> Option<DynamicImage> {
     let made = place.path().join("picture.png");
     let mut sips = Command::new("/usr/bin/sips");
     sips.args(["-s", "format", "png", "-Z", &side.to_string()]).arg(path).arg("--out").arg(&made);
-    match within(&mut sips, longest(path), MOST_MEMORY) {
+    let time = longest(path);
+    match within(limit_work(&mut sips, time), time, MOST_MEMORY) {
         End::Worked => open(&made).ok(),
         End::Failed => None,
         End::Stopped => { STOPPED.lock().unwrap().insert(path.into(), version); None }
@@ -126,15 +127,15 @@ pub fn try_all_again() {
 #[cfg(target_os = "macos")]
 static ENDING: AtomicBool = AtomicBool::new(false);
 
-/// Ends the converter, if it is at work, and starts no more. Call this last:
-/// otherwise it would go on by itself, with nobody to stop it.
+/// Ends the converter, if it is at work, and starts no more. Call this when the
+/// program ends: otherwise the converter would go on by itself until its own limit.
 pub fn stop_converting() {
     #[cfg(target_os = "macos")]
     {
         ENDING.store(true, SeqCst);
         // Whoever holds this is stopping the converter now. That takes a moment, but a dead disk can take forever.
         let start = Instant::now();
-        while TURN.try_lock().is_err() && start.elapsed() < Duration::from_secs(2) { std::thread::sleep(Duration::from_millis(5)) }
+        while TURN.try_lock().is_err() && start.elapsed() < Duration::from_secs(1) { std::thread::sleep(Duration::from_millis(5)) }
     }
 }
 #[cfg(not(target_os = "macos"))]
@@ -172,6 +173,18 @@ enum End { Worked, Failed, Stopped }
 #[cfg(target_os = "macos")]
 static TURN: Mutex<()> = Mutex::new(());
 
+/// Has the system itself stop a program after this much processor time. That works
+/// even when we have crashed and nobody watches it any more.
+#[cfg(target_os = "macos")]
+fn limit_work(program: &mut Command, time: Duration) -> &mut Command {
+    use std::os::unix::process::CommandExt;
+    let most = libc::rlimit { rlim_cur: time.as_secs(), rlim_max: time.as_secs() };
+    // SAFETY: this runs in the new process before the program starts, where only few calls
+    // are allowed. It makes one plain system call with a copy of `most`, and reads the
+    // error number. It takes no memory and no locks.
+    unsafe { program.pre_exec(move || if libc::setrlimit(libc::RLIMIT_CPU, &most) == 0 { Ok(()) } else { Err(io::Error::last_os_error()) }) }
+}
+
 /// Runs a program within these limits. If it goes over one, it is
 /// stopped. Only one runs at a time, so that two large pictures don't add up.
 #[cfg(target_os = "macos")]
@@ -184,6 +197,7 @@ fn within(program: &mut Command, limit: Duration, memory: u64) -> End {
         match child.try_wait() {
             Ok(None) if memory_of(child.id()) > memory => break,
             Ok(None) => std::thread::sleep(Duration::from_millis(5)),
+            Ok(Some(s)) if s.signal() == Some(libc::SIGXCPU) => return End::Stopped,
             done => return if done.is_ok_and(|s| s.is_some_and(|s| s.success())) { End::Worked } else { End::Failed },
         }
     }
@@ -212,6 +226,15 @@ mod tests {
         assert_eq!(within(Command::new("/bin/sleep").arg("60"), Duration::from_millis(200), MOST_MEMORY), End::Stopped);
         assert!(start.elapsed() < Duration::from_secs(10));
         assert_eq!(["/usr/bin/true", "/usr/bin/false"].map(|p| within(&mut Command::new(p), LONGEST, MOST_MEMORY)), [End::Worked, End::Failed]);
+    }
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_program_that_works_too_long_is_stopped_by_the_system() {
+        let start = Instant::now();
+        let mut busy = Command::new("/usr/bin/perl");
+        busy.args(["-e", "1 while 1"]);
+        assert_eq!(within(limit_work(&mut busy, Duration::from_secs(1)), Duration::from_secs(60), MOST_MEMORY), End::Stopped);
+        assert!(start.elapsed() < Duration::from_secs(50), "by its own limit, not by us");
     }
     #[cfg(target_os = "macos")]
     #[test]

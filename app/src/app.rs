@@ -236,6 +236,7 @@ impl eframe::App for Bridge {
     /// Runs before each frame, and also while the window is hidden behind others.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) { self.answer_assistants(ctx) }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { bridgecraft_core::pictures::stop_converting() }
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] { color::BG.to_normalized_gamma_f32() }
 }
 
