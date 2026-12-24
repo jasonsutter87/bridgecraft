@@ -12,7 +12,14 @@ use std::fs;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
-fn online(p: &Path) { fs::write(p.with_file_name(format!(".{}.online", p.file_name().unwrap().to_str().unwrap())), "").unwrap() }
+/// Makes an empty hidden file. On Windows a dot in front of the name isn't enough.
+fn hidden_file(p: &Path) {
+    let mut o = fs::File::options();
+    #[cfg(windows)]
+    std::os::windows::fs::OpenOptionsExt::attributes(&mut o, 0x2);
+    o.write(true).create(true).truncate(true).open(p).unwrap();
+}
+fn online(p: &Path) { hidden_file(&p.with_file_name(format!(".{}.online", p.file_name().unwrap().to_str().unwrap()))) }
 
 /// A picture with a rating inside, so that any reading would show.
 fn rated(p: &Path) {

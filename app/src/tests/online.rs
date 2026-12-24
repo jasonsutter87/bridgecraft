@@ -6,7 +6,14 @@ use super::map::photo_at;
 use crate::map::Strip;
 
 fn mark(p: &Path) -> PathBuf { p.with_file_name(format!(".{}.online", p.file_name().unwrap().to_str().unwrap())) }
-fn online(p: &Path) { fs::write(mark(p), "").unwrap() }
+/// Makes an empty hidden file. On Windows a dot in front of the name isn't enough.
+fn hidden_file(p: &Path) {
+    let mut o = fs::File::options();
+    #[cfg(windows)]
+    std::os::windows::fs::OpenOptionsExt::attributes(&mut o, 0x2);
+    o.write(true).create(true).truncate(true).open(p).unwrap();
+}
+fn online(p: &Path) { hidden_file(&mark(p)) }
 
 /// a.jpg is here; b.jpg and c.jpg are online only, and so is the sidecar of d.heic.
 fn desk(view: View, size: egui::Vec2) -> (Scratch, Scratch, Screen, Bridge) {

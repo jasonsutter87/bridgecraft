@@ -5,6 +5,8 @@ use bridgecraft_core::meta::{self, Edit};
 use client::{picture, place, Client, Speaks, OLD};
 use serde_json::{json, Value};
 use std::fs;
+#[cfg(debug_assertions)]
+use std::path::Path;
 
 #[test]
 fn speaks_the_old_protocol_and_the_current_one() {
@@ -239,6 +241,15 @@ fn a_picture_under_way_ends_even_if_the_server_is_killed() {
     assert!(ended);
 }
 
+#[cfg(debug_assertions)]
+/// Makes an empty hidden file. On Windows a dot in front of the name isn't enough.
+fn hidden_file(p: &Path) {
+    let mut o = fs::File::options();
+    #[cfg(windows)]
+    std::os::windows::fs::OpenOptionsExt::attributes(&mut o, 0x2);
+    o.write(true).create(true).truncate(true).open(p).unwrap();
+}
+
 /// With the stand-in for a placeholder that `files` has for tests.
 #[test]
 #[cfg(debug_assertions)]
@@ -247,7 +258,7 @@ fn an_online_only_file_is_named_and_never_read() {
     let f = p.picture("cloud.jpg");
     p.picture("here.jpg");
     meta::edit(&f, &[Edit::Rating(5), Edit::AddKeyword("sea".into())]).unwrap();
-    fs::write(p.inside.join(".cloud.jpg.online"), "").unwrap();
+    hidden_file(&p.inside.join(".cloud.jpg.online"));
     let before = fs::read(&f).unwrap();
     let mut c = p.start(OLD);
     let all = c.ok("browse", json!({ "folder": p.inside }));
