@@ -189,28 +189,52 @@ fn a_listing_leaves_out_what_leads_outside() {
     assert_eq!((&n["files"], &n["type"]), (&json!(0), &json!([])));
 }
 
-/// The server's picture converter must not go on alone.
+/// A server that has begun two slow pictures, and the folder they are in.
 #[cfg(target_os = "macos")]
-#[test]
-fn a_picture_under_way_ends_with_the_server() {
-    use std::process::Command;
-    let p = place();
+fn busy_server(p: &client::Place) -> Client {
     let line: String = (0..5000).map(|i| format!("L{} {}", i * 1919 % 3000, i * 2729 % 3000)).collect();
     let path = format!(r#"<path d="M0 0{line}" opacity=".5"/>"#);
-    let drawing = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="3000">{}</svg>"#, path.repeat(100));
+    let drawing = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="3000">{}</svg>"#, path.repeat(400));
     let mut c = p.start(OLD);
     for (id, name) in [(98, "1.svg"), (99, "2.svg")] {
         let slow = p.inside.join(name);
         fs::write(&slow, &drawing).unwrap();
         c.send(&json!({ "jsonrpc": "2.0", "id": id, "method": "tools/call", "params": { "name": "bridgecraft_look_at_file", "arguments": { "path": slow } } }).to_string());
     }
-    // The server gives calls 5 seconds to end, as long as one of these may take. So leave while the first is at work,
-    // and the server ends during the second.
-    std::thread::sleep(std::time::Duration::from_secs(2));
-    assert!(c.leave());
-    let ours = p.inside.to_str().unwrap();
-    let left = Command::new("/usr/bin/pgrep").args(["-f", &format!("sips.*{ours}")]).output().unwrap().stdout;
-    let left = String::from_utf8(left).unwrap();
-    for id in left.lines() { let _ = Command::new("/bin/kill").args(["-9", id]).status(); }
+    assert!(within_a_minute(|| !converters(p).is_empty()), "the converter never started");
+    c
+}
+#[cfg(target_os = "macos")]
+fn converters(p: &client::Place) -> String {
+    let out = std::process::Command::new("/usr/bin/pgrep").args(["-f", &format!("^/usr/bin/sips.*{}", p.inside.display())]).output().unwrap();
+    String::from_utf8(out.stdout).unwrap()
+}
+#[cfg(target_os = "macos")]
+fn within_a_minute(ok: impl Fn() -> bool) -> bool {
+    (0..600).any(|_| ok() || { std::thread::sleep(std::time::Duration::from_millis(100)); false })
+}
+#[cfg(target_os = "macos")]
+fn end(converters: &str) { for id in converters.lines() { let _ = std::process::Command::new("/bin/kill").args(["-9", id]).status(); } }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_picture_under_way_ends_with_the_server() {
+    let p = place();
+    let mut answered: Vec<_> = busy_server(&p).leave().iter().map(|v| v["id"].as_i64().unwrap()).collect();
+    let left = converters(&p);
+    end(&left);
     assert_eq!(left, "");
+    // Together they may take 10 seconds, but the server waits for only 5.
+    answered.sort();
+    assert_eq!(answered, [98, 99], "neither kept the server");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_picture_under_way_ends_even_if_the_server_is_killed() {
+    let p = place();
+    drop(busy_server(&p));
+    let ended = within_a_minute(|| converters(&p).is_empty());
+    end(&converters(&p));
+    assert!(ended);
 }

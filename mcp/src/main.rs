@@ -16,9 +16,12 @@ use rmcp::transport::async_rw::AsyncRwTransport;
 use rmcp::ServiceExt;
 use server::{Server, State, WORKERS};
 use std::path::PathBuf;
+use std::pin::Pin;
 use std::process::ExitCode;
 use std::sync::{Arc, MutexGuard, TryLockError};
+use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
+use tokio::io::{AsyncRead, ReadBuf, Stdin};
 
 const LONGEST_REQUEST: usize = 1024 * 1024;
 const USAGE: &str = "Usage: bridgecraft-mcp --folder DIR [--folder DIR ...] [--any-path]
@@ -45,17 +48,30 @@ fn start() -> Result<(), String> {
     let home = places::home();
     let config = places::config(&home);
     let state = Arc::new(State { changes: Default::default(), folders: Folders::new(&o.folders, o.any_path, &home, config.clone())?, config });
-    let io = AsyncRwTransport::new_server(tokio::io::stdin(), tokio::io::stdout()).with_max_line_length(LONGEST_REQUEST);
+    let io = AsyncRwTransport::new_server(Input(tokio::io::stdin()), tokio::io::stdout()).with_max_line_length(LONGEST_REQUEST);
     let runtime = tokio::runtime::Builder::new_current_thread().enable_time().max_blocking_threads(WORKERS + 2).build().map_err(|e| e.to_string())?;
     let served = runtime.block_on(async {
         let running = Server::new(state.clone()).serve(io).await.map_err(|e| e.to_string())?;
         running.waiting().await.map(drop).map_err(|e| e.to_string())
     });
+    // However it ended.
     pictures::stop_converting();
     // Let a rename finish, and start nothing new. Don't wait for a slow picture nobody will see.
     std::mem::forget(last_turn(&state, LAST_CHANGE));
     runtime.shutdown_background();
     served
+}
+
+/// Standard input. When it ends the assistant has gone, and nobody will see the
+/// picture being made. Otherwise the server would wait for it.
+struct Input(Stdin);
+impl AsyncRead for Input {
+    fn poll_read(mut self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &mut ReadBuf<'_>) -> Poll<std::io::Result<()>> {
+        let before = buf.filled().len();
+        let read = Pin::new(&mut self.0).poll_read(cx, buf);
+        if matches!(read, Poll::Ready(Ok(()))) && buf.filled().len() == before && buf.remaining() > 0 { pictures::stop_converting() }
+        read
+    }
 }
 
 /// How long to wait for a change that is under way when the assistant has gone.
