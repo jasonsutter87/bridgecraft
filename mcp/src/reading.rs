@@ -10,7 +10,6 @@ use bridgecraft_core::icons::Session;
 use bridgecraft_core::library::{Library, Place};
 use bridgecraft_core::xmp::Tags;
 use bridgecraft_core::{handoff, meta, pictures};
-use image::codecs::jpeg::JpegEncoder;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -111,6 +110,10 @@ pub struct Look {
     pub size: Option<u32>,
 }
 
+impl Order {
+    pub fn by(self) -> SortBy { match self { Order::Name => SortBy::Name, Order::Size => SortBy::Size, Order::Modified => SortBy::Modified, Order::Type => SortBy::Type } }
+}
+
 impl Wanted {
     pub fn filter(&self) -> Filter {
         let mut f = Filter::default();
@@ -172,7 +175,7 @@ fn page(items: impl Iterator<Item = Value>, most: usize) -> Vec<Value> {
 }
 
 impl State {
-    pub fn library(&self) -> Result<Library, String> { Library::load(&self.library_file) }
+    pub fn library(&self) -> Result<Library, String> { Library::load(&self.library_file()) }
 
     /// The collection someone means: its exact name, or as we showed it.
     pub fn collection(&self, library: &Library, name: &str) -> Result<String, String> {
@@ -216,8 +219,7 @@ impl State {
             for e in found { clock.check()?; if filter.allows(&e, &tags(&e.path), &shown_facts(&e.path)) { kept.push(e) } }
             found = kept;
         }
-        let by = match a.sort { Order::Name => SortBy::Name, Order::Size => SortBy::Size, Order::Modified => SortBy::Modified, Order::Type => SortBy::Type };
-        sort(&mut found, by, a.descending);
+        sort(&mut found, a.sort.by(), a.descending);
         let files = page(found.iter().skip(a.skip).map(entry_json), a.limit.unwrap_or(PAGE).clamp(1, PAGE));
         let next = a.skip.saturating_add(files.len());
         let mut v = json!({ "files": files, "total": found.len(), "left_out": left_out });
@@ -263,14 +265,9 @@ impl State {
         let path = self.folders.file(&a.path)?;
         if !pictures::can_show(Kind::of(&path)) { return Err("is not a picture".into()) }
         if facts::read(&path).size.is_some_and(|[w, h]| w as u64 * h as u64 > MOST_PIXELS) { return Err("has too many pixels to open safely".into()) }
-        let mut side = a.size.unwrap_or(LARGEST_SIDE).clamp(16, LARGEST_SIDE);
+        let side = a.size.unwrap_or(LARGEST_SIDE).clamp(16, LARGEST_SIDE);
         let picture = pictures::decode(&Session::start(), &path, side).ok_or("can't be shown on this computer")?;
-        loop {
-            let small = image::DynamicImage::from(picture.clone()).thumbnail(side, side).to_rgba8();
-            let b = jpeg(&small)?;
-            if b.len() <= MOST_IMAGE_BYTES { return Ok(base64::engine::general_purpose::STANDARD.encode(b)) }
-            side = side * 3 / 4;
-        }
+        picture_text(picture)
     }
 
     pub fn library_json(&self) -> Result<Value, String> {
@@ -295,14 +292,7 @@ pub fn at_most(paths: &[String], most: usize) -> Result<(), String> {
     Ok(())
 }
 
-/// See-through parts become white: JPEG has none.
-fn jpeg(img: &image::RgbaImage) -> Result<Vec<u8>, String> {
-    const QUALITY: u8 = 85;
-    let flat = image::RgbImage::from_fn(img.width(), img.height(), |x, y| {
-        let [r, g, b, a] = img.get_pixel(x, y).0.map(u32::from);
-        image::Rgb([r, g, b].map(|c| ((c * a + 255 * (255 - a)) / 255) as u8))
-    });
-    let mut out = vec![];
-    flat.write_with_encoder(JpegEncoder::new_with_quality(&mut out, QUALITY)).map_err(|e| e.to_string())?;
-    Ok(out)
+/// A picture as it goes into a reply.
+pub fn picture_text(picture: image::RgbaImage) -> Result<String, String> {
+    pictures::jpeg(picture, MOST_IMAGE_BYTES).map(|b| base64::engine::general_purpose::STANDARD.encode(b))
 }

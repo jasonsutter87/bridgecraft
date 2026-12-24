@@ -7,6 +7,7 @@ mod plans;
 mod reading;
 mod server;
 mod text;
+mod window;
 
 use bridgecraft_core::places;
 use folders::Folders;
@@ -41,7 +42,7 @@ fn start() -> Result<(), String> {
     let o = options(std::env::args_os().skip(1)).map_err(|e| format!("{e}\n\n{USAGE}"))?;
     let home = places::home();
     let config = places::config(&home);
-    let state = Arc::new(State { changes: Default::default(), library_file: config.join("library.json"), folders: Folders::new(&o.folders, o.any_path, &home, config)? });
+    let state = Arc::new(State { changes: Default::default(), folders: Folders::new(&o.folders, o.any_path, &home, config.clone())?, config });
     let io = AsyncRwTransport::new_server(tokio::io::stdin(), tokio::io::stdout()).with_max_line_length(LONGEST_REQUEST);
     let runtime = tokio::runtime::Builder::new_current_thread().enable_time().max_blocking_threads(WORKERS + 2).build().map_err(|e| e.to_string())?;
     let served = runtime.block_on(async {

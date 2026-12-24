@@ -185,7 +185,7 @@ impl State {
         let known: Vec<Step> = steps.iter().cloned().chain(others).collect();
         rename::apply(steps)?;
         let mut v = json!({ "renamed": steps_json(steps) });
-        if let Err(e) = Library::update(&self.library_file, |l| l.follow(&known)) { v["warning"] = format!("collections could not be updated: {e}").into() }
+        if let Err(e) = Library::update(&self.library_file(), |l| l.follow(&known)) { v["warning"] = format!("collections could not be updated: {e}").into() }
         Ok(v)
     }
 
@@ -198,7 +198,7 @@ impl State {
 
     fn change_library<T>(&self, change: impl FnOnce(&mut Library) -> Result<T, String>) -> Result<T, String> {
         let mut answer = Err(String::new());
-        Library::update(&self.library_file, |l| answer = change(l))?;
+        Library::update(&self.library_file(), |l| answer = change(l))?;
         answer
     }
 

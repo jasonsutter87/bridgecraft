@@ -30,6 +30,7 @@ fn hints_are_right() {
         ("tag_files", [false, true, true, false]), ("rename_apply", [false, true, false, false]), ("rename_undo", [false, true, false, false]),
         ("new_folder", [false; 4]), ("collection_add", [false, false, true, false]), ("collection_remove", [false, true, true, false]),
         ("collection_delete", [false, true, true, false]), ("favorite", [false, false, true, false]), ("open_files", [false, false, false, true]), ("trash_apply", [false, true, false, false]),
+        ("window_state", looks), ("window_show", [false, false, true, false]), ("window_picture", looks),
     ].into();
     let tools = c.tools();
     let found: BTreeMap<String, [bool; 4]> = tools.iter().map(|t| {
@@ -293,7 +294,7 @@ fn discards_to_the_real_trash() {
     // `trash` can only list what is there on these two.
     #[cfg(not(target_os = "macos"))]
     {
-        let mut found: Vec<_> = trash::os_limited::list().unwrap().into_iter().filter(|i| i.original_parent == p.inside).collect();
+        let mut found: Vec<_> = trash::os_limited::list().unwrap().into_iter().filter(|i| i.original_parent == p.inside && i.name.to_string_lossy().starts_with("mcp")).collect();
         assert_eq!(found.len(), 2, "in the Trash, not gone: {found:?}");
         trash::os_limited::purge_all(found.drain(..)).unwrap();
     }
