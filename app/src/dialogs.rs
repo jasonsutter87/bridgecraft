@@ -1,6 +1,7 @@
 //! The small windows: batch rename, new folder, the bin, and the shortcut list.
 use crate::act::Act;
-use crate::app::{Bridge, Dialog, shortcut};
+use crate::app::{Bridge, Dialog};
+use crate::commands::{Command, DIGITS};
 use crate::text::{count, file_name, keys_text};
 use crate::theme::color;
 use bridgecraft_core::bin;
@@ -75,15 +76,12 @@ impl Bridge {
 fn keys_box(ui: &mut Ui) {
     egui::Grid::new("keys").num_columns(2).spacing([24.0, 6.0]).show(ui, |ui| {
         let f = |k| keys_text(ui.ctx(), k);
-        let d = shortcut::DIGITS;
-        let rows = [
-            ("Arrow keys".into(), "Move the selection"), (f(shortcut::OPEN), "Open"), (f(shortcut::REVIEW), "Review full size"),
-            (format!("{} to {}", f(d[1]), f(d[5])), "Rate 1 to 5 stars"), (f(d[0]), "Clear the rating"),
-            (format!("{} to {}", f(d[6]), f(d[9])), "Red, yellow, green, blue label"),
-            (f(shortcut::RENAME), "Rename"), (f(shortcut::BIN), "Move to the bin"), (f(shortcut::NEW_FOLDER), "New folder"), (f(shortcut::UNDO), "Undo rename"),
-            (f(shortcut::SELECT_ALL), "Select all"), (f(shortcut::FIND), "Find in this view"),
-            (f(shortcut::UP), "Up one folder"), (format!("{} and {}", f(shortcut::BACK), f(shortcut::FORWARD)), "Back and forward"), (f(shortcut::REFRESH), "Refresh"),
+        let mut rows = vec![
+            ("Arrow keys".into(), "Move the selection".into()),
+            (format!("{} to {}", f(DIGITS[1]), f(DIGITS[5])), "Rate 1 to 5 stars".into()), (f(DIGITS[0]), "Clear the rating".into()),
+            (format!("{} to {}", f(DIGITS[6]), f(DIGITS[9])), "Red, yellow, green, blue label".into()),
         ];
+        rows.extend(Command::ALL.iter().filter_map(|c| Some((f(c.shortcut()?), c.name().trim_end_matches('…').to_owned()))));
         for (k, what) in rows { ui.strong(k); ui.label(what); ui.end_row(); }
     });
     ui.add_space(6.0);

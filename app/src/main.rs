@@ -4,6 +4,7 @@
 mod act;
 mod app;
 mod bars;
+mod commands;
 mod dialogs;
 mod draw;
 mod history;

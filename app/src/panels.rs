@@ -1,9 +1,10 @@
 //! The window's layout, and the panels on either side of the files.
 use crate::act::Act;
-use crate::app::{Bridge, Dialog};
+use crate::app::Bridge;
 use crate::bars::outlined;
+use crate::commands::Command;
 use crate::draw::{self, Icon};
-use crate::text::{facet_text, file_name};
+use crate::text::{facet_text, file_name, keys_text};
 use crate::theme::{color, label_color, LABELS};
 use crate::thumbs::{can_show, PREVIEW};
 use crate::views::{middle, rating_buttons, small_icon};
@@ -116,11 +117,12 @@ impl Bridge {
     /// Names what is shown, with the most used actions beside it.
     fn header(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let name = match &self.history.place { Place::Folder(p) => file_name(p), Place::Collection(n) => n.clone() };
-        let files = self.files.has_files();
         ui.horizontal(|ui| ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if ui.add_enabled(self.can_review(), Button::new("Review")).on_hover_text("Full-size view. Space").clicked() { acts.push(Act::Review(true)) }
-            if ui.add_enabled(files, Button::new("Rename…")).clicked() { acts.push(Act::Ask(Dialog::Rename)) }
-            ui.add_enabled_ui(files, |ui| ui.menu_button("Open in", |ui| self.open_menu(ui, acts)));
+            for (name, c) in [("Review", Command::Review), ("Rename…", Command::Rename)] {
+                let tip = c.shortcut().map_or(String::new(), |k| format!("{}. {}", c.name().trim_end_matches('…'), keys_text(ui.ctx(), k)));
+                if ui.add_enabled(c.enabled(self), Button::new(name)).on_hover_text(tip).clicked() { acts.push(c.act(self)) }
+            }
+            ui.add_enabled_ui(self.files.has_files(), |ui| ui.menu_button("Open in", |ui| self.open_menu(ui, acts)));
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| tab(ui, &name, true));
         }));
     }

@@ -21,16 +21,16 @@ fn keys_move_around_folders() {
     let (d, _home, s, mut b) = desk();
     s.press(&mut b, plain(Key::ArrowRight));
     assert_eq!(current(&b), "sub");
-    s.press(&mut b, shortcut::OPEN);
+    s.press(&mut b, keys_of(Command::Open));
     assert_eq!((names(&b), &b.history.place), (vec!["c.png"], &Place::Folder(d.join("sub"))));
-    s.press(&mut b, shortcut::BACK);
+    s.press(&mut b, keys_of(Command::Back));
     assert_eq!(b.history.place, Place::Folder(d.to_path_buf()));
-    s.press(&mut b, shortcut::FORWARD);
+    s.press(&mut b, keys_of(Command::Forward));
     assert_eq!(b.history.place, Place::Folder(d.join("sub")));
-    s.press(&mut b, shortcut::UP);
+    s.press(&mut b, keys_of(Command::Up));
     assert_eq!(b.history.place, Place::Folder(d.to_path_buf()));
     picture(&d.join("new.png"));
-    s.press(&mut b, shortcut::REFRESH);
+    s.press(&mut b, keys_of(Command::Refresh));
     assert!(names(&b).contains(&"new.png"));
 }
 
@@ -42,7 +42,7 @@ fn keys_select() {
         s.press(&mut b, plain(k));
         assert_eq!(current(&b), now, "{k:?}");
     }
-    s.press(&mut b, shortcut::SELECT_ALL);
+    s.press(&mut b, keys_of(Command::SelectAll));
     assert_eq!(picked(&b).len(), 3);
 }
 
@@ -52,12 +52,12 @@ fn number_keys_rate_and_label() {
     let p = d.join("a.png");
     b.act(Act::Pick(1));
     for n in [1, 2, 3, 4, 5, 0] {
-        s.press(&mut b, shortcut::DIGITS[n]);
+        s.press(&mut b, DIGITS[n]);
         settle_files(&mut b);
         assert_eq!(b.files.tags_of(&p).rating, n as i8);
     }
     for (n, label) in [(6, "Red"), (7, "Yellow"), (8, "Green"), (9, "Blue")] {
-        s.press(&mut b, shortcut::DIGITS[n]);
+        s.press(&mut b, DIGITS[n]);
         settle_files(&mut b);
         assert_eq!(b.files.tags_of(&p).label, label);
     }
@@ -71,11 +71,11 @@ fn number_keys_rate_and_label() {
 fn keys_open_dialogs_and_undo() {
     let (d, _home, s, mut b) = desk();
     b.act(Act::Pick(1));
-    for (key, dialog) in [(shortcut::RENAME, Dialog::Rename), (shortcut::BIN, Dialog::Bin), (shortcut::NEW_FOLDER, Dialog::NewFolder)] {
+    for (key, dialog) in [(keys_of(Command::Rename), Dialog::Rename), (keys_of(Command::Bin), Dialog::Bin), (keys_of(Command::NewFolder), Dialog::NewFolder)] {
         s.press(&mut b, key);
         assert_eq!(b.forms.dialog, dialog);
         // An open dialog keeps the keys to itself.
-        s.press(&mut b, shortcut::SELECT_ALL);
+        s.press(&mut b, keys_of(Command::SelectAll));
         assert_eq!(picked(&b), ["a.png"]);
         s.press(&mut b, plain(Key::Escape));
         assert_eq!(b.forms.dialog, Dialog::None);
@@ -84,21 +84,21 @@ fn keys_open_dialogs_and_undo() {
     b.forms.rename.pattern = "z".into();
     b.act(Act::Rename);
     assert!(d.join("z.png").exists());
-    s.press(&mut b, shortcut::UNDO);
+    s.press(&mut b, keys_of(Command::Undo));
     assert!(d.join("a.png").exists() && !d.join("z.png").exists());
 }
 
 #[test]
 fn keys_do_nothing_when_there_is_nothing_to_do() {
     let (d, _home, s, mut b) = desk();
-    for key in [shortcut::RENAME, shortcut::BIN, shortcut::OPEN, shortcut::REVIEW, shortcut::UNDO, shortcut::BACK, shortcut::FORWARD] {
+    for key in [keys_of(Command::Rename), keys_of(Command::Bin), keys_of(Command::Open), keys_of(Command::Review), keys_of(Command::Undo), keys_of(Command::Back), keys_of(Command::Forward)] {
         s.press(&mut b, key);
         assert!(b.forms.dialog == Dialog::None && !b.review && b.history.place == Place::Folder(d.to_path_buf()), "{key:?}");
     }
     b.act(Act::Pick(1));
     b.act(Act::NewCollection("Some".into()));
     b.act(Act::Go(Place::Collection("Some".into())));
-    for key in [shortcut::NEW_FOLDER, shortcut::UP] {
+    for key in [keys_of(Command::NewFolder), keys_of(Command::Up)] {
         s.press(&mut b, key);
         assert!(b.forms.dialog == Dialog::None && matches!(b.history.place, Place::Collection(_)), "{key:?} needs a folder");
     }
@@ -108,11 +108,40 @@ fn keys_do_nothing_when_there_is_nothing_to_do() {
 fn typing_is_not_a_shortcut() {
     let (_d, _home, s, mut b) = desk();
     b.act(Act::Pick(1));
-    s.press(&mut b, shortcut::FIND);
+    s.press(&mut b, keys_of(Command::Find));
     s.rest(&mut b);
     s.frame(&mut b, vec![egui::Event::Text("b".into())]);
     assert_eq!((b.files.filter.text.as_str(), names(&b)), ("b", vec!["sub", "b.png"]));
-    for key in [shortcut::RENAME, shortcut::REVIEW, plain(Key::ArrowRight), plain(Key::Num4)] { s.press(&mut b, key) }
+    for key in [keys_of(Command::Rename), keys_of(Command::Review), plain(Key::ArrowRight), plain(Key::Num4)] { s.press(&mut b, key) }
     settle_files(&mut b);
     assert!(b.forms.dialog == Dialog::None && !b.review && b.files.tags.values().all(|t| t.rating == 0));
+}
+
+#[test]
+fn every_command_is_named_once_and_waits_until_it_can_be_used() {
+    let (d, _home, s, mut b) = desk();
+    for (i, c) in Command::ALL.iter().enumerate() {
+        for other in &Command::ALL[..i] {
+            assert!(c.name() != other.name() && (c.shortcut().is_none() || c.shortcut() != other.shortcut()), "{c:?} and {other:?}");
+        }
+        if c.enabled(&b) { continue }
+        let Some(k) = c.shortcut() else { continue };
+        s.press(&mut b, k);
+        assert!(b.forms.dialog == Dialog::None && !b.review && b.history.place == Place::Folder(d.to_path_buf()) && b.message.is_empty(), "{c:?} did something");
+    }
+    // The shortcut window lists them all.
+    b.act(Act::Ask(Dialog::Keys));
+    let t = s.rest(&mut b);
+    for c in Command::ALL.iter().filter(|c| c.shortcut().is_some()) {
+        assert!(t.iter().any(|t| t.text == c.name().trim_end_matches('…')), "{c:?} is not listed");
+    }
+}
+
+#[test]
+fn a_folder_alone_cannot_be_renamed() {
+    let (_d, _home, s, mut b) = desk();
+    b.act(Act::Pick(0));
+    assert_eq!(current(&b), "sub");
+    s.press(&mut b, keys_of(Command::Rename));
+    assert_eq!(b.forms.dialog, Dialog::None, "as in the menu");
 }

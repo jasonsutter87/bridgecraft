@@ -1,15 +1,14 @@
 //! The files themselves: thumbnails, details or a list.
 use crate::act::Act;
-use crate::app::{Bridge, Dialog, View};
+use crate::app::{Bridge, View};
+use crate::commands::Command;
 use crate::draw::{self, Icon};
 use crate::theme::{color, label_color};
 use crate::thumbs::{has_thumbnail, Pic};
 use bridgecraft_core::meta::Edit;
-use bridgecraft_core::bin;
 use bridgecraft_core::entry::{day, size_text, Entry, Kind, SortBy};
 use bridgecraft_core::xmp::Tags;
-use bridgecraft_core::library::Place;
-use eframe::egui::{self, pos2, vec2, Align2, Button, Color32, FontId, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
+use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
 
 /// All of a texture.
 const WHOLE: Rect = Rect { min: pos2(0.0, 0.0), max: pos2(1.0, 1.0) };
@@ -227,17 +226,16 @@ impl Bridge {
         if resp.double_clicked() { acts.push(Act::Pick(at)); acts.push(Act::Open) }
         if resp.secondary_clicked() && !on { acts.push(Act::Pick(at)) }
         resp.context_menu(|ui| {
-            let files = self.files.has_files();
-            if ui.button("Open").clicked() { acts.push(Act::Open); ui.close() }
-            if self.can_review() && ui.button("Review full size").clicked() { acts.push(Act::Review(true)); ui.close() }
-            ui.add_enabled_ui(files, |ui| {
+            self.row(ui, acts, Command::Open);
+            if self.can_review() { self.row(ui, acts, Command::Review) }
+            ui.add_enabled_ui(self.files.has_files(), |ui| {
                 ui.menu_button("Open in", |ui| self.open_menu(ui, acts));
-                if ui.button("Rename…").clicked() { acts.push(Act::Ask(Dialog::Rename)); ui.close() }
+                self.row(ui, acts, Command::Rename);
                 ui.menu_button("Add to collection", |ui| self.collection_menu(ui, acts));
             });
-            if matches!(self.history.place, Place::Collection(_)) && ui.button("Remove from collection").clicked() { acts.push(Act::TakeOut); ui.close() }
+            if !self.can_add_folder() { self.row(ui, acts, Command::TakeOut) }
             ui.separator();
-            if ui.add(Button::new(format!("Move to {}…", bin::NAME))).clicked() { acts.push(Act::Ask(Dialog::Bin)); ui.close() }
+            self.row(ui, acts, Command::Bin);
         });
     }
 }

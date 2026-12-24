@@ -5,13 +5,13 @@ use crate::history::History;
 use crate::listing::Listing;
 use crate::tagger::Tagger;
 use crate::text::place_name;
-use crate::theme::{self, color, LABELS};
+use crate::theme::{self, color};
 use crate::thumbs::{SHARP, Thumbs};
 use crate::watch::{News, Watcher};
 use bridgecraft_core::entry::{Entry, Kind};
 use bridgecraft_core::library::{Library, Place};
-use bridgecraft_core::{handoff, meta::Edit, places, rename};
-use eframe::egui::{self, Key, KeyboardShortcut, Modifiers};
+use bridgecraft_core::{handoff, places, rename};
+use eframe::egui;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -21,28 +21,6 @@ pub enum View { Thumbnails, Details, List }
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Dialog { None, Rename, NewFolder, Bin, Keys }
-
-/// Shortcuts that the menus show. `COMMAND` is Ctrl outside the Mac.
-pub mod shortcut {
-    use super::{Key, KeyboardShortcut, Modifiers};
-    const fn plain(k: Key) -> KeyboardShortcut { KeyboardShortcut::new(Modifiers::NONE, k) }
-    const fn cmd(k: Key) -> KeyboardShortcut { KeyboardShortcut::new(Modifiers::COMMAND, k) }
-    pub const OPEN: KeyboardShortcut = plain(Key::Enter);
-    pub const REVIEW: KeyboardShortcut = plain(Key::Space);
-    pub const RENAME: KeyboardShortcut = plain(Key::F2);
-    pub const BIN: KeyboardShortcut = if cfg!(target_os = "macos") { cmd(Key::Backspace) } else { plain(Key::Delete) };
-    pub const NEW_FOLDER: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::N);
-    pub const SELECT_ALL: KeyboardShortcut = cmd(Key::A);
-    pub const UNDO: KeyboardShortcut = cmd(Key::Z);
-    pub const FIND: KeyboardShortcut = cmd(Key::F);
-    pub const UP: KeyboardShortcut = cmd(Key::ArrowUp);
-    pub const BACK: KeyboardShortcut = cmd(Key::OpenBracket);
-    pub const FORWARD: KeyboardShortcut = cmd(Key::CloseBracket);
-    pub const REFRESH: KeyboardShortcut = cmd(Key::R);
-    /// 0 to 5 are ratings, 6 to 9 the first four labels.
-    pub const DIGITS: [KeyboardShortcut; 10] = [cmd(Key::Num0), cmd(Key::Num1), cmd(Key::Num2), cmd(Key::Num3), cmd(Key::Num4),
-        cmd(Key::Num5), cmd(Key::Num6), cmd(Key::Num7), cmd(Key::Num8), cmd(Key::Num9)];
-}
 
 /// What the app is told when it starts. Tests use folders of their own.
 pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf }
@@ -238,35 +216,6 @@ impl Bridge {
         self.remember();
         self.load();
     }
-
-    fn keys(&mut self, ctx: &egui::Context, acts: &mut Vec<Act>) {
-        if self.forms.dialog != Dialog::None {
-            if ctx.input(|i| i.key_pressed(Key::Escape)) { acts.push(Act::Ask(Dialog::None)) }
-            return;
-        }
-        if ctx.memory(|m| m.focused().is_some()) || egui::Popup::is_any_open(ctx) { return }
-        let row = if self.review { 1 } else { self.look.columns as isize };
-        let some = !self.files.selected.is_empty();
-        ctx.input_mut(|i| {
-            for (n, s) in shortcut::DIGITS.iter().enumerate() {
-                let hit = i.consume_shortcut(s) || (self.review && i.consume_key(Modifiers::NONE, s.logical_key));
-                if hit { acts.push(Act::Tag(if n <= 5 { Edit::Rating(n as i8) } else { Edit::Label(LABELS[n - 6].0.into()) })) }
-            }
-            for (s, a) in [
-                (shortcut::UP, Act::Up), (shortcut::BACK, Act::Back), (shortcut::FORWARD, Act::Forward), (shortcut::REFRESH, Act::Refresh),
-                (shortcut::SELECT_ALL, Act::SelectAll), (shortcut::UNDO, Act::UndoRename), (shortcut::FIND, Act::Find),
-                (shortcut::REVIEW, Act::Review(!self.review)), (shortcut::OPEN, Act::Open),
-            ] { if i.consume_shortcut(&s) { acts.push(a) } }
-            let asks = [(shortcut::NEW_FOLDER, Dialog::NewFolder, self.can_add_folder()), (shortcut::RENAME, Dialog::Rename, some), (shortcut::BIN, Dialog::Bin, some)];
-            for (s, d, can) in asks { if i.consume_shortcut(&s) && can { acts.push(Act::Ask(d)) } }
-            let mut hit = |k: Key| i.consume_key(Modifiers::NONE, k);
-            for (k, by) in [(Key::ArrowLeft, -1), (Key::ArrowRight, 1), (Key::ArrowUp, -row), (Key::ArrowDown, row)] {
-                if hit(k) { acts.push(Act::Step(by)) }
-            }
-            if hit(Key::Escape) { acts.push(Act::Review(false)) }
-        });
-    }
-
 }
 
 /// The folders most people have, where they exist.

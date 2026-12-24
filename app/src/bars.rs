@@ -1,109 +1,113 @@
 //! The menu bar, the path row under it, and the bar below the files.
 use crate::act::Act;
-use crate::app::{Bridge, Dialog, shortcut, View};
-use crate::draw::{icon, Icon, icon_button};
-use crate::text::{count, facet_text, file_name, keys_text};
+use crate::app::{Bridge, View};
+use crate::commands::{Command, digit_act, DIGITS, item};
+use crate::draw::{Icon, icon, icon_button};
+use crate::text::{count, facet_text, file_name};
 use crate::theme::{color, LABELS};
 use crate::thumbs::{SHARP, THUMB};
 use bridgecraft_core::meta::Edit;
 use bridgecraft_core::entry::{size_text, Kind, SortBy};
-use bridgecraft_core::{bin, filter::Facet};
+use bridgecraft_core::filter::Facet;
 use bridgecraft_core::library::Place;
-use eframe::egui::{self, vec2, Align, Button, FontId, KeyboardShortcut, Layout, Popup, PopupCloseBehavior, Sense, Ui};
+use eframe::egui::{self, vec2, Align, Button, FontId, Layout, Popup, PopupCloseBehavior, RichText, Sense, Ui};
 use std::path::Path;
 
 pub const CELLS: std::ops::RangeInclusive<f32> = 100.0..=480.0;
 const SORTS: [(SortBy, &str); 4] = [(SortBy::Name, "Name"), (SortBy::Modified, "Date modified"), (SortBy::Size, "Size"), (SortBy::Type, "Type")];
 pub const VIEWS: [(View, Icon, &str); 3] = [(View::Thumbnails, Icon::Grid, "Thumbnails"), (View::Details, Icon::Details, "Details"), (View::List, Icon::List, "List")];
 
-/// A menu row that does `act`, with its shortcut beside it.
-fn item(ui: &mut Ui, acts: &mut Vec<Act>, on: bool, name: &str, key: Option<KeyboardShortcut>, act: Act) {
-    let mut b = Button::new(name);
-    if let Some(k) = key { b = b.shortcut_text(keys_text(ui.ctx(), k)) }
-    if ui.add_enabled(on, b).clicked() { acts.push(act); ui.close() }
-}
-
 impl Bridge {
     pub fn menu_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        let some = !self.files.selected.is_empty();
-        let files = self.files.has_files();
-        let in_folder = self.can_add_folder();
         egui::MenuBar::new().ui(ui, |ui| {
-            ui.menu_button("File", |ui| {
-                item(ui, acts, self.files.current().is_some(), "Open", Some(shortcut::OPEN), Act::Open);
-                ui.add_enabled_ui(files, |ui| ui.menu_button("Open in", |ui| self.open_menu(ui, acts)));
-                ui.separator();
-                item(ui, acts, in_folder, "New folder…", Some(shortcut::NEW_FOLDER), Act::Ask(Dialog::NewFolder));
-                item(ui, acts, files, "Rename…", Some(shortcut::RENAME), Act::Ask(Dialog::Rename));
-                item(ui, acts, some, &format!("Move to {}…", bin::NAME), Some(shortcut::BIN), Act::Ask(Dialog::Bin));
-                ui.separator();
-                if ui.button("Quit").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close) }
-            });
-            ui.menu_button("Edit", |ui| {
-                item(ui, acts, !self.undo.is_empty(), "Undo rename", Some(shortcut::UNDO), Act::UndoRename);
-                ui.separator();
-                item(ui, acts, !self.files.shown.is_empty(), "Select all", Some(shortcut::SELECT_ALL), Act::SelectAll);
-                item(ui, acts, some, "Select none", None, Act::SelectNone);
-                ui.separator();
-                item(ui, acts, true, "Find in this view", Some(shortcut::FIND), Act::Find);
-            });
-            ui.menu_button("View", |ui| {
-                for (v, _, name) in VIEWS {
-                    if outlined(ui, |ui| ui.radio(self.look.view == v, name)).clicked() { acts.push(Act::View(v)); ui.close() }
-                }
-                ui.separator();
-                ui.add_enabled_ui(self.look.view == View::Thumbnails, |ui| self.captions_box(ui));
-                outlined(ui, |ui| ui.checkbox(&mut self.look.grid_lines, "Grid lines"));
-                let mut sharp = self.look.thumb == SHARP;
-                if outlined(ui, |ui| ui.checkbox(&mut sharp, "Sharp thumbnails")).changed() { self.look.thumb = if sharp { SHARP } else { THUMB } }
-                ui.menu_button("Sort by", |ui| {
-                    let (by, down) = self.files.sort;
-                    for (s, name) in SORTS { if outlined(ui, |ui| ui.radio(by == s, name)).clicked() { acts.push(Act::Sort(s, down)) } }
-                    ui.separator();
-                    let mut flip = down;
-                    if outlined(ui, |ui| ui.checkbox(&mut flip, "Descending")).changed() { acts.push(Act::Sort(by, flip)) }
-                });
-                ui.separator();
-                item(ui, acts, self.history.can_go(false), "Back", Some(shortcut::BACK), Act::Back);
-                item(ui, acts, self.history.can_go(true), "Forward", Some(shortcut::FORWARD), Act::Forward);
-                item(ui, acts, in_folder, "Up one folder", Some(shortcut::UP), Act::Up);
-                item(ui, acts, true, "Refresh", Some(shortcut::REFRESH), Act::Refresh);
-                ui.separator();
-                item(ui, acts, self.can_review(), "Review full size", Some(shortcut::REVIEW), Act::Review(true));
-            });
-            ui.menu_button("Label", |ui| {
-                for n in 0..=5i8 {
-                    item(ui, acts, files, &facet_text(Facet::Rating, &n.to_string()), Some(shortcut::DIGITS[n as usize]), Act::Tag(Edit::Rating(n)));
-                }
-                item(ui, acts, files, "Reject", None, Act::Tag(Edit::Rating(-1)));
-                ui.separator();
-                item(ui, acts, files, "No label", None, Act::Tag(Edit::Label(String::new())));
-                for (n, (name, _)) in LABELS.iter().enumerate() {
-                    item(ui, acts, files, name, shortcut::DIGITS.get(n + 6).copied(), Act::Tag(Edit::Label((*name).into())));
-                }
-            });
-            ui.menu_button("Tools", |ui| {
-                item(ui, acts, files, "Batch rename…", Some(shortcut::RENAME), Act::Ask(Dialog::Rename));
-                ui.separator();
-                ui.add_enabled_ui(files, |ui| ui.menu_button("Add to collection", |ui| self.collection_menu(ui, acts)));
-                item(ui, acts, some && !in_folder, "Remove from collection", None, Act::TakeOut);
-                ui.separator();
-                outlined(ui, |ui| ui.checkbox(&mut self.files.keep_filter, "Keep filters when changing folder"));
-                if ui.add_enabled(!self.files.filter.is_empty(), Button::new("Clear filters")).clicked() { self.clear_filter(); ui.close() }
-            });
-            ui.menu_button("Window", |ui| {
-                outlined(ui, |ui| ui.checkbox(&mut self.look.left_open, "Left panels"));
-                outlined(ui, |ui| ui.checkbox(&mut self.look.right_open, "Right panels"));
-                ui.separator();
-                if ui.button("Minimize").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Minimized(true)); ui.close() }
-            });
-            ui.menu_button("Help", |ui| {
-                item(ui, acts, true, "Keyboard shortcuts", None, Act::Ask(Dialog::Keys));
-                ui.hyperlink_to("BridgeCraft on GitHub", "https://github.com/jasonsutter87/bridgecraft");
-                ui.separator();
-                ui.weak(concat!("Version ", env!("CARGO_PKG_VERSION")));
-            });
+            ui.menu_button("File", |ui| self.file_menu(ui, acts));
+            ui.menu_button("Edit", |ui| self.edit_menu(ui, acts));
+            ui.menu_button("View", |ui| self.view_menu(ui, acts));
+            ui.menu_button("Label", |ui| self.label_menu(ui, acts));
+            ui.menu_button("Tools", |ui| self.tools_menu(ui, acts));
+            ui.menu_button("Window", |ui| self.window_menu(ui));
+            ui.menu_button("Help", |ui| self.help_menu(ui, acts));
         });
+    }
+
+    fn file_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        self.row(ui, acts, Command::Open);
+        ui.add_enabled_ui(self.files.has_files(), |ui| ui.menu_button("Open in", |ui| self.open_menu(ui, acts)));
+        ui.separator();
+        for c in [Command::NewFolder, Command::Rename, Command::Bin] { self.row(ui, acts, c) }
+        ui.separator();
+        if ui.button("Quit").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close) }
+    }
+
+    fn edit_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        self.row(ui, acts, Command::Undo);
+        ui.separator();
+        for c in [Command::SelectAll, Command::SelectNone] { self.row(ui, acts, c) }
+        ui.separator();
+        self.row(ui, acts, Command::Find);
+    }
+
+    fn view_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        for (v, _, name) in VIEWS {
+            if outlined(ui, |ui| ui.radio(self.look.view == v, name)).clicked() { acts.push(Act::View(v)); ui.close() }
+        }
+        ui.separator();
+        ui.add_enabled_ui(self.look.view == View::Thumbnails, |ui| self.captions_box(ui));
+        outlined(ui, |ui| ui.checkbox(&mut self.look.grid_lines, "Grid lines"));
+        let mut sharp = self.look.thumb == SHARP;
+        if outlined(ui, |ui| ui.checkbox(&mut sharp, "Sharp thumbnails")).changed() { self.look.thumb = if sharp { SHARP } else { THUMB } }
+        ui.menu_button("Sort by", |ui| self.sort_menu(ui, acts));
+        ui.separator();
+        for c in [Command::Back, Command::Forward, Command::Up, Command::Refresh] { self.row(ui, acts, c) }
+        ui.separator();
+        self.row(ui, acts, Command::Review);
+    }
+
+    fn sort_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let (by, down) = self.files.sort;
+        for (s, name) in SORTS { if outlined(ui, |ui| ui.radio(by == s, name)).clicked() { acts.push(Act::Sort(s, down)) } }
+        ui.separator();
+        let mut flip = down;
+        if outlined(ui, |ui| ui.checkbox(&mut flip, "Descending")).changed() { acts.push(Act::Sort(by, flip)) }
+    }
+
+    fn label_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let files = self.files.has_files();
+        for (n, key) in DIGITS.iter().take(6).enumerate() { item(ui, acts, files, &facet_text(Facet::Rating, &n.to_string()), Some(*key), digit_act(n)) }
+        item(ui, acts, files, "Reject", None, Act::Tag(Edit::Rating(-1)));
+        ui.separator();
+        item(ui, acts, files, "No label", None, Act::Tag(Edit::Label(String::new())));
+        for (n, (name, _)) in LABELS.iter().enumerate() {
+            item(ui, acts, files, name, DIGITS.get(n + 6).copied(), Act::Tag(Edit::Label((*name).into())));
+        }
+    }
+
+    fn tools_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        self.row_named(ui, acts, Command::Rename, "Batch rename…");
+        ui.separator();
+        ui.add_enabled_ui(self.files.has_files(), |ui| ui.menu_button("Add to collection", |ui| self.collection_menu(ui, acts)));
+        self.row(ui, acts, Command::TakeOut);
+        ui.separator();
+        outlined(ui, |ui| ui.checkbox(&mut self.files.keep_filter, "Keep filters when changing folder"));
+        self.clear_filter_row(ui);
+    }
+
+    fn window_menu(&mut self, ui: &mut Ui) {
+        outlined(ui, |ui| ui.checkbox(&mut self.look.left_open, "Left panels"));
+        outlined(ui, |ui| ui.checkbox(&mut self.look.right_open, "Right panels"));
+        ui.separator();
+        if ui.button("Minimize").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Minimized(true)); ui.close() }
+    }
+
+    fn help_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        self.row(ui, acts, Command::Keys);
+        ui.hyperlink_to("BridgeCraft on GitHub", "https://github.com/jasonsutter87/bridgecraft");
+        ui.separator();
+        ui.weak(concat!("Version ", env!("CARGO_PKG_VERSION")));
+    }
+
+    fn clear_filter_row(&mut self, ui: &mut Ui) {
+        if ui.add_enabled(!self.files.filter.is_empty(), Button::new("Clear filters")).clicked() { self.clear_filter(); ui.close() }
     }
 
     pub fn open_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -125,50 +129,64 @@ impl Bridge {
     pub fn path_row(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 3.0;
-            for (what, tip, on, act) in [
-                (Icon::Back, "Back", self.history.can_go(false), Act::Back), (Icon::Forward, "Forward", self.history.can_go(true), Act::Forward),
-                (Icon::Up, "Up one folder", self.can_add_folder(), Act::Up),
-                (Icon::Refresh, "Refresh", true, Act::Refresh),
-            ] {
-                if ui.add_enabled_ui(on, |ui| icon_button(ui, what, false, tip)).inner.clicked() { acts.push(act) }
+            for (what, c) in [(Icon::Back, Command::Back), (Icon::Forward, Command::Forward), (Icon::Up, Command::Up), (Icon::Refresh, Command::Refresh)] {
+                self.button(ui, acts, what, c);
             }
             // Controls first, from the right; the path gets what is left.
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let tip = format!("Move to {}", bin::NAME);
-                if ui.add_enabled_ui(!self.files.selected.is_empty(), |ui| icon_button(ui, Icon::Bin, false, &tip)).inner.clicked() { acts.push(Act::Ask(Dialog::Bin)) }
-                if ui.add_enabled_ui(self.can_add_folder(), |ui| icon_button(ui, Icon::NewFolder, false, "New folder")).inner.clicked() { acts.push(Act::Ask(Dialog::NewFolder)) }
-                let recent = icon_button(ui, Icon::Recent, false, "Recent folders");
-                Popup::menu(&recent).show(|ui| for p in &self.library.recent {
-                    if ui.button(file_name(p)).on_hover_text(p.display().to_string()).clicked() { acts.push(Act::Go(Place::Folder(p.clone()))); ui.close() }
-                });
-                let (by, down) = self.files.sort;
-                let (arrow, tip) = if down { (Icon::Down, "Descending. Click to reverse") } else { (Icon::Up, "Ascending. Click to reverse") };
-                if icon_button(ui, arrow, false, tip).clicked() { acts.push(Act::Sort(by, !down)) }
-                let name = SORTS.iter().find(|s| s.0 == by).map_or("", |s| s.1);
-                egui::ComboBox::from_id_salt("sort").width(112.0).selected_text(name).show_ui(ui, |ui| for (s, name) in SORTS {
-                    if ui.selectable_label(by == s, name).clicked() { acts.push(Act::Sort(s, down)) }
-                }).response.on_hover_text("Sort by");
-                let filter = icon_button(ui, Icon::Filter, !self.files.filter.is_empty(), "Filter by rating or label");
-                Popup::menu(&filter).width(190.0).close_behavior(PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
-                    ui.set_max_width(190.0);
-                    self.facet_rows(ui, Facet::Rating);
-                    ui.separator();
-                    self.facet_rows(ui, Facet::Label);
-                    ui.separator();
-                    if ui.add_enabled(!self.files.filter.is_empty(), Button::new("Clear filters")).clicked() { self.clear_filter(); ui.close() }
-                });
+                self.button(ui, acts, Icon::Bin, Command::Bin);
+                self.button(ui, acts, Icon::NewFolder, Command::NewFolder);
+                self.recent_menu(ui, acts);
+                self.sort_controls(ui, acts);
+                self.filter_popup(ui);
                 for (size, what, tip) in [(SHARP, Icon::Picture, "Sharp thumbnails"), (THUMB, Icon::Quick, "Quick thumbnails, for less memory")] {
                     if icon_button(ui, what, self.look.thumb == size, tip).clicked() { self.look.thumb = size }
                 }
                 ui.add_space(4.0);
-                let wide = (ui.available_width() * 0.3).clamp(90.0, 210.0);
-                let find = ui.add(egui::TextEdit::singleline(&mut self.files.filter.text).hint_text("Find in this view").desired_width(wide));
-                if find.changed() { self.files.refilter() }
-                if std::mem::take(&mut self.forms.find) { find.request_focus() }
+                self.find_box(ui);
                 ui.add_space(4.0);
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| self.path(ui, acts));
             });
         });
+    }
+
+    fn button(&self, ui: &mut Ui, acts: &mut Vec<Act>, what: Icon, c: Command) {
+        let name = c.name();
+        if ui.add_enabled_ui(c.enabled(self), |ui| icon_button(ui, what, false, name.trim_end_matches('…'))).inner.clicked() { acts.push(c.act(self)) }
+    }
+
+    fn recent_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let recent = icon_button(ui, Icon::Recent, false, "Recent folders");
+        Popup::menu(&recent).show(|ui| for p in &self.library.recent {
+            if ui.button(file_name(p)).on_hover_text(p.display().to_string()).clicked() { acts.push(Act::Go(Place::Folder(p.clone()))); ui.close() }
+        });
+    }
+
+    fn sort_controls(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let (by, down) = self.files.sort;
+        let (arrow, tip) = if down { (Icon::Down, "Descending. Click to reverse") } else { (Icon::Up, "Ascending. Click to reverse") };
+        if icon_button(ui, arrow, false, tip).clicked() { acts.push(Act::Sort(by, !down)) }
+        let name = SORTS.iter().find(|s| s.0 == by).map_or("", |s| s.1);
+        egui::ComboBox::from_id_salt("sort").width(112.0).selected_text(name).show_ui(ui, |ui| for (s, name) in SORTS {
+            if ui.selectable_label(by == s, name).clicked() { acts.push(Act::Sort(s, down)) }
+        }).response.on_hover_text("Sort by");
+    }
+
+    fn filter_popup(&mut self, ui: &mut Ui) {
+        const WIDE: f32 = 190.0;
+        let filter = icon_button(ui, Icon::Filter, !self.files.filter.is_empty(), "Filter by rating or label");
+        Popup::menu(&filter).width(WIDE).close_behavior(PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+            ui.set_max_width(WIDE);
+            for f in [Facet::Rating, Facet::Label] { self.facet_rows(ui, f); ui.separator(); }
+            self.clear_filter_row(ui);
+        });
+    }
+
+    fn find_box(&mut self, ui: &mut Ui) {
+        let wide = (ui.available_width() * 0.3).clamp(90.0, 210.0);
+        let find = ui.add(egui::TextEdit::singleline(&mut self.files.filter.text).hint_text("Find in this view").desired_width(wide));
+        if find.changed() { self.files.refilter() }
+        if std::mem::take(&mut self.forms.find) { find.request_focus() }
     }
 
     /// The open folder as a path. When it doesn't fit, the first folders move into a menu.
@@ -211,7 +229,6 @@ impl Bridge {
 
     pub fn status(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         const ROOMY: f32 = 560.0;
-        const STEP: f32 = 40.0;
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 3.0;
             if ui.available_width() > ROOMY {
@@ -223,27 +240,37 @@ impl Bridge {
             }
             if icon_button(ui, Icon::Lines, self.look.grid_lines, "Grid lines").clicked() { self.look.grid_lines = !self.look.grid_lines }
             ui.add_space(4.0);
-            ui.add_enabled_ui(self.look.view != View::List, |ui| {
-                let mut to = self.look.cell;
-                if icon_button(ui, Icon::Plus, false, "Larger").clicked() { to += STEP }
-                ui.spacing_mut().slider_width = 80.0;
-                ui.add(egui::Slider::new(&mut to, CELLS).show_value(false)).on_hover_text("Thumbnail size");
-                if icon_button(ui, Icon::Minus, false, "Smaller").clicked() { to -= STEP }
-                self.look.cell = to.clamp(*CELLS.start(), *CELLS.end());
-            });
+            ui.add_enabled_ui(self.look.view != View::List, |ui| self.size_controls(ui));
             ui.add_space(6.0);
-            let mut text = count(self.files.shown.len(), "item");
-            let hidden = self.files.entries.len() - self.files.shown.len();
-            if hidden > 0 { text += &format!(", {hidden} hidden by filters") }
-            if !self.files.selected.is_empty() {
-                text += &format!(", {} selected", self.files.selected.len());
-                let size: u64 = self.files.selection().filter(|e| e.kind != Kind::Folder).map(|e| e.size).sum();
-                if size > 0 { text += &format!(" ({})", size_text(size)) }
-            }
-            if self.tagger.pending > 0 { text += &format!(". Saving {}…", count(self.tagger.pending, "tag")) }
-            if !self.message.is_empty() { text += &format!(". {}", self.message) }
-            ui.with_layout(Layout::left_to_right(Align::Center), |ui| ui.add(egui::Label::new(egui::RichText::new(text).font(FontId::proportional(13.0))).truncate()));
+            let text = RichText::new(self.status_text()).font(FontId::proportional(13.0));
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| ui.add(egui::Label::new(text).truncate()));
         });
+    }
+
+    fn size_controls(&mut self, ui: &mut Ui) {
+        const STEP: f32 = 40.0;
+        let mut to = self.look.cell;
+        if icon_button(ui, Icon::Plus, false, "Larger").clicked() { to += STEP }
+        ui.spacing_mut().slider_width = 80.0;
+        ui.add(egui::Slider::new(&mut to, CELLS).show_value(false)).on_hover_text("Thumbnail size");
+        if icon_button(ui, Icon::Minus, false, "Smaller").clicked() { to -= STEP }
+        self.look.cell = to.clamp(*CELLS.start(), *CELLS.end());
+    }
+
+    /// What is here, what is selected, and how the last action went.
+    fn status_text(&self) -> String {
+        let f = &self.files;
+        let mut text = count(f.shown.len(), "item");
+        let hidden = f.entries.len() - f.shown.len();
+        if hidden > 0 { text += &format!(", {hidden} hidden by filters") }
+        if !f.selected.is_empty() {
+            text += &format!(", {} selected", f.selected.len());
+            let size: u64 = f.selection().filter(|e| e.kind != Kind::Folder).map(|e| e.size).sum();
+            if size > 0 { text += &format!(" ({})", size_text(size)) }
+        }
+        if self.tagger.pending > 0 { text += &format!(". Saving {}…", count(self.tagger.pending, "tag")) }
+        if !self.message.is_empty() { text += &format!(". {}", self.message) }
+        text
     }
 }
 

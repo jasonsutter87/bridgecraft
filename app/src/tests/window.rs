@@ -32,9 +32,9 @@ fn stars_checkboxes_and_shortcuts_work_from_the_window() {
         s.click_text(&mut b, menu);
     }
 
-    s.press(&mut b, shortcut::SELECT_ALL);
+    s.press(&mut b, keys_of(Command::SelectAll));
     assert_eq!(b.files.selected.len(), 2);
-    s.press(&mut b, shortcut::BIN);
+    s.press(&mut b, keys_of(Command::Bin));
     assert_eq!(b.forms.dialog, Dialog::Bin, "asks before moving anything");
     s.rest(&mut b);
     s.click_text(&mut b, "Cancel");

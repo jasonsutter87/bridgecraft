@@ -20,7 +20,7 @@ fn three() -> (Scratch, Scratch, Screen, Bridge) {
 fn review_moves_rates_and_closes() {
     let (d, _home, s, mut b) = three();
     b.act(Act::Pick(0));
-    s.press(&mut b, shortcut::REVIEW);
+    s.press(&mut b, keys_of(Command::Review));
     assert!(b.review);
     let has = |t: &[Text], what: &str| t.iter().any(|t| t.text == what);
     let t = s.rest(&mut b);
@@ -69,7 +69,7 @@ fn the_rename_window_previews_refuses_and_renames() {
 #[test]
 fn a_new_folder_can_be_typed() {
     let (d, _home, s, mut b) = three();
-    s.press(&mut b, shortcut::NEW_FOLDER);
+    s.press(&mut b, keys_of(Command::NewFolder));
     s.rest(&mut b);
     type_in(&s, &mut b, "a/b");
     s.press(&mut b, key(Key::Enter));

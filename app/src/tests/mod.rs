@@ -1,8 +1,9 @@
 //! Drives the app's own actions on real files, without opening a window.
 use crate::act::Act;
-use crate::app::{shortcut, Bridge, Dialog, Setup, View};
+use crate::app::{Bridge, Dialog, Setup, View};
 use crate::tagger::Done;
 use bridgecraft_core::meta::{self, Edit};
+use crate::commands::{Command, DIGITS};
 use crate::theme::color;
 use crate::thumbs::{Pic, Thumbs, THUMB};
 use bridgecraft_core::entry::Kind;
@@ -131,3 +132,5 @@ fn settle_files(b: &mut Bridge) {
 fn picked(b: &Bridge) -> Vec<&str> { b.files.selection().map(|e| e.name.as_str()).collect() }
 /// The file Preview and Metadata are about.
 fn current(b: &Bridge) -> &str { b.files.current().map_or("", |e| &e.name) }
+/// What to press for a command.
+fn keys_of(c: Command) -> egui::KeyboardShortcut { c.shortcut().unwrap() }
