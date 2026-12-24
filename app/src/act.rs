@@ -68,7 +68,7 @@ impl Bridge {
             Act::Locations(l) => if let Err(e) = self.remote.share_locations(l) { self.message = format!("Couldn't change what assistants see: {e}") },
             Act::Streets(on) => {
                 self.forms.dialog = Dialog::None;
-                if let Err(e) = self.streets.turn(&self.ctx, on) { self.message = format!("Couldn't turn the street map {}: {e}", if on { "on" } else { "off" }) }
+                if let Err(e) = self.streets.turn(&self.ctx, on) { self.message = e }
             }
             Act::NewFolder(name) => self.new_folder(&name),
             Act::Bin => self.discard(),

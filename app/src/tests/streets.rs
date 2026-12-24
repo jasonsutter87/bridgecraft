@@ -135,6 +135,75 @@ fn turning_it_off_is_at_once_and_leaves_nothing() {
     assert!(!k.b.streets.is_on());
 }
 
+/// Another window of the same app, on the same photos and settings.
+fn second_window(k: &Desk) -> Desk {
+    let s = Screen::new(k.s.size);
+    let (log, web) = server(None);
+    let b = start(&s, &k.d, &k.home, web);
+    Desk { d: scratch(), home: scratch(), s, b, log }
+}
+
+#[test]
+fn off_in_one_window_is_off_in_all() {
+    let mut one = desk(vec2(1360.0, 860.0), None);
+    one.turn_on();
+    one.quiet();
+    let mut two = second_window(&one);
+    assert!(two.b.streets.is_on() && two.says(CREDIT));
+    two.quiet();
+    one.b.act(crate::bars::street_act(false));
+    let n = two.asked();
+    assert!(!two.b.streets.is_on(), "at once, before it draws again");
+    for _ in 0..3 { two.b.act(Act::MapZoom(1.0)); two.s.rest(&mut two.b); }
+    assert_eq!((two.quiet(), two.says(CREDIT), one.home.join("config/street-map").exists()), (n, false, false));
+    // On again: only where that was said, and there it works and is kept.
+    one.b.act(Act::Streets(true));
+    assert!(one.b.streets.is_on() && !two.b.streets.is_on());
+    two.b.act(Act::Streets(true));
+    two.b.act(Act::MapZoom(1.0));
+    two.wait("a question", |k| k.asked() > n);
+    two.quiet();
+    assert!(fs::read_dir(one.home.join("config/street-map")).unwrap().count() > 0);
+}
+
+#[test]
+fn pictures_left_behind_go_at_the_next_start() {
+    let mut k = desk(vec2(1360.0, 860.0), None);
+    let folder = k.home.join("config/street-map");
+    for off in [false, true] {
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("3-1-2"), "x").unwrap();
+        if off { k.b.act(Act::Streets(false)) } else { k.b = start(&k.s, &k.d, &k.home, no_web()) }
+        assert!(!folder.exists() && !k.b.streets.is_on() && k.b.message.is_empty(), "turned off again: {off}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn an_off_that_cant_be_saved_says_so() {
+    use std::os::unix::fs::PermissionsExt;
+    let mut k = desk(vec2(1360.0, 860.0), None);
+    k.turn_on();
+    k.quiet();
+    let config = k.home.join("config");
+    let kept = || fs::read_dir(config.join("street-map")).map_or(0, Iterator::count);
+    assert!(kept() > 0);
+    let mode = |m| fs::set_permissions(&config, fs::Permissions::from_mode(m)).unwrap();
+    mode(0o500);
+    let free = fs::write(config.join("probe"), "").is_ok();
+    k.b.act(crate::bars::street_act(false));
+    mode(0o700);
+    // Nothing is locked for an administrator, as on some build computers.
+    if free { return }
+    assert!(k.b.message.contains("off in this window only") && k.b.message.contains("after the next start"), "{}", k.b.message);
+    let n = k.asked();
+    k.b.act(Act::MapZoom(1.0));
+    assert_eq!((kept(), k.b.streets.is_on(), k.quiet()), (0, false, n));
+    k.b.message.clear();
+    k.b.act(Act::Streets(false));
+    assert!(k.b.message.is_empty() && !config.join("street-map-allowed").exists() && !config.join("street-map").exists());
+}
+
 #[test]
 fn trouble_is_said_and_the_built_in_map_stays() {
     for (t, words) in [(Trouble::Failed, "The street map can't be reached"), (Trouble::Refused, "OpenStreetMap asked us to wait")] {

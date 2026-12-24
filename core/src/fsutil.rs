@@ -8,6 +8,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
+pub use attributes::close_to_others;
+
 /// An unused hidden name beside `path`, on the same volume so rename is atomic.
 pub fn temp_beside(path: &Path) -> PathBuf {
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
