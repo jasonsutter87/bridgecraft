@@ -5,6 +5,7 @@
 **Good file. Fetch.**
 
 A free file browser for creative work, and an open alternative to Adobe Bridge.
+More at [trybridgecraft.com](https://trybridgecraft.com/).
 Browse folders directly, with no importing. Rate, label and keyword your files,
 rename them in batches, and open them in the Craft apps or in Adobe's.
 
