@@ -1,0 +1,121 @@
+//! Pictures are decoded on background threads; the window only uploads them.
+use bridgecraft_core::entry::{ext_of, Kind};
+use eframe::egui::{self, ColorImage, TextureHandle, TextureOptions};
+use image::{metadata::Orientation, DynamicImage, ImageDecoder, ImageReader};
+use std::collections::{HashMap, VecDeque};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{mpsc, Arc, Condvar, Mutex};
+
+pub const THUMB: u32 = 360;
+pub const PREVIEW: u32 = 1800;
+/// Two decoders keep memory in check: one large photo can need over 100 MB.
+const WORKERS: usize = 2;
+const KEEP_THUMBS: usize = 400;
+const KEEP_PREVIEWS: usize = 6;
+
+type Key = (PathBuf, u32);
+type Queue = Arc<(Mutex<VecDeque<Key>>, Condvar)>;
+
+pub enum Pic { Loading, Failed, Ready(TextureHandle) }
+struct Slot { pic: Pic, used: u64 }
+
+pub struct Thumbs {
+    queue: Queue,
+    results: mpsc::Receiver<(Key, Option<ColorImage>)>,
+    slots: HashMap<Key, Slot>,
+    clock: u64,
+}
+
+pub fn can_show(kind: Kind) -> bool { matches!(kind, Kind::Image | Kind::Raw | Kind::Layered) }
+
+impl Thumbs {
+    pub fn new(ctx: &egui::Context) -> Self {
+        let queue: Queue = Default::default();
+        let (tx, results) = mpsc::channel();
+        for _ in 0..WORKERS {
+            let (queue, tx, ctx) = (queue.clone(), tx.clone(), ctx.clone());
+            std::thread::spawn(move || loop {
+                let key = {
+                    let mut q = queue.0.lock().unwrap();
+                    loop {
+                        // Newest first: what is on screen now matters most.
+                        if let Some(k) = q.pop_back() { break k }
+                        q = queue.1.wait(q).unwrap();
+                    }
+                };
+                let img = std::panic::catch_unwind(|| decode(&key.0, key.1)).ok().flatten();
+                if tx.send((key, img)).is_err() { return }
+                ctx.request_repaint();
+            });
+        }
+        Thumbs { queue, results, slots: HashMap::new(), clock: 0 }
+    }
+
+    pub fn get(&mut self, path: &Path, size: u32) -> &Pic {
+        let key = (path.to_path_buf(), size);
+        let clock = self.clock;
+        let queue = &self.queue;
+        let slot = self.slots.entry(key.clone()).or_insert_with(|| {
+            queue.0.lock().unwrap().push_back(key);
+            queue.1.notify_one();
+            Slot { pic: Pic::Loading, used: clock }
+        });
+        slot.used = clock;
+        &slot.pic
+    }
+
+    /// Call once a frame.
+    pub fn update(&mut self, ctx: &egui::Context) {
+        self.clock += 1;
+        while let Ok((key, img)) = self.results.try_recv() {
+            let Some(slot) = self.slots.get_mut(&key) else { continue };
+            slot.pic = img.map_or(Pic::Failed, |i| Pic::Ready(ctx.load_texture("picture", i, TextureOptions::LINEAR)));
+        }
+        for (size, keep) in [(THUMB, KEEP_THUMBS), (PREVIEW, KEEP_PREVIEWS)] {
+            let mut ready: Vec<(u64, Key)> = self.slots.iter()
+                .filter(|(k, s)| k.1 == size && matches!(s.pic, Pic::Ready(_)))
+                .map(|(k, s)| (s.used, k.clone())).collect();
+            if ready.len() > keep {
+                ready.sort_by_key(|(used, _)| *used);
+                let extra = ready.len() - keep;
+                for (used, k) in ready.into_iter().take(extra) {
+                    if used + 1 < self.clock { self.slots.remove(&k); }
+                }
+            }
+        }
+    }
+
+    pub fn clear(&mut self) {
+        self.queue.0.lock().unwrap().clear();
+        self.slots.clear();
+    }
+}
+
+fn decode(path: &Path, size: u32) -> Option<ColorImage> {
+    let native = Kind::of(path) == Kind::Image && !matches!(ext_of(path).as_str(), "heic" | "avif" | "jxl" | "svg" | "exr" | "hdr");
+    let img = if native { open(path) } else { None }.or_else(|| system(path, size))?;
+    let rgba = img.thumbnail(size, size).to_rgba8();
+    Some(ColorImage::from_rgba_unmultiplied([rgba.width() as usize, rgba.height() as usize], rgba.as_raw()))
+}
+
+fn open(path: &Path) -> Option<DynamicImage> {
+    let mut d = ImageReader::open(path).ok()?.with_guessed_format().ok()?.into_decoder().ok()?;
+    let turn = d.orientation().unwrap_or(Orientation::NoTransforms);
+    let mut img = DynamicImage::from_decoder(d).ok()?;
+    img.apply_orientation(turn);
+    Some(img)
+}
+
+/// RAW, layered and HEIC files go through macOS's own image converter.
+fn system(path: &Path, size: u32) -> Option<DynamicImage> {
+    static N: AtomicU64 = AtomicU64::new(0);
+    if !cfg!(target_os = "macos") { return None }
+    let tmp = std::env::temp_dir().join(format!("bridgecraft-{}-{}.png", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+    let ok = Command::new("/usr/bin/sips").args(["-s", "format", "png", "-Z", &size.to_string()])
+        .arg(path).arg("--out").arg(&tmp).output().is_ok_and(|o| o.status.success());
+    let img = if ok { open(&tmp) } else { None };
+    let _ = std::fs::remove_file(&tmp);
+    img
+}
