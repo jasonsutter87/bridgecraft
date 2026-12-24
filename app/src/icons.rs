@@ -14,6 +14,32 @@ impl Session {
     pub fn thumbnail(&self, path: &Path, side: u32) -> Option<RgbaImage> { system::thumbnail(self, path, side) }
 }
 
+/// Our own mark for a shortcut, bottom left: a white square with an arrow.
+/// Windows hands out a shortcut's icon without one.
+#[cfg(any(windows, test))]
+fn mark_shortcut(icon: &mut RgbaImage) {
+    const SIZE: f32 = 0.3; // of the icon
+    const HALF_LINE: f32 = 0.06; // of the mark, like the points below
+    const ARROW: [[(f32, f32); 2]; 3] = [[(0.26, 0.74), (0.72, 0.28)], [(0.40, 0.28), (0.72, 0.28)], [(0.72, 0.28), (0.72, 0.60)]];
+    const INK: [f32; 3] = [20.0, 60.0, 64.0];
+    let side = icon.width().min(icon.height()) as f32 * SIZE;
+    let top = icon.height() - side as u32;
+    for y in 0..side as u32 {
+        for x in 0..side as u32 {
+            let (u, v) = ((x as f32 + 0.5) / side, (y as f32 + 0.5) / side);
+            let away = ARROW.iter().map(|[a, b]| {
+                let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+                let along = (((u - a.0) * dx + (v - a.1) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
+                (u - a.0 - along * dx).hypot(v - a.1 - along * dy)
+            }).fold(f32::MAX, f32::min);
+            // Soft over one pixel, so the slanted line has no steps.
+            let ink = ((HALF_LINE - away) * side + 0.5).clamp(0.0, 1.0);
+            let [r, g, b] = INK.map(|c| (255.0 + (c - 255.0) * ink) as u8);
+            icon.put_pixel(x, top + y, image::Rgba([r, g, b, 255]));
+        }
+    }
+}
+
 #[cfg(target_os = "macos")]
 mod system {
     use super::*;
@@ -82,7 +108,11 @@ mod system {
         fn drop(&mut self) { let _ = unsafe { DeleteObject(self.0.into()) }; }
     }
 
-    pub fn icon(s: &Session, path: &Path, side: u32) -> Option<RgbaImage> { fetch(s, path, side, SIIGBF_ICONONLY) }
+    pub fn icon(s: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
+        let mut icon = fetch(s, path, side, SIIGBF_ICONONLY)?;
+        if matches!(bridgecraft_core::entry::ext_of(path).as_str(), "lnk" | "url") { mark_shortcut(&mut icon) }
+        Some(icon)
+    }
     pub fn thumbnail(s: &Session, path: &Path, side: u32) -> Option<RgbaImage> { fetch(s, path, side, SIIGBF_THUMBNAILONLY) }
 
     /// The shell doesn't take the `\\?\` form that `canonicalize` gives.
@@ -173,6 +203,17 @@ mod tests {
         assert!(i.pixels().any(|p| p[3] > 200 && p != first), "more than one flat colour");
         assert!(Session::start().icon(&d, SIDE).is_some(), "folders have one too");
         std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn the_shortcut_mark_stays_in_its_corner() {
+        const GREEN: image::Rgba<u8> = image::Rgba([0, 200, 0, 255]);
+        for side in [1, 16, 32, SIDE] {
+            let mut i = RgbaImage::from_pixel(side, side, GREEN);
+            mark_shortcut(&mut i);
+            assert!(i.enumerate_pixels().all(|(x, y, p)| *p == GREEN || (x < side / 2 && y >= side / 2)));
+            if side >= 16 { assert!(i.pixels().any(|p| p[0] < 90 && p[2] > 30) && i.pixels().any(|p| p[0] == 255), "arrow and square at {side}") }
+        }
     }
 
     #[test]
