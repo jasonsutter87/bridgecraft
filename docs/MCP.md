@@ -75,7 +75,7 @@ two choices, for every assistant that uses `bridgecraft-mcp`:
   the same for every photo, and not which photos have one. It can't see the window
   while that shows the map, or which photos you picked on the map. That lasts, also in
   other views and with other filters, until you or it picks others, or another folder
-  is opened.
+  is opened. It can't open review meanwhile, unless it picks a photo itself.
 - **Full.** Assistants you connect can see exactly where your photos were taken, and
   may send that to the company that runs them.
 
@@ -126,9 +126,11 @@ you before each tool in the second.
 ## How your files are kept safe
 
 - **Only your folders.** A path is followed to where it really leads and then
-  checked, and checked again right before a file is changed. Links, `..`, short
-  names and other spellings don't get around that. Neither do collections: files
-  elsewhere are counted, not named.
+  checked, and checked again right before a file is changed, and before and after its
+  tags, details or location are read. Links, `..`, short names and other spellings
+  don't get around that. Neither do collections: files elsewhere are counted, not named.
+  One limit: another program of yours that swaps a file for a link and back again in
+  the middle of a reading isn't noticed. Assistants can't make links with these tools.
 - **Hidden files are off limits,** and so are BridgeCraft's own.
 - **Previews first.** Renaming and the Trash need a preview. It can be carried out
   once, within ten minutes, and only if the files haven't changed.
