@@ -70,7 +70,8 @@ impl Bridge {
     }
 
     fn run_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        ui.label(format!("Open {}? It could run a program instead of showing a document.", count(self.forms.to_open.len(), "file")));
+        let with = self.forms.to_app.as_ref().map(|a| format!(" in {}", a.name)).unwrap_or_default();
+        ui.label(format!("Open {}{with}? It could run a program instead of showing a document.", count(self.forms.to_open.len(), "file")));
         first_few(ui, self.forms.to_open.iter().map(|p| egui::RichText::new(file_name(p)).weak()));
         ui.weak("Only open it if you know where it came from.");
         ui.add_space(6.0);

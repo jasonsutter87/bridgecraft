@@ -71,6 +71,8 @@ pub struct Forms {
     pub find: bool,
     /// Waiting for a yes, because some of them could run a program.
     pub to_open: Vec<PathBuf>,
+    /// The app to open them with, or none for each file's usual one.
+    pub to_app: Option<handoff::App>,
     pub rename: RenameBox,
     pub new_folder: String,
     pub new_keyword: String,
@@ -80,7 +82,7 @@ pub struct Forms {
 impl Default for Forms {
     fn default() -> Forms {
         let rename = RenameBox { pattern: "{name}_{n:3}".into(), start: 1 };
-        Forms { dialog: Dialog::None, find: false, to_open: vec![], rename, new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
+        Forms { dialog: Dialog::None, find: false, to_open: vec![], to_app: None, rename, new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
     }
 }
 

@@ -144,3 +144,25 @@ fn a_photo_with_countless_keywords_does_not_fill_the_filter() {
     assert!(shown.iter().any(|t| t == "k2999"), "what is ticked can be unticked");
     assert!(shown.iter().any(|t| t.starts_with("3000 in all")));
 }
+
+#[test]
+fn asks_before_sending_a_script_to_an_app() {
+    let (d, home) = (scratch(), scratch());
+    for n in ["a.jsx", "b.psd"] { fs::write(d.join(n), "").unwrap() }
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    // There is no such app, so nothing can start.
+    b.apps = vec![bridgecraft_core::handoff::App { name: "Nowhere".into(), path: d.join("none.app") }];
+    b.act(Act::Pick(0));
+    b.act(Act::OpenIn(0));
+    assert_eq!((b.forms.dialog, b.message.as_str()), (Dialog::Run, ""));
+    let shown = s.frame(&mut b, vec![]).into_iter().chain(s.frame(&mut b, vec![])).any(|t| t.text.contains("in Nowhere"));
+    assert!(shown, "it says which app");
+    b.act(Act::OpenAnyway);
+    assert!(b.forms.dialog == Dialog::None && !b.message.is_empty() && b.forms.to_app.is_none(), "tried, with that app");
+    b.message.clear();
+    b.act(Act::Pick(1));
+    b.act(Act::OpenIn(0));
+    assert!(b.forms.dialog == Dialog::None && !b.message.is_empty(), "a document needs no question");
+}

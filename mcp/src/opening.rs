@@ -35,7 +35,7 @@ fn document(folders: &Folders, asked: &str) -> Result<PathBuf, String> {
 }
 
 /// Finder aliases can have any name, and a file can carry its own choice of app.
-fn leads_elsewhere(path: &Path) -> bool { files::open(path).is_err() || handoff::is_alias(path) || names_its_own_app(path) }
+fn leads_elsewhere(path: &Path) -> bool { files::open(path).is_err() || handoff::may_run(path) || names_its_own_app(path) }
 
 #[cfg(target_os = "macos")]
 fn names_its_own_app(path: &Path) -> bool { !matches!(xattr::get(path, "com.apple.LaunchServices.OpenWith"), Ok(None)) }
@@ -53,6 +53,7 @@ mod tests {
         let root = f.list()[0].clone();
         let ask = |name: &str| document(&f, root.join(name).to_str().unwrap());
         for n in ["a.jpg", "b.PSD", "c.pdf", "d.jpg.pdf"] { fs::write(root.join(n), "x").unwrap(); assert!(ask(n).is_ok(), "{n}") }
+        for e in DOCUMENTS { let n = format!("each.{e}"); fs::write(root.join(&n), "x").unwrap(); assert!(ask(&n).is_ok(), "{n}") }
         for n in ["a", "a.exe", "a.jpg.exe", "a.com", "a.scr", "a.bat", "a.cmd", "a.ps1", "a.vbs", "a.js", "a.hta", "a.msi", "a.lnk", "a.url", "a.reg", "a.sh", "a.command", "a.tool",
             "a.terminal", "a.workflow", "a.scpt", "a.pkg", "a.dmg", "a.webloc", "a.desktop", "a.AppImage", "a.deb", "a.py", "a.html", "a.svg", "a.jar", "a.docm", "a.zip", "a.fileloc", "a.jsx"] {
             fs::write(root.join(n), "x").unwrap();
