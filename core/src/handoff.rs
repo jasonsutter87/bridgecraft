@@ -39,8 +39,15 @@ pub fn default_roots() -> Vec<PathBuf> {
     v
 }
 
-pub fn open(app: &App, files: &[PathBuf]) -> Result<(), String> {
+pub fn open(app: &App, files: &[PathBuf]) -> Result<(), String> { launch(Some(app), files) }
+
+/// Opens files in whatever app the system uses for them.
+pub fn open_default(files: &[PathBuf]) -> Result<(), String> { launch(None, files) }
+
+fn launch(app: Option<&App>, files: &[PathBuf]) -> Result<(), String> {
     if !cfg!(target_os = "macos") { return Err("Open in is only built for Mac so far".into()) }
-    let out = Command::new("/usr/bin/open").arg("-a").arg(&app.path).args(files).output().map_err(|e| e.to_string())?;
+    let mut cmd = Command::new("/usr/bin/open");
+    if let Some(a) = app { cmd.arg("-a").arg(&a.path); }
+    let out = cmd.args(files).output().map_err(|e| e.to_string())?;
     if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).trim().to_owned()) }
 }
