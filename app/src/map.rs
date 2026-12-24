@@ -323,6 +323,7 @@ impl Bridge {
     /// Why no photo is on the map, in the middle of it.
     fn map_message(&self, ui: &mut Ui, area: Rect) {
         const WIDE: f32 = 330.0;
+        const BUTTONS: f32 = 52.0;
         let m = &self.map;
         if !m.places.is_empty() { return }
         let (title, text) = if m.photos() == 0 { ("No photos here", "The map shows photos where they were taken. Open a folder that has some.".to_owned()) }
@@ -336,7 +337,8 @@ impl Bridge {
                 let who = if n == 1 { "This photo doesn't".to_owned() } else { format!("These {n} photos don't") };
                 ("Nothing to put on the map", format!("{who} say where {} taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.", if n == 1 { "it was" } else { "they were" }))
             };
-        let wide = WIDE.min(area.width() - 24.0);
+        // Never over the buttons, which still work.
+        let wide = WIDE.min(area.width() - 2.0 * BUTTONS);
         let title = ui.painter().layout(title.into(), FontId::proportional(16.0), color::TEXT, wide - 32.0);
         let text = ui.painter().layout(text, FontId::proportional(13.0), color::MUTED, wide - 32.0);
         let r = Rect::from_center_size(area.center(), vec2(wide, title.size().y + text.size().y + 34.0));

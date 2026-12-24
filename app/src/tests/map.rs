@@ -251,3 +251,15 @@ fn a_large_map_stays_quick() {
     b.files.refilter();
     frames(&mut b, "filtered", &|_| true);
 }
+
+#[test]
+fn a_message_leaves_the_buttons_free() {
+    let (d, home) = (scratch(), scratch());
+    fs::write(d.join("notes.txt"), "not a photo").unwrap();
+    let mut k = open_map(d, home, vec2(820.0, 560.0));
+    let title = k.text().into_iter().find(|t| t.text == "No photos here").unwrap().at;
+    let all = k.s.blocks(&mut k.b);
+    let message = all.iter().filter(|r| r.at.contains_rect(title)).map(|r| r.at).min_by(|a, b| a.area().total_cmp(&b.area())).unwrap();
+    let buttons = all.iter().map(|r| r.at).filter(|r| r.width() < 50.0 && r.height() > 90.0 && r.height() < 140.0).min_by(|a, b| a.width().total_cmp(&b.width())).unwrap();
+    assert!(!message.intersects(buttons), "{message:?} {buttons:?}");
+}
