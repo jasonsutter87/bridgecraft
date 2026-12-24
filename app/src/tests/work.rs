@@ -121,3 +121,26 @@ fn asks_before_opening_what_could_run_a_program() {
     b.act(Act::Ask(Dialog::None));
     assert_eq!((b.forms.dialog, b.message.as_str()), (Dialog::None, ""));
 }
+
+#[test]
+fn a_photo_with_countless_keywords_does_not_fill_the_filter() {
+    let (d, home) = (scratch(), scratch());
+    picture(&d.join("a.png"));
+    let many = (0..3_000).map(|i| Edit::AddKeyword(format!("k{i:04}"))).collect::<Vec<_>>();
+    meta::edit(&d.join("a.png"), &many).unwrap();
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    b.files.filter.toggle(Facet::Keyword, "k2999");
+    b.files.refilter();
+    let rows = |b: &mut Bridge| {
+        let mut out = s.ctx.run_ui(egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 100_000.0))), ..Default::default() }, |ui| b.facet_rows(ui, Facet::Keyword));
+        out.textures_delta.clear();
+        out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_owned()) } else { None }).collect::<Vec<_>>()
+    };
+    let shown = rows(&mut b);
+    let names = shown.iter().filter(|t| t.starts_with('k')).count();
+    assert!((100..=400).contains(&names), "{names}");
+    assert!(shown.iter().any(|t| t == "k2999"), "what is ticked can be unticked");
+    assert!(shown.iter().any(|t| t.starts_with("3000 in all")));
+}

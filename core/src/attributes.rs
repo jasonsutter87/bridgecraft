@@ -41,6 +41,23 @@ pub fn as_private(new: &mut OpenOptions, old: &Metadata) {
     use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
     new.mode(old.permissions().mode());
 }
+/// For what only this user should read. On Windows the user's own folder sees to that.
+pub fn for_us_only(new: &mut OpenOptions) {
+    #[cfg(unix)]
+    { use std::os::unix::fs::OpenOptionsExt; new.mode(0o600); }
+    #[cfg(windows)]
+    { let _ = new; }
+}
+/// The same for a file or folder that is there already. A disk without such rules keeps its own.
+pub fn close_to_others(path: &Path) {
+    #[cfg(unix)]
+    { use std::os::unix::fs::PermissionsExt;
+      let mode = if path.is_dir() { 0o700 } else { 0o600 };
+      let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)); }
+    #[cfg(windows)]
+    { let _ = path; }
+}
+
 /// Windows keeps marks such as Hidden in the file itself.
 #[cfg(windows)]
 pub fn as_private(new: &mut OpenOptions, old: &Metadata) {

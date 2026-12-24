@@ -14,6 +14,21 @@ impl Session {
     pub fn thumbnail(&self, path: &Path, side: u32) -> Option<RgbaImage> { system::thumbnail(self, path, side) }
 }
 
+/// Whether a shortcut mentions another computer. Windows may contact it just to
+/// draw the icon, and sign in there. Our own card does for such a file.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn names_a_server(path: &Path) -> bool {
+    const LONGEST: u64 = 1024 * 1024;
+    let kind = crate::entry::ext_of(path);
+    if !matches!(kind.as_str(), "lnk" | "url") { return false }
+    // Text can be stored with one byte for each letter, or two. Without the empty ones, both look alike.
+    let Ok(b) = crate::files::read(path, LONGEST) else { return true };
+    let b: Vec<u8> = b.into_iter().filter(|b| *b != 0).map(|b| b.to_ascii_lowercase()).collect();
+    let has = |what: &[u8]| b.windows(what.len()).any(|w| w == what);
+    // An ordinary web address is only opened, but its icon can be elsewhere.
+    has(b"\\\\") || (kind == "url" && (has(b"file:") || b.split(|c| *c == b'\n').any(|l| l.trim_ascii_start().starts_with(b"iconfile") && l.windows(2).any(|w| w == b"//"))))
+}
+
 /// Our own mark for a shortcut, bottom left: a white square with an arrow.
 /// Windows hands out a shortcut's icon without one.
 #[cfg(any(windows, all(test, target_os = "macos")))]
@@ -109,6 +124,7 @@ mod system {
     }
 
     pub fn icon(s: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
+        if names_a_server(path) { return None }
         let mut icon = fetch(s, path, side, SIIGBF_ICONONLY)?;
         if matches!(crate::entry::ext_of(path).as_str(), "lnk" | "url") { mark_shortcut(&mut icon) }
         Some(icon)
@@ -195,6 +211,18 @@ mod tests {
         let first = i.pixels().find(|p| p[3] > 200).unwrap();
         assert!(i.pixels().any(|p| p[3] > 200 && p != first), "more than one flat colour");
         assert!(Session::start().icon(&d, SIDE).is_some(), "folders have one too");
+    }
+
+    #[test]
+    fn a_shortcut_to_another_computer_is_noticed() {
+        let (_keep, d) = scratch();
+        let wide = |s: &str| s.encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<u8>>();
+        for (n, b, yes) in [("a.lnk", wide(r"C:\\Windows\\x.exe"), true), ("b.lnk", wide(r"C:\Windows\x.exe"), false), ("c.lnk", br"\\server\share\i.ico".to_vec(), true), ("d.lnk", wide(r"\\server\i.ico"), true),
+            ("e.url", b"[InternetShortcut]\r\nURL=https://example.org/\r\n".to_vec(), false), ("f.url", b"[InternetShortcut]\r\nURL=https://example.org/\r\nIconFile=//server/i.ico".to_vec(), true),
+            ("g.url", b"[InternetShortcut]\r\nURL=FILE://server/x".to_vec(), true), ("h.txt", br"\\server\x".to_vec(), false)] {
+            std::fs::write(d.join(n), b).unwrap();
+            assert_eq!(names_a_server(&d.join(n)), yes, "{n}");
+        }
     }
 
     #[test]

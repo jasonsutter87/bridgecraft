@@ -40,13 +40,19 @@ fn rename_carefully(from: &Path, to: &Path) -> io::Result<()> {
     fs::rename(from, to)
 }
 
-pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> { save(path, bytes, attributes::swap) }
+pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> { save(path, bytes, false, attributes::swap) }
+
+/// The same, for a file that other users of this computer shouldn't read.
+pub fn replace_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    if path.is_file() { attributes::close_to_others(path) }
+    save(path, bytes, true, attributes::swap)
+}
 
 /// Replaces a file only if it is still as it was when it was read, so what
 /// another app saved in between isn't lost. `None` means there was no file.
 pub fn replace_unchanged(path: &Path, bytes: &[u8], was: Option<Stamp>) -> io::Result<()> {
     let changed = || io::Error::new(io::ErrorKind::ResourceBusy, "another app just changed this file");
-    save(path, bytes, |tmp, target| {
+    save(path, bytes, false, |tmp, target| {
         if was.is_none() {
             return rename_new(tmp, target).map_err(|e| if e.kind() == io::ErrorKind::AlreadyExists { changed() } else { e });
         }
@@ -58,7 +64,7 @@ pub fn replace_unchanged(path: &Path, bytes: &[u8], was: Option<Stamp>) -> io::R
 }
 
 /// Writes the new file beside the old one, then `finish` puts it in place.
-fn save(path: &Path, bytes: &[u8], finish: impl FnOnce(&Path, &Path) -> io::Result<()>) -> io::Result<()> {
+fn save(path: &Path, bytes: &[u8], private: bool, finish: impl FnOnce(&Path, &Path) -> io::Result<()>) -> io::Result<()> {
     if is_taken(path) && !path.exists() {
         return Err(io::Error::new(io::ErrorKind::NotFound, "it is a link, and what it leads to isn't there"));
     }
@@ -69,7 +75,7 @@ fn save(path: &Path, bytes: &[u8], finish: impl FnOnce(&Path, &Path) -> io::Resu
         return Err(io::Error::new(io::ErrorKind::PermissionDenied, "the file is locked"));
     }
     let tmp = temp_beside(&target);
-    let result = write_new(&tmp, bytes, &target, old.as_ref()).and_then(|_| finish(&tmp, &target));
+    let result = write_new(&tmp, bytes, &target, old.as_ref(), private).and_then(|_| finish(&tmp, &target));
     if result.is_err() {
         let _ = fs::remove_file(&tmp);
     }
@@ -78,16 +84,16 @@ fn save(path: &Path, bytes: &[u8], finish: impl FnOnce(&Path, &Path) -> io::Resu
 
 /// Copies a small file, attributes and all, to a name that must be free.
 pub fn copy_new(from: &Path, to: &Path) -> io::Result<()> {
-    let result = files::read(from, files::LARGEST).and_then(|b| write_new(to, &b, from, fs::metadata(from).ok().as_ref()));
+    let result = files::read(from, files::LARGEST).and_then(|b| write_new(to, &b, from, fs::metadata(from).ok().as_ref(), false));
     if result.as_ref().is_err_and(|e| e.kind() != io::ErrorKind::AlreadyExists) { let _ = fs::remove_file(to); }
     result
 }
 
 /// The whole new file, on the disk for good, and otherwise like the `old` one.
-fn write_new(tmp: &Path, bytes: &[u8], target: &Path, old: Option<&fs::Metadata>) -> io::Result<()> {
+fn write_new(tmp: &Path, bytes: &[u8], target: &Path, old: Option<&fs::Metadata>, private: bool) -> io::Result<()> {
     let mut how = OpenOptions::new();
     how.write(true).create_new(true);
-    if let Some(m) = old { attributes::as_private(&mut how, m) }
+    match old { Some(m) => attributes::as_private(&mut how, m), None if private => attributes::for_us_only(&mut how), None => {} }
     let mut f = how.open(tmp)?;
     f.write_all(bytes)?;
     if let Some(m) = old {

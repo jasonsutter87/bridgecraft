@@ -333,3 +333,19 @@ fn a_link_that_leads_nowhere_is_not_a_free_name() {
     assert!(meta::write(&d.join("t.psd"), &rate(3)).unwrap_err().contains("link"));
     for n in ["a.jpg", "b.jpg", "s.xmp", "q.png.xmp", "t.psd.xmp"] { assert_eq!(fs::read_link(d.join(n)).unwrap(), Path::new("/none/precious"), "{n}") }
 }
+
+#[cfg(unix)]
+#[test]
+fn other_users_cannot_read_the_library() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = scratch();
+    let file = d.join("home/library.json");
+    let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+    let change = || Library::update(&file, |l| l.favorites.push("/a".into())).unwrap();
+    change();
+    assert_eq!([mode(&d.join("home")), mode(&file), mode(&d.join("home/library.lock"))], [0o700, 0o600, 0o600]);
+    // One from an earlier version is closed at the next change.
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o644)).unwrap();
+    change();
+    assert_eq!(mode(&file), 0o600);
+}
