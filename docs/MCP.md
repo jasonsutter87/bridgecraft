@@ -120,6 +120,8 @@ you before each tool in the second.
   own user account can use.
 - **Only ordinary files.** Devices, pipes, and files whose tags are too large or
   too tangled to read safely are left alone.
+- **No downloads.** A file that is [online only](CLOUD.md) is listed with its name and
+  size. Reading, showing, tagging or opening it is refused.
 - **Limits** on the size of requests, lists, pictures and the time a call takes.
 - **You come first.** An assistant can't change the window while you are typing in
   it or have a menu or a small window open. It can't see the window at all while

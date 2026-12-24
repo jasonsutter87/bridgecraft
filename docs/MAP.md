@@ -29,6 +29,9 @@ messaging apps take it out again.
 Not read: XMP inside TIFF, Photoshop, HEIC, WebP and RAW files. Those usually have
 EXIF as well. EXIF in CR3 files isn't read either, only an `.xmp` file beside them.
 
+Photos that are online only are counted apart, as "not downloaded": BridgeCraft
+can't know where they were taken. See [Files in the cloud](CLOUD.md).
+
 ## The built-in map
 
 Land, large lakes, borders and some 7,300 cities are part of the app. Nothing is

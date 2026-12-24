@@ -26,6 +26,7 @@ BridgeCraft is young: only the latest version and the `main` branch do.
 - An AI assistant, through `bridgecraft-mcp`, reaching files outside the folders you
   allowed, starting a program, or changing something without the preview it needs.
   [docs/MCP.md](docs/MCP.md) says what it promises and what it can't.
+- BridgeCraft downloading a file that is [online only](docs/CLOUD.md) without being asked.
 - Another user of the same computer reading your library or using your window.
 
 Not included: what other programs running as you can do, and text in your files
