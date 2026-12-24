@@ -9,10 +9,12 @@ pub use system::Session;
 
 impl Session {
     /// The file's icon, up to `side` pixels wide. `None` where the system can't say.
-    pub fn icon(&self, path: &Path, side: u32) -> Option<RgbaImage> { system::icon(self, path, side) }
+    pub fn icon(&self, path: &Path, side: u32) -> Option<RgbaImage> { if online(path) { None } else { system::icon(self, path, side) } }
     /// The system's own picture of the file's contents, if it has a reader for them.
-    pub fn thumbnail(&self, path: &Path, side: u32) -> Option<RgbaImage> { system::thumbnail(self, path, side) }
+    pub fn thumbnail(&self, path: &Path, side: u32) -> Option<RgbaImage> { if online(path) { None } else { system::thumbnail(self, path, side) } }
 }
+/// The system would download such a file to draw it.
+fn online(path: &Path) -> bool { crate::files::is_online_only(path) }
 
 /// How many bytes of memory another program of ours uses, as Activity Monitor counts it. 0 if it has ended.
 #[cfg(target_os = "macos")]

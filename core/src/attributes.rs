@@ -7,6 +7,84 @@ use std::fs::{File, Metadata, OpenOptions};
 use std::io;
 use std::path::Path;
 
+/// Whether the system says that a file's contents are only in the cloud, so that
+/// reading them would download them first. Asking this downloads nothing.
+#[cfg(target_os = "macos")]
+pub fn is_online_only(m: &Metadata) -> bool {
+    use std::os::macos::fs::MetadataExt;
+    /// `SF_DATALESS` in Apple's sys/stat.h. Only the system can set it.
+    const DATALESS: u32 = 0x4000_0000;
+    m.st_flags() & DATALESS != 0
+}
+#[cfg(windows)]
+pub fn is_online_only(m: &Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const OFFLINE: u32 = 0x1000;
+    const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
+    m.file_attributes() & (OFFLINE | RECALL_ON_DATA_ACCESS) != 0
+}
+/// Linux has no common mark for this.
+#[cfg(not(any(windows, target_os = "macos")))]
+pub fn is_online_only(_: &Metadata) -> bool { false }
+
+/// Windows has one more mark, for files that opening alone would fetch. It is only
+/// given in the listing of a folder; anywhere else the same number means something
+/// different. So this takes attributes from there and nowhere else.
+#[cfg(windows)]
+pub fn listed_as_online_only(attributes: u32) -> bool {
+    const RECALL_ON_OPEN: u32 = 0x4_0000;
+    attributes & RECALL_ON_OPEN != 0
+}
+/// The attributes that a folder's listing gives for one file, without opening it.
+#[cfg(windows)]
+pub fn listed(file: &Path) -> Option<u32> {
+    use windows::core::HSTRING;
+    use windows::Win32::Storage::FileSystem::{FindClose, FindFirstFileW, WIN32_FIND_DATAW};
+    let mut found = WIN32_FIND_DATAW::default();
+    // SAFETY: the name is a live, zero-ended string, `found` is ours to write to, and
+    // the search is closed right away.
+    unsafe {
+        let search = FindFirstFileW(&HSTRING::from(file), &mut found).ok()?;
+        let _ = FindClose(search);
+    }
+    Some(found.dwFileAttributes)
+}
+
+/// Lets this thread fetch files from the cloud by reading them. A Mac may refuse that otherwise.
+pub fn allow_downloads() {
+    #[cfg(target_os = "macos")]
+    {
+        // From sys/resource.h. The libc crate doesn't have these.
+        extern "C" { fn setiopolicy_np(kind: libc::c_int, scope: libc::c_int, policy: libc::c_int) -> libc::c_int; }
+        const MATERIALIZE_DATALESS_FILES: libc::c_int = 3;
+        const THIS_THREAD: libc::c_int = 1;
+        const ON: libc::c_int = 2;
+        // SAFETY: a plain system call with three numbers. If it fails, reading the file will say so.
+        unsafe { setiopolicy_np(MATERIALIZE_DATALESS_FILES, THIS_THREAD, ON); }
+    }
+}
+
+/// How many bytes the disk of this folder still has room for.
+#[cfg(unix)]
+#[allow(clippy::unnecessary_cast)] // the types differ between systems
+pub fn room(folder: &Path) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let name = std::ffi::CString::new(folder.as_os_str().as_bytes()).ok()?;
+    let mut about = std::mem::MaybeUninit::<libc::statvfs>::zeroed();
+    // SAFETY: the name is live and zero-ended, and all zeros is a valid record, should the call fail.
+    let about = unsafe { if libc::statvfs(name.as_ptr(), about.as_mut_ptr()) != 0 { return None } about.assume_init() };
+    Some(about.f_bavail as u64 * about.f_frsize as u64)
+}
+#[cfg(windows)]
+pub fn room(folder: &Path) -> Option<u64> {
+    use windows::core::HSTRING;
+    use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    let mut free = 0;
+    // SAFETY: the name is a live, zero-ended string, and `free` is ours to write to.
+    unsafe { GetDiskFreeSpaceExW(&HSTRING::from(folder), Some(&mut free), None, None) }.ok()?;
+    Some(free)
+}
+
 /// Opens a file without waiting, as a pipe nobody writes to would make us do.
 #[cfg(unix)]
 pub fn open_at_once(file: &Path) -> io::Result<File> {

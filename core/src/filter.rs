@@ -18,6 +18,8 @@ impl Facet {
     /// Ratings are numbers and dates are days, both as text. An empty label means none.
     fn values(self, e: &Entry, t: &Tags, x: &Facts) -> Vec<String> {
         if e.kind == Kind::Folder && matches!(self, Facet::Label | Facet::Rating | Facet::Keyword) { return vec![] }
+        // Its tags are not "none" but unknown.
+        if (e.online_only || e.sidecar_online_only) && *t == Tags::default() && matches!(self, Facet::Label | Facet::Rating) { return vec![] }
         match self {
             Facet::Label => vec![t.label.clone()],
             Facet::Rating => vec![t.rating.to_string()],

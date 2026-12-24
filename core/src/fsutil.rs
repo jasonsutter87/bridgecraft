@@ -70,6 +70,7 @@ fn save(path: &Path, bytes: &[u8], private: bool, finish: impl FnOnce(&Path, &Pa
     }
     // Follow symlinks, so the link survives and its target is updated.
     let target = if path.exists() { fs::canonicalize(path)? } else { path.to_path_buf() };
+    if files::is_online_only(&target) { return Err(io::Error::other(files::ONLINE_ONLY)) }
     let old = fs::metadata(&target).ok();
     if old.as_ref().is_some_and(|m| m.permissions().readonly()) {
         return Err(io::Error::new(io::ErrorKind::PermissionDenied, "the file is locked"));

@@ -1,21 +1,96 @@
 //! The only way BridgeCraft reads files. A name can lead to a device that never
-//! ends or a pipe that never answers, and a file can be larger than memory.
+//! ends or a pipe that never answers, and a file can be larger than memory. It can
+//! also be online only: listed here, with its contents still in the cloud. Reading
+//! one would download it, so nothing here does, except `fetch`.
 use crate::attributes;
-use std::fs::{self, File};
+pub use crate::attributes::room;
+use std::fs::{self, File, Metadata};
 use std::io::{self, Read};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// The largest file read whole: a picture whose tags are saved inside it.
 pub const LARGEST: u64 = 1024 * 1024 * 1024;
 
+/// Why a file isn't read.
+pub const ONLINE_ONLY: &str = "it is online only, so it has to be downloaded first";
+
+/// What the system says about a file, or the one a link leads to, and whether its
+/// contents are online only. Never opens the file for reading, so it downloads nothing.
+pub fn about(path: &Path) -> io::Result<(Metadata, bool)> {
+    #[cfg(windows)]
+    if attributes::listed(path).is_some_and(attributes::listed_as_online_only) {
+        // Even a look at the file itself could fetch it. Its folder knows enough.
+        let same = |i: &fs::DirEntry| Some(i.file_name().as_os_str()) == path.file_name();
+        let item = path.parent().map(fs::read_dir).transpose()?.into_iter().flatten().flatten().find(same).ok_or(io::ErrorKind::NotFound)?;
+        return Ok((item.metadata()?, true));
+    }
+    let m = fs::metadata(path)?;
+    let online = m.is_file() && (attributes::is_online_only(&m) || pretended(path));
+    Ok((m, online))
+}
+
+/// The same for an item of a folder's listing.
+pub fn about_item(item: &fs::DirEntry) -> io::Result<(Metadata, bool)> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        let m = item.metadata()?;
+        if attributes::listed_as_online_only(m.file_attributes()) { return Ok((m, true)) }
+        // Only a link needs a second look, at what it leads to.
+        if !m.is_symlink() { let online = m.is_file() && (attributes::is_online_only(&m) || pretended(&item.path())); return Ok((m, online)) }
+    }
+    about(&item.path())
+}
+
+pub fn is_online_only(path: &Path) -> bool { about(path).is_ok_and(|a| a.1) }
+
+/// Only the system can make a real online-only file, so tests make do with this: a
+/// hidden file beside it, `.name.online`. Released versions of the app don't look for it.
+#[cfg(debug_assertions)]
+fn mark(path: &Path) -> std::path::PathBuf {
+    let mut name = std::ffi::OsString::from(".");
+    name.push(path.file_name().unwrap_or_default());
+    name.push(".online");
+    path.with_file_name(name)
+}
+#[cfg(debug_assertions)]
+fn pretended(path: &Path) -> bool { mark(path).exists() }
+#[cfg(not(debug_assertions))]
+fn pretended(_: &Path) -> bool { false }
+
+/// Downloads an online-only file by reading all of it, as the system then keeps it
+/// here. Only for when a person asked for this very file. `Ok(false)` if `stop` was
+/// set meanwhile.
+pub fn fetch(path: &Path, stop: &AtomicBool) -> io::Result<bool> {
+    const PIECE: usize = 1024 * 1024;
+    attributes::allow_downloads();
+    if !about(path)?.0.is_file() { return Err(io::ErrorKind::InvalidInput.into()) }
+    let (mut f, mut piece) = (File::open(path)?, vec![0; PIECE]);
+    loop {
+        if stop.load(Ordering::SeqCst) { return Ok(false) }
+        match f.read(&mut piece) {
+            Ok(0) => break,
+            Err(e) if e.kind() != io::ErrorKind::Interrupted => return Err(e),
+            _ => {}
+        }
+    }
+    #[cfg(debug_assertions)]
+    let _ = fs::remove_file(mark(path));
+    Ok(true)
+}
+
 /// Opens an ordinary file, or the one a link leads to, and nothing else.
 pub fn open(path: &Path) -> io::Result<File> {
-    let check = |m: fs::Metadata| if m.is_file() { Ok(()) } else { Err(io::Error::new(io::ErrorKind::InvalidInput, "it is not an ordinary file")) };
+    let check = |(m, online): (Metadata, bool)| if !m.is_file() { Err(io::Error::new(io::ErrorKind::InvalidInput, "it is not an ordinary file")) }
+        else if online { Err(io::Error::other(ONLINE_ONLY)) } else { Ok(()) };
     // Asked first, because opening a device can already do something.
-    check(fs::metadata(path)?)?;
+    check(about(path)?)?;
     let f = attributes::open_at_once(path)?;
     // Asked again, now that nothing else can take its place.
-    check(f.metadata()?)?;
+    let m = f.metadata()?;
+    let online = attributes::is_online_only(&m);
+    check((m, online))?;
     attributes::may_wait(&f)?;
     Ok(f)
 }

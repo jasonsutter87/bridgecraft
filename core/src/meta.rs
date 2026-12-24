@@ -146,6 +146,7 @@ pub fn edit(path: &Path, edits: &[Edit]) -> Result<Tags, String> { edit_from(pat
 /// The same, with the tags as they were just before.
 pub fn edit_from(path: &Path, edits: &[Edit]) -> Result<(Tags, Tags), String> {
     const TRIES: u32 = 5;
+    here(path)?;
     for n in 1.. {
         let was = stamps(path);
         let old = read(path)?;
@@ -176,8 +177,17 @@ fn combine(tags: &mut Tags, edits: &[Edit]) -> Change {
     change
 }
 
+/// Nothing is saved for a file that is online only, not even beside it: it may
+/// have tags already, and those would be lost.
+fn here(path: &Path) -> Result<(), String> {
+    if files::is_online_only(path) { return Err(files::ONLINE_ONLY.into()) }
+    if files::is_online_only(&sidecar(path)) { return Err("its .xmp file is online only, so it has to be downloaded first".into()) }
+    Ok(())
+}
+
 /// Refuses if the file or its sidecar is no longer as it `was`.
 fn save(path: &Path, change: &Change, was: Stamps) -> Result<(), Refused> {
+    here(path)?;
     if !path.is_file() { return Err("only files can be tagged".into()) }
     if is_png(path) { return write_png(path, change, was) }
     let bytes = if is_jpeg(path) { Some(files::read(path, files::LARGEST).map_err(|e| e.to_string())?) } else { None };
