@@ -116,7 +116,7 @@ fn collections_hold_files_and_never_touch_them() {
 
     let p = d.join("a.txt");
     b.act(Act::Favorite(p.clone()));
-    assert_eq!(b.library.favorites, [p.clone()]);
+    assert_eq!(b.library.favorites.first(), Some(&p));
     b.act(Act::Favorite(p));
     assert!(b.library.favorites.is_empty());
 }

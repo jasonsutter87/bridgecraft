@@ -2,7 +2,7 @@
 mod common;
 
 use bridgecraft_core::rename::{self, Step};
-use bridgecraft_core::{fsutil, library::Library, meta};
+use bridgecraft_core::{fsutil, library::Library, meta, xmp};
 use common::*;
 use std::collections::BTreeMap;
 use std::fs;
@@ -115,4 +115,64 @@ fn a_damaged_library_is_an_error_and_a_missing_one_is_empty() {
     // Files from other versions: unknown fields are ignored, missing ones are empty.
     fs::write(&file, "{\"later\": 1, \"favorites\": [\"/b\"]}").unwrap();
     assert_eq!(Library::load(&file).unwrap().favorites, [PathBuf::from("/b")]);
+}
+
+/// What the system and other apps keep beside a file's contents: Finder tags,
+/// comments, where a download came from. Saving a rating must not lose any of it.
+#[cfg(target_os = "macos")]
+#[test]
+fn finder_tags_and_other_attributes_survive_a_save() {
+    use std::process::Command;
+    let run = |program: &str, args: &[&str], p: &Path| {
+        let o = Command::new(program).args(args).arg(p).output().unwrap();
+        assert!(o.status.success(), "{program} {args:?}: {}", String::from_utf8_lossy(&o.stderr));
+        String::from_utf8(o.stdout).unwrap()
+    };
+    let d = scratch();
+    fs::write(d.join("a.psd"), "8BPS").unwrap();
+    for (n, bytes) in [("a.jpg", JPEG.to_vec()), ("a.png", png(&[], &[])), ("a.psd.xmp", xmp::EMPTY.into())] {
+        let p = d.join(n);
+        fs::write(&p, bytes).unwrap();
+        let tags = "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><array><string>Holiday\n6</string></array></plist>";
+        run("/usr/bin/xattr", &["-w", "com.apple.metadata:_kMDItemUserTags", tags], &p);
+        run("/usr/bin/xattr", &["-w", "com.apple.quarantine", "0083;6589a1b2;Safari;8A1E0F5C-1111-4222-8333-ABCDEFABCDEF"], &p);
+        run("/bin/chmod", &["+a", "everyone allow readattr"], &p);
+        fs::write(p.join("..namedfork/rsrc"), "an old resource fork").unwrap();
+        let about = |p: &Path| {
+            let names = run("/usr/bin/xattr", &[], p);
+            let values: Vec<String> = names.lines().filter(|n| *n != "com.apple.provenance").map(|n| format!("{n}={}", run("/usr/bin/xattr", &["-px", n], p))).collect();
+            (values, run("/bin/ls", &["-le"], p).lines().skip(1).map(str::to_owned).collect::<Vec<_>>())
+        };
+        let before = about(&p);
+        assert!(before.0.len() == 3 && before.1.len() == 1, "{before:?}");
+        meta::write(&if n.ends_with("xmp") { d.join("a.psd") } else { p.clone() }, &rate(3)).unwrap();
+        assert_eq!(about(&p), before, "{n}");
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn extended_attributes_survive_a_save() {
+    let d = scratch();
+    let p = d.join("a.jpg");
+    fs::write(&p, JPEG).unwrap();
+    xattr::set(&p, "user.note", b"mine").unwrap();
+    meta::write(&p, &rate(3)).unwrap();
+    assert_eq!(xattr::get(&p, "user.note").unwrap().as_deref(), Some(&b"mine"[..]));
+}
+
+#[cfg(windows)]
+#[test]
+fn streams_and_the_hidden_mark_survive_a_save() {
+    use std::os::windows::fs::MetadataExt;
+    let d = scratch();
+    let p = d.join("a.jpg");
+    fs::write(&p, JPEG).unwrap();
+    let stream = PathBuf::from(format!("{}:note", p.display()));
+    fs::write(&stream, "mine").unwrap();
+    assert!(std::process::Command::new("attrib").arg("+h").arg(&p).status().unwrap().success());
+    meta::write(&p, &rate(3)).unwrap();
+    assert_eq!(fs::read_to_string(&stream).unwrap(), "mine");
+    assert!(fs::metadata(&p).unwrap().file_attributes() & 2 != 0, "still hidden");
+    assert_eq!(meta::read(&p).unwrap().rating, 3);
 }

@@ -17,6 +17,16 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 trash = "5.4"
 
+# To keep Finder tags and other attributes when a file is saved.
+[target.'cfg(unix)'.dependencies]
+xattr = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Storage_FileSystem"] }
+
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
 tempfile = "3"
