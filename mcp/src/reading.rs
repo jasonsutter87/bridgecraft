@@ -256,7 +256,7 @@ impl State {
             let left_out = all.len() - ours.len();
             return Ok((ours, left_out));
         }
-        let mut found = place.source(&library).list().map_err(|e| e.to_string())?;
+        let mut found = place.source(&library).list(false).map_err(|e| e.to_string())?;
         let all = found.len();
         found.retain(|e| self.folders.allows(&e.path));
         let left_out = all - found.len();

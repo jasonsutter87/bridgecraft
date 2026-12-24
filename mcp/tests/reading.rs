@@ -40,6 +40,18 @@ fn lists_filters_counts_and_shows() {
     }
     fs::create_dir(p.inside.join("sub")).unwrap();
     fs::write(p.inside.join(".secret.jpg"), "").unwrap();
+    fs::create_dir(p.inside.join(".cache")).unwrap();
+    // Marked by the system, with an ordinary name.
+    #[cfg(any(windows, target_os = "macos"))]
+    for n in ["marked.jpg", "marked"] {
+        let at = p.inside.join(n);
+        if n == "marked" { fs::create_dir(&at).unwrap() } else { fs::write(&at, "").unwrap() }
+        let (program, how) = if cfg!(windows) { ("attrib", "+s") } else { ("chflags", "hidden") };
+        assert!(std::process::Command::new(program).arg(how).arg(&at).status().unwrap().success());
+    }
+    // What the person sees in the app makes no difference.
+    fs::create_dir_all(&p.home).unwrap();
+    fs::write(p.home.join("show-hidden-files"), "").unwrap();
     let mut c = p.start(OLD);
     let names = |v: &Value| v["files"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
     let all = c.ok("browse", json!({ "folder": p.inside }));
@@ -51,6 +63,10 @@ fn lists_filters_counts_and_shows() {
     assert_eq!((names(&first).len(), &first["next"]), (2, &json!(2)));
     let rest = c.ok("browse", json!({ "folder": p.inside, "skip": 2, "limit": 9999 }));
     assert_eq!((names(&rest).len(), &rest["next"]), (3, &Value::Null));
+
+    for n in [".secret.jpg", ".cache"].into_iter().chain(if cfg!(target_os = "linux") { [].as_slice() } else { &["marked.jpg", "marked"] }.iter().copied()) {
+        assert!(c.ok("file_info", json!({ "paths": [p.inside.join(n)] }))["files"][0]["error"].is_string(), "{n}");
+    }
 
     let n = c.ok("filter_counts", json!({ "folder": p.inside }));
     assert_eq!(n["rating"], json!([{ "value": "5", "files": 2 }, { "value": "3", "files": 1 }, { "value": "0", "files": 1 }]));

@@ -27,6 +27,25 @@ pub fn is_online_only(m: &Metadata) -> bool {
 #[cfg(not(any(windows, target_os = "macos")))]
 pub fn is_online_only(_: &Metadata) -> bool { false }
 
+/// Whether the system or a person marked it as hidden. A name can say so as well:
+/// see `entry::is_hidden`.
+#[cfg(target_os = "macos")]
+pub fn is_marked_hidden(m: &Metadata) -> bool {
+    use std::os::macos::fs::MetadataExt;
+    /// `UF_HIDDEN` in Apple's sys/stat.h.
+    const HIDDEN: u32 = 0x8000;
+    m.st_flags() & HIDDEN != 0
+}
+#[cfg(windows)]
+pub fn is_marked_hidden(m: &Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const HIDDEN_OR_SYSTEM: u32 = 0x2 | 0x4;
+    m.file_attributes() & HIDDEN_OR_SYSTEM != 0
+}
+/// Linux only goes by the name.
+#[cfg(not(any(windows, target_os = "macos")))]
+pub fn is_marked_hidden(_: &Metadata) -> bool { false }
+
 /// Windows has one more mark, for files that opening alone would fetch. It is only
 /// given in the listing of a folder; anywhere else the same number means something
 /// different. So this takes attributes from there and nowhere else.

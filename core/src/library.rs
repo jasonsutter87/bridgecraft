@@ -102,11 +102,12 @@ impl Place {
 }
 
 impl Source {
-    /// What is there now, in no particular order. A collection skips files that are gone.
-    pub fn list(&self) -> io::Result<Vec<Entry>> {
+    /// What is there now, in no particular order, and with hidden files if asked for.
+    /// A collection skips files that are gone.
+    pub fn list(&self, with_hidden: bool) -> io::Result<Vec<Entry>> {
         match self {
-            Source::Folder(p) => entry::list(p),
-            Source::Files(files) => Ok(files.iter().filter_map(|p| entry::load(p)).collect()),
+            Source::Folder(p) => entry::list(p, with_hidden),
+            Source::Files(files) => Ok(files.iter().filter_map(|p| entry::load(p)).filter(|e| with_hidden || !e.hidden).collect()),
         }
     }
 }

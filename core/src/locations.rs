@@ -19,7 +19,7 @@ pub fn read(config: &Path) -> Locations {
 }
 
 pub fn write(config: &Path, to: Locations) -> io::Result<()> {
-    if to == Locations::Private { return fs::remove_file(file(config)).or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) }) }
+    if to == Locations::Private { return fsutil::remove_if_there(&file(config)) }
     fs::create_dir_all(config)?;
     fsutil::replace_private(&file(config), FULL)
 }

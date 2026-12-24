@@ -15,6 +15,12 @@ pub fn temp_beside(path: &Path) -> PathBuf {
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     path.with_file_name(format!(".bridgecraft-{}-{n}.tmp", std::process::id()))
 }
+/// Whether a name is one of those.
+pub fn is_temporary(name: &str) -> bool { name.starts_with(".bridgecraft-") && name.ends_with(".tmp") }
+
+pub fn remove_if_there(file: &Path) -> io::Result<()> {
+    fs::remove_file(file).or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
+}
 
 /// Whether something has this name, if only a link that leads nowhere.
 pub fn is_taken(path: &Path) -> bool { path.symlink_metadata().is_ok() }

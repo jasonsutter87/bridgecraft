@@ -1,9 +1,10 @@
 //! Reading a folder directly from disk: no import, no catalog.
-use crate::files;
+use crate::{attributes, files, fsutil};
 use crate::meta::sidecar;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::HashMap;
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 use std::{fs, io};
@@ -97,6 +98,8 @@ pub struct Entry {
     pub online_only: bool,
     /// The same for its `.xmp` file.
     pub sidecar_online_only: bool,
+    /// Left out of folders unless the person asks for hidden files.
+    pub hidden: bool,
 }
 
 impl Entry {
@@ -136,18 +139,25 @@ fn shown_name(name: &str, windows: bool) -> &str {
     if windows && cut > 0 && name.get(cut..).is_some_and(|e| e.eq_ignore_ascii_case(LINK)) { &name[..cut] } else { name }
 }
 
-#[cfg(windows)]
-fn hidden(item: &fs::DirEntry) -> bool {
-    use std::os::windows::fs::MetadataExt;
-    const HIDDEN: u32 = 0x2;
-    item.metadata().is_ok_and(|m| m.file_attributes() & HIDDEN != 0)
+/// The one rule for what is hidden, on every system: a name that starts with a dot,
+/// or the system's own mark on the file, folder or link itself.
+pub fn is_hidden(path: &Path) -> bool {
+    path.file_name().is_some_and(|n| hidden(n, || fs::symlink_metadata(path)))
 }
-#[cfg(not(windows))]
-fn hidden(item: &fs::DirEntry) -> bool { item.file_name().to_string_lossy().starts_with('.') }
+fn hidden(name: &OsStr, about: impl FnOnce() -> io::Result<fs::Metadata>) -> bool {
+    name.as_encoded_bytes().starts_with(b".") || !cfg!(target_os = "linux") && about().is_ok_and(|m| attributes::is_marked_hidden(&m))
+}
+/// Files that BridgeCraft makes for a moment, and marks for its tests. Nobody needs to see those.
+fn is_ours(name: &OsStr) -> bool {
+    let name = name.to_string_lossy();
+    fsutil::is_temporary(&name) || cfg!(debug_assertions) && name.starts_with('.') && name.ends_with(".online")
+}
 
 /// One file or folder, or `None` if it is gone or unreadable.
 pub fn load(path: &Path) -> Option<Entry> {
-    let mut e = describe(path, files::about(path).ok()?)?;
+    let (m, online_only) = files::about(path).ok()?;
+    let hidden = hidden(path.file_name()?, || Ok(m.clone()));
+    let mut e = Entry { hidden, ..describe(path, (m, online_only))? };
     if e.kind != Kind::Folder { e.take_sidecar(files::about(&sidecar(path)).ok().map(|(m, online)| (stamp_of(&m), online))) }
     Some(e)
 }
@@ -160,28 +170,38 @@ fn describe(path: &Path, (m, online_only): (fs::Metadata, bool)) -> Option<Entry
     let name = shown_name(&full, cfg!(windows) && kind != Kind::Folder).to_owned();
     Some(Entry {
         path: path.to_path_buf(), name, kind, type_name: type_name(path, kind),
-        size: m.len(), created: m.created().ok(), modified: m.modified().ok(), sidecar: None, online_only, sidecar_online_only: false,
+        size: m.len(), created: m.created().ok(), modified: m.modified().ok(), sidecar: None, online_only, sidecar_online_only: false, hidden: false,
     })
 }
 
 /// Lists a folder. Hidden files and `.xmp` sidecars are left out; a file that
 /// disappears while we read is skipped rather than failing the whole folder.
 pub fn scan(dir: &Path) -> io::Result<Vec<Entry>> {
-    let mut out = list(dir)?;
+    let mut out = list(dir, false)?;
     sort(&mut out, SortBy::Name, false);
     Ok(out)
 }
 
-/// The same, in no particular order.
-pub fn list(dir: &Path) -> io::Result<Vec<Entry>> {
+/// The folders in a folder, by name, for a tree. Programs on a Mac are folders in name only.
+pub fn folders(dir: &Path, with_hidden: bool) -> io::Result<Vec<PathBuf>> {
+    let mut all = list(dir, with_hidden)?;
+    all.retain(|e| e.kind == Kind::Folder && e.path.extension().is_none_or(|x| x != "app"));
+    sort(&mut all, SortBy::Name, false);
+    Ok(all.into_iter().map(|e| e.path).collect())
+}
+
+/// Like `scan`, but in no particular order, and with hidden files if asked for.
+pub fn list(dir: &Path, with_hidden: bool) -> io::Result<Vec<Entry>> {
     // Some disks ignore case, so `A.XMP` can belong to `a.dng`.
     let plain = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_lowercase());
     let (mut out, mut sidecars) = (Vec::new(), HashMap::new());
     for item in fs::read_dir(dir)?.flatten() {
         let path = item.path();
         if ext_of(&path) == "xmp" { if let Ok((m, online)) = files::about_item(&item) { sidecars.insert(plain(&path), (stamp_of(&m), online)); } continue }
-        if hidden(&item) { continue }
-        out.extend(files::about_item(&item).ok().and_then(|a| describe(&path, a)));
+        let name = item.file_name();
+        let hidden = hidden(&name, || item.metadata());
+        if hidden && !with_hidden || is_ours(&name) { continue }
+        out.extend(files::about_item(&item).ok().and_then(|a| describe(&path, a)).map(|e| Entry { hidden, ..e }));
     }
     for e in &mut out { if e.kind != Kind::Folder { e.take_sidecar(sidecars.get(&plain(&sidecar(&e.path))).copied()) } }
     Ok(out)

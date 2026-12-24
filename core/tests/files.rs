@@ -76,16 +76,37 @@ fn finds_windows_programs() {
     assert_eq!(names, ["Adobe After Effects 2026", "Adobe Lightroom Classic", "Adobe Photoshop 2026", "Adobe Premiere Pro 2026", "PhotoCraft"]);
 }
 
+/// Marks something as hidden without changing its name, where the system can.
+fn hide(p: &std::path::Path, system: bool) {
+    let run = |program: &str, args: &[&str]| assert!(std::process::Command::new(program).args(args).arg(p).status().unwrap().success());
+    if cfg!(windows) { run("attrib", &[if system { "+s" } else { "+h" }]) }
+    if cfg!(target_os = "macos") { run("chflags", &["hidden"]) }
+}
+
 #[test]
-fn hidden_files_and_sidecars_are_left_out() {
+fn hidden_files_folders_and_sidecars_are_left_out() {
     let d = scratch();
-    for n in ["seen.png", "seen.png.xmp", ".secret", "desktop.ini"] { fs::write(d.join(n), n).unwrap() }
-    let hidden = if cfg!(windows) { "desktop.ini" } else { ".secret" };
-    #[cfg(windows)]
-    assert!(std::process::Command::new("attrib").arg("+h").arg(d.join(hidden)).status().unwrap().success());
-    let names: Vec<_> = entry::scan(&d).unwrap().into_iter().map(|e| e.name).collect();
-    assert!(names.contains(&"seen.png".to_string()) && !names.contains(&hidden.to_string()));
-    assert_eq!(names.len(), 2, "{names:?}");
+    for n in ["seen.png", "seen.png.xmp", ".secret", "desktop.ini", "marked.txt"] { fs::write(d.join(n), n).unwrap() }
+    for n in ["sub", ".cache", "Marked", "System"] { fs::create_dir(d.join(n)).unwrap() }
+    fs::write(d.join(".cache/inside.png"), "").unwrap();
+    // What we keep for a moment while saving, and a stand-in that only tests use.
+    fs::write(d.join(".bridgecraft-1-2.tmp"), "").unwrap();
+    for (n, system) in [("desktop.ini", false), ("marked.txt", false), ("Marked", false), ("System", true)] { hide(&d.join(n), system) }
+    let mut all = [".cache", ".secret", "Marked", "System", "desktop.ini", "marked.txt", "seen.png", "sub"];
+    let mut seen = vec!["seen.png", "sub"];
+    // Linux goes by the name alone.
+    if cfg!(target_os = "linux") { seen = all.iter().filter(|n| !n.starts_with('.')).copied().collect() }
+    let names = |hidden| { let mut v: Vec<_> = entry::list(&d, hidden).unwrap().into_iter().map(|e| e.name).collect(); v.sort(); v };
+    all.sort();
+    assert_eq!((names(false), names(true)), (seen.iter().map(|n| n.to_string()).collect(), all.iter().map(|n| n.to_string()).collect()));
+    let listed = entry::list(&d, true).unwrap();
+    assert!(listed.iter().all(|e| e.hidden != seen.contains(&e.name.as_str())), "each says whether it is");
+    assert!(listed.iter().any(|e| e.name == "seen.png" && e.sidecar.is_some()));
+    // Opened by its path, a hidden folder shows what is in it.
+    assert_eq!(entry::scan(&d.join(".cache")).unwrap()[0].name, "inside.png");
+    // A collection follows the same rule.
+    let picked = bridgecraft_core::library::Source::Files(vec![d.join("seen.png"), d.join(".secret")]);
+    assert_eq!([false, true].map(|hidden| picked.list(hidden).unwrap().len()), [1, 2]);
 }
 
 #[test]
