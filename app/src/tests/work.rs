@@ -1,5 +1,7 @@
 //! What the actions do to real files.
 use super::*;
+#[cfg(target_os = "macos")]
+use std::process::Command;
 
 #[test]
 fn every_picture_loads_every_time() {
@@ -100,4 +102,123 @@ fn two_open_copies_keep_each_others_collections_and_favorites() {
         assert_eq!(l.collections.keys().collect::<Vec<_>>(), ["From A", "From B"]);
         assert_eq!((l.favorites.len(), l.favorites.first()), (1, Some(&*d)));
     }
+}
+
+#[test]
+fn asks_before_opening_what_could_run_a_program() {
+    let (d, home) = (scratch(), scratch());
+    let tool = d.join(if cfg!(windows) { "tool.cmd" } else if cfg!(target_os = "macos") { "tool.command" } else { "tool.desktop" });
+    for p in [&tool, &d.join("z.txt")] { fs::write(p, "").unwrap() }
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    // Gone from the disk before anything is opened, so that this test never runs or shows a thing.
+    for p in [&tool, &d.join("z.txt")] { fs::remove_file(p).unwrap() }
+    b.act(Act::Pick(0));
+    b.act(Act::Open);
+    assert_eq!((b.forms.dialog, b.message.as_str()), (Dialog::Run, ""), "asked, and nothing was opened");
+    let shown = s.frame(&mut b, vec![]).into_iter().chain(s.frame(&mut b, vec![])).map(|t| t.text).collect::<Vec<_>>();
+    for text in ["Open anyway", "Cancel"] { assert!(shown.iter().any(|t| t == text), "{shown:?}") }
+    assert!(shown.iter().any(|t| t.contains("tool.")));
+    b.act(Act::Ask(Dialog::None));
+    assert_eq!((b.forms.dialog, b.message.as_str()), (Dialog::None, ""));
+}
+
+#[test]
+fn a_photo_with_countless_keywords_does_not_fill_the_filter() {
+    let (d, home) = (scratch(), scratch());
+    picture(&d.join("a.png"));
+    let many = (0..3_000).map(|i| Edit::AddKeyword(format!("k{i:04}"))).collect::<Vec<_>>();
+    meta::edit(&d.join("a.png"), &many).unwrap();
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    b.files.filter.toggle(Facet::Keyword, "k2999");
+    b.files.refilter();
+    let rows = |b: &mut Bridge| {
+        let mut out = s.ctx.run_ui(egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 100_000.0))), ..Default::default() }, |ui| b.facet_rows(ui, Facet::Keyword));
+        out.textures_delta.clear();
+        out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_owned()) } else { None }).collect::<Vec<_>>()
+    };
+    let shown = rows(&mut b);
+    let names = shown.iter().filter(|t| t.starts_with('k')).count();
+    assert!((100..=400).contains(&names), "{names}");
+    assert!(shown.iter().any(|t| t == "k2999"), "what is ticked can be unticked");
+    assert!(shown.iter().any(|t| t.starts_with("3000 in all")));
+}
+
+#[test]
+fn asks_before_sending_a_script_to_an_app() {
+    let (d, home) = (scratch(), scratch());
+    for n in ["a.jsx", "b.psd"] { fs::write(d.join(n), "").unwrap() }
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    // There is no such app, so nothing can start.
+    b.apps = vec![bridgecraft_core::handoff::App { name: "Nowhere".into(), path: d.join("none.app") }];
+    b.act(Act::Pick(0));
+    b.act(Act::OpenIn(0));
+    assert_eq!((b.forms.dialog, b.message.as_str()), (Dialog::Run, ""));
+    let shown = s.frame(&mut b, vec![]).into_iter().chain(s.frame(&mut b, vec![])).any(|t| t.text.contains("in Nowhere"));
+    assert!(shown, "it says which app");
+    b.act(Act::OpenAnyway);
+    assert!(b.forms.dialog == Dialog::None && !b.message.is_empty() && b.forms.to_app.is_none(), "tried, with that app");
+    b.message.clear();
+    b.act(Act::Pick(1));
+    b.act(Act::OpenIn(0));
+    assert!(b.forms.dialog == Dialog::None && !b.message.is_empty(), "a document needs no question");
+}
+
+#[cfg(target_os = "macos")]
+fn slow_drawing() -> String {
+    let line: String = (0..5000).map(|i| format!("L{} {}", i * 1919 % 3000, i * 2729 % 3000)).collect();
+    let path = format!(r#"<path d="M0 0{line}" opacity=".5"/>"#);
+    format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="3000">{}</svg>"#, path.repeat(100))
+}
+
+/// These take the Mac's converter as long as we let it.
+#[cfg(target_os = "macos")]
+#[test]
+fn slow_pictures_do_not_hold_up_the_others() {
+    let d = scratch();
+    let (good, slow) = (d.join("good.jpg"), ["a.svg", "b.svg"].map(|n| d.join(n)));
+    picture(&good);
+    let drawing = slow_drawing();
+    for p in &slow { fs::write(p, &drawing).unwrap() }
+    let ctx = egui::Context::default();
+    let mut t = Thumbs::new(&ctx);
+    for p in &slow { t.get(p, THUMB); }
+    std::thread::sleep(Duration::from_millis(500)); // Both are taken up before the good one comes.
+    let start = Instant::now();
+    let mut wait = |ok: &dyn Fn(&mut Thumbs) -> bool| while !ok(&mut t) {
+        t.update(&ctx);
+        assert!(start.elapsed() < Duration::from_secs(90));
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    wait(&|t| matches!(t.get(&good, THUMB), Pic::Ready(_)));
+    wait(&|t| { assert!(slow.iter().all(|p| matches!(t.get(p, THUMB), Pic::Loading)), "the good one had to wait"); true });
+    // Leaves no converter behind when the tests end.
+    wait(&|t| slow.iter().all(|p| !matches!(t.get(p, THUMB), Pic::Loading)));
+}
+
+/// Closing ends the converter for this whole program, so this has one to itself.
+#[cfg(target_os = "macos")]
+#[test]
+fn closing_ends_the_picture_under_way() {
+    let run = Command::new(std::env::current_exe().unwrap()).args(["--ignored", "--exact", "tests::work::closes_during_a_picture"]).output().unwrap();
+    let said = String::from_utf8_lossy(&run.stdout);
+    assert!(run.status.success() && said.contains("1 passed"), "{said}");
+}
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "run by the test above"]
+fn closes_during_a_picture() {
+    let (d, home) = (scratch(), scratch());
+    let slow = d.join("a.svg");
+    fs::write(&slow, slow_drawing()).unwrap();
+    let mut b = open(&egui::Context::default(), &d, &home);
+    let converters = || Command::new("/usr/bin/pgrep").args(["-P", &std::process::id().to_string(), "sips"]).output().unwrap().stdout;
+    until(&mut b, "a picture under way", |b| { b.thumbs.get(&slow, THUMB); !converters().is_empty() });
+    eframe::App::on_exit(&mut b, None);
+    assert!(converters().is_empty());
 }

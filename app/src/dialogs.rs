@@ -15,6 +15,7 @@ impl Bridge {
             Dialog::Rename => "Rename files".into(),
             Dialog::NewFolder => "New folder".into(),
             Dialog::Bin => format!("Move to {}", discard::NAME),
+            Dialog::Run => "Could run a program".into(),
             Dialog::Keys => "Keyboard shortcuts".into(),
         };
         let mut open = true;
@@ -24,6 +25,7 @@ impl Bridge {
                 Dialog::Rename => self.rename_box(ui, acts),
                 Dialog::NewFolder => self.new_folder_box(ui, acts),
                 Dialog::Bin => self.bin_box(ui, acts),
+                Dialog::Run => self.run_box(ui, acts),
                 _ => keys_box(ui),
             }
         });
@@ -63,6 +65,18 @@ impl Bridge {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             if ui.button(format!("Move to {}", discard::NAME)).clicked() { acts.push(Act::Bin) }
+            if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+        });
+    }
+
+    fn run_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let with = self.forms.to_app.as_ref().map(|a| format!(" in {}", a.name)).unwrap_or_default();
+        ui.label(format!("Open {}{with}? It could run a program instead of showing a document.", count(self.forms.to_open.len(), "file")));
+        first_few(ui, self.forms.to_open.iter().map(|p| egui::RichText::new(file_name(p)).weak()));
+        ui.weak("Only open it if you know where it came from.");
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            if ui.button("Open anyway").clicked() { acts.push(Act::OpenAnyway) }
             if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
         });
     }

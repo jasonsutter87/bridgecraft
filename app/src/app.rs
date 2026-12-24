@@ -20,7 +20,7 @@ pub use bridgecraft_core::link::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, NewFolder, Bin, Keys }
+pub enum Dialog { None, Rename, NewFolder, Bin, Run, Keys }
 
 /// What the app is told when it starts. Tests use folders of their own.
 pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf }
@@ -69,6 +69,10 @@ pub struct Forms {
     pub dialog: Dialog,
     /// Move the keyboard to the search box in the next frame.
     pub find: bool,
+    /// Waiting for a yes, because some of them could run a program.
+    pub to_open: Vec<PathBuf>,
+    /// The app to open them with, or none for each file's usual one.
+    pub to_app: Option<handoff::App>,
     pub rename: RenameBox,
     pub new_folder: String,
     pub new_keyword: String,
@@ -78,7 +82,7 @@ pub struct Forms {
 impl Default for Forms {
     fn default() -> Forms {
         let rename = RenameBox { pattern: "{name}_{n:3}".into(), start: 1 };
-        Forms { dialog: Dialog::None, find: false, rename, new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
+        Forms { dialog: Dialog::None, find: false, to_open: vec![], to_app: None, rename, new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
     }
 }
 
@@ -232,6 +236,7 @@ impl eframe::App for Bridge {
     /// Runs before each frame, and also while the window is hidden behind others.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) { self.answer_assistants(ctx) }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { bridgecraft_core::pictures::stop_converting() }
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] { color::BG.to_normalized_gamma_f32() }
 }
 

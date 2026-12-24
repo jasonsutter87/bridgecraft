@@ -1,8 +1,9 @@
 //! Opening a file may run it. So only types known to be documents are opened,
 //! and only by their usual app or a creative app that is installed.
 use crate::folders::Folders;
+use crate::text;
 use bridgecraft_core::entry::ext_of;
-use bridgecraft_core::handoff;
+use bridgecraft_core::{files, handoff};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -26,30 +27,20 @@ pub fn open(folders: &Folders, asked: &[String], app: Option<&str>) -> Result<Ve
 
 /// The file itself, past any link, if it is a document.
 fn document(folders: &Folders, asked: &str) -> Result<PathBuf, String> {
-    let mut path = folders.file(asked)?;
-    if path.is_symlink() { path = folders.file(fs::canonicalize(&path).map_err(|e| e.to_string())?.to_str().unwrap_or_default().trim_start_matches(r"\\?\"))? }
+    let mut path = folders.file(&text::path(asked))?;
+    if path.is_symlink() { path = folders.file(Path::new(fs::canonicalize(&path).map_err(|e| e.to_string())?.to_str().unwrap_or_default().trim_start_matches(r"\\?\")))? }
     if !DOCUMENTS.contains(&ext_of(&path).as_str()) { return Err("this type of file can't be opened from here".into()) }
     if leads_elsewhere(&path) { return Err("its name says document, but it would open something else".into()) }
     Ok(path)
 }
 
 /// Finder aliases can have any name, and a file can carry its own choice of app.
-fn leads_elsewhere(path: &Path) -> bool {
-    use std::io::Read;
-    let mut b = [0; 16];
-    let read = fs::File::open(path).and_then(|mut f| f.read(&mut b)).unwrap_or(0);
-    (read == b.len() && b.starts_with(b"book") && &b[8..12] == b"mark") || mac_marks(path)
-}
+fn leads_elsewhere(path: &Path) -> bool { files::open(path).is_err() || handoff::may_run(path) || names_its_own_app(path) }
 
 #[cfg(target_os = "macos")]
-fn mac_marks(path: &Path) -> bool {
-    /// In the Finder's own notes on a file: bytes 8 and 9 are flags.
-    const IS_ALIAS: u8 = 0x80;
-    let has = |name: &str| xattr::get(path, name).ok().flatten();
-    has("com.apple.LaunchServices.OpenWith").is_some() || has("com.apple.FinderInfo").is_some_and(|i| i.get(8).is_some_and(|f| f & IS_ALIAS != 0))
-}
+fn names_its_own_app(path: &Path) -> bool { !matches!(xattr::get(path, "com.apple.LaunchServices.OpenWith"), Ok(None)) }
 #[cfg(not(target_os = "macos"))]
-fn mac_marks(_: &Path) -> bool { false }
+fn names_its_own_app(_: &Path) -> bool { false }
 
 #[cfg(test)]
 mod tests {
@@ -62,6 +53,7 @@ mod tests {
         let root = f.list()[0].clone();
         let ask = |name: &str| document(&f, root.join(name).to_str().unwrap());
         for n in ["a.jpg", "b.PSD", "c.pdf", "d.jpg.pdf"] { fs::write(root.join(n), "x").unwrap(); assert!(ask(n).is_ok(), "{n}") }
+        for e in DOCUMENTS { let n = format!("each.{e}"); fs::write(root.join(&n), "x").unwrap(); assert!(ask(&n).is_ok(), "{n}") }
         for n in ["a", "a.exe", "a.jpg.exe", "a.com", "a.scr", "a.bat", "a.cmd", "a.ps1", "a.vbs", "a.js", "a.hta", "a.msi", "a.lnk", "a.url", "a.reg", "a.sh", "a.command", "a.tool",
             "a.terminal", "a.workflow", "a.scpt", "a.pkg", "a.dmg", "a.webloc", "a.desktop", "a.AppImage", "a.deb", "a.py", "a.html", "a.svg", "a.jar", "a.docm", "a.zip", "a.fileloc", "a.jsx"] {
             fs::write(root.join(n), "x").unwrap();

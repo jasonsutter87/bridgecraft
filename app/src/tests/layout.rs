@@ -78,17 +78,19 @@ fn long_names_never_move_or_widen_a_panel() {
             let i = b.files.shown.iter().position(|&i| b.files.entries[i].path.ends_with(name)).unwrap();
             b.act(Act::Pick(i));
         };
+        // Fonts round differently from one computer to the next. A fraction of a pixel isn't a move.
+        let same = |a: &[f32; 7], b: [f32; 7]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 0.5);
         pick(&mut b, "a.png");
         let before = fixed(&s.rest(&mut b));
         pick(&mut b, LONG);
-        assert_eq!(before, fixed(&s.rest(&mut b)), "a long file name moved something");
+        assert!(same(&before, fixed(&s.rest(&mut b))), "a long file name moved something");
         b.act(Act::Favorite(deep.clone()));
         b.act(Act::NewCollection(LONG.into()));
         b.act(Act::Go(Place::Folder(deep.clone())));
         pick(&mut b, "a.png");
-        assert_eq!(before, fixed(&s.rest(&mut b)), "a long folder name moved something");
+        assert!(same(&before, fixed(&s.rest(&mut b))), "a long folder name moved something");
         b.look.left_bottom ^= 1;
-        assert_eq!(before, fixed(&s.rest(&mut b)), "a long collection name moved something");
+        assert!(same(&before, fixed(&s.rest(&mut b))), "a long collection name moved something");
         b.act(Act::Favorite(deep.clone()));
         b.act(Act::DeleteCollection(LONG.into()));
     }

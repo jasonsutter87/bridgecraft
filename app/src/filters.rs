@@ -7,6 +7,9 @@ use crate::widgets::outlined;
 use bridgecraft_core::filter::Facet;
 use eframe::egui::{self, vec2, Align, FontId, Layout, RichText, Sense, Ui};
 
+/// A photo can carry any number of keywords, and each row takes time to draw.
+const MOST_ROWS: usize = 300;
+
 impl Bridge {
     pub fn filters(&mut self, ui: &mut Ui) {
         const INDENT: f32 = 20.0;
@@ -33,7 +36,10 @@ impl Bridge {
     pub fn facet_rows(&mut self, ui: &mut Ui, f: Facet) {
         const DOT: f32 = 20.0;
         let mut flip = None;
-        for (value, n) in self.files.counts.get(&f).into_iter().flatten() {
+        let all = self.files.counts.get(&f).map_or(&[][..], Vec::as_slice);
+        // What is ticked stays in sight, so that it can be unticked.
+        let shown = all.iter().enumerate().filter(|(i, (value, _))| *i < MOST_ROWS || self.files.filter.has(f, value)).map(|(_, row)| row);
+        for (value, n) in shown {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 5.0;
                 let mut on = self.files.filter.has(f, value);
@@ -52,6 +58,7 @@ impl Bridge {
                 }
             });
         }
+        if all.len() > MOST_ROWS { ui.weak(format!("{} in all. Search to find others.", all.len())); }
         if let Some(v) = flip { self.files.filter.toggle(f, &v); self.files.refilter() }
     }
 

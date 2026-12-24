@@ -1,4 +1,9 @@
 //! "Open in": finds installed Craft and Adobe apps and passes files to them.
+use crate::entry::ext_of;
+#[cfg(unix)]
+use crate::entry::Kind;
+use crate::files;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -76,12 +81,141 @@ pub fn open(app: &App, files: &[PathBuf]) -> Result<(), String> {
 }
 
 /// Opens files in whatever app the system uses for them.
-pub fn open_default(files: &[PathBuf]) -> Result<(), String> {
-    if cfg!(target_os = "macos") { return run(Command::new("/usr/bin/open").args(files)) }
-    let opener = if cfg!(windows) { "explorer.exe" } else { "xdg-open" };
-    files.iter().try_for_each(|f| start(Command::new(opener).arg(f)))
+pub fn open_default(files: &[PathBuf]) -> Result<(), String> { system::open_default(files) }
+
+/// What a double-click may run rather than show. Shortcuts and web addresses are
+/// here too, since they can lead to a program.
+#[cfg(windows)]
+const PROGRAMS: &[&str] = &[
+    "exe", "com", "scr", "pif", "bat", "cmd", "ps1", "vbs", "vbe", "js", "jse", "ws", "wsf", "wsh", "wsc", "sct", "hta", "msi", "msp", "msu",
+    "msix", "msixbundle", "appx", "appxbundle", "appinstaller", "application", "appref-ms", "cpl", "msc", "gadget", "reg", "inf", "scf", "xll",
+    "chm", "jar", "jnlp", "py", "pyc", "pyo", "pyw", "pyz", "pyzw", "rb", "pl", "sh", "tcl", "ps1xml", "psc1", "mst", "vsto", "ppkg", "shb", "shs",
+    "theme", "themepack", "deskthemepack", "rdp", "iso", "img", "vhd", "vhdx", "lnk", "url", "website", "settingcontent-ms", "library-ms", "searchconnector-ms", "search-ms", "diagcab",
+];
+#[cfg(target_os = "macos")]
+const PROGRAMS: &[&str] = &[
+    "command", "tool", "terminal", "term", "sh", "bash", "zsh", "csh", "ksh", "tcl", "dylib", "app", "pkg", "mpkg", "workflow", "action", "shortcut", "scptd", "jar", "jnlp", "py", "pyw",
+    "prefpane", "saver", "qlgenerator", "mobileconfig", "configprofile", "webloc", "url", "fileloc", "inetloc", "ftploc", "afploc",
+];
+#[cfg(not(any(windows, target_os = "macos")))]
+const PROGRAMS: &[&str] = &["desktop", "appimage", "run", "bin", "out", "sh", "bash", "zsh", "csh", "ksh", "tcl", "py", "pl", "rb", "jar", "jnlp", "deb", "rpm", "snap", "flatpak", "flatpakref", "flatpakrepo", "exe", "msi", "url"];
+
+/// Documents that `Kind` doesn't name. Camera, USB and network disks often mark all
+/// files as programs, and these shouldn't raise a question there.
+#[cfg(unix)]
+const OTHER_DOCUMENTS: &[&str] = &[
+    "zip", "7z", "gz", "tar", "rar", "doc", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf", "csv", "json", "xml", "htm", "html", "css", "epub",
+    "pages", "numbers", "key", "xmp", "log", "srt", "ttf", "otf", "cube", "eps", "jp2", "heif",
+];
+/// What the Adobe apps run when they are given it.
+const SCRIPTS: &[&str] = &["jsx", "jsxbin", "jsxinc", "js", "psjs", "vbs", "scpt", "applescript"];
+
+/// Whether sending this file to a creative app could run something.
+pub fn may_run_in_app(path: &Path) -> bool {
+    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.into());
+    [path, &real].into_iter().any(|p| SCRIPTS.contains(&ending(p).as_str())) || may_run(path)
 }
 
+/// The ending without the dots and spaces after it, which some systems pass over.
+fn ending(path: &Path) -> String {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let name = name.trim_end_matches(|c: char| c == '.' || c.is_whitespace());
+    ext_of(Path::new(name))
+}
+
+/// Whether opening this file could run something, so the person should be asked first.
+pub fn may_run(path: &Path) -> bool {
+    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.into());
+    [path, &real].into_iter().any(|p| PROGRAMS.contains(&ending(p).as_str()) || system::is_program(p)) || is_alias(&real)
+}
+
+/// A Finder alias can have any name, and leads to something else.
+pub fn is_alias(path: &Path) -> bool {
+    let mut b = vec![];
+    let read = files::open(path).and_then(|f| f.take(12).read_to_end(&mut b)).is_ok();
+    (read && b.starts_with(b"book") && b.ends_with(b"mark")) || system::marked_as_alias(path)
+}
+
+/// The shell doesn't take the `\\?\` form that `canonicalize` gives.
+#[cfg(windows)]
+pub(crate) fn plain(path: &Path) -> String {
+    let p = path.to_string_lossy();
+    p.strip_prefix(r"\\?\UNC\").map(|r| format!(r"\\{r}")).or_else(|| p.strip_prefix(r"\\?\").map(str::to_owned)).unwrap_or_else(|| p.into_owned())
+}
+
+#[cfg(windows)]
+mod system {
+    use super::*;
+    use crate::icons::Session;
+    use std::sync::mpsc::{channel, RecvTimeoutError};
+    use std::time::Duration;
+    use windows::core::{HSTRING, PCWSTR};
+    use windows::Win32::UI::Shell::{AssocIsDangerous, ShellExecuteExW, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW};
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    /// The same request a double-click in Explorer makes. The name is handed over
+    /// as it is: a command line would be split up at commas and spaces.
+    fn double_click(file: &Path) -> Result<(), String> {
+        let name = HSTRING::from(plain(file));
+        let folder = HSTRING::from(file.parent().map(plain).unwrap_or_default());
+        let mut ask = SHELLEXECUTEINFOW {
+            cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC,
+            lpFile: PCWSTR(name.as_ptr()), lpDirectory: PCWSTR(folder.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default()
+        };
+        // SAFETY: the size is right, both names live until after the call, and all else is empty.
+        unsafe { ShellExecuteExW(&mut ask) }.map_err(|e| e.message())
+    }
+
+    /// On a thread of its own, because Windows may ask the person which app to use
+    /// and the window shouldn't freeze meanwhile.
+    pub fn open_default(files: &[PathBuf]) -> Result<(), String> {
+        const PATIENCE: Duration = Duration::from_secs(3);
+        let (files, (tell, told)) = (files.to_vec(), channel());
+        std::thread::spawn(move || {
+            let _shell = Session::start();
+            let _ = tell.send(files.iter().try_for_each(|f| double_click(f)));
+        });
+        match told.recv_timeout(PATIENCE) {
+            Ok(done) => done,
+            Err(RecvTimeoutError::Timeout) => Ok(()),
+            Err(RecvTimeoutError::Disconnected) => Err("Windows couldn't open it".into()),
+        }
+    }
+
+    /// Windows also passes over dots and spaces at the end of a name, and keeps its own list of types.
+    pub fn is_program(p: &Path) -> bool {
+        if ext_of(p).is_empty() || p.to_string_lossy().ends_with([' ', '.']) { return true }
+        // SAFETY: the name is a live, zero-ended string.
+        unsafe { AssocIsDangerous(&HSTRING::from(format!(".{}", ext_of(p)))) }.as_bool()
+    }
+    pub fn marked_as_alias(_: &Path) -> bool { false }
+}
+
+#[cfg(unix)]
+mod system {
+    use super::*;
+
+    pub fn open_default(files: &[PathBuf]) -> Result<(), String> {
+        if cfg!(target_os = "macos") { return run(Command::new("/usr/bin/open").args(files)) }
+        files.iter().try_for_each(|f| start(Command::new("xdg-open").arg(f)))
+    }
+
+    /// Marked as a program, and not a document by its exact ending: with a space
+    /// after it, `.jpg` is none.
+    pub fn is_program(p: &Path) -> bool {
+        use std::os::unix::fs::PermissionsExt;
+        let document = Kind::of(p) != Kind::Other || OTHER_DOCUMENTS.contains(&ext_of(p).as_str());
+        !document && p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+    }
+
+    /// In the Finder's own notes on a file: bytes 8 and 9 are flags.
+    pub fn marked_as_alias(p: &Path) -> bool {
+        const IS_ALIAS: u8 = 0x80;
+        cfg!(target_os = "macos") && xattr::get(p, "com.apple.FinderInfo").ok().flatten().is_some_and(|i| i.get(8).is_some_and(|f| f & IS_ALIAS != 0))
+    }
+}
+
+#[cfg_attr(windows, allow(dead_code))] // only the Mac has such a helper
 /// Waits for a short-lived helper and reports what it says went wrong.
 fn run(cmd: &mut Command) -> Result<(), String> {
     let out = cmd.output().map_err(|e| e.to_string())?;
@@ -91,3 +225,37 @@ fn run(cmd: &mut Command) -> Result<(), String> {
 /// Starts a program and leaves it running. It gets no input or output of ours:
 /// for the assistant's server, those carry the conversation.
 fn start(cmd: &mut Command) -> Result<(), String> { cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map(drop).map_err(|e| e.to_string()) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_script_for_a_creative_app_is_known() {
+        for n in ["a.jsx", "a.JSXBIN", "a.js", "a.jsx "] { assert!(may_run_in_app(Path::new(n)), "{n}") }
+        for n in ["a.psd", "a.jpg", "a.aep", "jsx.png"] { assert!(!may_run_in_app(Path::new(n)), "{n}") }
+    }
+    #[test]
+    fn what_a_double_click_would_run_is_known() {
+        let d = tempfile::tempdir().unwrap();
+        let make = |name: &str| { let p = d.path().join(name); std::fs::write(&p, "x").unwrap(); p };
+        for n in ["a.jpg", "b.PSD", "c.pdf", "d.txt", "e.zip", "f.command.jpg", "g,h.mp4"] { assert!(!may_run(&make(n)), "{n}") }
+        let here: &[&str] = if cfg!(windows) { &["a.exe", "a.CMD", "a.jpg.lnk", "a.js", "a", "a.pyc", "a.theme", "a.vhdx", "a.hta", "a.ade"] } else if cfg!(target_os = "macos") { &["a.command", "a.TOOL", "a.pkg", "a.webloc", "a.tcl", "a.term", "a.dylib", "a.command ", "a.command. ."] } else { &["a.desktop", "a.AppImage", "a.sh", "a.zsh", "a.out", "a.flatpak", "a.sh "] };
+        for n in here { assert!(may_run(&make(n)), "{n}") }
+        std::fs::write(d.path().join("alias.jpg"), b"book\0\0\0\0mark\0\0\0\0").unwrap();
+        assert!(may_run(&d.path().join("alias.jpg")));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{symlink, PermissionsExt};
+            let bare = make("README");
+            assert!(!may_run(&bare));
+            std::fs::set_permissions(&bare, std::fs::Permissions::from_mode(0o755)).unwrap();
+            assert!(may_run(&bare));
+            // A disk that marks everything asks only about what isn't a document.
+            let marked = |name: &str| { let p = make(name); std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o777)).unwrap(); may_run(&p) };
+            for n in ["m.jpg", "m.CR3", "m.heic", "m.psd", "m.mov", "m.pdf", "m.zip", "m.xlsx", "m.xmp"] { assert!(!marked(n), "{n}") }
+            for n in ["m.jpg ", "m.jpg.", "m.xyz", "m"] { assert!(marked(n), "{n:?}") }
+            symlink(d.path().join(here[0]), d.path().join("holiday.jpg")).unwrap();
+            assert!(may_run(&d.path().join("holiday.jpg")), "a link to a program");
+        }
+    }
+}

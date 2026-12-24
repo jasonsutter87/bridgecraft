@@ -50,3 +50,17 @@ pub fn exif(main: &[(u16, u16, Vec<u8>)], sub: &[(u16, u16, Vec<u8>)]) -> Vec<u8
 }
 pub fn ratio(a: i32, b: i32) -> Vec<u8> { [a.to_le_bytes(), b.to_le_bytes()].concat() }
 pub fn segment(marker: u8, body: &[u8]) -> Vec<u8> { [&[0xFF, marker][..], &(body.len() as u16 + 2).to_be_bytes(), body].concat() }
+
+/// Runs an ignored test in a process of its own: some mistakes would end this one,
+/// and others would never end. Says how it went wrong, if it did.
+pub fn alone(test: &str, limit: std::time::Duration) -> Result<(), String> {
+    use std::process::{Command, Stdio};
+    let start = std::time::Instant::now();
+    let mut child = Command::new(std::env::current_exe().unwrap()).args(["--exact", test, "--ignored", "--test-threads=1"])
+        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+    loop {
+        if let Some(s) = child.try_wait().unwrap() { return if s.success() { Ok(()) } else { Err(s.to_string()) } }
+        if start.elapsed() > limit { child.kill().unwrap(); child.wait().unwrap(); return Err("took too long".into()) }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}

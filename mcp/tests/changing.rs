@@ -2,7 +2,7 @@
 mod client;
 use bridgecraft_core::library::Library;
 use bridgecraft_core::meta::{self, sidecar, Edit};
-use client::{picture, place, Place, OLD};
+use client::{picture, place, Client, Place, OLD};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::fs;
@@ -311,4 +311,50 @@ fn a_neighbour_that_appears_after_the_preview_gets_no_tags() {
     p.picture("b.dng");
     assert!(c.refused("rename_apply", json!({ "plan": v["plan"] })).contains("share"));
     assert!(f.exists() && !p.inside.join("b.xmp").exists());
+}
+
+#[test]
+fn hidden_characters_in_names_are_spelled_out_and_still_work() {
+    let p = place();
+    let names = ["a\u{202e}gpj.psd", "tag\u{e0041}\u{e0042}.psd", "zero\u{200b}.psd"];
+    for n in names { fs::write(p.inside.join(n), n).unwrap() }
+    // On these systems a name can also be the very text that stands for one.
+    #[cfg(unix)]
+    fs::write(p.inside.join(r"a\u{202e}gpj.psd"), "plain").unwrap();
+    p.save(&Library { collections: [("Odd".into(), vec![p.inside.join(names[0])])].into(), ..Default::default() });
+    let mut c = p.start(OLD);
+    let see = |c: &mut Client, tool: &str, args: Value| {
+        let v = c.tool(tool, args);
+        assert!(!v.to_string().contains(['\u{202e}', '\u{e0041}', '\u{e0042}', '\u{200b}']), "{tool}: {v}");
+        assert_eq!(v["isError"], false, "{v}");
+        v["structuredContent"].clone()
+    };
+    let all = see(&mut c, "browse", json!({ "folder": p.inside }));
+    let paths: Vec<Value> = all["files"].as_array().unwrap().iter().map(|f| f["path"].clone()).collect();
+    assert!(paths.iter().any(|p| p.as_str().unwrap().contains(r"tag\u{e0041}\u{e0042}.psd")), "{paths:?}");
+    // Sent back as shown, each means its own file.
+    for (i, path) in paths.iter().enumerate() {
+        let v = see(&mut c, "tag_files", json!({ "paths": [path], "add_keywords": [format!("k{i}")] }));
+        assert_eq!((&v["files"][0]["path"], &v["files"][0]["after"]["keywords"]), (path, &json!([format!("k{i}")])));
+    }
+    assert_eq!(see(&mut c, "file_info", json!({ "paths": paths }))["files"].as_array().unwrap().len(), paths.len());
+    see(&mut c, "browse", json!({ "collection": "Odd" }));
+    see(&mut c, "collection_add", json!({ "name": "Odd", "paths": paths }));
+    assert!(see(&mut c, "collection_delete", json!({ "name": "Odd" }))["held"].is_array());
+    see(&mut c, "trash_preview", json!({ "paths": paths }));
+    let plan = see(&mut c, "rename_preview", json!({ "paths": paths, "pattern": "clean {n}" }));
+    see(&mut c, "rename_apply", json!({ "plan": plan["plan"] }));
+    see(&mut c, "rename_undo", json!({}));
+    for n in names { assert_eq!(fs::read_to_string(p.inside.join(n)).unwrap(), n) }
+    let error = c.tool("file_info", json!({ "paths": [p.inside.join("none\u{202e}")] })).to_string() + &c.refused("tag_files", json!({ "paths": [p.inside.join("none\u{202e}")], "rating": 1 }));
+    assert!(!error.contains('\u{202e}'), "{error}");
+}
+
+#[test]
+fn a_plain_file_does_not_become_a_program() {
+    let p = place();
+    fs::write(p.inside.join("notes"), "x").unwrap();
+    let mut c = p.start(OLD);
+    assert!(c.refused("rename_preview", json!({ "paths": [p.inside.join("notes")], "pattern": "run.command" })).contains("ending"));
+    c.ok("rename_preview", json!({ "paths": [p.inside.join("notes")], "pattern": "run" }));
 }

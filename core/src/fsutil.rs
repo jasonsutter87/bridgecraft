@@ -1,5 +1,5 @@
 //! Safe file replacement: a reader sees the old bytes or the new ones, never half.
-use crate::attributes;
+use crate::{attributes, files};
 use crate::entry::{stamp, Stamp};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
@@ -14,20 +14,47 @@ pub fn temp_beside(path: &Path) -> PathBuf {
     path.with_file_name(format!(".bridgecraft-{}-{n}.tmp", std::process::id()))
 }
 
-pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> { save(path, bytes, attributes::swap) }
+/// Whether something has this name, if only a link that leads nowhere.
+pub fn is_taken(path: &Path) -> bool { path.symlink_metadata().is_ok() }
+
+/// Gives a file a new name and never replaces anything.
+pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
+    match attributes::rename_new(from, to) {
+        Err(e) if e.kind() == io::ErrorKind::Unsupported => rename_carefully(from, to),
+        done => done,
+    }
+}
+
+/// For disks that can't refuse to replace, such as a camera's. A second name for
+/// a file never replaces anything either. Where there are no second names, or for
+/// a link, all we can do is look right before.
+fn rename_carefully(from: &Path, to: &Path) -> io::Result<()> {
+    if is_taken(to) { return Err(io::ErrorKind::AlreadyExists.into()) }
+    if from.symlink_metadata()?.is_file() {
+        match fs::hard_link(from, to) {
+            Ok(()) => return fs::remove_file(from).inspect_err(|_| { let _ = fs::remove_file(to); }),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => return Err(e),
+            Err(_) => {}
+        }
+    }
+    fs::rename(from, to)
+}
+
+pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> { save(path, bytes, false, attributes::swap) }
+
+/// The same, for a file that other users of this computer shouldn't read.
+pub fn replace_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    if path.is_file() { attributes::close_to_others(path) }
+    save(path, bytes, true, attributes::swap)
+}
 
 /// Replaces a file only if it is still as it was when it was read, so what
 /// another app saved in between isn't lost. `None` means there was no file.
 pub fn replace_unchanged(path: &Path, bytes: &[u8], was: Option<Stamp>) -> io::Result<()> {
     let changed = || io::Error::new(io::ErrorKind::ResourceBusy, "another app just changed this file");
-    save(path, bytes, |tmp, target| {
+    save(path, bytes, false, |tmp, target| {
         if was.is_none() {
-            // Unlike a rename, a link never replaces a file that appeared meanwhile.
-            return match fs::hard_link(tmp, target) {
-                Ok(()) => { let _ = fs::remove_file(tmp); Ok(()) }
-                Err(_) if target.exists() => Err(changed()),
-                Err(_) => attributes::swap(tmp, target), // not every disk has links
-            };
+            return rename_new(tmp, target).map_err(|e| if e.kind() == io::ErrorKind::AlreadyExists { changed() } else { e });
         }
         // Other copies of BridgeCraft wait their turn between the check and the swap.
         let _turn = attributes::hold(target)?;
@@ -37,7 +64,10 @@ pub fn replace_unchanged(path: &Path, bytes: &[u8], was: Option<Stamp>) -> io::R
 }
 
 /// Writes the new file beside the old one, then `finish` puts it in place.
-fn save(path: &Path, bytes: &[u8], finish: impl FnOnce(&Path, &Path) -> io::Result<()>) -> io::Result<()> {
+fn save(path: &Path, bytes: &[u8], private: bool, finish: impl FnOnce(&Path, &Path) -> io::Result<()>) -> io::Result<()> {
+    if path.is_symlink() && !path.exists() {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "it is a link, and what it leads to isn't there"));
+    }
     // Follow symlinks, so the link survives and its target is updated.
     let target = if path.exists() { fs::canonicalize(path)? } else { path.to_path_buf() };
     let old = fs::metadata(&target).ok();
@@ -45,7 +75,7 @@ fn save(path: &Path, bytes: &[u8], finish: impl FnOnce(&Path, &Path) -> io::Resu
         return Err(io::Error::new(io::ErrorKind::PermissionDenied, "the file is locked"));
     }
     let tmp = temp_beside(&target);
-    let result = write_new(&tmp, bytes, &target, old.as_ref()).and_then(|_| finish(&tmp, &target));
+    let result = write_new(&tmp, bytes, &target, old.as_ref(), private).and_then(|_| finish(&tmp, &target));
     if result.is_err() {
         let _ = fs::remove_file(&tmp);
     }
@@ -54,16 +84,16 @@ fn save(path: &Path, bytes: &[u8], finish: impl FnOnce(&Path, &Path) -> io::Resu
 
 /// Copies a small file, attributes and all, to a name that must be free.
 pub fn copy_new(from: &Path, to: &Path) -> io::Result<()> {
-    let result = fs::read(from).and_then(|b| write_new(to, &b, from, fs::metadata(from).ok().as_ref()));
+    let result = files::read(from, files::LARGEST).and_then(|b| write_new(to, &b, from, fs::metadata(from).ok().as_ref(), false));
     if result.as_ref().is_err_and(|e| e.kind() != io::ErrorKind::AlreadyExists) { let _ = fs::remove_file(to); }
     result
 }
 
 /// The whole new file, on the disk for good, and otherwise like the `old` one.
-fn write_new(tmp: &Path, bytes: &[u8], target: &Path, old: Option<&fs::Metadata>) -> io::Result<()> {
+fn write_new(tmp: &Path, bytes: &[u8], target: &Path, old: Option<&fs::Metadata>, private: bool) -> io::Result<()> {
     let mut how = OpenOptions::new();
     how.write(true).create_new(true);
-    if let Some(m) = old { attributes::as_private(&mut how, m) }
+    match old { Some(m) => attributes::as_private(&mut how, m), None if private => attributes::for_us_only(&mut how), None => {} }
     let mut f = how.open(tmp)?;
     f.write_all(bytes)?;
     if let Some(m) = old {
@@ -87,3 +117,36 @@ fn keep_created(f: &File, old: &fs::Metadata) {
 }
 #[cfg(not(any(windows, target_os = "macos")))]
 fn keep_created(_: &File, _: &fs::Metadata) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_rename_never_replaces_what_is_there() {
+        for rename in [rename_new, rename_carefully] {
+            let keep = tempfile::tempdir().unwrap();
+            let d = keep.path();
+            let (a, b) = (d.join("a"), d.join("b"));
+            fs::write(&a, "a").unwrap();
+            fs::write(&b, "b").unwrap();
+            fs::create_dir(d.join("folder")).unwrap();
+            #[allow(unused_mut)]
+            let mut taken = vec![b.clone(), d.join("folder")];
+            #[cfg(unix)]
+            for (to, link) in [("gone", "broken"), ("b", "link")] {
+                std::os::unix::fs::symlink(d.join(to), d.join(link)).unwrap();
+                taken.push(d.join(link));
+            }
+            for t in &taken { assert_eq!(rename(&a, t).unwrap_err().kind(), io::ErrorKind::AlreadyExists, "{}", t.display()) }
+            assert_eq!((fs::read(&a).unwrap(), fs::read(&b).unwrap()), (b"a".to_vec(), b"b".to_vec()));
+            assert!(taken.iter().all(|t| is_taken(t)));
+            rename(&a, &d.join("free é")).unwrap();
+            assert!(!is_taken(&a) && fs::read(d.join("free é")).unwrap() == b"a");
+            assert_eq!(rename(&a, &d.join("new")).unwrap_err().kind(), io::ErrorKind::NotFound);
+            // A link itself is renamed, not what it leads to.
+            #[cfg(unix)]
+            { assert!(rename(&d.join("broken"), &b).is_err() && fs::read(&b).unwrap() == b"b");
+              rename(&d.join("broken"), &d.join("still broken")).unwrap(); assert!(d.join("still broken").is_symlink()) }
+        }
+    }
+}

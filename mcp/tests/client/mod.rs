@@ -115,4 +115,12 @@ impl Client {
         (ok, said)
     }
 }
+impl Client {
+    /// Hangs up while calls are at work, and returns the answers that still came.
+    pub fn leave(mut self) -> Vec<Value> {
+        drop(self.input.take());
+        assert!(self.child.wait().unwrap().success());
+        self.lines.iter().map(|l| serde_json::from_str(&l).unwrap()).collect()
+    }
+}
 impl Drop for Client { fn drop(&mut self) { let _ = self.child.kill(); let _ = self.child.wait(); } }

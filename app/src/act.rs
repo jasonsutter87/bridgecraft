@@ -12,7 +12,7 @@ use std::path::PathBuf;
 pub enum Act {
     Go(Place), Back, Forward, Up, Refresh,
     Click(usize, Modifiers), Pick(usize), Step(isize), SelectAll, SelectNone,
-    Open, OpenIn(usize), Tag(Edit), Review(bool),
+    Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
     Sort(SortBy, bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     Rename, UndoRename, NewFolder(String), Bin,
@@ -45,6 +45,7 @@ impl Bridge {
             Act::NewFolder(name) => self.new_folder(&name),
             Act::Bin => self.discard(),
             Act::Open => self.open(),
+            Act::OpenAnyway => { self.forms.dialog = Dialog::None; let files = std::mem::take(&mut self.forms.to_open); let app = self.forms.to_app.take(); self.hand_over(&files, app.as_ref()) }
             Act::OpenIn(i) => self.open_in(i),
             Act::Tag(edit) => for p in self.files.selected_files() { self.tagger.edit(p, edit.clone()) },
             Act::Review(on) => { self.review = on && self.can_review(); self.look.reveal = true }
@@ -84,13 +85,28 @@ impl Bridge {
         let Some(e) = self.files.current() else { return };
         if e.kind == Kind::Folder { return self.act(Act::Go(Place::Folder(e.path.clone()))) }
         let files = self.files.selected_files();
-        self.message = handoff::open_default(&files).map_or_else(|e| e, |_| format!("Opened {}", count(files.len(), "file")));
+        let ask = files.iter().any(|p| handoff::may_run(p));
+        self.open_or_ask(files, None, ask);
     }
 
     fn open_in(&mut self, app: usize) {
         let files = self.files.selected_files();
-        let (Some(app), false) = (self.apps.get(app), files.is_empty()) else { return };
-        self.message = handoff::open(app, &files).map_or_else(|e| e, |_| format!("Sent {} to {}", count(files.len(), "file"), app.name));
+        let (Some(app), false) = (self.apps.get(app).cloned(), files.is_empty()) else { return };
+        let ask = files.iter().any(|p| handoff::may_run_in_app(p));
+        self.open_or_ask(files, Some(app), ask);
+    }
+
+    fn open_or_ask(&mut self, files: Vec<PathBuf>, app: Option<handoff::App>, ask: bool) {
+        if !ask { return self.hand_over(&files, app.as_ref()) }
+        (self.forms.dialog, self.forms.to_open, self.forms.to_app) = (Dialog::Run, files, app);
+    }
+
+    fn hand_over(&mut self, files: &[PathBuf], app: Option<&handoff::App>) {
+        let n = count(files.len(), "file");
+        self.message = match app {
+            None => handoff::open_default(files).map_or_else(|e| e, |_| format!("Opened {n}")),
+            Some(a) => handoff::open(a, files).map_or_else(|e| e, |_| format!("Sent {n} to {}", a.name)),
+        };
     }
 
     fn new_folder(&mut self, name: &str) {

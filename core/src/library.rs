@@ -1,12 +1,15 @@
 //! Favorites and collections. Collections only point at files; they never move them.
 use crate::entry::{self, Entry};
-use crate::{fsutil, rename::Step};
+use crate::{attributes, files, fsutil, rename::Step};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs::{self, File, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
+
+/// Room for about a million files.
+const LARGEST: u64 = 256 * 1024 * 1024;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -21,16 +24,16 @@ impl Library {
     /// A missing file is an empty library. A damaged one is an error, so the
     /// caller can avoid saving over it.
     pub fn load(file: &Path) -> Result<Library, String> {
-        match fs::read(file) {
+        match files::read(file, LARGEST) {
             Ok(b) => serde_json::from_slice(&b).map_err(|e| format!("{} is damaged: {e}", file.display())),
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Library::default()),
             Err(e) => Err(e.to_string()),
         }
     }
     pub fn save(&self, file: &Path) -> Result<(), String> {
-        if let Some(d) = file.parent() { fs::create_dir_all(d).map_err(|e| e.to_string())? }
+        make_home(file)?;
         let b = serde_json::to_vec_pretty(self).map_err(|e| e.to_string())?;
-        fsutil::replace(file, &b).map_err(|e| e.to_string())
+        fsutil::replace_private(file, &b).map_err(|e| e.to_string())
     }
     /// Makes one change to the saved library and returns all of it. Another copy
     /// of BridgeCraft may have changed it since we last looked, so it is read
@@ -51,13 +54,24 @@ impl Library {
     }
 }
 
+/// BridgeCraft's own folder. Which folders someone uses is nobody else's business.
+fn make_home(file: &Path) -> Result<(), String> {
+    let Some(d) = file.parent().filter(|d| !d.is_dir()) else { return Ok(()) };
+    fs::create_dir_all(d).map_err(|e| e.to_string())?;
+    attributes::close_to_others(d);
+    Ok(())
+}
+
 /// Waits until no other copy is changing the library. The turn ends when this is
 /// dropped, or when the program ends for any reason.
 fn turn(file: &Path) -> Result<Option<File>, String> {
     const PATIENCE: Duration = Duration::from_secs(3);
     let start = Instant::now();
-    if let Some(d) = file.parent() { fs::create_dir_all(d).map_err(|e| e.to_string())? }
-    let lock = File::create(file.with_extension("lock")).map_err(|e| e.to_string())?;
+    make_home(file)?;
+    let (at, mut how) = (file.with_extension("lock"), File::options());
+    attributes::for_us_only(how.write(true).create(true).truncate(true));
+    let lock = how.open(&at).map_err(|e| e.to_string())?;
+    attributes::close_to_others(&at);
     loop {
         match lock.try_lock() {
             Ok(()) => return Ok(Some(lock)),

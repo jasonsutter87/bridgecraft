@@ -1,7 +1,7 @@
 //! Tools that only look. Everything they find passes the folder rules again,
 //! and everything they say about a file is a field of its own.
 use crate::server::{State, PATIENCE};
-use crate::text::clean;
+use crate::text::{self, clean};
 use base64::Engine;
 use bridgecraft_core::entry::{self, sort, Entry, Kind, SortBy};
 use bridgecraft_core::facts::{self, Facts, Named};
@@ -15,6 +15,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::Instant;
 
 const PAGE: usize = 200;
@@ -152,7 +153,9 @@ fn entry_json(e: &Entry) -> Value {
     if let Some(m) = e.modified.and_then(entry::moment) { v["modified"] = m.into() }
     if e.kind != Kind::Folder {
         v["bytes"] = e.size.into();
-        v["tags"] = tags_json(meta::read(&e.path).unwrap_or_default());
+        let tags = meta::read(&e.path);
+        if let Err(e) = &tags { v["tags_error"] = clean(e).into() }
+        v["tags"] = tags_json(tags.unwrap_or_default());
     }
     v
 }
@@ -193,7 +196,7 @@ impl State {
 
     fn allowed_in(&self, folder: Option<&str>, collection: Option<&str>) -> Result<(Vec<Entry>, usize), String> {
         let (place, library) = match (folder, collection) {
-            (Some(f), None) => (Place::Folder(self.folders.folder(f)?), Library::default()),
+            (Some(f), None) => (Place::Folder(self.folders.folder(&text::path(f))?), Library::default()),
             (None, Some(c)) => { let l = self.library()?; (Place::Collection(self.collection(&l, c)?), l) }
             _ => return Err("give a folder or a collection, not both".into()),
         };
@@ -247,12 +250,11 @@ impl State {
 
     pub fn file_info(&self, a: Paths) -> Result<Value, String> {
         at_most(&a.paths, MOST_INFO)?;
-        let files = page(a.paths.iter().map(|p| match self.folders.file(p) {
+        let files = page(a.paths.iter().map(|p| match self.folders.file(&text::path(p)) {
             Err(e) => json!({ "path": p, "error": e }),
             Ok(path) => {
                 let mut v = entry::load(&path).map_or(Value::Null, |e| entry_json(&e));
                 v["facts"] = facts_json(&shown_facts(&path));
-                if let Err(e) = meta::read(&path) { v["tags_error"] = clean(&e).into() }
                 v
             }
         }), MOST_INFO);
@@ -262,11 +264,17 @@ impl State {
 
     /// A JPEG of the picture, as text.
     pub fn look_at_file(&self, a: Look) -> Result<String, String> {
-        let path = self.folders.file(&a.path)?;
+        let path = self.folders.file(&text::path(&a.path))?;
         if !pictures::can_show(Kind::of(&path)) { return Err("is not a picture".into()) }
-        if facts::read(&path).size.is_some_and(|[w, h]| w as u64 * h as u64 > MOST_PIXELS) { return Err("has too many pixels to open safely".into()) }
+        let said = facts::read(&path).size.map(|[w, h]| w as u64 * h as u64);
+        let found = pictures::pixels(&path).map_err(|e| e.to_string())?;
+        if said.max(found).is_some_and(|n| n > MOST_PIXELS) { return Err("has too many pixels to open safely".into()) }
         let side = a.size.unwrap_or(LARGEST_SIDE).clamp(16, LARGEST_SIDE);
+        // One at a time: a single large picture can need gigabytes. Few can wait here, see `PICTURES`.
+        static TURN: Mutex<()> = Mutex::new(());
+        let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
         let picture = pictures::decode(&Session::start(), &path, side).ok_or("can't be shown on this computer")?;
+        drop(turn);
         picture_text(picture)
     }
 

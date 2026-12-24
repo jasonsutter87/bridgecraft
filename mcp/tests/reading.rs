@@ -74,8 +74,29 @@ fn a_picture_with_absurd_dimensions_is_not_opened() {
     for n in [60_000u32, 60_000] { b.extend(n.to_le_bytes()) }
     b.extend([1, 0, 24, 0]);
     b.extend([0; 24]);
-    fs::write(p.inside.join("huge.bmp"), b).unwrap();
-    assert!(c.refused("look_at_file", json!({ "path": p.inside.join("huge.bmp") })).contains("too many pixels"));
+    // Another ending doesn't get it past the check.
+    for n in ["huge.bmp", "huge.cr2", "huge.psd"] {
+        fs::write(p.inside.join(n), &b).unwrap();
+        assert!(c.refused("look_at_file", json!({ "path": p.inside.join(n) })).contains("too many pixels"), "{n}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_pipe_among_the_files_holds_nothing_up() {
+    let p = place();
+    let mut c = p.start(OLD);
+    let a = p.inside.join("a.psd");
+    fs::write(&a, "8BPS").unwrap();
+    for n in ["a.psd.xmp", "b.jpg"] { assert!(std::process::Command::new("mkfifo").arg(p.inside.join(n)).status().unwrap().success()) }
+    let start = std::time::Instant::now();
+    let v = c.ok("browse", json!({ "folder": p.inside }));
+    assert_eq!(v["total"], 1, "{v}");
+    assert!(v["files"][0]["tags_error"].as_str().unwrap().contains("ordinary file"), "{v}");
+    assert!(c.ok("file_info", json!({ "paths": [a] }))["files"][0]["tags_error"].is_string());
+    assert!(c.ok("tag_files", json!({ "paths": [a], "rating": 5 }))["files"][0]["error"].is_string());
+    c.ok("new_folder", json!({ "parent": p.inside, "name": "still works" }));
+    assert!(c.finish().0 && start.elapsed().as_secs() < 10);
 }
 
 #[test]
@@ -166,4 +187,54 @@ fn a_listing_leaves_out_what_leads_outside() {
     assert_eq!((&v["files"], &v["left_out"]), (&json!([]), &json!(3)));
     let n = c.ok("filter_counts", json!({ "folder": p.inside }));
     assert_eq!((&n["files"], &n["type"]), (&json!(0), &json!([])));
+}
+
+/// A server that has begun two slow pictures, and the folder they are in.
+#[cfg(target_os = "macos")]
+fn busy_server(p: &client::Place) -> Client {
+    let line: String = (0..5000).map(|i| format!("L{} {}", i * 1919 % 3000, i * 2729 % 3000)).collect();
+    let path = format!(r#"<path d="M0 0{line}" opacity=".5"/>"#);
+    let drawing = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="3000">{}</svg>"#, path.repeat(400));
+    let mut c = p.start(OLD);
+    for (id, name) in [(98, "1.svg"), (99, "2.svg")] {
+        let slow = p.inside.join(name);
+        fs::write(&slow, &drawing).unwrap();
+        c.send(&json!({ "jsonrpc": "2.0", "id": id, "method": "tools/call", "params": { "name": "bridgecraft_look_at_file", "arguments": { "path": slow } } }).to_string());
+    }
+    assert!(within_a_minute(|| !converters(p).is_empty()), "the converter never started");
+    c
+}
+#[cfg(target_os = "macos")]
+fn converters(p: &client::Place) -> String {
+    let out = std::process::Command::new("/usr/bin/pgrep").args(["-f", &format!("^/usr/bin/sips.*{}", p.inside.display())]).output().unwrap();
+    String::from_utf8(out.stdout).unwrap()
+}
+#[cfg(target_os = "macos")]
+fn within_a_minute(ok: impl Fn() -> bool) -> bool {
+    (0..600).any(|_| ok() || { std::thread::sleep(std::time::Duration::from_millis(100)); false })
+}
+#[cfg(target_os = "macos")]
+fn end(converters: &str) { for id in converters.lines() { let _ = std::process::Command::new("/bin/kill").args(["-9", id]).status(); } }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_picture_under_way_ends_with_the_server() {
+    let p = place();
+    let mut answered: Vec<_> = busy_server(&p).leave().iter().map(|v| v["id"].as_i64().unwrap()).collect();
+    let left = converters(&p);
+    end(&left);
+    assert_eq!(left, "");
+    // Together they may take 10 seconds, but the server waits for only 5.
+    answered.sort();
+    assert_eq!(answered, [98, 99], "neither kept the server");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_picture_under_way_ends_even_if_the_server_is_killed() {
+    let p = place();
+    drop(busy_server(&p));
+    let ended = within_a_minute(|| converters(&p).is_empty());
+    end(&converters(&p));
+    assert!(ended);
 }

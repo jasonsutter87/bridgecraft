@@ -1,6 +1,7 @@
 //! Naming things. Batch rename: preview first, then all or nothing. Sidecars move with their file.
 use crate::entry::ext_of;
-use crate::fsutil::{self, temp_beside};
+use crate::files;
+use crate::fsutil::{self, is_taken, rename_new, temp_beside};
 use crate::meta::{by_sidecar, sidecar};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::{fs, io};
@@ -28,7 +29,7 @@ fn is_device(name: &str) -> bool {
 pub fn new_folder(parent: &Path, name: &str) -> Result<PathBuf, String> {
     check_name(name)?;
     let p = parent.join(name);
-    fs::create_dir(&p).map_err(|e| if p.exists() { format!("\"{name}\" already exists") } else { e.to_string() })?;
+    fs::create_dir(&p).map_err(|e| if is_taken(&p) { format!("\"{name}\" already exists") } else { e.to_string() })?;
     Ok(p)
 }
 
@@ -55,11 +56,11 @@ fn check(steps: &[Step]) -> Result<(), String> {
     let mut seen = HashSet::new();
     for m in moves.iter().filter(|m| m.how != How::Drop) {
         if !seen.insert(key(&m.to)) { return Err(format!("two files would be named {}", m.to.display())) }
-        if m.to.exists() && !leaving.contains(&key(&m.to)) { return Err(format!("{} already exists", m.to.display())) }
+        if is_taken(&m.to) && !leaving.contains(&key(&m.to)) { return Err(format!("{} already exists", m.to.display())) }
     }
     for s in steps {
         let there = sidecar(&s.to);
-        if there.exists() && !sidecar(&s.from).exists() && !leaving.contains(&key(&there)) { return Err(format!("{} already exists and would give {} its tags", there.display(), s.to.display())) }
+        if is_taken(&there) && !is_taken(&sidecar(&s.from)) && !leaving.contains(&key(&there)) { return Err(format!("{} already exists and would give {} its tags", there.display(), s.to.display())) }
     }
     check_sharing(steps, &moves)
 }
@@ -146,8 +147,8 @@ fn drop_doubles(files: &[Move], sides: &mut Vec<Move>) {
     let leaving: HashSet<_> = files.iter().chain(sides.iter().filter(|m| m.how == How::Move)).map(|m| key(&m.from)).collect();
     let mut arriving: HashMap<String, PathBuf> = HashMap::new();
     sides.retain_mut(|m| {
-        let there = if m.to.exists() && !leaving.contains(&key(&m.to)) { Some(&m.to) } else { arriving.get(&key(&m.to)) };
-        let same = there.is_some_and(|t| fs::read(t).is_ok_and(|a| fs::read(&m.from).is_ok_and(|b| a == b)));
+        let there = if is_taken(&m.to) && !leaving.contains(&key(&m.to)) { Some(&m.to) } else { arriving.get(&key(&m.to)) };
+        let same = there.is_some_and(|t| files::read(t, files::LARGEST).is_ok_and(|a| files::read(&m.from, files::LARGEST).is_ok_and(|b| a == b)));
         if !same { arriving.insert(key(&m.to), m.from.clone()); return true }
         let keep = m.how == How::Move;
         m.how = How::Drop;
@@ -164,7 +165,7 @@ pub fn apply(steps: &[Step]) -> Result<(), String> {
     let mut done = vec![];
     let Err(e) = run(moves(steps), &mut done) else { return Ok(()) };
     let stuck: Vec<String> = done.iter().rev().filter_map(|d| match d {
-        Done::Moved(from, to) => fs::rename(to, from).is_err().then(|| to.display().to_string()),
+        Done::Moved(from, to) => rename_new(to, from).is_err().then(|| to.display().to_string()),
         Done::Made(copy) => fs::remove_file(copy).is_err().then(|| copy.display().to_string()),
     }).collect();
     Err(if stuck.is_empty() { e } else { format!("{e}; could not restore: {}", stuck.join(", ")) })
@@ -172,7 +173,7 @@ pub fn apply(steps: &[Step]) -> Result<(), String> {
 
 fn run(mut all: Vec<Move>, done: &mut Vec<Done>) -> Result<(), String> {
     let says = |p: &Path, e: io::Error| format!("{}: {e}", p.display());
-    let step = |from: &Path, to: &Path, done: &mut Vec<Done>| fs::rename(from, to).map(|_| done.push(Done::Moved(from.into(), to.into())));
+    let step = |from: &Path, to: &Path, done: &mut Vec<Done>| rename_new(from, to).map(|_| done.push(Done::Moved(from.into(), to.into())));
     // Copies first, while the sidecar they are made from is still there.
     all.sort_by_key(|m| m.how != How::Copy);
     let aside = needs_temporary_name(&all);
@@ -195,7 +196,7 @@ fn run(mut all: Vec<Move>, done: &mut Vec<Done>) -> Result<(), String> {
     for i in order {
         let to = &all[i].to;
         if all[i].how == How::Drop { continue }
-        if to.exists() {
+        if is_taken(to) {
             let what = if is_sidecar(to) { "already exists with other tags" } else { "already exists" };
             return Err(format!("{} {what}", to.display()));
         }

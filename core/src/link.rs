@@ -271,7 +271,7 @@ mod system {
     }
 
     pub fn connect(at: &Path) -> io::Result<Stream> {
-        let name = fs::read_to_string(at)?;
+        let name = crate::files::text(at, 256)?;
         let random = name.strip_prefix(PREFIX).is_some_and(|r| r.len() == 32 && r.bytes().all(|b| b.is_ascii_hexdigit()));
         if !random { return Err(io::ErrorKind::InvalidData.into()) }
         Stream::connect(name.as_str().to_fs_name::<GenericFilePath>()?)
