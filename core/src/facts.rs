@@ -52,7 +52,13 @@ impl Facts {
     }
 }
 
-pub fn read(path: &Path) -> Facts {
+pub fn read(path: &Path) -> Facts { read_and_place(path, true) }
+
+/// The same, but for the place it doesn't look at all, so that not even the time this
+/// takes depends on whether there is one.
+pub fn read_without_place(path: &Path) -> Facts { Facts { spot: None, ..read_and_place(path, false) } }
+
+fn read_and_place(path: &Path, place: bool) -> Facts {
     let kind = Kind::of(path);
     let mut f = Facts::default();
     let mut exif = None;
@@ -74,7 +80,7 @@ pub fn read(path: &Path) -> Facts {
         }
     }
     if let Some(e) = &exif { from_exif(e, kind, &ext_of(path), &mut f) }
-    let (credits, spot) = meta::credits_and_spot(path, f.spot.is_none());
+    let (credits, spot) = meta::credits_and_spot(path, place && f.spot.is_none());
     f.spot = f.spot.or(spot);
     for (name, value) in credits {
         match f.credits.iter_mut().find(|c| c.0 == name) { Some(c) => c.1 = value, None => f.credits.push((name, value)) }

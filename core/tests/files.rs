@@ -354,6 +354,13 @@ fn where_a_picture_was_taken() {
     fs::write(d.join("e.xmp"), xmp("20,0N", "30,0W")).unwrap();
     assert!(is(read("e.cr3", b"RAW"), 20.0, -30.0));
 
+    // Who mustn't know the place gets everything else, whatever says it.
+    for n in ["a.jpg", "a.png", "d.png", "e.cr3"] {
+        let all = facts::read(&d.join(n));
+        assert!(all.spot.is_some());
+        assert_eq!(facts::read_without_place(&d.join(n)), facts::Facts { spot: None, ..all }, "{n}");
+    }
+
     // Tagging keeps it.
     meta::write(&d.join("a.jpg"), &rate(3)).unwrap();
     assert!(is(facts::read(&d.join("a.jpg")).spot, -12.51, -45.25));

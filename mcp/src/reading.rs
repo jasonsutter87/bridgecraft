@@ -175,8 +175,9 @@ fn tags(path: &Path) -> Tags { shown(meta::read(path).unwrap_or_default()) }
 
 fn shown(t: Tags) -> Tags { Tags { rating: t.rating, label: clean(&t.label), keywords: t.keywords.iter().map(|k| clean(k)).collect() } }
 
-fn shown_facts(path: &Path) -> Facts {
-    let mut f = facts::read(path);
+/// Without the place, unless that is asked for.
+fn shown_facts(path: &Path, place: bool) -> Facts {
+    let mut f = if place { facts::read(path) } else { facts::read_without_place(path) };
     for (_, v) in f.camera.iter_mut().chain(&mut f.credits) { *v = clean(v) }
     f
 }
@@ -266,7 +267,7 @@ impl State {
         let (filter, clock) = (a.filter.filter(), Clock::start());
         if !filter.is_empty() {
             let mut kept = vec![];
-            for e in found { clock.check()?; if filter.allows(&e, &tags(&e.path), &shown_facts(&e.path)) { kept.push(e) } }
+            for e in found { clock.check()?; if filter.allows(&e, &tags(&e.path), &shown_facts(&e.path, false)) { kept.push(e) } }
             found = kept;
         }
         sort(&mut found, a.sort.by(), a.descending);
@@ -283,7 +284,7 @@ impl State {
         for e in &found {
             clock.check()?;
             all_tags.insert(e.path.clone(), tags(&e.path));
-            all_facts.insert(e.path.clone(), shown_facts(&e.path));
+            all_facts.insert(e.path.clone(), shown_facts(&e.path, false));
         }
         let counts = Filter::default().count(&found, &all_tags, &all_facts);
         let mut v = json!({ "files": found.len(), "left_out": left_out });
@@ -303,7 +304,7 @@ impl State {
             Ok(path) => {
                 let mut v = entry::load(&path).map_or(Value::Null, |e| entry_json(&e));
                 if !files::is_online_only(&path) {
-                    let f = shown_facts(&path);
+                    let f = shown_facts(&path, shared);
                     v["facts"] = facts_json(&f);
                     if shared { v["facts"]["location"] = f.spot.map(spot_json).into() }
                 }
@@ -350,7 +351,7 @@ impl State {
         let path = self.folders.file(&text::path(&a.path))?;
         if !pictures::can_show(Kind::of(&path)) { return Err("is not a picture".into()) }
         here(&path)?;
-        let said = facts::read(&path).size.map(|[w, h]| w as u64 * h as u64);
+        let said = facts::read_without_place(&path).size.map(|[w, h]| w as u64 * h as u64);
         let found = pictures::pixels(&path).map_err(|e| e.to_string())?;
         if said.max(found).is_some_and(|n| n > MOST_PIXELS) { return Err("has too many pixels to open safely".into()) }
         let side = a.size.unwrap_or(LARGEST_SIDE).clamp(16, LARGEST_SIDE);
