@@ -1,11 +1,14 @@
 // Release builds on Windows open without a console window behind them.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod act;
 mod app;
 mod bars;
 mod dialogs;
 mod draw;
+mod history;
 mod icons;
+mod listing;
 mod panels;
 #[cfg(debug_assertions)]
 mod shot;

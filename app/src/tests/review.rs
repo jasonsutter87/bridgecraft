@@ -30,7 +30,7 @@ fn review_moves_rates_and_closes() {
     s.press(&mut b, key(Key::Num4));
     s.press(&mut b, key(Key::Num6));
     settle(&mut b);
-    let tags = b.tags_of(&d.join("b.jpg"));
+    let tags = b.files.tags_of(&d.join("b.jpg"));
     assert_eq!((tags.rating, tags.label.as_str()), (4, "Red"));
     let t = s.rest(&mut b);
     assert!(has(&t, "4 stars") && has(&t, "Red"));
@@ -51,18 +51,18 @@ fn the_rename_window_previews_refuses_and_renames() {
     b.act(Act::Pick(0));
     b.act(Act::Click(1, Modifiers::COMMAND));
     b.act(Act::Ask(Dialog::Rename));
-    b.rename.pattern = "same".into();
-    b.rename.start = 5;
+    b.forms.rename.pattern = "same".into();
+    b.forms.rename.start = 5;
     let t = s.rest(&mut b);
     assert!(t.iter().any(|t| t.text == "a.png  to  same.png") && t.iter().any(|t| t.text == "Rename 2 files"));
-    b.rename.pattern = "c".into();
+    b.forms.rename.pattern = "c".into();
     let t = s.rest(&mut b);
     assert!(t.iter().any(|t| t.text.contains("already exists")) && !t.iter().any(|t| t.text.starts_with("Rename 2")));
-    b.rename.pattern = "{oops}".into();
+    b.forms.rename.pattern = "{oops}".into();
     assert!(s.rest(&mut b).iter().any(|t| t.text.contains("unknown token")));
-    b.rename.pattern = "pic {n}".into();
+    b.forms.rename.pattern = "pic {n}".into();
     s.click_text(&mut b, "Rename 2 files");
-    assert!(b.dialog == Dialog::None && d.join("pic 5.png").exists() && d.join("pic 6.jpg").exists());
+    assert!(b.forms.dialog == Dialog::None && d.join("pic 5.png").exists() && d.join("pic 6.jpg").exists());
     assert_eq!((picked(&b), b.message.as_str()), (vec!["pic 5.png", "pic 6.jpg"], "Renamed 2 files"));
 }
 
@@ -73,27 +73,27 @@ fn a_new_folder_can_be_typed() {
     s.rest(&mut b);
     type_in(&s, &mut b, "a/b");
     s.press(&mut b, key(Key::Enter));
-    assert!(b.dialog == Dialog::NewFolder && s.rest(&mut b).iter().any(|t| t.text.contains("can't be used")));
-    b.new_folder.clear();
+    assert!(b.forms.dialog == Dialog::NewFolder && s.rest(&mut b).iter().any(|t| t.text.contains("can't be used")));
+    b.forms.new_folder.clear();
     s.rest(&mut b);
     type_in(&s, &mut b, "Picks");
     s.press(&mut b, key(Key::Enter));
-    assert!(b.dialog == Dialog::None && d.join("Picks").is_dir() && current(&b) == "Picks");
+    assert!(b.forms.dialog == Dialog::None && d.join("Picks").is_dir() && current(&b) == "Picks");
 }
 
 #[test]
 fn keywords_are_added_and_removed_from_the_panel() {
     let (d, _home, s, mut b) = three();
     b.act(Act::Pick(0));
-    b.right_bottom = 1;
+    b.look.right_bottom = 1;
     s.click_text(&mut b, "Add a keyword");
     type_in(&s, &mut b, " sea ");
     s.press(&mut b, key(Key::Enter));
     settle(&mut b);
-    assert_eq!(b.tags_of(&d.join("a.png")).keywords, ["sea"]);
+    assert_eq!(b.files.tags_of(&d.join("a.png")).keywords, ["sea"]);
     s.click_text(&mut b, "sea  ×");
     settle(&mut b);
-    assert!(b.tags_of(&d.join("a.png")).keywords.is_empty());
+    assert!(b.files.tags_of(&d.join("a.png")).keywords.is_empty());
 }
 
 #[test]
@@ -103,8 +103,8 @@ fn the_status_line_counts() {
     says(&mut b, "4 items");
     b.act(Act::Pick(3));
     says(&mut b, "4 items, 1 selected (5 bytes)");
-    b.filter.text = "d.txt".into();
-    b.refilter();
+    b.files.filter.text = "d.txt".into();
+    b.files.refilter();
     b.message = "Hello".into();
     says(&mut b, "1 item, 3 hidden by filters, 1 selected (5 bytes). Hello");
 }

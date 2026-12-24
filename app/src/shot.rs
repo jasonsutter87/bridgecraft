@@ -7,13 +7,13 @@ impl Bridge {
     pub fn self_shot(&mut self, ctx: &egui::Context) {
         const SETTLE: u64 = 3;
         let Some((path, since)) = &self.shot else { return };
-        if self.selected.is_empty() && !self.shown.is_empty() {
-            let first = self.shown.iter().position(|&i| thumbs::can_show(self.entries[i].kind)).unwrap_or(0);
-            self.selected.insert(self.entries[self.shown[first]].path.clone());
-            self.cursor = first;
+        if self.files.selected.is_empty() && !self.files.shown.is_empty() {
+            let first = self.files.shown.iter().position(|&i| thumbs::can_show(self.files.entries[i].kind)).unwrap_or(0);
+            self.files.selected.insert(self.files.entries[self.files.shown[first]].path.clone());
+            self.files.cursor = first;
         }
         if std::env::var_os("BRIDGECRAFT_SHOT_REVIEW").is_some() { self.review = true }
-        match std::env::var("BRIDGECRAFT_SHOT_VIEW").as_deref() { Ok("details") => self.view = View::Details, Ok("list") => self.view = View::List, _ => {} }
+        match std::env::var("BRIDGECRAFT_SHOT_VIEW").as_deref() { Ok("details") => self.look.view = View::Details, Ok("list") => self.look.view = View::List, _ => {} }
         // A layout width such as 1920, whatever the size of this screen.
         if let Some(w) = std::env::var("BRIDGECRAFT_SHOT_WIDTH").ok().and_then(|w| w.parse::<f32>().ok()) {
             let now = ctx.content_rect().width() * ctx.zoom_factor();

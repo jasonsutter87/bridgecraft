@@ -1,15 +1,16 @@
-//! What the window knows, and what each action does to it.
+//! What the window knows, and how it takes in what happens in the background.
+use crate::act::Act;
 use crate::draw::Icon;
-use crate::tagger::{Tagger, Ticket};
-use crate::text::{count, place_name};
+use crate::history::History;
+use crate::listing::Listing;
+use crate::tagger::Tagger;
+use crate::text::place_name;
 use crate::theme::{self, color, LABELS};
-use crate::thumbs::{self, Thumbs};
+use crate::thumbs::{SHARP, Thumbs};
 use crate::watch::{News, Watcher};
-use bridgecraft_core::entry::{self, Entry, Kind, SortBy};
-use bridgecraft_core::facts::Facts;
-use bridgecraft_core::filter::{Counts, Filter};
+use bridgecraft_core::entry::{Entry, Kind};
 use bridgecraft_core::library::{Library, Place};
-use bridgecraft_core::{bin, handoff, meta::Edit, places, rename, xmp::Tags};
+use bridgecraft_core::{handoff, meta::Edit, places, rename};
 use eframe::egui::{self, Key, KeyboardShortcut, Modifiers};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -20,16 +21,6 @@ pub enum View { Thumbnails, Details, List }
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Dialog { None, Rename, NewFolder, Bin, Keys }
-
-pub enum Act {
-    Go(Place), Back, Forward, Up, Refresh,
-    Click(usize, Modifiers), Pick(usize), Step(isize), SelectAll, SelectNone,
-    Open, OpenIn(usize), Tag(Edit), Review(bool),
-    Sort(SortBy, bool), Favorite(PathBuf),
-    NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
-    Rename, UndoRename, NewFolder(String), Bin,
-    Ask(Dialog), Find, View(View),
-}
 
 /// Shortcuts that the menus show. `COMMAND` is Ctrl outside the Mac.
 pub mod shortcut {
@@ -64,58 +55,75 @@ impl Setup {
     }
 }
 
-pub struct RenameBox { pub pattern: String, pub start: usize }
-
-pub struct Bridge {
-    pub place: Place,
-    past: Vec<Place>,
-    future: Vec<Place>,
-    pub entries: Vec<Entry>,
-    /// Indexes into `entries` that pass the filter, in order.
-    pub shown: Vec<usize>,
-    pub tags: HashMap<PathBuf, Tags>,
-    pub facts: HashMap<PathBuf, Facts>,
-    /// How new the tags and facts shown for each file are.
-    newest: [HashMap<PathBuf, Ticket>; 2],
-    pub selected: HashSet<PathBuf>,
-    pub cursor: usize,
-    anchor: usize,
-    pub reveal: bool,
-    pub filter: Filter,
-    pub counts: Counts,
-    /// Keeps the filter when the folder changes.
-    pub keep_filter: bool,
-    pub sort: (SortBy, bool),
-    pub thumbs: Thumbs,
-    pub tagger: Tagger,
-    watcher: Watcher,
-    pub library: Library,
-    library_file: Option<PathBuf>,
-    pub apps: Vec<handoff::App>,
-    pub home: PathBuf,
-    pub tree: HashMap<PathBuf, Vec<PathBuf>>,
-    pub review: bool,
+/// How the files are shown, and which panels are open.
+pub struct Look {
     pub view: View,
+    /// The smallest width of a thumbnail, set by the slider.
     pub cell: f32,
     pub columns: usize,
     pub captions: bool,
     pub grid_lines: bool,
     /// The size thumbnails are decoded at.
     pub thumb: u32,
+    /// Scroll to the current file in the next frame.
+    pub reveal: bool,
     pub left_open: bool,
     pub right_open: bool,
-    pub standard: Vec<(Icon, PathBuf)>,
+    /// The open tab of each block that has tabs.
     pub left_top: usize,
     pub left_bottom: usize,
     pub right_bottom: usize,
+}
+
+impl Default for Look {
+    fn default() -> Look {
+        Look {
+            view: View::Thumbnails, cell: 236.0, columns: 1, captions: true, grid_lines: false, thumb: SHARP, reveal: false,
+            left_open: true, right_open: true, left_top: 0, left_bottom: 1, right_bottom: 0,
+        }
+    }
+}
+
+pub struct RenameBox { pub pattern: String, pub start: usize }
+
+/// The open dialog, and what has been typed but not used yet.
+pub struct Forms {
+    pub dialog: Dialog,
+    /// Move the keyboard to the search box in the next frame.
+    pub find: bool,
+    pub rename: RenameBox,
+    pub new_folder: String,
     pub new_keyword: String,
     pub new_collection: String,
-    pub dialog: Dialog,
-    pub find: bool,
-    pub new_folder: String,
-    pub rename: RenameBox,
-    pub undo: Vec<rename::Step>,
+}
+
+impl Default for Forms {
+    fn default() -> Forms {
+        let rename = RenameBox { pattern: "{name}_{n:3}".into(), start: 1 };
+        Forms { dialog: Dialog::None, find: false, rename, new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
+    }
+}
+
+pub struct Bridge {
+    pub history: History,
+    pub files: Listing,
+    pub look: Look,
+    pub forms: Forms,
+    pub review: bool,
     pub message: String,
+    pub undo: Vec<rename::Step>,
+    pub library: Library,
+    /// None when the saved library can't be read, so that it is never written over.
+    library_file: Option<PathBuf>,
+    pub home: PathBuf,
+    /// Desktop, Documents and the like.
+    pub standard: Vec<(Icon, PathBuf)>,
+    /// The folders inside each folder that was opened in the tree.
+    pub tree: HashMap<PathBuf, Vec<PathBuf>>,
+    pub apps: Vec<handoff::App>,
+    pub thumbs: Thumbs,
+    pub tagger: Tagger,
+    watcher: Watcher,
     #[cfg(debug_assertions)]
     pub shot: Option<(PathBuf, std::time::Instant)>,
 }
@@ -133,21 +141,12 @@ impl Bridge {
             let p = home.join("Pictures");
             if p.is_dir() { p } else { home.clone() }
         });
-        let movies = if cfg!(target_os = "macos") { "Movies" } else { "Videos" };
-        let standard = [(Icon::Home, ""), (Icon::Screen, "Desktop"), (Icon::Page, "Documents"), (Icon::Download, "Downloads"), (Icon::Film, movies), (Icon::Picture, "Pictures")]
-            .map(|(i, n)| (i, if n.is_empty() { home.clone() } else { home.join(n) })).into_iter().filter(|(_, p)| p.is_dir()).collect();
         let tagger = Tagger::new(ctx);
         let mut b = Bridge {
-            place: Place::Folder(start), past: vec![], future: vec![], entries: vec![], shown: vec![],
-            tags: HashMap::new(), facts: HashMap::new(), newest: Default::default(), selected: HashSet::new(), cursor: 0, anchor: 0, reveal: false,
-            filter: Filter::default(), counts: Counts::new(), keep_filter: false, sort: (SortBy::Name, false),
-            thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, library, library_file,
-            apps: handoff::installed(), home, tree: HashMap::new(),
-            review: false, view: View::Thumbnails, cell: 236.0, columns: 1, captions: true, grid_lines: false, thumb: thumbs::SHARP,
-            left_open: true, right_open: true, standard, left_top: 0, left_bottom: 1, right_bottom: 0,
-            new_keyword: String::new(), new_collection: String::new(),
-            dialog: Dialog::None, find: false, new_folder: String::new(),
-            rename: RenameBox { pattern: "{name}_{n:3}".into(), start: 1 }, undo: vec![], message,
+            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look::default(), forms: Forms::default(),
+            review: false, message, undo: vec![], library, library_file,
+            standard: standard_folders(&home), home, tree: HashMap::new(), apps: handoff::installed(),
+            thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger,
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), std::time::Instant::now())),
         };
@@ -159,7 +158,7 @@ impl Bridge {
     /// Puts the open folder at the top of the recent ones.
     fn remember(&mut self) {
         const RECENT: usize = 12;
-        let Place::Folder(p) = &self.place else { return };
+        let Place::Folder(p) = &self.history.place else { return };
         if self.library.recent.first() == Some(p) { return }
         let p = p.clone();
         self.change_library(|l| {
@@ -169,16 +168,14 @@ impl Bridge {
         });
     }
 
-    pub fn tags_of(&self, p: &Path) -> Tags { self.tags.get(p).cloned().unwrap_or_default() }
-    pub fn current(&self) -> Option<&Entry> {
-        self.shown.get(self.cursor).map(|&i| &self.entries[i]).filter(|e| self.selected.contains(&e.path))
-    }
-    pub fn selection(&self) -> impl Iterator<Item = &Entry> {
-        self.shown.iter().map(|&i| &self.entries[i]).filter(|e| self.selected.contains(&e.path))
-    }
-    /// Selected files, without folders, in the order they are shown.
-    fn selected_files(&self) -> Vec<PathBuf> {
-        self.selection().filter(|e| e.kind != Kind::Folder).map(|e| e.path.clone()).collect()
+    /// Changes the saved library, and takes in what other copies of the app saved.
+    pub fn change_library(&mut self, change: impl Fn(&mut Library)) {
+        let saved = self.library_file.as_ref().map(|f| Library::update(f, &change));
+        match saved {
+            Some(Ok(l)) => self.library = l,
+            Some(Err(e)) => { change(&mut self.library); self.message = format!("Couldn't save collections: {e}") }
+            None => change(&mut self.library),
+        }
     }
 
     /// Takes in tags that finished reading or saving in the background.
@@ -189,21 +186,19 @@ impl Bridge {
             match d.result {
                 Ok(t) => {
                     if let Some((before, after)) = d.stamps { self.watcher.tagged(d.path.clone(), before, after) }
-                    if newer(&mut self.newest[0], &d.path, d.ticket) && self.tags.get(&d.path) != Some(&t) { self.tags.insert(d.path, t); changed = true }
+                    changed |= self.files.take_tags(d.path, d.ticket, t);
                 }
                 Err(e) if d.wrote => self.message = format!("Couldn't tag {}: {e}", d.path.display()),
                 Err(_) => {}
             }
         }
-        while let Ok((p, ticket, f)) = self.tagger.facts.try_recv() {
-            if newer(&mut self.newest[1], &p, ticket) && self.facts.get(&p) != Some(&f) { self.facts.insert(p, f); changed = true }
-        }
-        if changed { self.refilter(); self.keep_reviewing() }
+        while let Ok((p, ticket, f)) = self.tagger.facts.try_recv() { changed |= self.files.take_facts(p, ticket, f) }
+        if changed { self.files.refilter(); self.keep_reviewing() }
     }
 
     /// If the picture under review left the view, carries on with the next one.
-    fn keep_reviewing(&mut self) {
-        if self.review && self.current().is_none() { self.pick(self.cursor); self.act(Act::Review(true)) }
+    pub fn keep_reviewing(&mut self) {
+        if self.review && self.files.current().is_none() { self.files.pick(self.files.cursor); self.act(Act::Review(true)) }
     }
 
     /// Takes in what other apps did to the open place. Only what changed is touched.
@@ -215,211 +210,44 @@ impl Bridge {
                 News::Picture(p) => self.thumbs.refresh(&p),
             }
         }
-        let Some(mut entries) = listing else { return };
-        let here: HashSet<&PathBuf> = entries.iter().map(|e| &e.path).collect();
-        self.tags.retain(|p, _| here.contains(p));
-        self.facts.retain(|p, _| here.contains(p));
+        let Some(entries) = listing else { return };
         let folders = |all: &[Entry]| all.iter().filter(|e| e.kind == Kind::Folder).map(|e| e.path.clone()).collect::<HashSet<_>>();
-        if folders(&entries) != folders(&self.entries) { self.tree.clear() }
-        entry::sort(&mut entries, self.sort.0, self.sort.1);
-        let at = self.places();
-        self.entries = entries;
-        self.show(at);
+        if folders(&entries) != folders(&self.files.entries) { self.tree.clear() }
+        self.files.replace(entries);
         self.keep_reviewing();
     }
 
-    fn load(&mut self) {
-        let at = self.places();
+    /// Lists the open place again and reads everything in it.
+    pub fn load(&mut self) {
         self.thumbs.clear();
-        self.tags.clear();
-        self.facts.clear();
+        self.files.tags.clear();
+        self.files.facts.clear();
         self.tree.clear();
-        let source = self.place.source(&self.library);
-        self.entries = source.list().unwrap_or_else(|e| { self.message = format!("Can't open {}: {e}", place_name(&self.place)); vec![] });
-        entry::sort(&mut self.entries, self.sort.0, self.sort.1);
-        self.watcher.watch(source, self.entries.clone());
-        self.tagger.read(self.entries.iter().filter(|e| e.kind != Kind::Folder).map(|e| e.path.clone()).collect());
-        self.show(at);
+        let source = self.history.place.source(&self.library);
+        let entries = source.list().unwrap_or_else(|e| { self.message = format!("Can't open {}: {e}", place_name(&self.history.place)); vec![] });
+        self.files.replace(entries);
+        self.watcher.watch(source, self.files.entries.clone());
+        self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder).map(|e| e.path.clone()).collect());
     }
 
-    pub fn refilter(&mut self) { let at = self.places(); self.show(at) }
-
-    /// The files at the cursor and at the anchor. Ask before reordering `entries`.
-    fn places(&self) -> [Option<PathBuf>; 2] {
-        [self.cursor, self.anchor].map(|n| self.shown.get(n).and_then(|&i| self.entries.get(i)).map(|e| e.path.clone()))
-    }
-
-    /// Applies the filter, and puts the cursor and anchor back on their files.
-    fn show(&mut self, at: [Option<PathBuf>; 2]) {
-        let (none, unread) = (Tags::default(), Facts::default());
-        self.shown = (0..self.entries.len())
-            .filter(|&i| {
-                let e = &self.entries[i];
-                self.filter.allows(e, self.tags.get(&e.path).unwrap_or(&none), self.facts.get(&e.path).unwrap_or(&unread))
-            }).collect();
-        let visible: HashSet<&PathBuf> = self.shown.iter().map(|&i| &self.entries[i].path).collect();
-        self.selected.retain(|p| visible.contains(p));
-        self.counts = self.filter.count(&self.entries, &self.tags, &self.facts);
-        let [cursor, anchor] = at.map(|p| p.and_then(|p| self.shown.iter().position(|&i| self.entries[i].path == p)));
-        let last = self.shown.len().saturating_sub(1);
-        self.cursor = cursor.unwrap_or(self.cursor).min(last);
-        self.anchor = anchor.unwrap_or(self.anchor).min(last);
-    }
-
-    fn go(&mut self, to: Place) {
-        self.place = to;
-        self.selected.clear();
-        (self.cursor, self.anchor, self.reveal) = (0, 0, true);
-        if !self.keep_filter { self.filter.clear() }
+    /// Shows the place that history now points at.
+    pub fn enter(&mut self) {
+        self.files.leave();
+        self.look.reveal = true;
         self.review = false;
         self.message.clear();
         self.remember();
         self.load();
     }
 
-    fn pick(&mut self, i: usize) {
-        let Some(&e) = self.shown.get(i) else { return };
-        self.selected = HashSet::from([self.entries[e].path.clone()]);
-        (self.cursor, self.anchor) = (i, i);
-    }
-
-    /// Changes the saved library, and takes in what other copies of the app saved.
-    fn change_library(&mut self, change: impl Fn(&mut Library)) {
-        let saved = self.library_file.as_ref().map(|f| Library::update(f, &change));
-        match saved {
-            Some(Ok(l)) => self.library = l,
-            Some(Err(e)) => { change(&mut self.library); self.message = format!("Couldn't save collections: {e}") }
-            None => change(&mut self.library),
-        }
-    }
-
-    fn run_rename(&mut self, steps: Vec<rename::Step>, undoing: bool) {
-        if self.tagger.pending > 0 { self.message = "Still saving tags. Try again in a moment.".into(); return }
-        if let Err(e) = rename::apply(&steps) { self.message = format!("Nothing was renamed: {e}"); self.load(); return }
-        self.selected = steps.iter().map(|s| s.to.clone()).collect();
-        self.message = format!("{} {}", if undoing { "Restored" } else { "Renamed" }, count(steps.len(), "file"));
-        self.change_library(|l| l.follow(&steps));
-        self.undo = if undoing { vec![] } else { rename::undo(&steps) };
-        self.dialog = Dialog::None;
-        self.load();
-    }
-
-    pub fn act(&mut self, a: Act) {
-        match a {
-            Act::Go(p) => if p != self.place { self.past.push(self.place.clone()); self.future.clear(); self.go(p) },
-            Act::Back => if let Some(p) = self.past.pop() { self.future.push(self.place.clone()); self.go(p) },
-            Act::Forward => if let Some(p) = self.future.pop() { self.past.push(self.place.clone()); self.go(p) },
-            Act::Up => if let Place::Folder(p) = &self.place {
-                if let Some(up) = p.parent() { let up = up.to_path_buf(); self.act(Act::Go(Place::Folder(up))) }
-            },
-            Act::Refresh => { self.thumbs.clear_all(); self.load() }
-            Act::Pick(i) => self.pick(i),
-            Act::Click(i, m) => {
-                let Some(&e) = self.shown.get(i) else { return };
-                if m.shift {
-                    let (a, b) = (self.anchor.min(i), self.anchor.max(i));
-                    self.selected = self.shown[a..=b].iter().map(|&e| self.entries[e].path.clone()).collect();
-                    self.cursor = i;
-                } else if m.command {
-                    let p = self.entries[e].path.clone();
-                    if !self.selected.remove(&p) { self.selected.insert(p); }
-                    (self.cursor, self.anchor) = (i, i);
-                } else { self.pick(i) }
-            }
-            Act::Step(by) => if !self.shown.is_empty() {
-                let to = if self.selected.is_empty() { 0 } else { self.cursor.saturating_add_signed(by).min(self.shown.len() - 1) };
-                self.pick(to);
-                self.reveal = true;
-            },
-            Act::SelectAll => self.selected = self.shown.iter().map(|&i| self.entries[i].path.clone()).collect(),
-            Act::SelectNone => self.selected.clear(),
-            Act::Ask(d) => { self.dialog = d; if d == Dialog::NewFolder { self.new_folder.clear() } }
-            Act::Find => self.find = true,
-            Act::View(v) => (self.view, self.reveal) = (v, true),
-            Act::NewFolder(name) => if let Place::Folder(p) = &self.place {
-                match rename::new_folder(p, name.trim()) {
-                    Ok(made) => {
-                        self.dialog = Dialog::None;
-                        self.message.clear();
-                        self.load();
-                        if let Some(i) = self.shown.iter().position(|&i| self.entries[i].path == made) { self.pick(i); self.reveal = true }
-                    }
-                    Err(e) => self.message = e,
-                }
-            },
-            Act::Bin => {
-                self.dialog = Dialog::None;
-                if self.tagger.pending > 0 { self.message = "Still saving tags. Try again in a moment.".into(); return }
-                let going: Vec<PathBuf> = self.selection().map(|e| e.path.clone()).collect();
-                if going.is_empty() { return }
-                self.message = bin::discard(&going).map_or_else(|e| format!("Couldn't move {e}"), |_| format!("Moved {} to the {}", count(going.len(), "item"), bin::NAME));
-                self.load();
-                // While reviewing, carry on with the next picture.
-                self.keep_reviewing();
-            }
-            Act::Open => {
-                let Some(e) = self.current().cloned() else { return };
-                if e.kind == Kind::Folder { return self.act(Act::Go(Place::Folder(e.path))) }
-                let files = self.selected_files();
-                self.message = handoff::open_default(&files).map_or_else(|e| e, |_| format!("Opened {}", count(files.len(), "file")));
-            }
-            Act::OpenIn(i) => {
-                let files = self.selected_files();
-                let (Some(app), false) = (self.apps.get(i), files.is_empty()) else { return };
-                self.message = handoff::open(app, &files).map_or_else(|e| e, |_| format!("Sent {} to {}", count(files.len(), "file"), app.name));
-            }
-            Act::Tag(edit) => for p in self.selected_files() { self.tagger.edit(p, edit.clone()) },
-            Act::Review(on) => {
-                self.review = on && self.current().is_some_and(|e| thumbs::can_show(e.kind));
-                self.reveal = true;
-            }
-            Act::Sort(by, down) => { self.sort = (by, down); let at = self.places(); entry::sort(&mut self.entries, by, down); self.show(at) }
-            Act::Favorite(p) => {
-                let had = self.library.favorites.contains(&p);
-                self.change_library(|l| { l.favorites.retain(|f| *f != p); if !had { l.favorites.push(p.clone()) } });
-            }
-            Act::NewCollection(n) => {
-                let n = n.trim();
-                if !n.is_empty() { self.act(Act::AddTo(n.into())) }
-            }
-            Act::AddTo(n) => {
-                let files = self.selected_files();
-                self.change_library(|l| {
-                    let c = l.collections.entry(n.clone()).or_default();
-                    for f in &files { if !c.contains(f) { c.push(f.clone()) } }
-                });
-            }
-            Act::TakeOut => if let Place::Collection(n) = self.place.clone() {
-                let going = self.selected.clone();
-                self.change_library(|l| if let Some(c) = l.collections.get_mut(&n) { c.retain(|p| !going.contains(p)) });
-                self.load();
-            },
-            Act::DeleteCollection(n) => {
-                self.change_library(|l| { l.collections.remove(&n); });
-                self.past.retain(|p| *p != Place::Collection(n.clone()));
-                self.future.retain(|p| *p != Place::Collection(n.clone()));
-                if self.place == Place::Collection(n) { let h = self.home.clone(); self.go(Place::Folder(h)) }
-            }
-            Act::Rename => match rename::plan(&self.selected_files(), &self.rename.pattern, self.rename.start) {
-                Ok(s) => self.run_rename(s, false),
-                Err(e) => self.message = e,
-            },
-            Act::UndoRename => { let s = self.undo.clone(); if !s.is_empty() { self.run_rename(s, true) } }
-        }
-    }
-
-    pub fn rename_plan(&self) -> Result<Vec<rename::Step>, String> {
-        rename::plan(&self.selected_files(), &self.rename.pattern, self.rename.start)
-    }
-
     fn keys(&mut self, ctx: &egui::Context, acts: &mut Vec<Act>) {
-        if self.dialog != Dialog::None {
+        if self.forms.dialog != Dialog::None {
             if ctx.input(|i| i.key_pressed(Key::Escape)) { acts.push(Act::Ask(Dialog::None)) }
             return;
         }
         if ctx.memory(|m| m.focused().is_some()) || egui::Popup::is_any_open(ctx) { return }
-        let row = if self.review { 1 } else { self.columns as isize };
-        let some = !self.selected.is_empty();
+        let row = if self.review { 1 } else { self.look.columns as isize };
+        let some = !self.files.selected.is_empty();
         ctx.input_mut(|i| {
             for (n, s) in shortcut::DIGITS.iter().enumerate() {
                 let hit = i.consume_shortcut(s) || (self.review && i.consume_key(Modifiers::NONE, s.logical_key));
@@ -440,15 +268,13 @@ impl Bridge {
         });
     }
 
-    pub fn can_go(&self, forward: bool) -> bool { !if forward { &self.future } else { &self.past }.is_empty() }
-    pub fn can_add_folder(&self) -> bool { matches!(self.place, Place::Folder(_)) }
 }
 
-/// Whether this ticket is the newest for the file, and if so, notes it.
-fn newer(newest: &mut HashMap<PathBuf, Ticket>, path: &Path, ticket: Ticket) -> bool {
-    if newest.get(path).is_some_and(|t| *t > ticket) { return false }
-    newest.insert(path.to_path_buf(), ticket);
-    true
+/// The folders most people have, where they exist.
+fn standard_folders(home: &Path) -> Vec<(Icon, PathBuf)> {
+    let movies = if cfg!(target_os = "macos") { "Movies" } else { "Videos" };
+    [(Icon::Home, ""), (Icon::Screen, "Desktop"), (Icon::Page, "Documents"), (Icon::Download, "Downloads"), (Icon::Film, movies), (Icon::Picture, "Pictures")]
+        .map(|(i, n)| (i, if n.is_empty() { home.to_path_buf() } else { home.join(n) })).into_iter().filter(|(_, p)| p.is_dir()).collect()
 }
 
 impl eframe::App for Bridge {

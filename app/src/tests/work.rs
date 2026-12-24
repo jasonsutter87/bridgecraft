@@ -37,29 +37,29 @@ fn tag_filter_collect_rename_undo() {
     b.act(Act::Tag(Edit::Rating(4)));
     b.act(Act::Tag(Edit::AddKeyword("sea".into())));
     settle(&mut b);
-    assert_eq!(b.tags_of(&d.join("a.jpg")).rating, 4);
-    assert_eq!(b.tags_of(&d.join("c.png")).keywords, ["sea"]);
-    assert_eq!(b.tags_of(&d.join("b.jpg")).rating, 0);
+    assert_eq!(b.files.tags_of(&d.join("a.jpg")).rating, 4);
+    assert_eq!(b.files.tags_of(&d.join("c.png")).keywords, ["sea"]);
+    assert_eq!(b.files.tags_of(&d.join("b.jpg")).rating, 0);
 
-    b.filter.toggle(Facet::Rating, "4");
-    b.refilter();
-    assert_eq!(b.shown.len(), 2);
+    b.files.filter.toggle(Facet::Rating, "4");
+    b.files.refilter();
+    assert_eq!(b.files.shown.len(), 2);
 
     b.act(Act::NewCollection("Best".into()));
-    b.rename.pattern = "best_{n:2}".into();
+    b.forms.rename.pattern = "best_{n:2}".into();
     b.act(Act::Rename);
     settle(&mut b);
     assert!(d.join("best_01.jpg").exists() && d.join("best_02.png").exists() && !d.join("a.jpg").exists());
-    assert_eq!(b.tags_of(&d.join("best_02.png")).rating, 4, "the sidecar moved too");
+    assert_eq!(b.files.tags_of(&d.join("best_02.png")).rating, 4, "the sidecar moved too");
     assert_eq!(b.library.collections["Best"], [d.join("best_01.jpg"), d.join("best_02.png")]);
 
     b.act(Act::UndoRename);
     settle(&mut b);
     b.act(Act::Go(Place::Collection("Best".into())));
     settle(&mut b);
-    assert_eq!(b.entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["a.jpg", "c.png"]);
+    assert_eq!(b.files.entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["a.jpg", "c.png"]);
     b.act(Act::Back);
-    assert_eq!(b.entries.len(), 3);
+    assert_eq!(b.files.entries.len(), 3);
 
     drop(b);
     let again = open(&ctx, &d, &home);
@@ -74,10 +74,10 @@ fn a_kept_filter_survives_a_folder_change() {
     for n in ["a.png", "sub/b.png", "sub/c.jpg"] { picture(&d.join(n)) }
     let mut b = open(&egui::Context::default(), &d, &home);
     for (keep, shown) in [(true, 1), (false, 2)] {
-        b.keep_filter = keep;
-        if b.filter.is_empty() { b.filter.toggle(Facet::Type, "PNG image") }
+        b.files.keep_filter = keep;
+        if b.files.filter.is_empty() { b.files.filter.toggle(Facet::Type, "PNG image") }
         b.act(Act::Go(Place::Folder(d.join("sub"))));
-        assert_eq!(b.shown.len(), shown);
+        assert_eq!(b.files.shown.len(), shown);
         b.act(Act::Back);
     }
     assert_eq!(b.library.recent[..2], [d.clone(), d.join("sub")]);

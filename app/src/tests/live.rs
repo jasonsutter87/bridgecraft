@@ -16,44 +16,44 @@ fn changes_by_other_apps_show_up_by_themselves() {
     fs::write(d.join("b.jpg"), rated('2')).unwrap();
     let mut b = open(&egui::Context::default(), &d, &home);
     settle(&mut b);
-    assert_eq!(b.tags_of(&d.join("b.jpg")).rating, 2);
+    assert_eq!(b.files.tags_of(&d.join("b.jpg")).rating, 2);
     b.act(Act::Pick(1));
     b.act(Act::Ask(Dialog::Rename));
-    b.rename.pattern = "half typed".into();
-    b.new_folder = "Pi".into();
+    b.forms.rename.pattern = "half typed".into();
+    b.forms.new_folder = "Pi".into();
 
     let rate = |n: &str, r| bridgecraft_core::meta::write(&d.join(n), &Change { rating: Some(r), ..Default::default() }).unwrap();
     fs::write(d.join("b.jpg"), rated('5')).unwrap(); // the same size as before
     rate("c.png", 3);
     rate("d.psd", 4); // in a sidecar
-    until(&mut b, "outside ratings", |b| ["b.jpg", "c.png", "d.psd"].map(|n| b.tags_of(&d.join(n)).rating) == [5, 3, 4]);
+    until(&mut b, "outside ratings", |b| ["b.jpg", "c.png", "d.psd"].map(|n| b.files.tags_of(&d.join(n)).rating) == [5, 3, 4]);
 
     picture(&d.join("a.png"));
     until(&mut b, "a new file", |b| names(b) == ["a.png", "b.jpg", "c.png", "d.psd"]);
-    until(&mut b, "its details", |b| b.facts.get(&d.join("a.png")).is_some_and(|f| f.size == Some([360, 240])));
-    assert_eq!(b.current().unwrap().name, "c.png", "the cursor follows its file");
+    until(&mut b, "its details", |b| b.files.facts.get(&d.join("a.png")).is_some_and(|f| f.size == Some([360, 240])));
+    assert_eq!(b.files.current().unwrap().name, "c.png", "the cursor follows its file");
     fs::remove_file(d.join("b.jpg")).unwrap();
     fs::remove_file(d.join("d.psd.xmp")).unwrap();
-    until(&mut b, "a removed file and sidecar", |b| names(b) == ["a.png", "c.png", "d.psd"] && b.tags_of(&d.join("d.psd")).rating == 0);
+    until(&mut b, "a removed file and sidecar", |b| names(b) == ["a.png", "c.png", "d.psd"] && b.files.tags_of(&d.join("d.psd")).rating == 0);
     fs::rename(d.join("a.png"), d.join("z.png")).unwrap();
     until(&mut b, "a renamed file", |b| names(b) == ["c.png", "d.psd", "z.png"]);
-    assert_eq!((b.current().unwrap().name.as_str(), b.selected.len()), ("c.png", 1));
-    assert_eq!((b.dialog, b.rename.pattern.as_str(), b.new_folder.as_str()), (Dialog::Rename, "half typed", "Pi"));
+    assert_eq!((b.files.current().unwrap().name.as_str(), b.files.selected.len()), ("c.png", 1));
+    assert_eq!((b.forms.dialog, b.forms.rename.pattern.as_str(), b.forms.new_folder.as_str()), (Dialog::Rename, "half typed", "Pi"));
 
     // Reviewing goes on when a file comes or goes.
     b.act(Act::Ask(Dialog::None));
     b.act(Act::Review(true));
     fs::remove_file(d.join("d.psd")).unwrap();
     until(&mut b, "one gone during review", |b| names(b) == ["c.png", "z.png"]);
-    assert!(b.review && b.current().unwrap().name == "c.png");
+    assert!(b.review && b.files.current().unwrap().name == "c.png");
     fs::remove_file(d.join("c.png")).unwrap();
     until(&mut b, "the reviewed one gone", |b| names(b) == ["z.png"]);
-    assert!(b.review && b.current().unwrap().name == "z.png");
+    assert!(b.review && b.files.current().unwrap().name == "z.png");
 
     b.act(Act::NewCollection("Outside".into()));
     b.act(Act::Go(Place::Collection("Outside".into())));
     rate("z.png", 1);
-    until(&mut b, "a rating in a collection", |b| b.tags_of(&d.join("z.png")).rating == 1);
+    until(&mut b, "a rating in a collection", |b| b.files.tags_of(&d.join("z.png")).rating == 1);
     b.act(Act::DeleteCollection("Outside".into()));
 }
 
@@ -71,12 +71,12 @@ fn a_file_caught_mid_save_keeps_its_stars_and_picture() {
     until(&mut b, "pictures", ready);
 
     for (p, all) in files.iter().zip(&whole) { fs::write(p, &all[..40]).unwrap() }
-    throughout(&mut b, "halfway through a save", |b| ready(b) && b.message.is_empty() && names(b).len() == 2 && files.iter().all(|p| b.tags_of(p).rating == 4));
+    throughout(&mut b, "halfway through a save", |b| ready(b) && b.message.is_empty() && names(b).len() == 2 && files.iter().all(|p| b.files.tags_of(p).rating == 4));
     // Some apps delete the file first.
     fs::remove_file(&files[0]).unwrap();
     std::thread::sleep(Duration::from_millis(300));
     for (p, all) in files.iter().zip(&whole) { fs::write(p, all).unwrap() }
-    until(&mut b, "saved", |b| files.iter().all(|p| b.tags_of(p).rating == 5));
+    until(&mut b, "saved", |b| files.iter().all(|p| b.files.tags_of(p).rating == 5));
     assert!(ready(&mut b));
 
     // A different picture under the same name replaces the one shown.
@@ -107,14 +107,14 @@ fn our_own_edits_win_and_then_all_is_quiet() {
     settle(&mut b);
     // A read that began before the edit was saved, but arrives after it.
     b.tagger.reports.tags.send(Done { path: p.clone(), ticket: 0, result: Ok(Default::default()), wrote: false, stamps: None }).unwrap();
-    throughout(&mut b, "an old read must not undo the edit", |b| b.tags_of(&p).rating == 4);
+    throughout(&mut b, "an old read must not undo the edit", |b| b.files.tags_of(&p).rating == 4);
     assert_eq!(shown(&mut b), before, "tagging doesn't decode the picture again");
 
     // Another app's label and our rating, at about the same time.
     bridgecraft_core::meta::write(&p, &Change { label: Some("Red".into()), ..Default::default() }).unwrap();
     b.act(Act::Tag(Edit::Rating(2)));
-    until(&mut b, "both changes", |b| b.tags_of(&p).rating == 2 && b.tags_of(&p).label == "Red");
-    throughout(&mut b, "both stay", |b| b.tags_of(&p).rating == 2 && b.tags_of(&p).label == "Red");
+    until(&mut b, "both changes", |b| b.files.tags_of(&p).rating == 2 && b.files.tags_of(&p).label == "Red");
+    throughout(&mut b, "both stay", |b| b.files.tags_of(&p).rating == 2 && b.files.tags_of(&p).label == "Red");
 
     let quiet = count();
     throughout(&mut b, "nothing changed", |_| true);

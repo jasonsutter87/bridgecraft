@@ -1,0 +1,154 @@
+//! Everything a click, a key or a menu can do.
+use crate::app::{Bridge, Dialog, View};
+use crate::text::count;
+use crate::thumbs::can_show;
+use bridgecraft_core::entry::{Kind, SortBy};
+use bridgecraft_core::library::Place;
+use bridgecraft_core::meta::Edit;
+use bridgecraft_core::{bin, handoff, rename};
+use eframe::egui::Modifiers;
+use std::path::PathBuf;
+
+pub enum Act {
+    Go(Place), Back, Forward, Up, Refresh,
+    Click(usize, Modifiers), Pick(usize), Step(isize), SelectAll, SelectNone,
+    Open, OpenIn(usize), Tag(Edit), Review(bool),
+    Sort(SortBy, bool), Favorite(PathBuf),
+    NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
+    Rename, UndoRename, NewFolder(String), Bin,
+    Ask(Dialog), Find, View(View),
+}
+
+impl Bridge {
+    pub fn act(&mut self, a: Act) {
+        match a {
+            Act::Go(p) => if self.history.go(p) { self.enter() },
+            Act::Back => if self.history.back() { self.enter() },
+            Act::Forward => if self.history.forward() { self.enter() },
+            Act::Up => self.up(),
+            Act::Refresh => { self.thumbs.clear_all(); self.load() }
+            Act::Pick(i) => self.files.pick(i),
+            Act::Click(i, m) if m.shift => self.files.extend_to(i),
+            Act::Click(i, m) if m.command => self.files.toggle(i),
+            Act::Click(i, _) => self.files.pick(i),
+            Act::Step(by) => { self.files.step(by); self.look.reveal = true }
+            Act::SelectAll => self.files.select_all(),
+            Act::SelectNone => self.files.selected.clear(),
+            Act::Ask(d) => { self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
+            Act::Find => self.forms.find = true,
+            Act::View(v) => (self.look.view, self.look.reveal) = (v, true),
+            Act::NewFolder(name) => self.new_folder(&name),
+            Act::Bin => self.discard(),
+            Act::Open => self.open(),
+            Act::OpenIn(i) => self.open_in(i),
+            Act::Tag(edit) => for p in self.files.selected_files() { self.tagger.edit(p, edit.clone()) },
+            Act::Review(on) => { self.review = on && self.can_review(); self.look.reveal = true }
+            Act::Sort(by, down) => self.files.sort_by(by, down),
+            Act::Favorite(p) => self.toggle_favorite(p),
+            Act::NewCollection(n) => if !n.trim().is_empty() { self.add_to(n.trim()) },
+            Act::AddTo(n) => self.add_to(&n),
+            Act::TakeOut => self.take_out(),
+            Act::DeleteCollection(n) => self.delete_collection(n),
+            Act::Rename => match self.rename_plan() {
+                Ok(s) => self.run_rename(s, false),
+                Err(e) => self.message = e,
+            },
+            Act::UndoRename => if !self.undo.is_empty() { self.run_rename(self.undo.clone(), true) },
+        }
+    }
+
+    pub fn can_review(&self) -> bool { self.files.current().is_some_and(|e| can_show(e.kind)) }
+    pub fn can_add_folder(&self) -> bool { matches!(self.history.place, Place::Folder(_)) }
+    pub fn rename_plan(&self) -> Result<Vec<rename::Step>, String> {
+        rename::plan(&self.files.selected_files(), &self.forms.rename.pattern, self.forms.rename.start)
+    }
+
+    /// Files mustn't move while their tags are being saved.
+    fn still_saving(&mut self) -> bool {
+        let saving = self.tagger.pending > 0;
+        if saving { self.message = "Still saving tags. Try again in a moment.".into() }
+        saving
+    }
+
+    fn up(&mut self) {
+        let Place::Folder(p) = &self.history.place else { return };
+        if let Some(up) = p.parent() { self.act(Act::Go(Place::Folder(up.into()))) }
+    }
+
+    fn open(&mut self) {
+        let Some(e) = self.files.current() else { return };
+        if e.kind == Kind::Folder { return self.act(Act::Go(Place::Folder(e.path.clone()))) }
+        let files = self.files.selected_files();
+        self.message = handoff::open_default(&files).map_or_else(|e| e, |_| format!("Opened {}", count(files.len(), "file")));
+    }
+
+    fn open_in(&mut self, app: usize) {
+        let files = self.files.selected_files();
+        let (Some(app), false) = (self.apps.get(app), files.is_empty()) else { return };
+        self.message = handoff::open(app, &files).map_or_else(|e| e, |_| format!("Sent {} to {}", count(files.len(), "file"), app.name));
+    }
+
+    fn new_folder(&mut self, name: &str) {
+        let Place::Folder(p) = &self.history.place else { return };
+        match rename::new_folder(p, name.trim()) {
+            Ok(made) => {
+                self.forms.dialog = Dialog::None;
+                self.message.clear();
+                self.load();
+                let at = self.files.shown.iter().position(|&i| self.files.entries[i].path == made);
+                if let Some(i) = at { self.files.pick(i); self.look.reveal = true }
+            }
+            Err(e) => self.message = e,
+        }
+    }
+
+    fn discard(&mut self) {
+        self.forms.dialog = Dialog::None;
+        if self.still_saving() { return }
+        let going: Vec<PathBuf> = self.files.selection().map(|e| e.path.clone()).collect();
+        if going.is_empty() { return }
+        self.message = bin::discard(&going).map_or_else(|e| format!("Couldn't move {e}"), |_| format!("Moved {} to the {}", count(going.len(), "item"), bin::NAME));
+        self.load();
+        // While reviewing, carry on with the next picture.
+        self.keep_reviewing();
+    }
+
+    fn run_rename(&mut self, steps: Vec<rename::Step>, undoing: bool) {
+        if self.still_saving() { return }
+        if let Err(e) = rename::apply(&steps) { self.message = format!("Nothing was renamed: {e}"); self.load(); return }
+        self.files.selected = steps.iter().map(|s| s.to.clone()).collect();
+        self.message = format!("{} {}", if undoing { "Restored" } else { "Renamed" }, count(steps.len(), "file"));
+        self.change_library(|l| l.follow(&steps));
+        self.undo = if undoing { vec![] } else { rename::undo(&steps) };
+        self.forms.dialog = Dialog::None;
+        self.load();
+    }
+
+    fn toggle_favorite(&mut self, p: PathBuf) {
+        let had = self.library.favorites.contains(&p);
+        self.change_library(|l| { l.favorites.retain(|f| *f != p); if !had { l.favorites.push(p.clone()) } });
+    }
+
+    /// Makes the collection if there is none by that name.
+    fn add_to(&mut self, name: &str) {
+        let files = self.files.selected_files();
+        self.change_library(|l| {
+            let c = l.collections.entry(name.into()).or_default();
+            for f in &files { if !c.contains(f) { c.push(f.clone()) } }
+        });
+    }
+
+    fn take_out(&mut self) {
+        let Place::Collection(n) = self.history.place.clone() else { return };
+        let going = self.files.selected.clone();
+        self.change_library(|l| if let Some(c) = l.collections.get_mut(&n) { c.retain(|p| !going.contains(p)) });
+        self.load();
+    }
+
+    fn delete_collection(&mut self, name: String) {
+        self.change_library(|l| { l.collections.remove(&name); });
+        let gone = Place::Collection(name);
+        self.history.forget(&gone);
+        if self.history.place == gone { self.history.place = Place::Folder(self.home.clone()); self.enter() }
+    }
+}

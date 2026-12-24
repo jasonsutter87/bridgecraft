@@ -1,5 +1,6 @@
 //! The window's layout, and the panels on either side of the files.
-use crate::app::{Act, Bridge, Dialog};
+use crate::act::Act;
+use crate::app::{Bridge, Dialog};
 use crate::bars::outlined;
 use crate::draw::{self, Icon};
 use crate::text::{facet_text, file_name};
@@ -58,38 +59,38 @@ impl Bridge {
         let side = |p: Panel| p.frame(Frame::NONE).show_separator_line(false).resizable(true);
         bar("menus").show(ui, |ui| self.menu_bar(ui, acts));
         bar("path").show(ui, |ui| self.path_row(ui, acts));
-        if self.left_open {
+        if self.look.left_open {
             let most = (wide - CENTER - MIN_RIGHT).clamp(MIN_LEFT, 420.0);
             side(Panel::left("left")).default_size((wide * 0.1).max(200.0)).size_range(MIN_LEFT..=most).show(ui, |ui| {
                 self.half(ui, "left_top", 0.52, |b, ui| {
-                    tabs(ui, &["Favorites", "Folders"], &mut b.left_top);
-                    egui::ScrollArea::both().id_salt(("places", b.left_top)).auto_shrink(false).show(ui, |ui| {
+                    tabs(ui, &["Favorites", "Folders"], &mut b.look.left_top);
+                    egui::ScrollArea::both().id_salt(("places", b.look.left_top)).auto_shrink(false).show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 1.0;
-                        if b.left_top == 0 { b.favorites(ui, acts) } else { let h = b.home.clone(); b.folder(ui, &h, acts) }
+                        if b.look.left_top == 0 { b.favorites(ui, acts) } else { let h = b.home.clone(); b.folder(ui, &h, acts) }
                     });
                 });
                 egui::CentralPanel::default().frame(block(PAD)).show(ui, |ui| {
-                    tabs(ui, &["Collections", "Filter"], &mut self.left_bottom);
-                    if self.left_bottom == 1 { Panel::bottom("filter_bar").frame(Frame::NONE).show_separator_line(false).show(ui, |ui| self.filter_bar(ui)); }
-                    let frame = if self.left_bottom == 1 { bordered() } else { Frame::NONE };
-                    frame.show(ui, |ui| egui::ScrollArea::vertical().id_salt(("filter", self.left_bottom)).min_scrolled_height(0.0).auto_shrink(false).show(ui, |ui| {
-                        if self.left_bottom == 1 { self.filters(ui) } else { self.collections(ui, acts) }
+                    tabs(ui, &["Collections", "Filter"], &mut self.look.left_bottom);
+                    if self.look.left_bottom == 1 { Panel::bottom("filter_bar").frame(Frame::NONE).show_separator_line(false).show(ui, |ui| self.filter_bar(ui)); }
+                    let frame = if self.look.left_bottom == 1 { bordered() } else { Frame::NONE };
+                    frame.show(ui, |ui| egui::ScrollArea::vertical().id_salt(("filter", self.look.left_bottom)).min_scrolled_height(0.0).auto_shrink(false).show(ui, |ui| {
+                        if self.look.left_bottom == 1 { self.filters(ui) } else { self.collections(ui, acts) }
                     }));
                 });
             });
         }
-        if self.right_open {
-            let left = if self.left_open { MIN_LEFT + 25.0 } else { 0.0 };
+        if self.look.right_open {
+            let left = if self.look.left_open { MIN_LEFT + 25.0 } else { 0.0 };
             let most = (wide - CENTER - left).clamp(MIN_RIGHT, 900.0);
             side(Panel::right("right")).default_size(wide * 0.28).size_range(MIN_RIGHT..=most).show(ui, |ui| {
                 self.half(ui, "right_top", 0.55, |b, ui| b.preview(ui, acts));
                 egui::CentralPanel::default().frame(block(PAD)).show(ui, |ui| {
-                    tabs(ui, &["Metadata", "Keywords"], &mut self.right_bottom);
+                    tabs(ui, &["Metadata", "Keywords"], &mut self.look.right_bottom);
                     // With room to spare, only the properties scroll, inside their own box.
                     const ROOMY: f32 = 260.0;
-                    if self.right_bottom == 0 && ui.available_height() > ROOMY { return self.metadata(ui, acts, true) }
-                    egui::ScrollArea::vertical().id_salt(("info", self.right_bottom)).min_scrolled_height(0.0).auto_shrink(false).show(ui, |ui| {
-                        if self.right_bottom == 0 { self.metadata(ui, acts, false) } else { self.keywords(ui, acts) }
+                    if self.look.right_bottom == 0 && ui.available_height() > ROOMY { return self.metadata(ui, acts, true) }
+                    egui::ScrollArea::vertical().id_salt(("info", self.look.right_bottom)).min_scrolled_height(0.0).auto_shrink(false).show(ui, |ui| {
+                        if self.look.right_bottom == 0 { self.metadata(ui, acts, false) } else { self.keywords(ui, acts) }
                     });
                 });
             });
@@ -114,8 +115,8 @@ impl Bridge {
 
     /// Names what is shown, with the most used actions beside it.
     fn header(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        let name = match &self.place { Place::Folder(p) => file_name(p), Place::Collection(n) => n.clone() };
-        let files = self.selection().any(|e| e.kind != Kind::Folder);
+        let name = match &self.history.place { Place::Folder(p) => file_name(p), Place::Collection(n) => n.clone() };
+        let files = self.files.has_files();
         ui.horizontal(|ui| ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if ui.add_enabled(self.can_review(), Button::new("Review")).on_hover_text("Full-size view. Space").clicked() { acts.push(Act::Review(true)) }
             if ui.add_enabled(files, Button::new("Rename…")).clicked() { acts.push(Act::Ask(Dialog::Rename)) }
@@ -128,7 +129,7 @@ impl Bridge {
         const CAPTION: f32 = 22.0;
         tabs(ui, &["Preview"], &mut 0);
         let (area, r) = ui.allocate_exact_size(ui.available_size(), Sense::click());
-        let Some(e) = self.current().cloned() else {
+        let Some(e) = self.files.current().cloned() else {
             ui.painter().text(area.center(), Align2::CENTER_CENTER, "Select a file to preview it", FontId::proportional(13.0), color::MUTED);
             return;
         };
@@ -143,7 +144,7 @@ impl Bridge {
         for (icon, p) in self.standard.clone() { self.place_row(ui, icon, &p, acts) }
         if !self.library.favorites.is_empty() { ui.separator(); }
         for p in self.library.favorites.clone() { self.place_row(ui, Icon::Folder, &p, acts) }
-        if let Place::Folder(p) = &self.place {
+        if let Place::Folder(p) = &self.history.place {
             if !self.standard.iter().any(|s| s.1 == *p) && !self.library.favorites.contains(p) {
                 ui.add_space(6.0);
                 if ui.button("Add this folder").clicked() { acts.push(Act::Favorite(p.clone())) }
@@ -153,7 +154,7 @@ impl Bridge {
 
     /// A folder with its icon. The whole row is the button.
     fn place_row(&mut self, ui: &mut Ui, icon: Icon, p: &Path, acts: &mut Vec<Act>) {
-        let here = self.place == Place::Folder(p.to_path_buf());
+        let here = self.history.place == Place::Folder(p.to_path_buf());
         let name = file_name(p);
         let system = self.thumbs.icon(p, Kind::Folder);
         let r = wide_row(ui, (icon, system), &name, "", here).on_hover_text(p.display().to_string());
@@ -192,7 +193,7 @@ impl Bridge {
                 ui.horizontal(|ui| {
                     ui.add_space(INDENT);
                     ui.vertical(|ui| {
-                        if self.counts.get(&f).is_none_or(Vec::is_empty) { ui.weak("None here"); }
+                        if self.files.counts.get(&f).is_none_or(Vec::is_empty) { ui.weak("None here"); }
                         self.facet_rows(ui, f);
                     });
                 });
@@ -204,10 +205,10 @@ impl Bridge {
     pub fn facet_rows(&mut self, ui: &mut Ui, f: Facet) {
         const DOT: f32 = 20.0;
         let mut flip = None;
-        for (value, n) in self.counts.get(&f).into_iter().flatten() {
+        for (value, n) in self.files.counts.get(&f).into_iter().flatten() {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 5.0;
-                let mut on = self.filter.has(f, value);
+                let mut on = self.files.filter.has(f, value);
                 let count = format!("({n})");
                 let font = FontId::proportional(13.0);
                 let after = ui.painter().layout_no_wrap(count.clone(), font, color::MUTED).size().x + DOT;
@@ -223,26 +224,26 @@ impl Bridge {
                 }
             });
         }
-        if let Some(v) = flip { self.filter.toggle(f, &v); self.refilter() }
+        if let Some(v) = flip { self.files.filter.toggle(f, &v); self.files.refilter() }
     }
 
-    pub fn clear_filter(&mut self) { self.filter.clear(); self.refilter() }
+    pub fn clear_filter(&mut self) { self.files.filter.clear(); self.files.refilter() }
 
     fn filter_bar(&mut self, ui: &mut Ui) {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if ui.add_enabled_ui(!self.filter.is_empty(), |ui| draw::icon_button(ui, Icon::Clear, false, "Clear filters")).inner.clicked() { self.clear_filter() }
-            if draw::icon_button(ui, Icon::Pin, self.keep_filter, "Keep filters when changing folder").clicked() { self.keep_filter = !self.keep_filter }
+            if ui.add_enabled_ui(!self.files.filter.is_empty(), |ui| draw::icon_button(ui, Icon::Clear, false, "Clear filters")).inner.clicked() { self.clear_filter() }
+            if draw::icon_button(ui, Icon::Pin, self.files.keep_filter, "Keep filters when changing folder").clicked() { self.files.keep_filter = !self.files.keep_filter }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
-                let all = outlined(ui, |ui| ui.checkbox(&mut self.filter.all_keywords, RichText::new("All keywords").size(13.0)));
-                if all.on_hover_text("Files must have every checked keyword, not just one").changed() { self.refilter() }
+                let all = outlined(ui, |ui| ui.checkbox(&mut self.files.filter.all_keywords, RichText::new("All keywords").size(13.0)));
+                if all.on_hover_text("Files must have every checked keyword, not just one").changed() { self.files.refilter() }
             });
         });
     }
 
     fn collections(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         for (n, files) in &self.library.collections {
-            let here = self.place == Place::Collection(n.clone());
+            let here = self.history.place == Place::Collection(n.clone());
             let r = wide_row(ui, (Icon::Collection, None), n, &files.len().to_string(), here).on_hover_text(n);
             if r.clicked() { acts.push(Act::Go(Place::Collection(n.clone()))) }
             r.context_menu(|ui| {
@@ -251,17 +252,17 @@ impl Bridge {
         }
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut self.new_collection).hint_text("New collection").desired_width((ui.available_width() - 70.0).max(60.0)));
-            if ui.add_enabled(!self.new_collection.trim().is_empty(), egui::Button::new("Create")).clicked() {
-                acts.push(Act::NewCollection(std::mem::take(&mut self.new_collection)));
+            ui.add(egui::TextEdit::singleline(&mut self.forms.new_collection).hint_text("New collection").desired_width((ui.available_width() - 70.0).max(60.0)));
+            if ui.add_enabled(!self.forms.new_collection.trim().is_empty(), egui::Button::new("Create")).clicked() {
+                acts.push(Act::NewCollection(std::mem::take(&mut self.forms.new_collection)));
             }
         });
         ui.weak("Starts with the files you have selected.");
     }
 
     fn metadata(&mut self, ui: &mut Ui, acts: &mut Vec<Act>, roomy: bool) {
-        let Some(e) = self.current().cloned() else { ui.weak("Nothing selected"); return };
-        let t = self.tags_of(&e.path);
+        let Some(e) = self.files.current().cloned() else { ui.weak("Nothing selected"); return };
+        let t = self.files.tags_of(&e.path);
         if e.kind != Kind::Folder {
             ui.horizontal(|ui| {
                 rating_buttons(ui, t.rating, acts);
@@ -275,35 +276,35 @@ impl Bridge {
                 if t.label == name { ui.painter().rect_stroke(r, 4.0, Stroke::new(2.0, Color32::WHITE), StrokeKind::Outside); }
                 if resp.on_hover_text(name).clicked() { acts.push(Act::Tag(Edit::Label(if t.label == name { String::new() } else { name.into() }))) }
             });
-            if self.selected.len() > 1 { ui.weak(format!("Changes apply to all {} selected.", self.selected.len())); }
+            if self.files.selected.len() > 1 { ui.weak(format!("Changes apply to all {} selected.", self.files.selected.len())); }
             ui.add_space(4.0);
         }
         let unread = Facts::default();
-        let f = self.facts.get(&e.path).unwrap_or(&unread);
+        let f = self.files.facts.get(&e.path).unwrap_or(&unread);
         if e.kind != Kind::Folder { summary(ui, &e, f) }
         if !roomy { return groups(ui, &e, f, &t.keywords) }
         bordered().show(ui, |ui| egui::ScrollArea::vertical().id_salt("properties").auto_shrink(false).show(ui, |ui| groups(ui, &e, f, &t.keywords)));
     }
 
     fn keywords(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        let Some(e) = self.current().cloned() else { ui.weak("Select files to add keywords"); return };
+        let Some(e) = self.files.current().cloned() else { ui.weak("Select files to add keywords"); return };
         ui.horizontal(|ui| {
-            let r = ui.add(egui::TextEdit::singleline(&mut self.new_keyword).hint_text("Add a keyword").desired_width((ui.available_width() - 60.0).clamp(60.0, 240.0)));
+            let r = ui.add(egui::TextEdit::singleline(&mut self.forms.new_keyword).hint_text("Add a keyword").desired_width((ui.available_width() - 60.0).clamp(60.0, 240.0)));
             let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if (ui.button("Add").clicked() || enter) && !self.new_keyword.trim().is_empty() {
-                acts.push(Act::Tag(Edit::AddKeyword(std::mem::take(&mut self.new_keyword).trim().into())));
+            if (ui.button("Add").clicked() || enter) && !self.forms.new_keyword.trim().is_empty() {
+                acts.push(Act::Tag(Edit::AddKeyword(std::mem::take(&mut self.forms.new_keyword).trim().into())));
             }
         });
-        ui.horizontal_wrapped(|ui| for k in self.tags_of(&e.path).keywords {
+        ui.horizontal_wrapped(|ui| for k in self.files.tags_of(&e.path).keywords {
             if ui.add(Button::new(format!("{k}  ×")).truncate()).on_hover_text(format!("Remove {k}")).clicked() { acts.push(Act::Tag(Edit::RemoveKeyword(k))) }
         });
-        if self.selected.len() > 1 { ui.weak(format!("Changes apply to all {} selected.", self.selected.len())); }
+        if self.files.selected.len() > 1 { ui.weak(format!("Changes apply to all {} selected.", self.files.selected.len())); }
     }
 
     pub fn review_screen(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         egui::Panel::bottom("review").show(ui, |ui| ui.horizontal(|ui| {
-            if let Some(e) = self.current().cloned() {
-                let t = self.tags_of(&e.path);
+            if let Some(e) = self.files.current().cloned() {
+                let t = self.files.tags_of(&e.path);
                 ui.label(middle(ui, &e.name, 14.0, 340.0)).on_hover_text(&e.name);
                 ui.colored_label(color::GOLD, facet_text(Facet::Rating, &t.rating.to_string()));
                 if let Some(c) = label_color(&t.label) { ui.colored_label(c, &t.label); }
@@ -316,10 +317,10 @@ impl Bridge {
         }));
         egui::CentralPanel::default().show(ui, |ui| {
             let area = ui.available_rect_before_wrap();
-            if let Some(e) = self.current().cloned() { self.picture(ui, &e, PREVIEW, area) }
+            if let Some(e) = self.files.current().cloned() { self.picture(ui, &e, PREVIEW, area) }
             // Load the neighbours early so flipping feels instant.
-            for at in [self.cursor.wrapping_sub(1), self.cursor + 1] {
-                if let Some(e) = self.shown.get(at).map(|&i| self.entries[i].clone()) { if can_show(e.kind) { self.thumbs.get(&e.path, PREVIEW); } }
+            for at in [self.files.cursor.wrapping_sub(1), self.files.cursor + 1] {
+                if let Some(e) = self.files.shown.get(at).map(|&i| self.files.entries[i].clone()) { if can_show(e.kind) { self.thumbs.get(&e.path, PREVIEW); } }
             }
         });
     }

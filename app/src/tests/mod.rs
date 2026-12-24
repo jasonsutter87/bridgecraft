@@ -1,5 +1,6 @@
 //! Drives the app's own actions on real files, without opening a window.
-use crate::app::{shortcut, Act, Bridge, Dialog, Setup, View};
+use crate::act::Act;
+use crate::app::{shortcut, Bridge, Dialog, Setup, View};
 use crate::tagger::Done;
 use bridgecraft_core::meta::Edit;
 use crate::theme::color;
@@ -42,7 +43,7 @@ fn picture(p: &Path) {
 
 fn settle(b: &mut Bridge) {
     let start = Instant::now();
-    while b.tagger.pending > 0 || b.entries.iter().any(|e| !b.tags.contains_key(&e.path)) {
+    while b.tagger.pending > 0 || b.files.entries.iter().any(|e| !b.files.tags.contains_key(&e.path)) {
         b.collect_tags();
         assert!(start.elapsed() < WAIT, "tags never settled");
         std::thread::sleep(Duration::from_millis(5));
@@ -121,12 +122,12 @@ fn throughout(b: &mut Bridge, what: &str, ok: impl Fn(&mut Bridge) -> bool) {
     let start = Instant::now();
     while start.elapsed() < Duration::from_millis(2600) { until(b, "", |_| true); assert!(ok(b), "{what}"); std::thread::sleep(Duration::from_millis(20)) }
 }
-fn names(b: &Bridge) -> Vec<&str> { b.shown.iter().map(|&i| b.entries[i].name.as_str()).collect() }
+fn names(b: &Bridge) -> Vec<&str> { b.files.shown.iter().map(|&i| b.files.entries[i].name.as_str()).collect() }
 /// Like `settle`, in a folder that has folders, which carry no tags.
 fn settle_files(b: &mut Bridge) {
-    until(b, "tags", |b| b.tagger.pending == 0 && b.entries.iter().all(|e| e.kind == Kind::Folder || b.tags.contains_key(&e.path)));
+    until(b, "tags", |b| b.tagger.pending == 0 && b.files.entries.iter().all(|e| e.kind == Kind::Folder || b.files.tags.contains_key(&e.path)));
 }
 /// The names of the selected files, in the order shown.
-fn picked(b: &Bridge) -> Vec<&str> { b.selection().map(|e| e.name.as_str()).collect() }
+fn picked(b: &Bridge) -> Vec<&str> { b.files.selection().map(|e| e.name.as_str()).collect() }
 /// The file Preview and Metadata are about.
-fn current(b: &Bridge) -> &str { b.current().map_or("", |e| &e.name) }
+fn current(b: &Bridge) -> &str { b.files.current().map_or("", |e| &e.name) }

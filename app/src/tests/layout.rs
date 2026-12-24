@@ -20,7 +20,7 @@ fn panels_sit_where_people_look_for_them() {
     assert!(left.x < header.x && header.x < right.x && right.y < find("Metadata").y);
     let count = find("3 items");
     assert!(count.x > left.x + 100.0 && count.x < right.x && count.y > 1000.0, "the item count belongs to the middle column");
-    assert_eq!(b.columns, 3);
+    assert_eq!(b.look.columns, 3);
 }
 
 #[test]
@@ -75,7 +75,7 @@ fn long_names_never_move_or_widen_a_panel() {
             t.at.min.x
         });
         let pick = |b: &mut Bridge, name: &str| {
-            let i = b.shown.iter().position(|&i| b.entries[i].path.ends_with(name)).unwrap();
+            let i = b.files.shown.iter().position(|&i| b.files.entries[i].path.ends_with(name)).unwrap();
             b.act(Act::Pick(i));
         };
         pick(&mut b, "a.png");
@@ -87,7 +87,7 @@ fn long_names_never_move_or_widen_a_panel() {
         b.act(Act::Go(Place::Folder(deep.clone())));
         pick(&mut b, "a.png");
         assert_eq!(before, fixed(&s.rest(&mut b)), "a long folder name moved something");
-        b.left_bottom ^= 1;
+        b.look.left_bottom ^= 1;
         assert_eq!(before, fixed(&s.rest(&mut b)), "a long collection name moved something");
         b.act(Act::Favorite(deep.clone()));
         b.act(Act::DeleteCollection(LONG.into()));
@@ -104,7 +104,7 @@ fn filter_and_metadata_panels_say_what_the_file_says() {
     let mut b = open(&s.ctx, &d, &home);
     settle(&mut b);
     let start = Instant::now();
-    while b.facts.len() < 2 {
+    while b.files.facts.len() < 2 {
         b.collect_tags();
         assert!(start.elapsed() < WAIT, "headers never read");
         std::thread::sleep(Duration::from_millis(5));
@@ -126,9 +126,9 @@ fn filter_and_metadata_panels_say_what_the_file_says() {
 
     s.click_text(&mut b, "Copyright");
     assert!(s.rest(&mut b).iter().any(|t| t.text == "None here"));
-    b.filter.toggle(Facet::Orientation, "Landscape");
-    b.refilter();
-    assert_eq!(b.shown.len(), 1);
+    b.files.filter.toggle(Facet::Orientation, "Landscape");
+    b.files.refilter();
+    assert_eq!(b.files.shown.len(), 1);
 }
 
 /// The clickable things in the background layer: where each is on screen.
@@ -148,7 +148,7 @@ fn everything_fits_at_every_window_size() {
         settle(&mut b);
         b.act(Act::Pick(0));
         for (left, right) in [(true, true), (true, false), (false, true), (false, false)] {
-            (b.left_open, b.right_open) = (left, right);
+            (b.look.left_open, b.look.right_open) = (left, right);
             let case = format!("{size:?}, left {left}, right {right}");
             let t = s.rest(&mut b);
             let mut needed = vec!["File", "Help", "Name", "Review", "Rename…", "Open in"];

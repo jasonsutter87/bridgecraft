@@ -72,25 +72,25 @@ fn places_can_be_retraced() {
     b.act(Act::Go(at("one")));
     b.act(Act::Go(at("one/deep")));
     b.act(Act::Up);
-    assert_eq!(b.place, at("one"));
+    assert_eq!(b.history.place, at("one"));
     b.act(Act::Back);
-    assert_eq!(b.place, at("one/deep"));
+    assert_eq!(b.history.place, at("one/deep"));
     b.act(Act::Back);
     b.act(Act::Back);
-    assert_eq!(b.place, at(""), "the same place twice counts once");
-    assert!(!b.can_go(false) && b.can_go(true));
+    assert_eq!(b.history.place, at(""), "the same place twice counts once");
+    assert!(!b.history.can_go(false) && b.history.can_go(true));
     b.act(Act::Back);
-    assert_eq!(b.place, at(""));
+    assert_eq!(b.history.place, at(""));
     b.act(Act::Forward);
-    assert_eq!(b.place, at("one"));
+    assert_eq!(b.history.place, at("one"));
     b.act(Act::Go(at("two")));
-    assert!(!b.can_go(true), "a new turn forgets the old way forward");
+    assert!(!b.history.can_go(true), "a new turn forgets the old way forward");
 
     // A folder that is gone says so, and doesn't stop anything.
     b.act(Act::Go(at("missing")));
-    assert!(b.entries.is_empty() && b.message.starts_with("Can't open"));
+    assert!(b.files.entries.is_empty() && b.message.starts_with("Can't open"));
     b.act(Act::Back);
-    assert!(b.place == at("two") && b.message.is_empty());
+    assert!(b.history.place == at("two") && b.message.is_empty());
 }
 
 #[test]
@@ -109,9 +109,9 @@ fn collections_hold_files_and_never_touch_them() {
     b.act(Act::NewCollection(" ".into()));
     assert_eq!(b.library.collections.len(), 1, "a name is needed");
     b.act(Act::DeleteCollection("Trip".into()));
-    assert!(matches!(b.place, Place::Folder(_)) && b.library.collections.is_empty());
+    assert!(matches!(b.history.place, Place::Folder(_)) && b.library.collections.is_empty());
     b.act(Act::Back);
-    assert_ne!(b.place, trip, "it can't be gone back to");
+    assert_ne!(b.history.place, trip, "it can't be gone back to");
     assert_eq!(fs::read_dir(&*d).unwrap().count(), 5);
 
     let p = d.join("a.txt");
