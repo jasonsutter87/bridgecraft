@@ -4,15 +4,25 @@ A free file browser for creative work, and an open alternative to Adobe Bridge.
 Browse folders directly, with no importing. Rate, label and keyword your files,
 rename them in batches, and open them in the Craft apps or in Adobe's.
 
-**Status:** early. The engine works and is tested; the app window is next.
+**Status:** early, but usable from source on a Mac. There are no installers yet.
 
 | Part | State |
 | --- | --- |
-| Folder browsing and sorting | Engine done |
-| Ratings, labels, keywords (XMP) | Engine done: inside JPEGs, sidecars for other files |
-| Batch rename | Engine done |
+| Browse folders, favorites, thumbnails, preview | Working |
+| Ratings, labels, keywords (XMP) | Working: inside JPEGs, sidecars for other files |
+| Review: full-size view with keyboard rating | Working |
+| Filters and collections | Working |
+| Batch rename with preview and undo | Working |
 | Open in Craft and Adobe apps | Written for Mac; not yet tried with the real apps |
-| Window, thumbnails, culling, filters, collections | Not started |
+| RAW, layered and HEIC previews | Written for Mac; not yet tried with real files |
+| Windows and Linux | Not tried yet; "Open in" is still Mac only |
+| Video and PDF previews, camera details, stacks, smart collections | Not started |
+
+## Run it
+
+```sh
+cargo run --release -p bridgecraft -- ~/Pictures
+```
 
 Run the tests with `cargo test`.
 
