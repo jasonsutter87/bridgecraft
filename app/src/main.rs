@@ -1,3 +1,6 @@
+// Release builds on Windows open without a console window behind them.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod app;
 mod draw;
 mod panels;
@@ -9,7 +12,7 @@ mod tests;
 use eframe::egui;
 
 fn main() -> eframe::Result {
-    let start = std::env::args_os().nth(1).map(std::path::PathBuf::from).and_then(|p| p.canonicalize().ok());
+    let start = std::env::args_os().nth(1).map(std::path::PathBuf::from).and_then(|p| std::path::absolute(p).ok());
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")).expect("the bundled icon is a valid PNG");
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1360.0, 860.0]).with_min_inner_size([820.0, 520.0]).with_icon(icon),
