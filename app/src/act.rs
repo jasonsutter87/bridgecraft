@@ -96,7 +96,12 @@ impl Bridge {
     /// current file, or where the next Shift-click starts, would still be from there.
     fn note_origin(&mut self, a: &Act) {
         let anew = match a { Act::Click(_, m) => !m.shift && !m.command, Act::Pick(_) | Act::PickAll(..) | Act::PickPlace(..) => true, _ => false };
-        if self.look.view == View::Map && matches!(a, Act::Click(..) | Act::SelectAll) || anew { self.files.from_map = self.look.view == View::Map }
+        if self.look.view == View::Map && matches!(a, Act::Click(..) | Act::SelectAll) || anew {
+            let was = std::mem::replace(&mut self.files.from_map, self.look.view == View::Map);
+            // What was said about the photos from the map would now be free to see, and
+            // where the files are scrolled to is seen to before the next picture.
+            if was && !self.files.from_map { self.message.clear(); self.files.map_trace = true }
+        }
     }
 
     pub fn can_review(&self) -> bool { self.files.current().is_some_and(|e| can_show(e.kind)) }

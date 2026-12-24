@@ -29,6 +29,8 @@ pub struct Listing {
     /// be told. It stays so until something else is chosen or another place is opened.
     /// If it went with the selection, a filter could be used to find out what that was.
     pub from_map: bool,
+    /// The files may still be scrolled to a choice made on the map before this one.
+    pub map_trace: bool,
     /// The file that Preview, Metadata and the arrow keys are about, as an index into `shown`.
     pub cursor: usize,
     /// Where a Shift-click selects from.
@@ -66,7 +68,7 @@ impl Listing {
     /// Selects only these, with nothing left of the choice before.
     pub fn choose(&mut self, all: &[usize]) {
         self.selected.clear();
-        (self.cursor, self.anchor, self.from_map) = (0, 0, false);
+        (self.cursor, self.anchor, self.from_map, self.map_trace) = (0, 0, false, false);
         for &i in all { self.toggle(i) }
     }
     /// Selects a file as well, or takes it out of the selection.
@@ -103,7 +105,7 @@ impl Listing {
         self.facts.clear();
         self.problems.clear();
         self.selected.clear();
-        (self.cursor, self.anchor, self.from_map) = (0, 0, false);
+        (self.cursor, self.anchor, self.from_map, self.map_trace) = (0, 0, false, false);
         if !self.keep_filter { self.filter.clear() }
     }
 

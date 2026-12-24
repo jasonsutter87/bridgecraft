@@ -106,7 +106,7 @@ impl Bridge {
                 Request::State => Ok((self.state(), None)),
                 Request::Show(s) => self.show(ctx, *s).map(|_| (self.state(), None)),
                 // It would give away where photos were taken.
-                Request::Picture if self.on_map() && self.remote.locations() == Locations::Private => Err("the window can't be shown now. Photo locations are turned off for assistants".into()),
+                Request::Picture if self.hides_choice() => Err("the window can't be shown now. Photo locations are turned off for assistants".into()),
                 Request::Picture => match self.undisturbed(ctx) {
                     Ok(()) => { self.photograph(ctx, c.answer); continue }
                     Err(e) => Err(e),
@@ -121,6 +121,8 @@ impl Bridge {
     fn photograph(&mut self, ctx: &egui::Context, answer: mpsc::SyncSender<Answer>) {
         #[cfg(test)]
         { self.remote.pictures += 1 }
+        // Around the choice made now, not the one made on the map before.
+        if self.remote.locations() == Locations::Private && std::mem::take(&mut self.files.map_trace) { self.look.reveal = true }
         let (state, moves, before) = (self.state(), self.remote.moves.clone(), self.remote.moves.load(Ordering::SeqCst));
         ctx.request_repaint();
         ctx.send_viewport_cmd(ViewportCommand::Screenshot(egui::ScreenshotCallback::new(move |p| {
@@ -137,6 +139,9 @@ impl Bridge {
 
     fn on_map(&self) -> bool { self.look.view == View::Map || self.files.from_map }
 
+    /// Whether assistants may not know what is selected.
+    fn hides_choice(&self) -> bool { self.on_map() && self.remote.locations() == Locations::Private }
+
     fn state(&self) -> State {
         let f = &self.files;
         State {
@@ -150,6 +155,8 @@ impl Bridge {
 
     pub fn show(&mut self, ctx: &egui::Context, mut s: Show) -> Result<(), String> {
         self.undisturbed(ctx)?;
+        // Whether review opens depends on what is selected, so nothing at all is done.
+        if s.review == Some(true) && s.select.is_none() && self.hides_choice() { return Err("review can't be opened now. Photo locations are turned off for assistants".into()) }
         // With the street map on, the map tells its makers where it is. Only the person
         // may take that to other photos.
         let to_map = s.view.unwrap_or(self.look.view) == View::Map;
@@ -161,6 +168,8 @@ impl Bridge {
         if let Some(all) = s.select {
             let wanted = |e: &Entry| all.iter().any(|p| same_file(p, &e.path));
             let at: Vec<usize> = (0..self.files.shown.len()).filter(|&i| self.files.at(i).is_some_and(wanted)).collect();
+            // Whether the person is still in review can depend on the choice before.
+            if self.files.from_map { self.review = false; self.message.clear() }
             self.files.choose(&at);
             self.look.reveal = true;
         }
