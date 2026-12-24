@@ -115,17 +115,11 @@ mod system {
     }
     pub fn thumbnail(s: &Session, path: &Path, side: u32) -> Option<RgbaImage> { fetch(s, path, side, SIIGBF_THUMBNAILONLY) }
 
-    /// The shell doesn't take the `\\?\` form that `canonicalize` gives.
-    fn plain(path: &Path) -> String {
-        let p = path.to_string_lossy();
-        p.strip_prefix(r"\\?\UNC\").map(|r| format!(r"\\{r}")).or_else(|| p.strip_prefix(r"\\?\").map(str::to_owned)).unwrap_or_else(|| p.into_owned())
-    }
-
     fn fetch(_: &Session, path: &Path, side: u32, flags: SIIGBF) -> Option<RgbaImage> {
         let side = i32::try_from(side).ok()?;
         // SAFETY: COM is on for this thread, which `Session` proves. The name is a
         // live, zero-ended string, and the call returns an object we own.
-        let item: IShellItemImageFactory = unsafe { SHCreateItemFromParsingName(&HSTRING::from(plain(path)), None::<&IBindCtx>) }.ok()?;
+        let item: IShellItemImageFactory = unsafe { SHCreateItemFromParsingName(&HSTRING::from(crate::handoff::plain(path)), None::<&IBindCtx>) }.ok()?;
         // SAFETY: the object is alive. The bitmap becomes ours, and `Bitmap` frees it.
         let bitmap = Bitmap(unsafe { item.GetImage(SIZE { cx: side, cy: side }, flags) }.ok()?);
         pixels(&bitmap)

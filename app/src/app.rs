@@ -20,7 +20,7 @@ pub use bridgecraft_core::link::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, NewFolder, Bin, Keys }
+pub enum Dialog { None, Rename, NewFolder, Bin, Run, Keys }
 
 /// What the app is told when it starts. Tests use folders of their own.
 pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf }
@@ -69,6 +69,8 @@ pub struct Forms {
     pub dialog: Dialog,
     /// Move the keyboard to the search box in the next frame.
     pub find: bool,
+    /// Waiting for a yes, because some of them could run a program.
+    pub to_open: Vec<PathBuf>,
     pub rename: RenameBox,
     pub new_folder: String,
     pub new_keyword: String,
@@ -78,7 +80,7 @@ pub struct Forms {
 impl Default for Forms {
     fn default() -> Forms {
         let rename = RenameBox { pattern: "{name}_{n:3}".into(), start: 1 };
-        Forms { dialog: Dialog::None, find: false, rename, new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
+        Forms { dialog: Dialog::None, find: false, to_open: vec![], rename, new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
     }
 }
 

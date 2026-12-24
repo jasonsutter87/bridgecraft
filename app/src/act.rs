@@ -12,7 +12,7 @@ use std::path::PathBuf;
 pub enum Act {
     Go(Place), Back, Forward, Up, Refresh,
     Click(usize, Modifiers), Pick(usize), Step(isize), SelectAll, SelectNone,
-    Open, OpenIn(usize), Tag(Edit), Review(bool),
+    Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
     Sort(SortBy, bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     Rename, UndoRename, NewFolder(String), Bin,
@@ -45,6 +45,7 @@ impl Bridge {
             Act::NewFolder(name) => self.new_folder(&name),
             Act::Bin => self.discard(),
             Act::Open => self.open(),
+            Act::OpenAnyway => { self.forms.dialog = Dialog::None; let files = std::mem::take(&mut self.forms.to_open); self.hand_over(&files) }
             Act::OpenIn(i) => self.open_in(i),
             Act::Tag(edit) => for p in self.files.selected_files() { self.tagger.edit(p, edit.clone()) },
             Act::Review(on) => { self.review = on && self.can_review(); self.look.reveal = true }
@@ -84,7 +85,11 @@ impl Bridge {
         let Some(e) = self.files.current() else { return };
         if e.kind == Kind::Folder { return self.act(Act::Go(Place::Folder(e.path.clone()))) }
         let files = self.files.selected_files();
-        self.message = handoff::open_default(&files).map_or_else(|e| e, |_| format!("Opened {}", count(files.len(), "file")));
+        if files.iter().any(|p| handoff::may_run(p)) { (self.forms.dialog, self.forms.to_open) = (Dialog::Run, files) } else { self.hand_over(&files) }
+    }
+
+    fn hand_over(&mut self, files: &[PathBuf]) {
+        self.message = handoff::open_default(files).map_or_else(|e| e, |_| format!("Opened {}", count(files.len(), "file")));
     }
 
     fn open_in(&mut self, app: usize) {

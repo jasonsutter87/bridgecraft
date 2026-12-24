@@ -101,3 +101,23 @@ fn two_open_copies_keep_each_others_collections_and_favorites() {
         assert_eq!((l.favorites.len(), l.favorites.first()), (1, Some(&*d)));
     }
 }
+
+#[test]
+fn asks_before_opening_what_could_run_a_program() {
+    let (d, home) = (scratch(), scratch());
+    let tool = d.join(if cfg!(windows) { "tool.cmd" } else if cfg!(target_os = "macos") { "tool.command" } else { "tool.desktop" });
+    for p in [&tool, &d.join("z.txt")] { fs::write(p, "").unwrap() }
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    // Gone from the disk before anything is opened, so that this test never runs or shows a thing.
+    for p in [&tool, &d.join("z.txt")] { fs::remove_file(p).unwrap() }
+    b.act(Act::Pick(0));
+    b.act(Act::Open);
+    assert_eq!((b.forms.dialog, b.message.as_str()), (Dialog::Run, ""), "asked, and nothing was opened");
+    let shown = s.frame(&mut b, vec![]).into_iter().chain(s.frame(&mut b, vec![])).map(|t| t.text).collect::<Vec<_>>();
+    for text in ["Open anyway", "Cancel"] { assert!(shown.iter().any(|t| t == text), "{shown:?}") }
+    assert!(shown.iter().any(|t| t.contains("tool.")));
+    b.act(Act::Ask(Dialog::None));
+    assert_eq!((b.forms.dialog, b.message.as_str()), (Dialog::None, ""));
+}

@@ -34,22 +34,12 @@ fn document(folders: &Folders, asked: &str) -> Result<PathBuf, String> {
 }
 
 /// Finder aliases can have any name, and a file can carry its own choice of app.
-fn leads_elsewhere(path: &Path) -> bool {
-    use std::io::Read;
-    let mut b = vec![];
-    let Ok(_) = files::open(path).and_then(|f| f.take(12).read_to_end(&mut b)) else { return true };
-    (b.starts_with(b"book") && b.ends_with(b"mark")) || mac_marks(path)
-}
+fn leads_elsewhere(path: &Path) -> bool { files::open(path).is_err() || handoff::is_alias(path) || names_its_own_app(path) }
 
 #[cfg(target_os = "macos")]
-fn mac_marks(path: &Path) -> bool {
-    /// In the Finder's own notes on a file: bytes 8 and 9 are flags.
-    const IS_ALIAS: u8 = 0x80;
-    let has = |name: &str| xattr::get(path, name).ok().flatten();
-    has("com.apple.LaunchServices.OpenWith").is_some() || has("com.apple.FinderInfo").is_some_and(|i| i.get(8).is_some_and(|f| f & IS_ALIAS != 0))
-}
+fn names_its_own_app(path: &Path) -> bool { !matches!(xattr::get(path, "com.apple.LaunchServices.OpenWith"), Ok(None)) }
 #[cfg(not(target_os = "macos"))]
-fn mac_marks(_: &Path) -> bool { false }
+fn names_its_own_app(_: &Path) -> bool { false }
 
 #[cfg(test)]
 mod tests {
