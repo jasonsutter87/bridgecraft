@@ -345,7 +345,11 @@ impl Bridge {
 }
 
 impl eframe::App for Bridge {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
+}
+
+impl Bridge {
+    pub fn frame(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         #[cfg(debug_assertions)]
         self.self_shot(&ctx);

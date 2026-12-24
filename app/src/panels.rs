@@ -47,6 +47,18 @@ fn tabs(ui: &mut Ui, names: &[&str], at: &mut usize) {
     ui.separator();
 }
 
+/// One line of metadata. A long value is shortened, never allowed to widen the
+/// panel; pointing at it shows all of it.
+fn fact(ui: &mut Ui, name: &str, value: &str) {
+    const NAMES: f32 = 78.0;
+    ui.horizontal(|ui| {
+        let left = ui.cursor().min.x;
+        ui.weak(name);
+        ui.add_space((left + NAMES - ui.cursor().min.x).max(0.0));
+        ui.add(egui::Label::new(value).truncate());
+    });
+}
+
 fn fit(size: egui::Vec2, into: Rect) -> Rect {
     let s = (into.width() / size.x).min(into.height() / size.y);
     Rect::from_center_size(into.center(), size * s)
@@ -202,7 +214,7 @@ impl Bridge {
 
     fn place_row(&self, ui: &mut Ui, p: &Path, acts: &mut Vec<Act>) {
         let here = self.place == Place::Folder(p.to_path_buf());
-        let r = ui.selectable_label(here, place_name(p));
+        let r = ui.add(egui::Button::selectable(here, place_name(p)).truncate());
         if r.clicked() { acts.push(Act::Go(Place::Folder(p.to_path_buf()))) }
         let kept = self.library.favorites.iter().any(|f| f == p);
         r.context_menu(|ui| {
@@ -275,7 +287,7 @@ impl Bridge {
 
     fn collections(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         for (n, files) in &self.library.collections {
-            let r = ui.selectable_label(self.place == Place::Collection(n.clone()), format!("{n}  ({})", files.len()));
+            let r = ui.add(egui::Button::selectable(self.place == Place::Collection(n.clone()), format!("{n}  ({})", files.len())).truncate());
             if r.clicked() { acts.push(Act::Go(Place::Collection(n.clone()))) }
             r.context_menu(|ui| {
                 if ui.button("Delete collection").on_hover_text("Your files stay where they are").clicked() { acts.push(Act::DeleteCollection(n.clone())); ui.close() }
@@ -294,12 +306,10 @@ impl Bridge {
     fn metadata(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let Some(e) = self.current().cloned() else { ui.weak("Nothing selected"); return };
         let t = self.tags_of(&e.path);
-        egui::Grid::new("facts").num_columns(2).spacing([14.0, 5.0]).show(ui, |ui| {
-            ui.weak("Name"); ui.label(&e.name); ui.end_row();
-            ui.weak("Type"); ui.label(KINDS.iter().find(|k| k.0 == e.kind).map_or("", |k| k.1)); ui.end_row();
-            if e.kind != Kind::Folder { ui.weak("Size"); ui.label(size_text(e.size)); ui.end_row(); }
-            if !t.keywords.is_empty() { ui.weak("Keywords"); ui.label(t.keywords.join(", ")); ui.end_row(); }
-        });
+        fact(ui, "Name", &e.name);
+        fact(ui, "Type", &e.type_name);
+        if e.kind != Kind::Folder { fact(ui, "Size", &size_text(e.size)) }
+        if !t.keywords.is_empty() { fact(ui, "Keywords", &t.keywords.join(", ")) }
         if e.kind == Kind::Folder { return }
         ui.add_space(8.0);
         ui.horizontal(|ui| {
