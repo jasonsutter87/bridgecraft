@@ -76,8 +76,8 @@ fn a_file_caught_mid_save_keeps_its_stars_and_picture() {
     fs::remove_file(&files[0]).unwrap();
     std::thread::sleep(Duration::from_millis(300));
     for (p, all) in files.iter().zip(&whole) { fs::write(p, all).unwrap() }
-    until(&mut b, "saved", |b| files.iter().all(|p| b.files.tags_of(p).rating == 5));
-    assert!(ready(&mut b));
+    // Asked for all along, as the window does: a picture that nobody looks at may be dropped.
+    until(&mut b, "saved", |b| { assert!(ready(b), "never blank"); files.iter().all(|p| b.files.tags_of(p).rating == 5) });
 
     // A different picture under the same name replaces the one shown.
     let id = |b: &mut Bridge| if let Pic::Ready(t) = b.thumbs.get(&files[1], THUMB) { Some(t.resolution()) } else { None };
