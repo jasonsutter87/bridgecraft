@@ -6,7 +6,7 @@ use crate::thumbs::PREVIEW;
 use crate::views::rating_buttons;
 use crate::widgets::{applies_to_all, bordered, middle, tabs, typed};
 use bridgecraft_core::entry::{moment, size_text, Entry, Kind};
-use bridgecraft_core::facts::{named, Facts};
+use bridgecraft_core::facts::{named, Facts, CM_PER_INCH};
 use bridgecraft_core::{meta::Edit, xmp::Tags};
 use eframe::egui::{self, vec2, Align, Align2, Button, Color32, FontId, Label, Layout, RichText, Sense, Stroke, StrokeKind, Ui};
 
@@ -126,7 +126,6 @@ fn summary(ui: &mut Ui, e: &Entry, f: &Facts) {
 
 /// Everything known about a file, in groups that fold.
 fn groups(ui: &mut Ui, e: &Entry, f: &Facts, keywords: &[String]) {
-    const CM: f64 = 2.54;
     ui.spacing_mut().item_spacing.y = 4.0;
     let group = |ui: &mut Ui, title: &str, rows: &[(&str, Option<String>)]| {
         if rows.iter().all(|r| r.1.is_none()) { return }
@@ -144,7 +143,7 @@ fn groups(ui: &mut Ui, e: &Entry, f: &Facts, keywords: &[String]) {
         ("File size", (e.kind != Kind::Folder).then(|| size_text(e.size))),
         ("Dimensions", f.size.map(|[w, h]| format!("{w} × {h} pixels"))),
         ("In inches", printed.map(|[w, h]| format!("{w:.1} × {h:.1} in"))),
-        ("In centimeters", printed.map(|[w, h]| format!("{:.1} × {:.1} cm", w * CM, h * CM))),
+        ("In centimeters", printed.map(|[w, h]| format!("{:.1} × {:.1} cm", w * CM_PER_INCH, h * CM_PER_INCH))),
         ("Resolution", f.dpi.map(dpi_text)),
         ("Bit depth", f.bits.map(|b| format!("{b} bits per channel"))),
         ("Color mode", f.mode.map(str::to_owned)),

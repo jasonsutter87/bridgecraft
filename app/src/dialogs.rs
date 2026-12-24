@@ -5,7 +5,7 @@ use crate::commands::{Command, DIGITS};
 use crate::text::{count, file_name, keys_text};
 use crate::theme::color;
 use crate::widgets::{first_few, typed};
-use bridgecraft_core::bin;
+use bridgecraft_core::discard;
 use eframe::egui::{self, Align2, Ui};
 
 impl Bridge {
@@ -14,7 +14,7 @@ impl Bridge {
             Dialog::None => return,
             Dialog::Rename => "Rename files".into(),
             Dialog::NewFolder => "New folder".into(),
-            Dialog::Bin => format!("Move to {}", bin::NAME),
+            Dialog::Bin => format!("Move to {}", discard::NAME),
             Dialog::Keys => "Keyboard shortcuts".into(),
         };
         let mut open = true;
@@ -57,12 +57,12 @@ impl Bridge {
 
     fn bin_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let names: Vec<_> = self.files.selection().map(|e| &e.name).collect();
-        ui.label(format!("Move {} to the {}?", count(names.len(), "item"), bin::NAME));
+        ui.label(format!("Move {} to the {}?", count(names.len(), "item"), discard::NAME));
         first_few(ui, names.iter().map(|n| egui::RichText::new(*n).weak()));
         ui.weak("Tags stay with their files. You can restore them from there.");
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            if ui.button(format!("Move to {}", bin::NAME)).clicked() { acts.push(Act::Bin) }
+            if ui.button(format!("Move to {}", discard::NAME)).clicked() { acts.push(Act::Bin) }
             if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
         });
     }

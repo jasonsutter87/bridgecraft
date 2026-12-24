@@ -2,7 +2,7 @@ mod common;
 
 use bridgecraft_core::facts::{self, named, Facts};
 use bridgecraft_core::filter::{Facet, Filter};
-use bridgecraft_core::{bin, entry, handoff, meta, rename, xmp::{self, Change, Tags}};
+use bridgecraft_core::{discard, entry, handoff, meta, rename, xmp::{self, Change, Tags}};
 use std::collections::HashMap;
 use std::fs;
 use common::*;
@@ -155,7 +155,7 @@ fn a_shared_sidecar_stays_until_its_last_photo_leaves() {
     for n in ["1.cr3", "1.dng", "1.xmp", "2.png", "2.png.xmp"] { fs::write(d.join(n), n).unwrap() }
     fs::create_dir(d.join("1")).unwrap();
     let [a, b, folder, p] = ["1.cr3", "1.dng", "1", "2.png"].map(|n| d.join(n));
-    let leaving = |files: &[&PathBuf]| bin::with_sidecars(&files.iter().map(|p| p.to_path_buf()).collect::<Vec<_>>()).into_iter().filter_map(|(_, s)| s).collect::<Vec<_>>();
+    let leaving = |files: &[&PathBuf]| discard::with_sidecars(&files.iter().map(|p| p.to_path_buf()).collect::<Vec<_>>()).into_iter().filter_map(|(_, s)| s).collect::<Vec<_>>();
     assert!(leaving(&[&a]).is_empty());
     assert_eq!(leaving(&[&a, &b]), [d.join("1.xmp")]);
     assert!(leaving(&[&folder]).is_empty());
@@ -168,9 +168,9 @@ fn a_shared_sidecar_stays_until_its_last_photo_leaves() {
 fn discards_a_file_with_its_sidecar() {
     let d = PathBuf::from(std::env::var_os("BRIDGECRAFT_BIN_TEST").expect("a scratch folder"));
     for n in ["bin-1.cr3", "bin-1.xmp", "bin-2.png"] { fs::write(d.join(n), n).unwrap() }
-    bin::discard(&[d.join("bin-1.cr3")]).unwrap();
+    discard::to_trash(&[d.join("bin-1.cr3")]).unwrap();
     assert!(!d.join("bin-1.cr3").exists() && !d.join("bin-1.xmp").exists() && d.join("bin-2.png").exists());
-    assert!(bin::discard(&[d.join("missing.png")]).is_err());
+    assert!(discard::to_trash(&[d.join("missing.png")]).is_err());
 }
 
 #[test]

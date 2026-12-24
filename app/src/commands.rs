@@ -4,7 +4,7 @@ use crate::act::Act;
 use crate::app::{Bridge, Dialog};
 use crate::text::keys_text;
 use crate::theme::LABELS;
-use bridgecraft_core::{bin, meta::Edit};
+use bridgecraft_core::{discard, meta::Edit};
 use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -27,7 +27,7 @@ impl Command {
     /// "…" means that it asks something first.
     pub fn name(self) -> String {
         match self {
-            Open => "Open", Review => "Review full size", Rename => "Rename…", Bin => return format!("Move to {}…", bin::NAME),
+            Open => "Open", Review => "Review full size", Rename => "Rename…", Bin => return format!("Move to {}…", discard::NAME),
             NewFolder => "New folder…", Undo => "Undo rename", SelectAll => "Select all", SelectNone => "Select none", Find => "Find in this view",
             Up => "Up one folder", Back => "Back", Forward => "Forward", Refresh => "Refresh", TakeOut => "Remove from collection", Keys => "Keyboard shortcuts",
         }.into()

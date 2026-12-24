@@ -19,7 +19,7 @@ pub fn with_sidecars(files: &[PathBuf]) -> Vec<(PathBuf, Option<PathBuf>)> {
 }
 
 /// Stops at the first file that can't be moved and says which one it was.
-pub fn discard(files: &[PathBuf]) -> Result<(), String> {
+pub fn to_trash(files: &[PathBuf]) -> Result<(), String> {
     #[allow(unused_mut)]
     let mut bin = trash::TrashContext::default();
     // The other way drives Finder by script, which needs the user's permission.

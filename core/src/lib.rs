@@ -1,6 +1,6 @@
 //! BridgeCraft's engine. No UI here: everything can run headless.
 mod attributes;
-pub mod bin;
+pub mod discard;
 pub mod entry;
 pub mod facts;
 pub mod filter;

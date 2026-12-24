@@ -5,7 +5,7 @@ use crate::thumbs::can_show;
 use bridgecraft_core::entry::{Kind, SortBy};
 use bridgecraft_core::library::Place;
 use bridgecraft_core::meta::Edit;
-use bridgecraft_core::{bin, handoff, rename};
+use bridgecraft_core::{discard, handoff, rename};
 use eframe::egui::Modifiers;
 use std::path::PathBuf;
 
@@ -111,7 +111,7 @@ impl Bridge {
         if self.still_saving() { return }
         let going: Vec<PathBuf> = self.files.selection().map(|e| e.path.clone()).collect();
         if going.is_empty() { return }
-        self.message = bin::discard(&going).map_or_else(|e| format!("Couldn't move {e}"), |_| format!("Moved {} to the {}", count(going.len(), "item"), bin::NAME));
+        self.message = discard::to_trash(&going).map_or_else(|e| format!("Couldn't move {e}"), |_| format!("Moved {} to the {}", count(going.len(), "item"), discard::NAME));
         self.load();
         // While reviewing, carry on with the next picture.
         self.keep_reviewing();
