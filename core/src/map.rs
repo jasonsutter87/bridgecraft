@@ -189,15 +189,14 @@ fn joined(from: &[Group], reach: f64) -> Vec<Group> {
         sides.sort_unstable();
         for (n, side) in sides.iter().enumerate() {
             if n > 0 && sides[n - 1] == *side { continue }
-            for near in row.saturating_sub(1)..=(row + 1).min(columns - 1) {
-                let first = by_square.partition_point(|s| s.0 < [*side, near]);
-                for (_, j) in by_square[first..].iter().take_while(|s| s.0 == [*side, near]) {
-                    let other = &from[*j as usize];
-                    if free[*j as usize] && across(at[0], other.at[0]).hypot(at[1] - other.at[1]) < reach {
-                        free[*j as usize] = false;
-                        group.count += other.count;
-                        parts.push(*j);
-                    }
+            // The rows of one column lie one after another.
+            let first = by_square.partition_point(|s| s.0 < [*side, row.saturating_sub(1)]);
+            for (_, j) in by_square[first..].iter().take_while(|s| s.0 <= [*side, row + 1]) {
+                let other = &from[*j as usize];
+                if free[*j as usize] && across(at[0], other.at[0]).hypot(at[1] - other.at[1]) < reach {
+                    free[*j as usize] = false;
+                    group.count += other.count;
+                    parts.push(*j);
                 }
             }
         }

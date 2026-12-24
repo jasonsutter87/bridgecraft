@@ -17,6 +17,7 @@ use bridgecraft_core::world::{self, World};
 use eframe::egui::{self, pos2, vec2, Align, Color32, CornerRadius, FontId, Frame, Layout, Margin, Pos2, Rect, Response, RichText, Sense, Shape, Stroke, StrokeKind, Ui};
 use std::collections::HashSet;
 use std::path::PathBuf;
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 /// The side of a hotspot's picture.
@@ -47,6 +48,8 @@ pub struct MapView {
     strip_at: Option<Flat>,
     /// Which state of the listing all this is from.
     from: Option<(u64, u64)>,
+    /// Many photos are grouped beside the window.
+    pub grouping: Grouping,
     refreshed: Instant,
     squares: Option<Squares>,
     /// The level of the street map in view, and since when.
@@ -55,11 +58,48 @@ pub struct MapView {
     pub focus: Option<[f64; 2]>,
 }
 
+/// This many photos are grouped in a moment, so nobody has to wait for that.
+const AT_ONCE: usize = 3000;
+
+/// Groups many photos on a thread of its own, so that the window goes on. One at a
+/// time: of what is asked for meanwhile, only the last still matters.
+#[derive(Default)]
+pub struct Grouping { busy: Option<(u64, mpsc::Receiver<Hotspots>)>, waiting: Option<(u64, Vec<(u32, Flat)>)> }
+
+impl Grouping {
+    pub fn is_busy(&self) -> bool { self.busy.is_some() || self.waiting.is_some() }
+
+    fn ask(&mut self, version: u64, photos: Vec<(u32, Flat)>, ctx: &egui::Context) {
+        self.waiting = Some((version, photos));
+        self.next(ctx);
+    }
+
+    fn next(&mut self, ctx: &egui::Context) {
+        if self.busy.is_some() { return }
+        let Some((version, photos)) = self.waiting.take() else { return };
+        let ((send, done), ctx) = (mpsc::channel(), ctx.clone());
+        std::thread::spawn(move || {
+            let _ = send.send(Hotspots::new(&photos));
+            ctx.request_repaint();
+        });
+        self.busy = Some((version, done));
+    }
+
+    /// The hotspots once they are there, if they are still about this listing.
+    fn done(&mut self, version: u64, ctx: &egui::Context) -> Option<Hotspots> {
+        let (of, done) = self.busy.as_ref()?;
+        let (of, h) = match done.try_recv() { Ok(h) => (*of, Some(h)), Err(mpsc::TryRecvError::Empty) => return None, Err(_) => (*of, None) };
+        self.busy = None;
+        self.next(ctx);
+        h.filter(|_| of == version)
+    }
+}
+
 impl Default for MapView {
     fn default() -> MapView {
         MapView {
             sight: Sight::new([800.0, 500.0]), moved: false, hotspots: Hotspots::default(), places: vec![], nowhere: vec![], unread: 0, away: vec![],
-            strip: Strip::Empty, strip_photos: vec![], strip_at: None, from: None, refreshed: Instant::now(), squares: None, level: (0, Instant::now()), focus: None,
+            strip: Strip::Empty, strip_photos: vec![], strip_at: None, from: None, grouping: Grouping::default(), refreshed: Instant::now(), squares: None, level: (0, Instant::now()), focus: None,
         }
     }
 }
@@ -75,8 +115,11 @@ impl MapView {
     fn refresh(&mut self, files: &Listing, ctx: &egui::Context) {
         const BETWEEN: Duration = Duration::from_millis(300);
         let now = (files.version, files.facts_version);
+        // The numbers of the photos only mean something in the listing they are from.
+        if let Some(h) = self.grouping.done(files.version, ctx) { self.hotspots = h }
         if self.from == Some(now) { return }
         let same_files = self.from.is_some_and(|f| f.0 == now.0);
+        if same_files && self.grouping.is_busy() { return }
         if same_files && self.refreshed.elapsed() < BETWEEN { return ctx.request_repaint_after(BETWEEN) }
         let mut found = vec![];
         self.nowhere.clear();
@@ -92,7 +135,11 @@ impl MapView {
                 Some(Some(s)) => found.push((i as u32, flat(s))),
             }
         }
-        self.hotspots = Hotspots::new(&found);
+        if found.len() <= AT_ONCE { self.hotspots = Hotspots::new(&found); self.grouping.waiting = None }
+        else {
+            if !same_files { self.hotspots = Hotspots::default() }
+            self.grouping.ask(files.version, found.clone(), ctx);
+        }
         self.places = found;
         self.fill_strip(files);
         (self.from, self.refreshed) = (Some(now), Instant::now());
@@ -490,8 +537,9 @@ fn parallels(painter: &egui::Painter, area: Rect, sight: &Sight) {
 }
 
 /// For our own screenshots.
-#[cfg(debug_assertions)]
+#[cfg(any(debug_assertions, test))]
 impl MapView {
+    #[cfg(debug_assertions)]
     pub fn look_at(&mut self, place: &str) {
         let n: Vec<f64> = place.split(',').filter_map(|n| n.parse().ok()).collect();
         if let [lat, lon, zoom] = n[..] { self.go(Sight { center: flat(bridgecraft_core::geo::Spot { lat, lon }), zoom, ..self.sight }.resized(self.sight.size)) }

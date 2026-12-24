@@ -1,5 +1,7 @@
 //! The Map view. All photos and places are made up.
 use super::*;
+use bridgecraft_core::entry::{Entry, SortBy};
+use bridgecraft_core::{facts::Facts, geo::Spot};
 use egui::{Key, KeyboardShortcut, Modifiers};
 
 /// A small photo that says it was taken here.
@@ -210,6 +212,74 @@ fn the_map_fits_at_every_window_size() {
         k.b.act(Act::Up);
         assert_eq!(k.b.map.strip, crate::map::Strip::Empty);
     }
+}
+
+/// A folder that claims to hold this many photos, all over the world. None of them is on the disk.
+fn made_up(b: &mut Bridge, d: &Path, count: usize) {
+    let one = b.files.entries.iter().find(|e| e.kind.is_photo()).unwrap().clone();
+    let all: Vec<_> = (0..count).map(|i| Entry { path: d.join(format!("{i}.jpg")), name: format!("{i}.jpg"), ..one.clone() }).collect();
+    b.files.replace(all);
+    for i in 0..count {
+        let n = i as f64;
+        let spot = Spot { lat: (n * 0.618_033_988_75).fract() * 160.0 - 80.0, lon: (n * 0.414_213_562_37).fract() * 360.0 - 180.0 };
+        b.files.facts.insert(d.join(format!("{i}.jpg")), Facts { spot: Some(spot), ..Default::default() });
+    }
+    b.files.facts_version += 1;
+}
+
+#[test]
+fn many_photos_are_grouped_beside_the_window() {
+    const PHOTOS: usize = 4000;
+    let (d, home, s) = (scratch(), scratch(), Screen::new(vec2(1360.0, 860.0)));
+    photo_at(&d.join("a.jpg"), 1.0, 2.0);
+    let mut b = open(&s.ctx, &d, &home);
+    until(&mut b, "the header", |b| b.files.facts.len() == 1);
+    made_up(&mut b, &d, PHOTOS);
+    b.act(Act::View(View::Map));
+    s.frame(&mut b, vec![]);
+    assert!(b.map.grouping.is_busy() && b.map.largest().is_none() && b.map.photos() == PHOTOS, "the window didn't wait");
+    let there = |b: &mut Bridge| { let start = Instant::now(); while b.map.largest().is_none() { s.frame(b, vec![]); assert!(start.elapsed() < WAIT); std::thread::sleep(Duration::from_millis(5)) } };
+    there(&mut b);
+    // Another order gives every photo another number, so what was known is of no use.
+    b.act(Act::Sort(SortBy::Name, true));
+    s.frame(&mut b, vec![]);
+    assert!(b.map.largest().is_none());
+    there(&mut b);
+    b.act(b.map.largest().unwrap());
+    assert!(!picked(&b).is_empty());
+    // Few again: at once, whatever is still being grouped.
+    b.act(Act::Sort(SortBy::Name, false));
+    s.frame(&mut b, vec![]);
+    b.files.filter.text = "77".into();
+    b.files.refilter();
+    s.frame(&mut b, vec![]);
+    let few = b.map.largest();
+    let Some(Act::PickPlace(few, ..)) = few else { panic!() };
+    assert!(!few.is_empty() && few.iter().all(|&i| b.files.at(i).unwrap().name.contains("77")));
+    let start = Instant::now();
+    while b.map.grouping.is_busy() { s.frame(&mut b, vec![]); assert!(start.elapsed() < WAIT) }
+    let Some(Act::PickPlace(still, ..)) = b.map.largest() else { panic!() };
+    assert_eq!(still, few, "the late answer is about other photos");
+}
+
+/// The limits are many times what a slow computer needs, as in `large_folder`.
+#[test]
+#[ignore = "about time, so it only runs on its own: cargo test -- --ignored large_world"]
+fn a_large_world_never_holds_up_the_window() {
+    const PHOTOS: usize = 100_000;
+    let (d, home, s) = (scratch(), scratch(), Screen::new(vec2(1360.0, 860.0)));
+    photo_at(&d.join("a.jpg"), 1.0, 2.0);
+    let mut b = open(&s.ctx, &d, &home);
+    until(&mut b, "the header", |b| b.files.facts.len() == 1);
+    made_up(&mut b, &d, PHOTOS);
+    let (mut slowest, start) = (Duration::ZERO, Instant::now());
+    let mut frame = |b: &mut Bridge| { let one = Instant::now(); s.frame(b, vec![]); slowest = slowest.max(one.elapsed()) };
+    b.act(Act::View(View::Map));
+    while b.map.largest().is_none() { frame(&mut b); assert!(start.elapsed() < Duration::from_secs(120)) }
+    println!("{PHOTOS} photos all over the world are on the map after {:?}", start.elapsed());
+    for _ in 0..8 { b.act(Act::MapZoom(1.0)); for _ in 0..5 { frame(&mut b) } }
+    println!("the slowest frame took {slowest:?}");
+    assert!(slowest < Duration::from_secs(3));
 }
 
 /// The limits are many times what a slow computer needs, as in `large_folder`.
