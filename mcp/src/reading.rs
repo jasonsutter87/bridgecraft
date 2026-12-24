@@ -9,7 +9,7 @@ use bridgecraft_core::filter::{Facet, Filter};
 use bridgecraft_core::icons::Session;
 use bridgecraft_core::library::{Library, Place};
 use bridgecraft_core::xmp::Tags;
-use bridgecraft_core::{handoff, meta, pictures};
+use bridgecraft_core::{files, handoff, meta, pictures};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -127,6 +127,11 @@ impl Wanted {
     }
 }
 
+/// Nothing here downloads a file: only the person can ask for that, in the app.
+pub fn here(path: &Path) -> Result<(), String> {
+    if files::is_online_only(path) { Err("it is online only: its contents aren't on this computer, and this server never downloads. The person can download it in BridgeCraft".into()) } else { Ok(()) }
+}
+
 /// A file's tags as they may be shown and compared. An unreadable one has none.
 fn tags(path: &Path) -> Tags { shown(meta::read(path).unwrap_or_default()) }
 
@@ -153,6 +158,8 @@ fn entry_json(e: &Entry) -> Value {
     if let Some(m) = e.modified.and_then(entry::moment) { v["modified"] = m.into() }
     if e.kind != Kind::Folder {
         v["bytes"] = e.size.into();
+        // Its tags aren't "none" but unknown, so nothing is said about them.
+        if e.online_only { v["online_only"] = true.into(); return v }
         let tags = meta::read(&e.path);
         if let Err(e) = &tags { v["tags_error"] = clean(e).into() }
         v["tags"] = tags_json(tags.unwrap_or_default());
@@ -254,7 +261,7 @@ impl State {
             Err(e) => json!({ "path": p, "error": e }),
             Ok(path) => {
                 let mut v = entry::load(&path).map_or(Value::Null, |e| entry_json(&e));
-                v["facts"] = facts_json(&shown_facts(&path));
+                if !files::is_online_only(&path) { v["facts"] = facts_json(&shown_facts(&path)) }
                 v
             }
         }), MOST_INFO);
@@ -266,6 +273,7 @@ impl State {
     pub fn look_at_file(&self, a: Look) -> Result<String, String> {
         let path = self.folders.file(&text::path(&a.path))?;
         if !pictures::can_show(Kind::of(&path)) { return Err("is not a picture".into()) }
+        here(&path)?;
         let said = facts::read(&path).size.map(|[w, h]| w as u64 * h as u64);
         let found = pictures::pixels(&path).map_err(|e| e.to_string())?;
         if said.max(found).is_some_and(|n| n > MOST_PIXELS) { return Err("has too many pixels to open safely".into()) }

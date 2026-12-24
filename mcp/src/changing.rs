@@ -2,7 +2,7 @@
 //! right before it is touched, and renames and the Trash need a preview first.
 use crate::opening;
 use crate::plans::{Plans, What};
-use crate::reading::{at_most, tags_json, Clock, Paths};
+use crate::reading::{at_most, here, tags_json, Clock, Paths};
 use crate::server::State;
 use crate::text::{self, check, clean};
 use bridgecraft_core::library::Library;
@@ -137,6 +137,7 @@ impl State {
 
     fn tag(&self, file: &Path, edits: &[Edit], remove: &[String]) -> Result<(bridgecraft_core::xmp::Tags, bridgecraft_core::xmp::Tags), String> {
         self.folders.again(file)?;
+        here(file)?;
         let mut edits = edits.to_vec();
         // Keywords are named as they were shown, which may differ from what is stored.
         if !remove.is_empty() { edits.extend(meta::read(file)?.keywords.into_iter().filter(|k| remove.contains(&clean(k))).map(Edit::RemoveKeyword)) }

@@ -109,7 +109,7 @@ impl Server {
         self.read(move |s| s.filter_counts(a)).await
     }
 
-    #[tool(name = "bridgecraft_file_info", description = data!("Tags, pixel size, colour, camera settings, title, description and copyright of up to 50 files."),
+    #[tool(name = "bridgecraft_file_info", description = data!("Tags, pixel size, colour, camera settings, title, description and copyright of up to 50 files. A file marked `online_only` is in the cloud and not on this computer: nothing in it can be read."),
         annotations(title = "File details", read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false))]
     async fn file_info(&self, Parameters(a): Parameters<Paths>) -> CallToolResult {
         self.read(move |s| s.file_info(a)).await

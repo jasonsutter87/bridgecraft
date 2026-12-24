@@ -238,3 +238,35 @@ fn a_picture_under_way_ends_even_if_the_server_is_killed() {
     end(&converters(&p));
     assert!(ended);
 }
+
+/// With the stand-in for a placeholder that `files` has for tests.
+#[test]
+#[cfg(debug_assertions)]
+fn an_online_only_file_is_named_and_never_read() {
+    let p = place();
+    let f = p.picture("cloud.jpg");
+    p.picture("here.jpg");
+    meta::edit(&f, &[Edit::Rating(5), Edit::AddKeyword("sea".into())]).unwrap();
+    fs::write(p.inside.join(".cloud.jpg.online"), "").unwrap();
+    let before = fs::read(&f).unwrap();
+    let mut c = p.start(OLD);
+    let all = c.ok("browse", json!({ "folder": p.inside }));
+    let (cloud, here) = (&all["files"][0], &all["files"][1]);
+    assert_eq!((&cloud["online_only"], &cloud["tags"], &cloud["tags_error"]), (&json!(true), &Value::Null, &Value::Null));
+    assert!(cloud["bytes"].as_u64().unwrap() > 0 && here["online_only"].is_null() && here["tags"].is_object());
+    assert_eq!(c.ok("browse", json!({ "folder": p.inside, "filter": { "ratings": [5] } }))["total"], 0);
+    assert_eq!(c.ok("browse", json!({ "folder": p.inside, "filter": { "ratings": [0] } }))["total"], 1, "unknown is not unrated");
+    let n = c.ok("filter_counts", json!({ "folder": p.inside }));
+    assert_eq!((&n["rating"], &n["keyword"]), (&json!([{ "value": "0", "files": 1 }]), &json!([])));
+    let i = c.ok("file_info", json!({ "paths": [f] }));
+    assert_eq!((&i["files"][0]["online_only"], &i["files"][0]["facts"]), (&json!(true), &Value::Null));
+    for (tool, ask) in [("look_at_file", json!({ "path": f })), ("open_files", json!({ "paths": [f] }))] {
+        assert!(c.refused(tool, ask).contains("online only"), "{tool}");
+    }
+    let t = c.tool("tag_files", json!({ "paths": [f], "rating": 1, "remove_keywords": ["sea"] })).to_string();
+    assert!(t.contains("online only"), "{t}");
+    assert_eq!((fs::read(&f).unwrap(), p.inside.join(".cloud.jpg.online").exists()), (before, true));
+    // Once it is here, it is read like any other.
+    fs::remove_file(p.inside.join(".cloud.jpg.online")).unwrap();
+    assert_eq!(c.ok("browse", json!({ "folder": p.inside, "filter": { "ratings": [5] } }))["total"], 1);
+}
