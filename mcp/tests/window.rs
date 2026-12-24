@@ -61,7 +61,7 @@ fn a_window_that_is_elsewhere_stays_private() {
     let now = Arc::new(Mutex::new(state(Place::Folder(p.outside.clone()), std::slice::from_ref(&secret))));
     let _w = window(&p.home, &now);
     let mut c = p.start(OLD);
-    for place in [Place::Folder(p.outside.clone()), Place::Collection("Mixed".into())] {
+    for place in [Place::Folder(p.outside.clone()), Place::Computer, Place::Collection("Mixed".into())] {
         *now.lock().unwrap() = state(place, &[f.clone(), secret.clone()]);
         for (tool, args) in [("window_state", json!({})), ("window_picture", json!({})), ("window_show", json!({ "view": "list" }))] {
             let why = c.refused(tool, args);

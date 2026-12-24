@@ -1,5 +1,5 @@
 //! Reading a folder directly from disk: no import, no catalog.
-use crate::{attributes, files, fsutil};
+use crate::{attributes, drives, files, fsutil};
 use crate::meta::sidecar;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
@@ -100,6 +100,8 @@ pub struct Entry {
     pub sidecar_online_only: bool,
     /// Left out of folders unless the person asks for hidden files.
     pub hidden: bool,
+    /// How it is, if this is a drive in the list of them.
+    pub drive: Option<drives::State>,
 }
 
 impl Entry {
@@ -170,7 +172,7 @@ fn describe(path: &Path, (m, online_only): (fs::Metadata, bool)) -> Option<Entry
     let name = shown_name(&full, cfg!(windows) && kind != Kind::Folder).to_owned();
     Some(Entry {
         path: path.to_path_buf(), name, kind, type_name: type_name(path, kind),
-        size: m.len(), created: m.created().ok(), modified: m.modified().ok(), sidecar: None, online_only, sidecar_online_only: false, hidden: false,
+        size: m.len(), created: m.created().ok(), modified: m.modified().ok(), sidecar: None, online_only, sidecar_online_only: false, hidden: false, drive: None,
     })
 }
 
@@ -215,7 +217,8 @@ pub enum SortBy { #[default] Name, Size, Modified, Type }
 pub fn sort(items: &mut [Entry], by: SortBy, descending: bool) {
     items.sort_by(|a, b| {
         let folders = (b.kind == Kind::Folder).cmp(&(a.kind == Kind::Folder));
-        let names = natural(&a.name, &b.name);
+        // Drives stay in the order of their letters, also while their names arrive.
+        let names = if a.drive.is_some() && b.drive.is_some() { natural(&a.path.to_string_lossy(), &b.path.to_string_lossy()) } else { natural(&a.name, &b.name) };
         let key = match by {
             SortBy::Name => names,
             SortBy::Size => a.size.cmp(&b.size),

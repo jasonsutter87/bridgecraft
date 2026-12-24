@@ -83,20 +83,22 @@ fn turn(file: &Path) -> Result<Option<File>, String> {
     }
 }
 
-/// Somewhere to be: a folder, or a collection by name.
+/// Somewhere to be: a folder, a collection by name, or the computer, which holds the drives.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Place { Folder(PathBuf), Collection(String) }
+pub enum Place { Folder(PathBuf), Collection(String), Computer }
 
 /// What a place shows: all of a folder, or the files a collection points at.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Source { Folder(PathBuf), Files(Vec<PathBuf>) }
 
 impl Place {
+    /// Nothing for the computer. Its drives come from `drives`, and only to the window.
     pub fn source(&self, library: &Library) -> Source {
         match self {
             Place::Folder(p) => Source::Folder(p.clone()),
             Place::Collection(n) => Source::Files(library.collections.get(n).cloned().unwrap_or_default()),
+            Place::Computer => Source::Files(vec![]),
         }
     }
 }

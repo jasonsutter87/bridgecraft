@@ -69,6 +69,8 @@ impl State {
     fn may_see(&self, s: &link::State) -> Result<(), String> {
         let ok = match &s.place {
             Place::Folder(p) => self.folders.folder(p).is_ok(),
+            // Which drives there are is nothing an assistant was given.
+            Place::Computer => false,
             Place::Collection(_) => s.files.iter().all(|f| self.folders.allows(f)),
         };
         if ok { Ok(()) } else { Err(ELSEWHERE.into()) }
@@ -80,7 +82,7 @@ impl State {
         let hidden = s.on_map && !self.locations_are_shared();
         let picked = if hidden { &[][..] } else { &s.selected[..] };
         let selected: Vec<_> = picked.iter().filter(|p| self.folders.allows(p)).take(MOST_SELECTED).collect();
-        let place = match &s.place { Place::Folder(p) => json!({ "folder": p }), Place::Collection(n) => json!({ "collection": clean(n) }) };
+        let place = match &s.place { Place::Folder(p) => json!({ "folder": p }), Place::Collection(n) => json!({ "collection": clean(n) }), Place::Computer => Value::Null };
         let mut v = json!({
             "window": id(window), "windows": link::windows(&self.config).iter().map(|w| id(w)).collect::<Vec<_>>(),
             "place": place, "files": s.files.len(), "shown": s.shown, "selected": selected, "selected_not_shown": picked.len() - selected.len(),
