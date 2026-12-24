@@ -54,6 +54,22 @@ fn check(steps: &[Step]) -> Result<(), String> {
         let there = sidecar(&s.to);
         if there.exists() && !sidecar(&s.from).exists() && !leaving.contains(&key(&there)) { return Err(format!("{} already exists and would give {} its tags", there.display(), s.to.display())) }
     }
+    check_sharing(steps, &moves)
+}
+
+/// RAW photos with one name share a sidecar. A rename may keep such a group
+/// together, but must not give a photo's tags to one that didn't have them.
+fn check_sharing(steps: &[Step], moves: &[Move]) -> Result<(), String> {
+    let side_key = |p: &Path| key(&sidecar(p));
+    let going: HashSet<&PathBuf> = steps.iter().map(|s| &s.from).collect();
+    for m in moves.iter().filter(|m| m.how != How::Drop && is_sidecar(&m.to)) {
+        let staying = m.to.parent().and_then(|d| fs::read_dir(d).ok()).into_iter().flatten().flatten().map(|e| e.path())
+            .filter(|p| !going.contains(p) && !is_sidecar(p) && side_key(p) == key(&m.to));
+        let arriving = steps.iter().filter(|s| side_key(&s.to) == key(&m.to)).map(|s| s.from.clone());
+        if let Some(other) = staying.chain(arriving).find(|p| side_key(p) != key(&m.from)) {
+            return Err(format!("{} would share its tags with {}: RAW photos with the same name use one tag file", m.to.with_extension("").display(), other.display()));
+        }
+    }
     Ok(())
 }
 

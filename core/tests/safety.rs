@@ -289,3 +289,21 @@ fn two_copies_of_the_app_share_one_library() {
     assert!(Library::update(&file, |l| l.favorites.clear()).is_err());
     assert_eq!(fs::read_to_string(&file).unwrap(), "{ damaged");
 }
+
+#[test]
+fn a_rename_never_makes_two_raw_photos_share_tags() {
+    let d = scratch();
+    for n in ["a.cr3", "b.dng", "c.nef"] { fs::write(d.join(n), n).unwrap() }
+    meta::write(&d.join("a.cr3"), &rate(4)).unwrap();
+    let before = snapshot(&d);
+    let refused = |files: &[&str], pattern: &str| {
+        let files: Vec<_> = files.iter().map(|n| d.join(n)).collect();
+        rename::plan(&files, pattern, 1).unwrap_err()
+    };
+    assert!(refused(&["a.cr3"], "b").contains("share"), "b.dng would get its stars");
+    assert!(refused(&["b.dng"], "a").contains("tags"), "or it would take them");
+    assert!(refused(&["a.cr3", "c.nef"], "x").contains("share"), "both on the way");
+    assert_eq!(snapshot(&d), before);
+    // Without tags there is nothing to share.
+    assert!(rename::plan(&[d.join("c.nef")], "b", 1).is_ok());
+}

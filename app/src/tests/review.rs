@@ -138,3 +138,17 @@ fn review_carries_on_after_the_bin_while_a_filter_is_on() {
     b.keep_reviewing();
     assert!(b.review && current(&b) == "b.jpg");
 }
+
+#[test]
+fn the_rename_window_refuses_to_mix_raw_tags() {
+    let (d, home) = (scratch(), scratch());
+    for n in ["a.cr3", "b.dng"] { fs::write(d.join(n), n).unwrap() }
+    meta::edit(&d.join("a.cr3"), &[Edit::Rating(4)]).unwrap();
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    b.act(Act::Pick(0));
+    b.act(Act::Ask(Dialog::Rename));
+    b.forms.rename.pattern = "b".into();
+    let t = s.rest(&mut b);
+    assert!(t.iter().any(|t| t.text.contains("would share its tags")) && !t.iter().any(|t| t.text == "Rename 1 file"));
+}
