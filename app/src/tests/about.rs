@@ -20,7 +20,7 @@ fn help_says_what_this_is_and_who_made_it() {
     let t = s.rest(&mut b);
     let shown = |what: &str| t.iter().any(|t| t.text == what && t.clip.contains_rect(t.at) && Rect::from_min_size(pos2(0.0, 0.0), s.size).contains_rect(t.at));
     assert!(shown("BridgeCraft") && shown(concat!("Version ", env!("CARGO_PKG_VERSION"))));
-    for (name, to) in about::LINKS { assert!(shown(name) && to.starts_with("https://github.com/jasonsutter87/bridgecraft"), "{name}") }
+    for (name, to) in about::LINKS { assert!(shown(name) && ["https://trybridgecraft.com/", "https://github.com/jasonsutter87/bridgecraft"].iter().any(|ours| to.starts_with(ours)), "{name}") }
     if about::contributors().next().is_some() { assert!(t.iter().any(|t| t.text == "Thank you")) }
     s.click_text(&mut b, "Close");
     assert_eq!(b.forms.dialog, Dialog::None);

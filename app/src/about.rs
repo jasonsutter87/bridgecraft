@@ -5,7 +5,8 @@ use crate::app::Dialog;
 use crate::theme::color;
 use eframe::egui::{self, vec2, RichText, ScrollArea, TextureHandle, Ui};
 
-pub const LINKS: [(&str, &str); 4] = [
+pub const LINKS: [(&str, &str); 5] = [
+    ("Website: trybridgecraft.com", "https://trybridgecraft.com/"),
     ("Source code on GitHub", "https://github.com/jasonsutter87/bridgecraft"),
     ("MIT license", "https://github.com/jasonsutter87/bridgecraft/blob/main/LICENSE"),
     ("Changelog", "https://github.com/jasonsutter87/bridgecraft/blob/main/CHANGELOG.md"),
