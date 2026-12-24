@@ -18,3 +18,7 @@ Run the tests with `cargo test`.
 
 BridgeCraft is built clean-room, from public documentation and published
 specifications. It is independent and not affiliated with Adobe or ArtCraft.
+
+## Licence
+
+[MIT](LICENSE)
