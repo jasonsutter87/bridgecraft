@@ -153,12 +153,10 @@ impl Watched {
         let now = Some((k.entry.stamp(), k.entry.sidecar));
         if k.tags != now {
             // A file caught halfway through a save keeps its old tags for now.
-            if reports.read_tags(&path) { (k.tags, k.tries) = (now, 0) }
-            else {
-                k.tries = if settled { k.tries + 1 } else { 0 };
-                if k.tries < TRIES { return }
-                k.tags = now;
-            }
+            let tries = if settled { k.tries + 1 } else { 0 };
+            let last_try = tries >= TRIES;
+            if reports.read_tags(&path, last_try) || last_try { (k.tags, k.tries) = (now, 0) }
+            else { k.tries = tries; return }
         }
         if k.facts != now && (settled || k.facts.is_none()) { reports.read_facts(&path); k.facts = now }
         if settled && k.picture != k.entry.stamp() {

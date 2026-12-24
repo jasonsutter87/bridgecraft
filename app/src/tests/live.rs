@@ -120,3 +120,20 @@ fn our_own_edits_win_and_then_all_is_quiet() {
     throughout(&mut b, "nothing changed", |_| true);
     assert_eq!(count(), quiet, "no repaints while nothing changes");
 }
+
+/// Damaged tags must not look like no tags.
+#[test]
+fn tags_that_cannot_be_read_say_so() {
+    let (d, home) = (scratch(), scratch());
+    fs::write(d.join("a.psd"), "8BPS").unwrap();
+    fs::write(d.join("a.psd.xmp"), "<oops").unwrap();
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    b.act(Act::Pick(0));
+    let warned = |b: &mut Bridge| s.rest(b).iter().any(|t| t.text.starts_with("Its tags can't be read"));
+    until(&mut b, "a warning", warned);
+    fs::remove_file(d.join("a.psd.xmp")).unwrap();
+    meta::edit(&d.join("a.psd"), &[Edit::Rating(2)]).unwrap();
+    until(&mut b, "readable again", |b| b.files.tags_of(&d.join("a.psd")).rating == 2);
+    assert!(!warned(&mut b));
+}

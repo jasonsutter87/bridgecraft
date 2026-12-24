@@ -16,6 +16,8 @@ pub struct Listing {
     pub shown: Vec<usize>,
     pub tags: HashMap<PathBuf, Tags>,
     pub facts: HashMap<PathBuf, Facts>,
+    /// Why a file's tags can't be read.
+    pub problems: HashMap<PathBuf, String>,
     /// How new the tags and facts shown for each file are.
     newest_tags: HashMap<PathBuf, Ticket>,
     newest_facts: HashMap<PathBuf, Ticket>,
@@ -81,6 +83,7 @@ impl Listing {
     pub fn leave(&mut self) {
         self.tags.clear();
         self.facts.clear();
+        self.problems.clear();
         self.selected.clear();
         (self.cursor, self.anchor) = (0, 0);
         if !self.keep_filter { self.filter.clear() }
@@ -91,6 +94,7 @@ impl Listing {
         let here: HashSet<&PathBuf> = entries.iter().map(|e| &e.path).collect();
         self.tags.retain(|p, _| here.contains(p));
         self.facts.retain(|p, _| here.contains(p));
+        self.problems.retain(|p, _| here.contains(p));
         entry::sort(&mut entries, self.sort.0, self.sort.1);
         let at = self.marks();
         self.entries = entries;
@@ -104,6 +108,7 @@ impl Listing {
         }
         moved(&mut self.tags, steps);
         moved(&mut self.facts, steps);
+        moved(&mut self.problems, steps);
     }
     pub fn sort_by(&mut self, by: SortBy, down: bool) {
         self.sort = (by, down);
@@ -116,7 +121,12 @@ impl Listing {
 
     /// These say whether anything changed. A reading older than the last one is ignored.
     pub fn take_tags(&mut self, path: PathBuf, ticket: Ticket, tags: Tags) -> bool {
-        newer(&mut self.newest_tags, &path, ticket) && self.tags.insert(path, tags.clone()) != Some(tags)
+        if !newer(&mut self.newest_tags, &path, ticket) { return false }
+        self.problems.remove(&path);
+        self.tags.insert(path, tags.clone()) != Some(tags)
+    }
+    pub fn take_problem(&mut self, path: PathBuf, ticket: Ticket, why: String) {
+        if newer(&mut self.newest_tags, &path, ticket) { self.problems.insert(path, why); }
     }
     pub fn take_facts(&mut self, path: PathBuf, ticket: Ticket, facts: Facts) -> bool {
         newer(&mut self.newest_facts, &path, ticket) && self.facts.insert(path, facts.clone()) != Some(facts)

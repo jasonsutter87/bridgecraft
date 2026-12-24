@@ -167,7 +167,7 @@ impl Bridge {
                     changed |= self.files.take_tags(d.path, d.ticket, t);
                 }
                 Err(e) if d.wrote => self.message = format!("Couldn't tag {}: {e}", d.path.display()),
-                Err(_) => {}
+                Err(e) => self.files.take_problem(d.path, d.ticket, e),
             }
         }
         while let Ok((p, ticket, f)) = self.tagger.facts.try_recv() { changed |= self.files.take_facts(p, ticket, f) }

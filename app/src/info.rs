@@ -30,6 +30,7 @@ impl Bridge {
         let Some(e) = self.files.current().cloned() else { ui.weak("Nothing selected"); return };
         let t = self.files.tags_of(&e.path);
         if e.kind != Kind::Folder { self.tag_controls(ui, &t, acts) }
+        if let Some(why) = self.files.problems.get(&e.path) { ui.colored_label(color::REJECTED, format!("Its tags can't be read: {why}")); }
         let unread = Facts::default();
         let f = self.files.facts.get(&e.path).unwrap_or(&unread);
         if e.kind != Kind::Folder { summary(ui, &e, f) }

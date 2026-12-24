@@ -30,13 +30,17 @@ pub struct Reports { pub tags: mpsc::Sender<Done>, facts: mpsc::Sender<(PathBuf,
 impl Reports {
     fn ticket(&self) -> Ticket { self.tickets.fetch_add(1, Ordering::SeqCst) }
     pub fn repaint(&self) { self.ctx.request_repaint() }
-    /// False if the file can't be read, which the window isn't told.
-    pub fn read_tags(&self, path: &Path) -> bool {
+    /// Whether the file could be read. If not, the window is only told on the last
+    /// try, since the file may be halfway through a save.
+    pub fn read_tags(&self, path: &Path, last_try: bool) -> bool {
         let ticket = self.ticket();
-        let Ok(tags) = meta::read(path) else { return false };
-        let _ = self.tags.send(Done { path: path.into(), ticket, result: Ok(tags), wrote: false, stamps: None });
-        self.repaint();
-        true
+        let result = guarded(|| meta::read(path));
+        let ok = result.is_ok();
+        if ok || last_try {
+            let _ = self.tags.send(Done { path: path.into(), ticket, result, wrote: false, stamps: None });
+            self.repaint();
+        }
+        ok
     }
     pub fn read_facts(&self, path: &Path) {
         let ticket = self.ticket();
@@ -45,6 +49,11 @@ impl Reports {
         let _ = self.facts.send((path.into(), ticket, found));
         self.repaint();
     }
+}
+
+/// One strange file must never stop the thread that reads or saves the others.
+fn guarded<T>(work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).unwrap_or_else(|_| Err("BridgeCraft couldn't make sense of this file".into()))
 }
 
 pub struct Tagger {
@@ -67,7 +76,7 @@ impl Tagger {
         let writer = std::thread::spawn(move || {
             for (path, edit) in inbox {
                 let before = entry::stamp(&path);
-                let result = meta::edit(&path, &[edit]);
+                let result = guarded(|| meta::edit(&path, &[edit]));
                 let stamps = if result.is_ok() { before.zip(entry::stamp(&path)) } else { None };
                 let _ = out.tags.send(Done { path, ticket: out.ticket(), result, wrote: true, stamps });
                 out.repaint();
@@ -88,7 +97,7 @@ impl Tagger {
         std::thread::spawn(move || {
             for path in &paths {
                 if latest.load(Ordering::SeqCst) != mine { return }
-                reports.read_tags(path);
+                reports.read_tags(path, true);
             }
             for path in paths {
                 if latest.load(Ordering::SeqCst) != mine { return }
@@ -103,5 +112,14 @@ impl Drop for Tagger {
     fn drop(&mut self) {
         self.edits = None;
         if let Some(w) = self.writer.take() { let _ = w.join(); }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_panic_becomes_an_error() {
+        assert_eq!(super::guarded(|| Ok(1)), Ok(1));
+        assert!(super::guarded(|| -> Result<(), String> { panic!("on purpose, for a test") }).is_err());
     }
 }
