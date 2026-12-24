@@ -1,0 +1,73 @@
+//! Help > About: what this is, where to find it, and a thank-you to the people
+//! who wrote it. The list comes from git when the app is built (build.rs).
+use crate::act::Act;
+use crate::app::Dialog;
+use crate::theme::color;
+use eframe::egui::{self, vec2, RichText, ScrollArea, TextureHandle, Ui};
+
+pub const LINKS: [(&str, &str); 4] = [
+    ("Source code on GitHub", "https://github.com/jasonsutter87/bridgecraft"),
+    ("MIT license", "https://github.com/jasonsutter87/bridgecraft/blob/main/LICENSE"),
+    ("Changelog", "https://github.com/jasonsutter87/bridgecraft/blob/main/CHANGELOG.md"),
+    ("Report a problem", "https://github.com/jasonsutter87/bridgecraft/issues"),
+];
+
+/// Separated by tabs, which no name can hold.
+pub fn contributors() -> impl Iterator<Item = &'static str> { env!("BRIDGECRAFT_CONTRIBUTORS").split('\t').filter(|n| !n.is_empty()) }
+
+pub fn about_box(ui: &mut Ui, acts: &mut Vec<Act>) {
+    // For the window's title, its edges and the button.
+    const AROUND: f32 = 110.0;
+    let tallest = ui.ctx().content_rect().height() - AROUND;
+    ScrollArea::vertical().max_height(tallest).show(ui, |ui| {
+        ui.vertical_centered(|ui| {
+            heading(ui);
+            ui.add_space(12.0);
+            for (name, to) in LINKS { ui.hyperlink_to(name, to); }
+            thanks(ui, contributors());
+        });
+        ui.add_space(12.0);
+        font_licence(ui);
+    });
+    ui.add_space(8.0);
+    ui.vertical_centered(|ui| if ui.button("Close").clicked() { acts.push(Act::Ask(Dialog::None)) });
+}
+
+fn heading(ui: &mut Ui) {
+    let logo = logo(ui.ctx());
+    ui.add(egui::Image::new((logo.id(), vec2(96.0, 96.0))));
+    ui.label(RichText::new("BridgeCraft").size(26.0).strong());
+    ui.weak(concat!("Version ", env!("CARGO_PKG_VERSION")));
+    ui.add_space(8.0);
+    ui.label(RichText::new("Good file. Fetch.").size(17.0).color(color::GOLD));
+    ui.label("A free, open source file browser for creative work.");
+}
+
+/// The app's own icon, loaded once.
+fn logo(ctx: &egui::Context) -> TextureHandle {
+    let id = egui::Id::unique("about logo");
+    if let Some(t) = ctx.data(|d| d.get_temp::<TextureHandle>(id)) { return t }
+    let icon = crate::app_icon();
+    let img = egui::ColorImage::from_rgba_unmultiplied([icon.width as usize, icon.height as usize], &icon.rgba);
+    let t = ctx.load_texture("about logo", img, Default::default());
+    ctx.data_mut(|d| d.insert_temp(id, t.clone()));
+    t
+}
+
+/// Says nothing when the app was built without git's history.
+pub fn thanks<'a>(ui: &mut Ui, names: impl Iterator<Item = &'a str>) {
+    const TALLEST: f32 = 150.0;
+    let mut names = names.peekable();
+    if names.peek().is_none() { return }
+    ui.add_space(14.0);
+    ui.label(RichText::new("Thank you").size(17.0).strong());
+    ui.weak("To everyone who has written code for BridgeCraft:");
+    ui.add_space(4.0);
+    ScrollArea::vertical().max_height(TALLEST).show(ui, |ui| ui.vertical_centered(|ui| for n in names { ui.label(n); }));
+}
+
+fn font_licence(ui: &mut Ui) {
+    ui.collapsing("Familjen Grotesk font · SIL Open Font License 1.1", |ui| {
+        ScrollArea::vertical().max_height(140.0).show(ui, |ui| ui.weak(include_str!("../assets/OFL.txt")));
+    });
+}

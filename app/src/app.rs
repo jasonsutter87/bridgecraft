@@ -20,7 +20,7 @@ pub use bridgecraft_core::link::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, NewFolder, Bin, Run, Keys }
+pub enum Dialog { None, Rename, NewFolder, Bin, Run, Keys, About }
 
 /// What the app is told when it starts. Tests use folders of their own.
 pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf }
@@ -234,7 +234,11 @@ fn standard_folders(home: &Path) -> Vec<(Icon, PathBuf)> {
 
 impl eframe::App for Bridge {
     /// Runs before each frame, and also while the window is hidden behind others.
-    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) { self.answer_assistants(ctx) }
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        #[cfg(target_os = "macos")]
+        if crate::mac_menu::about_asked() { self.act(crate::act::Act::Ask(Dialog::About)) }
+        self.answer_assistants(ctx);
+    }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { bridgecraft_core::pictures::stop_converting() }
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] { color::BG.to_normalized_gamma_f32() }

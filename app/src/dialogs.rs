@@ -1,4 +1,5 @@
 //! The small windows: batch rename, new folder, the bin, and the shortcut list.
+use crate::about::about_box;
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
 use crate::commands::{Command, DIGITS};
@@ -17,6 +18,7 @@ impl Bridge {
             Dialog::Bin => format!("Move to {}", discard::NAME),
             Dialog::Run => "Could run a program".into(),
             Dialog::Keys => "Keyboard shortcuts".into(),
+            Dialog::About => "About BridgeCraft".into(),
         };
         let mut open = true;
         egui::Window::new(title).open(&mut open).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
@@ -26,6 +28,7 @@ impl Bridge {
                 Dialog::NewFolder => self.new_folder_box(ui, acts),
                 Dialog::Bin => self.bin_box(ui, acts),
                 Dialog::Run => self.run_box(ui, acts),
+                Dialog::About => about_box(ui, acts),
                 _ => keys_box(ui),
             }
         });
