@@ -29,6 +29,9 @@ pub struct Remote {
     used: SystemTime,
     /// Counts each time the window shows something else, or stops letting assistants in.
     moves: Arc<AtomicU64>,
+    /// How many pictures were taken, so that a test can wait for one.
+    #[cfg(test)]
+    pub pictures: usize,
 }
 
 /// There when the person said yes. It holds nothing.
@@ -38,7 +41,7 @@ impl Remote {
     pub fn new(ctx: &egui::Context, config: PathBuf) -> Remote {
         const WAITING: usize = 4;
         let (send, calls) = mpsc::sync_channel(WAITING);
-        let mut r = Remote { ctx: ctx.clone(), host: None, send, calls, used: SystemTime::now(), moves: Arc::default(), config };
+        let mut r = Remote { ctx: ctx.clone(), host: None, send, calls, used: SystemTime::now(), moves: Arc::default(), #[cfg(test)] pictures: 0, config };
         if consent(&r.config).is_file() { r.host = r.listen().ok() }
         r
     }
@@ -116,6 +119,8 @@ impl Bridge {
     /// Takes the next frame. The server decides by the state whether the picture
     /// may be passed on, so if the window moves on before that, nothing is sent.
     fn photograph(&mut self, ctx: &egui::Context, answer: mpsc::SyncSender<Answer>) {
+        #[cfg(test)]
+        { self.remote.pictures += 1 }
         let (state, moves, before) = (self.state(), self.remote.moves.clone(), self.remote.moves.load(Ordering::SeqCst));
         ctx.request_repaint();
         ctx.send_viewport_cmd(ViewportCommand::Screenshot(egui::ScreenshotCallback::new(move |p| {

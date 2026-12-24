@@ -104,8 +104,7 @@ fn a_picture_is_never_of_the_next_place() {
     let asking = std::thread::spawn(move || ask(&at, &Request::Picture));
     // The person leaves between the question and the picture.
     let start = Instant::now();
-    while !r.s.ctx.has_requested_repaint() || start.elapsed() < Duration::from_millis(200) { std::thread::sleep(Duration::from_millis(2)); assert!(start.elapsed() < WAIT) }
-    r.b.answer_assistants(&r.s.ctx);
+    while r.b.remote.pictures == 0 { r.b.answer_assistants(&r.s.ctx); std::thread::sleep(Duration::from_millis(2)); assert!(start.elapsed() < WAIT) }
     r.b.act(Act::Go(Place::Folder(r.photos.join("sub"))));
     while !asking.is_finished() { r.step() }
     assert!(asking.join().unwrap().unwrap_err().contains("moved on"));
@@ -193,8 +192,7 @@ fn a_picture_asked_for_under_the_old_choice_is_not_sent() {
     let at = r.windows().pop().unwrap();
     let asking = std::thread::spawn(move || ask(&at, &Request::Picture));
     let start = Instant::now();
-    while !r.s.ctx.has_requested_repaint() || start.elapsed() < Duration::from_millis(200) { std::thread::sleep(Duration::from_millis(2)); assert!(start.elapsed() < WAIT) }
-    r.b.answer_assistants(&r.s.ctx);
+    while r.b.remote.pictures == 0 { r.b.answer_assistants(&r.s.ctx); std::thread::sleep(Duration::from_millis(2)); assert!(start.elapsed() < WAIT) }
     r.b.act(Act::Locations(Locations::Private));
     while !asking.is_finished() { r.step() }
     assert!(asking.join().unwrap().is_err());

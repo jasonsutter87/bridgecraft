@@ -48,7 +48,7 @@ impl Desk {
     fn quiet(&mut self) -> usize {
         let (mut n, mut since) = (self.asked(), Instant::now());
         let start = Instant::now();
-        while since.elapsed() < Duration::from_millis(700) {
+        while since.elapsed() < Duration::from_millis(1500) {
             assert!(start.elapsed() < WAIT, "asks without end");
             self.s.rest(&mut self.b);
             if self.asked() != n { (n, since) = (self.asked(), Instant::now()) }
