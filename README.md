@@ -1,4 +1,8 @@
+<p align="center"><img src="brand/logo/png/mark-256.png" alt="BridgeCraft's golden retriever, carrying a photo" width="180"></p>
+
 # BridgeCraft
+
+**Good file. Fetch.**
 
 A free file browser for creative work, and an open alternative to Adobe Bridge.
 Browse folders directly, with no importing. Rate, label and keyword your files,
