@@ -65,7 +65,7 @@ pub fn replace_unchanged(path: &Path, bytes: &[u8], was: Option<Stamp>) -> io::R
 
 /// Writes the new file beside the old one, then `finish` puts it in place.
 fn save(path: &Path, bytes: &[u8], private: bool, finish: impl FnOnce(&Path, &Path) -> io::Result<()>) -> io::Result<()> {
-    if is_taken(path) && !path.exists() {
+    if path.is_symlink() && !path.exists() {
         return Err(io::Error::new(io::ErrorKind::NotFound, "it is a link, and what it leads to isn't there"));
     }
     // Follow symlinks, so the link survives and its target is updated.
@@ -145,7 +145,8 @@ mod tests {
             assert_eq!(rename(&a, &d.join("new")).unwrap_err().kind(), io::ErrorKind::NotFound);
             // A link itself is renamed, not what it leads to.
             #[cfg(unix)]
-            { rename(&d.join("broken"), &d.join("still broken")).unwrap(); assert!(d.join("still broken").is_symlink()) }
+            { assert!(rename(&d.join("broken"), &b).is_err() && fs::read(&b).unwrap() == b"b");
+              rename(&d.join("broken"), &d.join("still broken")).unwrap(); assert!(d.join("still broken").is_symlink()) }
         }
     }
 }

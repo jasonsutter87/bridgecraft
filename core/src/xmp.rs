@@ -64,33 +64,36 @@ fn parse(text: &str) -> Result<Document<'_>, String> {
 
 /// One quick pass that counts what makes a packet slow to read. It needn't notice
 /// damage: up to where a packet is damaged, it counts what the reader will see.
-fn check_size(text: &str) -> Result<(), String> {
+fn check_size(text: &str) -> Result<Size, String> {
     let too = |what: &str| Err(format!("its XMP has too {what} to read safely"));
     if text.len() > MOST_BYTES { return too("many bytes") }
-    let (mut rest, mut levels, mut names, mut namespaces) = (text, 0usize, 0, 0);
+    let (mut rest, mut levels, mut all) = (text, 0usize, Size::default());
     while let Some(at) = rest.find('<') {
         rest = &rest[at..];
         // Nothing in these counts, whatever it looks like.
         let aside = [("<!--", "-->"), ("<![CDATA[", "]]>"), ("<?", "?>")].into_iter().find(|(start, _)| rest.starts_with(start));
         if let Some((start, end)) = aside {
-            let Some(at) = rest[start.len()..].find(end) else { return Ok(()) };
+            let Some(at) = rest[start.len()..].find(end) else { return Ok(all) };
             rest = &rest[start.len() + at + end.len()..];
             continue;
         }
         let (tag, after) = split_tag(rest);
         rest = after;
         if tag.text.starts_with("</") { levels = levels.saturating_sub(1); continue }
-        names += 1 + tag.attributes;
-        namespaces += tag.namespaces;
+        all.names += 1 + tag.attributes;
+        all.namespaces += tag.namespaces;
         if !tag.text.ends_with("/>") { levels += 1 }
+        all.levels = all.levels.max(levels);
         if levels > MOST_LEVELS { return too("many levels") }
-        if tag.attributes > MOST_ATTRIBUTES || names > MOST_NAMES { return too("many properties") }
+        if tag.attributes > MOST_ATTRIBUTES || all.names > MOST_NAMES { return too("many properties") }
         if tag.longest_namespace > LONGEST_NAMESPACE { return too("long a namespace") }
-        if namespaces > MOST_NAMESPACES { return too("many namespaces") }
+        if all.namespaces > MOST_NAMESPACES { return too("many namespaces") }
     }
-    Ok(())
+    Ok(all)
 }
 
+#[derive(Debug, Default)]
+struct Size { levels: usize, names: usize, namespaces: usize }
 struct Tag<'a> { text: &'a str, attributes: usize, namespaces: usize, longest_namespace: usize }
 
 /// One tag, up to the first `>` that isn't in quotes, and what follows it. Stops
@@ -289,6 +292,24 @@ mod tests {
         let hidden = "<!-- <a> --><![CDATA[ <a> ]]><?x <a> ?>".repeat(MOST_LEVELS + 1);
         assert!(check_size(&format!("<r>{hidden}</r>")).is_ok());
         for open in ["<", "<a", "<a b='", "<!--", "<?", "</"] { assert!(check_size(open).is_ok(), "damaged, not too large: {open}") }
+    }
+    proptest::proptest! {
+        #![proptest_config(proptest::prelude::ProptestConfig { cases: 4_000, rng_seed: proptest::test_runner::RngSeed::Fixed(20261224), failure_persistence: None, ..Default::default() })]
+        /// If the count missed something that the reader sees, the limits could be passed.
+        #[test]
+        fn nothing_the_reader_sees_goes_uncounted(parts in proptest::collection::vec(proptest::sample::select(vec![
+            "<a>", "</a>", "<a/>", "<a b='1'>", "<a b=\">\" c='/>'/>", "<a xmlns:n = 'u'>", "<a\n b\t=\n'x=y'>", "<!--", "-->", "<a>", "</a>", "<![CDATA[", "]]>", "<?p", "?>", "'", "\"", "=", " ", "é", "&lt;", "</a >",
+        ]), 0..14)) {
+            let text = format!("<a>{}</a>", parts.concat());
+            let counted = check_size(&text);
+            if let Ok(doc) = Document::parse(&text) {
+                let seen: Vec<_> = doc.descendants().filter(|n| n.is_element()).collect();
+                let names: usize = seen.iter().map(|n| 1 + n.attributes().len()).sum();
+                let levels = seen.iter().filter(|n| !text[n.range()].ends_with("/>")).map(|n| n.ancestors().filter(|a| a.is_element()).count()).max().unwrap_or(0);
+                let c = counted.unwrap();
+                proptest::prop_assert!(c.names == names + c.namespaces && c.levels == levels, "{:?} but {} names and {} levels in {}", c, names, levels, text);
+            }
+        }
     }
     #[test]
     fn a_property_inside_a_removed_one_goes_with_it() {

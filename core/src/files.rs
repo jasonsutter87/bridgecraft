@@ -34,3 +34,14 @@ pub fn read(path: &Path, most: u64) -> io::Result<Vec<u8>> {
 pub fn text(path: &Path, most: u64) -> io::Result<String> {
     String::from_utf8(read(path, most)?).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "it is not readable text"))
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    /// The system's own files say they are empty and aren't, like one that grows while it is read.
+    #[test]
+    fn a_file_with_more_in_it_than_it_said_is_noticed() {
+        let maps = std::path::Path::new("/proc/self/maps");
+        assert!(super::read(maps, 100).is_err());
+        assert!(super::read(maps, super::LARGEST).unwrap().len() > 100);
+    }
+}

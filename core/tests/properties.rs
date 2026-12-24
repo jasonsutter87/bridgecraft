@@ -5,7 +5,7 @@ mod common;
 use bridgecraft_core::entry::natural;
 use bridgecraft_core::rename;
 use bridgecraft_core::xmp::{self, Change};
-use bridgecraft_core::{facts, meta};
+use bridgecraft_core::{facts, meta, pictures};
 use common::*;
 use proptest::prelude::*;
 use proptest::test_runner::RngSeed;
@@ -42,6 +42,65 @@ fn without_ours(b: &[u8], name: &str) -> Vec<u8> {
     let at = b.windows(mark.len()).position(|w| w == mark).unwrap() - before;
     let len = if after == 0 { 2 + u16::from_be_bytes([b[at + 2], b[at + 3]]) as usize } else { 12 + u32::from_be_bytes(b[at..at + 4].try_into().unwrap()) as usize };
     [&b[..at], &b[at + len..]].concat()
+}
+
+/// Real headers of each kind, with tags inside where they can hold them.
+fn seeds() -> Vec<(&'static str, Vec<u8>)> {
+    let tags = xmp::edit(xmp::EMPTY, &Change { rating: Some(3), label: Some("Red".into()), keywords: Some(vec!["sea".into(), "sky".into()]) }).unwrap();
+    let camera = exif(&[(0x010F, 2, b"Maker\0".to_vec()), (0x011A, 5, ratio(72, 1))], &[(0x829A, 5, ratio(1, 200))]);
+    let packet = [b"http://ns.adobe.com/xap/1.0/\0", tags.as_bytes()].concat();
+    let jpeg = [&[0xFF, 0xD8][..], &segment(0xE1, &[b"Exif\0\0", &camera[..]].concat()), &segment(0xE1, &packet), &segment(0xC0, &[8, 0, 9, 0, 9, 1, 1, 0x11, 0]), &[0xFF, 0xDA, 0, 2, 7, 0xFF, 0xD9]].concat();
+    let webp = [b"RIFF", &(camera.len() as u32 + 12).to_le_bytes()[..], b"WEBPEXIF", &(camera.len() as u32).to_le_bytes(), &camera].concat();
+    let psd = [&b"8BPS\0\x01\0\0\0\0\0\0\0\x03\0\0\0\x09\0\0\0\x09\0\x08\0\x03\0\0\0\0\0\0\0\x20"[..], b"8BIM\x03\xED\0\0\0\0\0\x10\0\x48\0\0\0\x01\0\x01\0\x48\0\0\0\x01\0\x01", &[0; 12]].concat();
+    vec![("a.jpg", jpeg), ("a.png", png(&[xmp_chunk(&tags), chunk(b"eXIf", &camera), chunk(b"iCCP", b"p\0\0x")].concat(), &[])), ("a.tif", camera.clone()), ("a.cr2", camera), ("a.webp", webp), ("a.psd", psd), ("a.psd.xmp", tags.into_bytes())]
+}
+#[derive(Clone, Debug)]
+enum Damage { Set(u8), Flip(u8), Number([u8; 4]), Cut, Repeat(usize), Text(&'static str) }
+fn damage() -> impl Strategy<Value = Vec<(prop::sample::Index, Damage)>> {
+    let one = prop_oneof![
+        any::<u8>().prop_map(Damage::Set), (0..8u8).prop_map(|b| Damage::Flip(1 << b)), Just(Damage::Cut), (1..64usize).prop_map(Damage::Repeat),
+        prop::sample::select(vec![[0; 4], [0xFF; 4], [0x7F, 0xFF, 0xFF, 0xFF], [0xFF, 0xFF, 0xFF, 0x7F], [0, 0, 0, 1], [0x80, 0, 0, 0]]).prop_map(Damage::Number),
+        prop::sample::select(vec!["<a>", "</rdf:RDF>", "<rdf:RDF>", "<rdf:Description>", "\"", "<!--", "&#0;", "<!DOCTYPE a>", " xmp:Rating=\"9\"", "/>"]).prop_map(Damage::Text),
+    ];
+    prop::collection::vec((any::<prop::sample::Index>(), one), 1..6)
+}
+
+proptest! {
+    // Short enough for every push. For a longer run, set BRIDGECRAFT_FUZZ to a number of cases.
+    #![proptest_config(ProptestConfig { cases: std::env::var("BRIDGECRAFT_FUZZ").ok().and_then(|n| n.parse().ok()).unwrap_or(300), ..config() })]
+
+    #[test]
+    fn damaged_headers_and_tags_are_survived_quickly(all in damage()) {
+        for (name, mut b) in seeds() {
+            for (at, how) in &all {
+                if b.is_empty() { break }
+                let at = at.index(b.len());
+                match how {
+                    Damage::Set(v) => b[at] = *v,
+                    Damage::Flip(v) => b[at] ^= v,
+                    Damage::Number(v) => for (to, from) in b[at..].iter_mut().zip(v) { *to = *from },
+                    Damage::Cut => b.truncate(at),
+                    Damage::Repeat(n) => { let part = b[at..(at + n).min(b.len())].repeat(3); b.splice(at..at, part); }
+                    Damage::Text(t) => { b.splice(at..at, t.bytes()); }
+                }
+            }
+            let d = scratch();
+            let p = d.join(name);
+            fs::write(&p, &b).unwrap();
+            let file = d.join(name.trim_end_matches(".xmp"));
+            if file != p { fs::write(&file, "8BPS").unwrap() }
+            let start = std::time::Instant::now();
+            facts::read(&file);
+            let _ = pictures::pixels(&file);
+            let could = meta::read(&file).is_ok();
+            // Saved so that it can be read again, or not touched.
+            match meta::write(&file, &rate(4)) {
+                Ok(()) => prop_assert_eq!(meta::read(&file).unwrap().rating, 4, "{}", name),
+                Err(_) => prop_assert_eq!(fs::read(&p).unwrap(), b, "{} (readable: {})", name, could),
+            }
+            prop_assert!(start.elapsed().as_secs() < 5, "{} was slow", name);
+        }
+    }
 }
 
 proptest! {
