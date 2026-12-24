@@ -6,7 +6,7 @@ use bridgecraft_core::library::Source;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// Some news needs two checks in a row, so this keeps it all under two seconds.
@@ -14,6 +14,8 @@ const BETWEEN: Duration = Duration::from_millis(800);
 /// After a slow check, rest this many times as long as it took.
 const REST: u32 = 10;
 const LONGEST_REST: Duration = Duration::from_secs(30);
+/// A check that takes longer than this may never end.
+const STUCK: Duration = Duration::from_secs(10);
 /// How often to retry a file that stays unreadable and doesn't change.
 const TRIES: u8 = 20;
 
@@ -34,28 +36,44 @@ enum Order {
 pub struct Watcher {
     orders: mpsc::Sender<Order>,
     pub news: mpsc::Receiver<News>,
+    /// For starting over when the thread is stuck.
+    ours: (mpsc::Sender<News>, Reports),
+    /// Since when the thread has been listing.
+    busy: Busy,
     /// Counts the places watched, so news about an earlier one can be told apart.
     latest: Arc<AtomicU64>,
 }
 
 impl Watcher {
     pub fn new(reports: Reports) -> Self {
-        let (orders, inbox) = mpsc::channel();
         let (tx, news) = mpsc::channel();
         let latest = Arc::new(AtomicU64::new(0));
-        let current = latest.clone();
-        std::thread::spawn(move || run(inbox, tx, reports, current));
-        Watcher { orders, news, latest }
+        let (orders, busy) = start(&tx, &reports, &latest);
+        Watcher { orders, news, ours: (tx, reports), busy, latest }
     }
 
     /// Watches a place, given how it was when the window listed it.
-    pub fn watch(&self, source: Source, with_hidden: bool, entries: Vec<Entry>) {
+    pub fn watch(&mut self, source: Source, with_hidden: bool, entries: Vec<Entry>) {
         let id = self.latest.fetch_add(1, Ordering::SeqCst) + 1;
+        // A drive that stopped answering may never let go of the thread. A new one
+        // takes over, and the old one ends when it can.
+        if self.busy.lock().unwrap().is_some_and(|t| t.elapsed() > STUCK) { (self.orders, self.busy) = start(&self.ours.0, &self.ours.1, &self.latest) }
         let _ = self.orders.send(Order::Watch(id, source, with_hidden, entries));
     }
+    /// Watches nothing.
+    pub fn rest(&mut self) { self.watch(Source::Files(vec![]), false, vec![]) }
     pub fn is_current(&self, id: u64) -> bool { self.latest.load(Ordering::SeqCst) == id }
     /// Changing tags leaves the picture as it was, so it needn't be decoded again.
     pub fn tagged(&self, path: PathBuf, before: Stamp, after: Stamp) { let _ = self.orders.send(Order::Tagged(path, before, after)); }
+}
+
+type Busy = Arc<Mutex<Option<Instant>>>;
+fn start(news: &mpsc::Sender<News>, reports: &Reports, latest: &Arc<AtomicU64>) -> (mpsc::Sender<Order>, Busy) {
+    let (orders, inbox) = mpsc::channel();
+    let busy = Busy::default();
+    let (news, reports, latest, ours) = (news.clone(), reports.clone(), latest.clone(), busy.clone());
+    std::thread::spawn(move || run(inbox, news, reports, latest, ours));
+    (orders, busy)
 }
 
 /// How a file and its sidecar are, and whether each can be read without a download.
@@ -78,7 +96,7 @@ struct Known {
     sidecar_gone: bool,
 }
 
-fn run(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Reports, latest: Arc<AtomicU64>) {
+fn run(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Reports, latest: Arc<AtomicU64>, busy: Busy) {
     let mut watched: Option<Watched> = None;
     let mut next = Instant::now() + BETWEEN;
     loop {
@@ -93,7 +111,9 @@ fn run(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Reports,
             Err(mpsc::RecvTimeoutError::Disconnected) => return,
             Err(mpsc::RecvTimeoutError::Timeout) => {
                 let start = Instant::now();
+                *busy.lock().unwrap() = Some(start);
                 if let Some(w) = &mut watched { w.check(&news, &reports, &latest) }
+                *busy.lock().unwrap() = None;
                 next = Instant::now() + (start.elapsed() * REST).clamp(BETWEEN, LONGEST_REST);
             }
         }

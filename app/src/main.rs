@@ -16,6 +16,7 @@ mod listing;
 #[cfg(target_os = "macos")]
 mod mac_menu;
 mod map;
+mod opening;
 mod panels;
 mod remote;
 mod review;

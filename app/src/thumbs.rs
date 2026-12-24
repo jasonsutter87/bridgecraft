@@ -90,8 +90,9 @@ impl Thumbs {
         let name = if has_own_icon(path, kind) { path.to_path_buf() } else { format!("*.{}", ext_of(path)).into() };
         if let Pic::Ready(t) = self.request((name, Want::Icon), path) { Some(t.id()) } else { None }
     }
-    /// None for a file that is online only: asking for it could download the file.
-    pub fn icon_of(&mut self, e: &Entry) -> Option<egui::TextureId> { if e.online_only { None } else { self.icon(&e.path, e.kind) } }
+    /// None for a file that is online only, since asking for it could download the file,
+    /// and for a drive, which might not answer.
+    pub fn icon_of(&mut self, e: &Entry) -> Option<egui::TextureId> { if e.online_only || e.drive.is_some() { None } else { self.icon(&e.path, e.kind) } }
 
     fn request(&mut self, key: Key, from: &Path) -> &Pic {
         let clock = self.clock;

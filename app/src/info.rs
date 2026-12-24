@@ -160,7 +160,7 @@ fn groups(ui: &mut Ui, e: &Entry, f: &Facts, keywords: &[String]) {
         ("Bit depth", f.bits.map(|b| format!("{b} bits per channel"))),
         ("Color mode", f.mode.map(str::to_owned)),
         ("Color profile", f.profile.clone()),
-        ("Folder", e.path.parent().map(|d| d.display().to_string())),
+        ("Folder", e.path.parent().filter(|_| e.drive.is_none()).map(|d| d.display().to_string())),
     ]);
     let copy = |list: &[(&'static str, String)]| list.iter().map(|(n, v)| (*n, Some(v.clone()))).collect::<Vec<_>>();
     let mut credits = copy(&f.credits);

@@ -1,4 +1,5 @@
 //! How things read on screen.
+use bridgecraft_core::drives::COMPUTER;
 use bridgecraft_core::filter::Facet;
 use bridgecraft_core::library::Place;
 use eframe::egui::{self, KeyboardShortcut};
@@ -10,7 +11,7 @@ pub fn keys_text(ctx: &egui::Context, k: KeyboardShortcut) -> String {
 }
 
 /// A place in full, for messages.
-pub fn place_name(place: &Place) -> String { match place { Place::Folder(p) => p.display().to_string(), Place::Collection(n) => n.clone() } }
+pub fn place_name(place: &Place) -> String { match place { Place::Folder(p) => p.display().to_string(), Place::Collection(n) => n.clone(), Place::Computer => COMPUTER.into() } }
 
 /// "1 file", "2 files".
 pub fn count(n: usize, what: &str) -> String { format!("{n} {what}{}", if n == 1 { "" } else { "s" }) }

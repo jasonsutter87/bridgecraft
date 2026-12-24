@@ -4,7 +4,9 @@ use crate::app::Bridge;
 use crate::commands::Command;
 use crate::draw::Icon;
 use crate::text::{file_name, keys_text};
-use crate::widgets::{block, bordered, tab, tabs, typed, wide_row};
+use crate::theme::color;
+use crate::widgets::{block, bordered, tab, tabs, tinted_row, typed, wide_row};
+use bridgecraft_core::drives::COMPUTER;
 use bridgecraft_core::entry::Kind;
 use bridgecraft_core::library::Place;
 use eframe::egui::{self, Align, Button, Frame, Layout, Margin, Panel, Ui};
@@ -52,7 +54,7 @@ impl Bridge {
                 if b.look.left_top == 0 { b.favorites(ui, acts) }
                 // It names folders that an assistant may not have been given.
                 else if b.remote.is_posing() { ui.weak("Left out of pictures for assistants"); }
-                else { let h = b.home.clone(); b.folder(ui, &h, acts) }
+                else { b.computer(ui, acts) }
             });
         });
         egui::CentralPanel::default().frame(block(PAD)).show(ui, |ui| {
@@ -95,7 +97,7 @@ impl Bridge {
 
     /// Names what is shown, with the most used actions beside it.
     fn header(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        let name = match &self.history.place { Place::Folder(p) => file_name(p), Place::Collection(n) => n.clone() };
+        let name = self.name_of(&self.history.place);
         ui.horizontal(|ui| ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             for (name, c) in [("Review", Command::Review), ("Rename…", Command::Rename)] {
                 let tip = c.shortcut().map_or(String::new(), |k| format!("{}. {}", c.name().trim_end_matches('…'), keys_text(ui.ctx(), k)));
@@ -107,6 +109,7 @@ impl Bridge {
     }
 
     fn favorites(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        self.computer_row(ui, acts);
         for (icon, p) in self.standard.clone() { self.place_row(ui, icon, &p, acts) }
         if !self.library.favorites.is_empty() { ui.separator(); }
         for p in self.library.favorites.clone() { self.place_row(ui, Icon::Folder, &p, acts) }
@@ -118,12 +121,32 @@ impl Bridge {
         }
     }
 
+    fn computer_row(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        if wide_row(ui, (Icon::Computer, None), COMPUTER, "", self.at_computer()).clicked() { acts.push(Act::Go(Place::Computer)) }
+    }
+
+    /// The tree: the computer with its drives, and then the person's own folder.
+    fn computer(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let id = ui.make_persistent_id("computer");
+        egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, true).show_header(ui, |ui| self.computer_row(ui, acts)).body(|ui| {
+            for d in self.drives.list() { self.folder(ui, &d.path, acts) }
+            let home = self.home.clone();
+            self.folder(ui, &home, acts);
+        });
+    }
+
     /// A folder with its icon. The whole row is the button.
     fn place_row(&mut self, ui: &mut Ui, icon: Icon, p: &Path, acts: &mut Vec<Act>) {
         let here = self.history.place == Place::Folder(p.to_path_buf());
-        let name = file_name(p);
-        let system = self.thumbs.icon(p, Kind::Folder);
-        let r = wide_row(ui, (icon, system), &name, "", here).on_hover_text(p.display().to_string());
+        let r = if let Some(d) = self.drives.get(p) {
+            // The system isn't asked for an icon, because it might have to wait for the drive.
+            let (note, tint) = if d.is_away() { (d.says(), color::MUTED) } else { ("", color::TEXT) };
+            tinted_row(ui, (Icon::Drive, None), &d.label(), note, here, tint)
+        } else {
+            let system = self.thumbs.icon(p, Kind::Folder);
+            wide_row(ui, (icon, system), &file_name(p), "", here)
+        };
+        let r = r.on_hover_text(p.display().to_string());
         if r.clicked() { acts.push(Act::Go(Place::Folder(p.to_path_buf()))) }
         let kept = self.library.favorites.iter().any(|f| f == p);
         if !kept && self.standard.iter().any(|s| s.1 == p) { return }
@@ -138,8 +161,9 @@ impl Bridge {
         let open = state.is_open();
         state.show_header(ui, |ui| self.place_row(ui, Icon::Folder, p, acts)).body(|ui| {
             if !open { return }
-            let hidden = self.look.hidden_files;
-            let kids = self.tree.entry(p.to_path_buf()).or_insert_with(|| bridgecraft_core::entry::folders(p, hidden).unwrap_or_default()).clone();
+            let b = self.branch(p);
+            let (kids, note) = (b.folders.clone(), b.note);
+            if !note.is_empty() { ui.weak(note); }
             for k in kids { self.folder(ui, &k, acts) }
         });
     }

@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 mod about;
+mod drives;
 mod hidden;
 mod keys;
 mod layout;
@@ -41,7 +42,13 @@ fn scratch() -> Scratch {
 
 /// The app on `start`, with its home and its library in `home`, away from the real ones.
 fn open(ctx: &egui::Context, start: &Path, home: &Path) -> Bridge {
-    Bridge::new(ctx, Setup { start: Some(start.into()), home: home.into(), config: home.join("config"), web: no_web() })
+    Bridge::new(ctx, Setup { start: Some(start.into()), home: home.into(), config: home.join("config"), web: no_web(), drives: std::sync::Arc::new(NoDrives) })
+}
+/// Most tests are about other things than drives.
+struct NoDrives;
+impl bridgecraft_core::drives::Source for NoDrives {
+    fn roots(&self) -> Vec<PathBuf> { vec![] }
+    fn about(&self, _: &Path) -> Option<bridgecraft_core::drives::About> { None }
 }
 /// No test may use the internet, and only those about the street map expect a question.
 fn no_web() -> crate::streets::Web { std::sync::Arc::new(|a| panic!("asked the internet for {}", a.url)) }

@@ -8,16 +8,18 @@ use crate::map::MapView;
 use crate::remote::Remote;
 use crate::streets::{internet, Streets, Web};
 use crate::tagger::Tagger;
-use crate::text::place_name;
+use crate::opening::{Branch, Opening, Patience};
 use crate::theme::{self, color};
 use crate::thumbs::{SHARP, Thumbs};
 use crate::watch::{News, Watcher};
 use bridgecraft_core::entry::{Entry, Kind};
 use bridgecraft_core::library::{Library, Place};
+use bridgecraft_core::drives::{self, Drives};
 use bridgecraft_core::{fsutil, handoff, places, rename};
 use eframe::egui;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub use bridgecraft_core::link::View;
@@ -27,13 +29,15 @@ pub use bridgecraft_core::link::View;
 pub enum Dialog { None, Rename, NewFolder, Bin, Run, Download, Streets, Keys, About }
 
 /// What the app is told when it starts. Tests use folders of their own.
-pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, pub web: Web }
+pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, pub web: Web, pub drives: Arc<dyn drives::Source> }
 
 impl Setup {
     pub fn on_this_computer(start: Option<PathBuf>) -> Setup {
         let home = places::home();
         let config = places::config(&home);
-        Setup { start, home, config, web: internet() }
+        #[cfg(debug_assertions)]
+        if crate::shot::wants_drives() { return Setup { start, home, config, web: internet(), drives: Arc::new(crate::shot::MadeDrives) } }
+        Setup { start, home, config, web: internet(), drives: Arc::new(drives::System::new()) }
     }
 }
 
@@ -114,11 +118,23 @@ pub struct Bridge {
     /// Desktop, Documents and the like.
     pub standard: Vec<(Icon, PathBuf)>,
     /// The folders inside each folder that was opened in the tree.
-    pub tree: HashMap<PathBuf, Vec<PathBuf>>,
+    pub tree: HashMap<PathBuf, Branch>,
+    pub drives: Drives,
+    /// Which list of drives is shown, when they are.
+    pub shown_drives: u64,
+    pub patience: Patience,
+    /// The open place, while its files are on their way.
+    pub opening: Option<Opening>,
+    /// Places that were left before they answered.
+    pub late: Vec<Opening>,
+    /// The place whose files are shown.
+    pub listed: Option<Place>,
+    /// Why the open place can't be shown.
+    pub trouble: Option<String>,
     pub apps: Vec<handoff::App>,
     pub thumbs: Thumbs,
     pub tagger: Tagger,
-    watcher: Watcher,
+    pub watcher: Watcher,
     /// Tags or facts came in that the filter hasn't seen, when it last ran, and how long that took.
     news: bool,
     filtered: (Instant, Duration),
@@ -132,7 +148,9 @@ pub struct Bridge {
 impl Bridge {
     pub fn new(ctx: &egui::Context, setup: Setup) -> Self {
         theme::apply(ctx);
-        let Setup { start, home, config, web } = setup;
+        let Setup { start, home, config, web, drives } = setup;
+        let repaint = ctx.clone();
+        let drives = Drives::new(drives, drives::LIMIT, move || repaint.request_repaint());
         let file = config.join("library.json");
         let (library, library_file, message) = match Library::load(&file) {
             Ok(l) => (l, Some(file), String::new()),
@@ -147,7 +165,7 @@ impl Bridge {
             ctx: ctx.clone(),
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: hidden_files(&config).is_file(), ..Look::default() }, map: MapView::default(), forms: Forms::default(),
             review: false, message, undo: vec![], library, library_file,
-            standard: standard_folders(&home), home, tree: HashMap::new(), apps: handoff::installed(),
+            standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
             streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), config, fetching: None,
             #[cfg(debug_assertions)]
@@ -216,6 +234,8 @@ impl Bridge {
 
     /// Takes in what other apps did to the open place. Only what changed is touched.
     pub fn collect_news(&mut self) {
+        self.collect_drives();
+        self.take_opened(Duration::ZERO);
         let mut listing = None;
         while let Ok(n) = self.watcher.news.try_recv() {
             match n {
@@ -225,27 +245,16 @@ impl Bridge {
         }
         let Some(entries) = listing else { return };
         let folders = |all: &[Entry]| all.iter().filter(|e| e.kind == Kind::Folder).map(|e| e.path.clone()).collect::<HashSet<_>>();
-        if folders(&entries) != folders(&self.files.entries) { self.tree.clear() }
+        if folders(&entries) != folders(&self.files.entries) { self.wilt() }
+        self.trouble = None;
         self.files.replace(entries);
         self.keep_reviewing();
-    }
-
-    /// Lists the open place again and reads everything in it. What was known about
-    /// the files stays until the new readings arrive.
-    pub fn load(&mut self) {
-        self.remote.moved_on();
-        self.thumbs.clear();
-        self.tree.clear();
-        let source = self.history.place.source(&self.library);
-        let entries = source.list(self.look.hidden_files).unwrap_or_else(|e| { self.message = format!("Can't open {}: {e}", place_name(&self.history.place)); vec![] });
-        self.files.replace(entries);
-        self.watcher.watch(source, self.look.hidden_files, self.files.entries.clone());
-        self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect());
     }
 
     /// Shows or hides hidden files, here and in the tree, and remembers which.
     pub fn show_hidden(&mut self, on: bool) {
         self.look.hidden_files = on;
+        self.tree.clear();
         self.load();
         let file = hidden_files(&self.config);
         let saved = if on { std::fs::create_dir_all(&self.config).and_then(|_| fsutil::replace(&file, b"")) } else { fsutil::remove_if_there(&file) };
@@ -259,6 +268,8 @@ impl Bridge {
         self.look.reveal = true;
         self.review = false;
         self.message.clear();
+        // There is nothing to put on a map there.
+        if self.at_computer() && self.look.view == View::Map { self.look.view = View::Thumbnails }
         self.remember();
         self.load();
     }
@@ -295,6 +306,7 @@ impl Bridge {
         self.collect_news();
         self.collect_tags();
         self.collect_downloads();
+        self.drives.watch(self.at_computer() || self.look.left_open && self.look.left_top == 1);
         if self.news { ctx.request_repaint_after(self.filtered.1) }
         self.remote.note_use(&ctx);
         if self.look.view != View::Map || self.review { self.streets.rest() }

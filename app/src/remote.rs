@@ -3,6 +3,7 @@
 use crate::act::Act;
 use crate::app::{Bridge, Dialog, View};
 use bridgecraft_core::entry::Entry;
+use bridgecraft_core::library::Place;
 use bridgecraft_core::link::{Host, Reply, Request, Show, State};
 use bridgecraft_core::locations::{self, Locations};
 use bridgecraft_core::{fsutil, pictures};
@@ -113,6 +114,7 @@ impl Bridge {
                 Request::Show(s) => self.show(ctx, *s).map(|_| (self.state(), None)),
                 // It would give away where photos were taken.
                 Request::Picture if self.hides_choice() => Err("the window can't be shown now. Photo locations are turned off for assistants".into()),
+                Request::Picture if self.at_computer() => Err("the window shows the drives of this computer, which assistants can't see".into()),
                 Request::Picture if self.files.entries.iter().any(|e| e.hidden) => Err("the window can't be shown now, because it shows hidden files".into()),
                 Request::Picture => match self.undisturbed(ctx) {
                     Ok(()) => { self.photograph(ctx, c.answer); continue }
@@ -154,11 +156,12 @@ impl Bridge {
 
     fn state(&self) -> State {
         let f = &self.files;
-        // Hidden files stay between the window and the person.
-        let seen = |all: &[Entry]| -> Vec<PathBuf> { all.iter().filter(|e| !e.hidden).map(|e| e.path.clone()).collect() };
+        // Hidden files and the drives stay between the window and the person.
+        let told = |e: &&Entry| !e.hidden && e.drive.is_none();
+        let paths = |all: &mut dyn Iterator<Item = &Entry>| -> Vec<PathBuf> { all.filter(told).map(|e| e.path.clone()).collect() };
         State {
-            place: self.history.place.clone(), files: seen(&f.entries), shown: f.shown.iter().filter(|&&i| !f.entries[i].hidden).count(),
-            selected: f.selection().filter(|e| !e.hidden).map(|e| e.path.clone()).collect(), current: f.current().filter(|e| !e.hidden).map(|e| e.path.clone()),
+            place: self.history.place.clone(), files: paths(&mut f.entries.iter()), shown: f.shown.iter().map(|&i| &f.entries[i]).filter(told).count(),
+            selected: paths(&mut f.selection()), current: f.current().filter(told).map(|e| e.path.clone()),
             filter: f.filter.clone(), sort: f.sort, view: self.look.view, on_map: self.on_map(), review: self.review,
             reading: self.tagger.pending > 0 || f.entries.iter().any(|e| e.kind != bridgecraft_core::entry::Kind::Folder && !e.online_only && !f.tags.contains_key(&e.path) && !f.problems.contains_key(&e.path)),
             used: self.remote.used.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs(),
@@ -167,6 +170,7 @@ impl Bridge {
 
     pub fn show(&mut self, ctx: &egui::Context, mut s: Show) -> Result<(), String> {
         self.undisturbed(ctx)?;
+        if s.place == Some(Place::Computer) { return Err("give a folder or a collection".into()) }
         // Whether review opens depends on what is selected, so nothing at all is done.
         if s.review == Some(true) && s.select.is_none() && self.hides_choice() { return Err("review can't be opened now. Photo locations are turned off for assistants".into()) }
         // With the street map on, the map tells its makers where it is. Only the person
