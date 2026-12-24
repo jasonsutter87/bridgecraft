@@ -4,7 +4,7 @@ pub(crate) mod png;
 
 use crate::entry::{ext_of, is_raw, stamp, Stamp};
 use crate::xmp::{self, Change, Tags};
-use crate::fsutil;
+use crate::{files, fsutil};
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
 use std::io::{BufReader, Cursor, Read};
@@ -45,7 +45,7 @@ fn is_png(path: &Path) -> bool { ext_of(path) == "png" }
 /// Earlier versions kept PNG tags in a sidecar. Those are what the person last
 /// chose, so they come before the file's own until a save moves them inside.
 fn read_png(path: &Path) -> Result<Tags, String> {
-    let file = BufReader::new(fs::File::open(path).map_err(|e| e.to_string())?);
+    let file = BufReader::new(files::open(path).map_err(|e| e.to_string())?);
     let inside = png::find(file, false).and_then(|p| p.map_or(Ok(Change::default()), |p| xmp::present(&p.text)));
     match sidecar_text(path)? {
         Some(s) => Ok(xmp::present(&s)?.or(inside.unwrap_or_default()).into()),
@@ -54,7 +54,7 @@ fn read_png(path: &Path) -> Result<Tags, String> {
 }
 
 fn write_png(path: &Path, change: &Change, was: Stamps) -> Result<(), Refused> {
-    let b = fs::read(path).map_err(|e| e.to_string())?;
+    let b = files::read(path, files::LARGEST).map_err(|e| e.to_string())?;
     let old = png::find(Cursor::new(&b), true)?;
     let side = sidecar_text(path)?;
     let older = side.as_deref().map_or(Ok(Change::default()), xmp::present)?;
@@ -75,10 +75,10 @@ fn write_png(path: &Path, change: &Change, was: Stamps) -> Result<(), Refused> {
 }
 
 fn sidecar_text(path: &Path) -> Result<Option<String>, String> {
-    match fs::read_to_string(sidecar(path)) {
+    match files::text(&sidecar(path), xmp::MOST_BYTES as u64) {
         Ok(s) => Ok(Some(s)),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(e.to_string()),
+        Err(e) => Err(format!("its .xmp file can't be used: {e}")),
     }
 }
 
@@ -92,17 +92,18 @@ fn packet(path: &Path, bytes: Option<&[u8]>) -> Result<Option<String>, String> {
 /// Title, description, creator and copyright. A file that can't be read has none.
 pub fn credits(path: &Path) -> Vec<(&'static str, String)> {
     let inside = if is_jpeg(path) { jpeg_header(path).ok().and_then(|b| jpeg::xmp(&b).ok().flatten()) }
-        else if is_png(path) { fs::File::open(path).ok().and_then(|f| png::find(BufReader::new(f), false).ok().flatten()).map(|p| p.text) }
+        else if is_png(path) { files::open(path).ok().and_then(|f| png::find(BufReader::new(f), false).ok().flatten()).map(|p| p.text) }
         else { None };
     inside.or_else(|| sidecar_text(path).ok().flatten()).and_then(|s| xmp::credits(&s).ok()).unwrap_or_default()
 }
 
-/// Enough of a JPEG to hold its header; the whole file when the header is longer.
+/// Enough of a JPEG to hold its header. Most are short; none is over the second limit.
 fn jpeg_header(path: &Path) -> io::Result<Vec<u8>> {
     const HEADER: u64 = 512 * 1024;
-    let mut b = Vec::new();
-    fs::File::open(path)?.take(HEADER).read_to_end(&mut b)?;
-    if jpeg::xmp(&b).is_err() { b = fs::read(path)? }
+    const LONGEST: u64 = 32 * 1024 * 1024;
+    let (mut f, mut b) = (files::open(path)?, Vec::new());
+    f.by_ref().take(HEADER).read_to_end(&mut b)?;
+    if jpeg::xmp(&b).is_err() { f.take(LONGEST - HEADER).read_to_end(&mut b)?; }
     Ok(b)
 }
 
@@ -171,11 +172,25 @@ fn combine(tags: &mut Tags, edits: &[Edit]) -> Change {
 fn save(path: &Path, change: &Change, was: Stamps) -> Result<(), Refused> {
     if !path.is_file() { return Err("only files can be tagged".into()) }
     if is_png(path) { return write_png(path, change, was) }
-    let bytes = if is_jpeg(path) { Some(fs::read(path).map_err(|e| e.to_string())?) } else { None };
+    let bytes = if is_jpeg(path) { Some(files::read(path, files::LARGEST).map_err(|e| e.to_string())?) } else { None };
     let old = packet(path, bytes.as_deref())?;
     let new = xmp::edit(old.as_deref().unwrap_or(xmp::EMPTY), change)?;
     let Some(b) = bytes else {
         return Ok(fsutil::replace_unchanged(&sidecar(path), new.as_bytes(), was[1])?);
     };
     Ok(fsutil::replace_unchanged(path, &jpeg::with_xmp(&b, &new)?, was[0])?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_damaged_photo_is_not_read_to_its_end() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("a.jpg");
+        fs::write(&p, [0xFF, 0xD8, 0, 0]).unwrap();
+        fs::File::options().write(true).open(&p).unwrap().set_len(64 * 1024 * 1024).unwrap();
+        assert!(jpeg_header(&p).unwrap().len() <= 32 * 1024 * 1024);
+        assert!(read(&p).unwrap_err().contains("damaged"));
+    }
 }

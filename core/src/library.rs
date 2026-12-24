@@ -1,12 +1,15 @@
 //! Favorites and collections. Collections only point at files; they never move them.
 use crate::entry::{self, Entry};
-use crate::{fsutil, rename::Step};
+use crate::{files, fsutil, rename::Step};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs::{self, File, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
+
+/// Room for about a million files.
+const LARGEST: u64 = 256 * 1024 * 1024;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -21,7 +24,7 @@ impl Library {
     /// A missing file is an empty library. A damaged one is an error, so the
     /// caller can avoid saving over it.
     pub fn load(file: &Path) -> Result<Library, String> {
-        match fs::read(file) {
+        match files::read(file, LARGEST) {
             Ok(b) => serde_json::from_slice(&b).map_err(|e| format!("{} is damaged: {e}", file.display())),
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Library::default()),
             Err(e) => Err(e.to_string()),

@@ -3,6 +3,7 @@ mod attributes;
 pub mod discard;
 pub mod entry;
 pub mod facts;
+pub mod files;
 pub mod filter;
 pub mod fsutil;
 pub mod handoff;

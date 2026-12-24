@@ -1,5 +1,5 @@
 //! Safe file replacement: a reader sees the old bytes or the new ones, never half.
-use crate::attributes;
+use crate::{attributes, files};
 use crate::entry::{stamp, Stamp};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
@@ -54,7 +54,7 @@ fn save(path: &Path, bytes: &[u8], finish: impl FnOnce(&Path, &Path) -> io::Resu
 
 /// Copies a small file, attributes and all, to a name that must be free.
 pub fn copy_new(from: &Path, to: &Path) -> io::Result<()> {
-    let result = fs::read(from).and_then(|b| write_new(to, &b, from, fs::metadata(from).ok().as_ref()));
+    let result = files::read(from, files::LARGEST).and_then(|b| write_new(to, &b, from, fs::metadata(from).ok().as_ref()));
     if result.as_ref().is_err_and(|e| e.kind() != io::ErrorKind::AlreadyExists) { let _ = fs::remove_file(to); }
     result
 }

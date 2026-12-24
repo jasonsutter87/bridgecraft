@@ -142,9 +142,10 @@ pub fn load(path: &Path) -> Option<Entry> {
     Some(e)
 }
 
-/// All but the sidecar.
+/// All but the sidecar. Devices, pipes and the like are neither files nor folders.
 fn describe(path: &Path) -> Option<Entry> {
     let m = fs::metadata(path).ok()?;
+    if !m.is_dir() && !m.is_file() { return None }
     let kind = if m.is_dir() { Kind::Folder } else { Kind::of(path) };
     let full = path.file_name()?.to_string_lossy();
     let name = shown_name(&full, cfg!(windows) && kind != Kind::Folder).to_owned();

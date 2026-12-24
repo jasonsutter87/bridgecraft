@@ -1,11 +1,13 @@
 //! Turns a file into pixels: our own decoders first, then the system's.
 use crate::entry::{ext_of, Kind};
+use crate::files;
 use crate::icons::Session;
 use image::codecs::jpeg::JpegEncoder;
 use image::{metadata::Orientation, DynamicImage, ImageDecoder, ImageReader, RgbaImage};
+use std::io::{self, BufReader};
 use std::path::Path;
-use std::process::Command;
-use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(target_os = "macos")]
+use std::{process::{Command, Stdio}, time::{Duration, Instant}};
 
 pub fn can_show(kind: Kind) -> bool { matches!(kind, Kind::Image | Kind::Raw | Kind::Layered) }
 /// Windows also makes thumbnails of videos.
@@ -13,10 +15,23 @@ pub fn has_thumbnail(kind: Kind) -> bool { can_show(kind) || (cfg!(windows) && k
 
 /// The picture as it should be seen, no wider or higher than `side`.
 pub fn decode(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
+    // Before anything opens it, and whatever its name says it is.
+    if pixels(path).ok()?.is_some_and(|n| n > MOST_PIXELS) { return None }
     let ours = Kind::of(path) == Kind::Image && !matches!(ext_of(path).as_str(), "heic" | "avif" | "jxl" | "svg" | "exr" | "hdr");
-    let own = if ours { open(path) } else { None };
-    let img = own.or_else(|| mac_converter(path, side)).or_else(|| session.thumbnail(path, side).map(DynamicImage::from))?;
+    let own = if ours { open(path) } else { Err(Why::Unreadable) };
+    let img = match own {
+        Ok(img) => img,
+        Err(Why::TooLarge) => return None,
+        Err(Why::Unreadable) => mac_converter(path, side).or_else(|| session.thumbnail(path, side).map(DynamicImage::from))?,
+    };
     Some(img.thumbnail(side, side).to_rgba8())
+}
+
+/// How many pixels a file claims to have, going by what is in it. `None` if
+/// it doesn't say in a way we know, as with most RAW photos.
+pub fn pixels(path: &Path) -> io::Result<Option<u64>> {
+    let size = imagesize::reader_size(BufReader::new(files::open(path)?)).ok();
+    Ok(size.map(|s| (s.width as u64).saturating_mul(s.height as u64)))
 }
 
 /// A JPEG of at most `most` bytes: smaller if need be. See-through parts become white.
@@ -36,28 +51,58 @@ pub fn jpeg(mut img: RgbaImage, most: usize) -> Result<Vec<u8>, String> {
     }
 }
 
-/// A small file can claim to be a huge picture. Past this, we don't try.
+/// A small file can claim to be a huge picture. Past either of these, we don't try.
+const MOST_PIXELS: u64 = 500_000_000;
 const MOST_BYTES: u64 = 2 << 30;
 
-fn open(path: &Path) -> Option<DynamicImage> {
-    let mut d = ImageReader::open(path).ok()?.with_guessed_format().ok()?.into_decoder().ok()?;
-    if d.total_bytes() > MOST_BYTES { return None }
+enum Why { TooLarge, Unreadable }
+
+fn open(path: &Path) -> Result<DynamicImage, Why> {
+    let file = files::open(path).map_err(|_| Why::Unreadable)?;
+    // Some decoders read all of it first.
+    if file.metadata().is_ok_and(|m| m.len() > files::LARGEST) { return Err(Why::TooLarge) }
+    let known = ImageReader::new(BufReader::new(file)).with_guessed_format().map_err(|_| Why::Unreadable)?;
+    let mut d = known.into_decoder().map_err(|_| Why::Unreadable)?;
+    if d.total_bytes() > MOST_BYTES { return Err(Why::TooLarge) }
     let turn = d.orientation().unwrap_or(Orientation::NoTransforms);
-    let mut img = DynamicImage::from_decoder(d).ok()?;
+    let mut img = DynamicImage::from_decoder(d).map_err(|_| Why::Unreadable)?;
     img.apply_orientation(turn);
-    Some(img)
+    Ok(img)
 }
 
 /// On a Mac, RAW, layered and HEIC files go through its own image converter.
+#[cfg(target_os = "macos")]
 fn mac_converter(path: &Path, side: u32) -> Option<DynamicImage> {
-    static N: AtomicU64 = AtomicU64::new(0);
-    if !cfg!(target_os = "macos") { return None }
-    let tmp = std::env::temp_dir().join(format!("bridgecraft-{}-{}.png", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
-    let ok = Command::new("/usr/bin/sips").args(["-s", "format", "png", "-Z", &side.to_string()])
-        .arg(path).arg("--out").arg(&tmp).output().is_ok_and(|o| o.status.success());
-    let img = if ok { open(&tmp) } else { None };
-    let _ = std::fs::remove_file(&tmp);
-    img
+    use std::os::unix::fs::PermissionsExt;
+    // A new folder with a name nobody can guess, that only we can use.
+    let only_us = std::fs::Permissions::from_mode(0o700);
+    let place = tempfile::Builder::new().prefix("bridgecraft-").permissions(only_us).tempdir().ok()?;
+    let made = place.path().join("picture.png");
+    let mut sips = Command::new("/usr/bin/sips");
+    sips.args(["-s", "format", "png", "-Z", &side.to_string()]).arg(path).arg("--out").arg(&made);
+    if within(&mut sips, LONGEST) { open(&made).ok() } else { None }
+}
+#[cfg(not(target_os = "macos"))]
+fn mac_converter(_: &Path, _: u32) -> Option<DynamicImage> { None }
+
+/// Large RAW photos take a few seconds, and more from a slow disk.
+#[cfg(target_os = "macos")]
+const LONGEST: Duration = Duration::from_secs(30);
+
+/// Whether a program did its work in time. If it takes longer, it is stopped.
+#[cfg(target_os = "macos")]
+fn within(program: &mut Command, limit: Duration) -> bool {
+    let start = Instant::now();
+    let Ok(mut child) = program.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() else { return false };
+    while start.elapsed() < limit {
+        match child.try_wait() {
+            Ok(None) => std::thread::sleep(Duration::from_millis(5)),
+            done => return done.is_ok_and(|s| s.is_some_and(|s| s.success())),
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    false
 }
 
 #[cfg(test)]
@@ -72,5 +117,13 @@ mod tests {
         let clear = image::load_from_memory(&jpeg(RgbaImage::new(8, 8), 20_000).unwrap()).unwrap().to_rgb8();
         assert!(clear.pixels().all(|p| p.0 == [255; 3]));
         assert!(jpeg(RgbaImage::new(8, 8), 10).is_err());
+    }
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_program_that_takes_too_long_is_stopped() {
+        let start = Instant::now();
+        assert!(!within(Command::new("/bin/sleep").arg("60"), Duration::from_millis(200)));
+        assert!(start.elapsed() < Duration::from_secs(10));
+        assert!(within(&mut Command::new("/usr/bin/true"), LONGEST) && !within(&mut Command::new("/usr/bin/false"), LONGEST));
     }
 }

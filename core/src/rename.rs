@@ -1,5 +1,6 @@
 //! Naming things. Batch rename: preview first, then all or nothing. Sidecars move with their file.
 use crate::entry::ext_of;
+use crate::files;
 use crate::fsutil::{self, temp_beside};
 use crate::meta::{by_sidecar, sidecar};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -147,7 +148,7 @@ fn drop_doubles(files: &[Move], sides: &mut Vec<Move>) {
     let mut arriving: HashMap<String, PathBuf> = HashMap::new();
     sides.retain_mut(|m| {
         let there = if m.to.exists() && !leaving.contains(&key(&m.to)) { Some(&m.to) } else { arriving.get(&key(&m.to)) };
-        let same = there.is_some_and(|t| fs::read(t).is_ok_and(|a| fs::read(&m.from).is_ok_and(|b| a == b)));
+        let same = there.is_some_and(|t| files::read(t, files::LARGEST).is_ok_and(|a| files::read(&m.from, files::LARGEST).is_ok_and(|b| a == b)));
         if !same { arriving.insert(key(&m.to), m.from.clone()); return true }
         let keep = m.how == How::Move;
         m.how = How::Drop;

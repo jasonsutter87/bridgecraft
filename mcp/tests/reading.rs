@@ -74,8 +74,29 @@ fn a_picture_with_absurd_dimensions_is_not_opened() {
     for n in [60_000u32, 60_000] { b.extend(n.to_le_bytes()) }
     b.extend([1, 0, 24, 0]);
     b.extend([0; 24]);
-    fs::write(p.inside.join("huge.bmp"), b).unwrap();
-    assert!(c.refused("look_at_file", json!({ "path": p.inside.join("huge.bmp") })).contains("too many pixels"));
+    // Another ending doesn't get it past the check.
+    for n in ["huge.bmp", "huge.cr2", "huge.psd"] {
+        fs::write(p.inside.join(n), &b).unwrap();
+        assert!(c.refused("look_at_file", json!({ "path": p.inside.join(n) })).contains("too many pixels"), "{n}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_pipe_among_the_files_holds_nothing_up() {
+    let p = place();
+    let mut c = p.start(OLD);
+    let a = p.inside.join("a.psd");
+    fs::write(&a, "8BPS").unwrap();
+    for n in ["a.psd.xmp", "b.jpg"] { assert!(std::process::Command::new("mkfifo").arg(p.inside.join(n)).status().unwrap().success()) }
+    let start = std::time::Instant::now();
+    let v = c.ok("browse", json!({ "folder": p.inside }));
+    assert_eq!(v["total"], 1, "{v}");
+    assert!(v["files"][0]["tags_error"].as_str().unwrap().contains("ordinary file"), "{v}");
+    assert!(c.ok("file_info", json!({ "paths": [a] }))["files"][0]["tags_error"].is_string());
+    assert!(c.ok("tag_files", json!({ "paths": [a], "rating": 5 }))["files"][0]["error"].is_string());
+    c.ok("new_folder", json!({ "parent": p.inside, "name": "still works" }));
+    assert!(c.finish().0 && start.elapsed().as_secs() < 10);
 }
 
 #[test]

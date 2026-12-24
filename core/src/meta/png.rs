@@ -6,6 +6,7 @@
 //!   <https://www.w3.org/TR/png/>
 //! - Adobe XMP Specification Part 3, Storage in Files, on PNG: one uncompressed
 //!   `iTXt` chunk with the keyword `XML:com.adobe.xmp`.
+use crate::xmp::MOST_BYTES;
 use std::io::{Read, Seek};
 
 pub const START: &[u8] = b"\x89PNG\r\n\x1a\n";
@@ -41,8 +42,15 @@ pub fn find(mut r: impl Read + Seek, all: bool) -> Result<Option<Packet>, String
         let (len, kind) = (u32::from_be_bytes([head[0], head[1], head[2], head[3]]), &head[4..]);
         let end = at + 12 + len as usize;
         let first = at == start.len();
-        if len > LONGEST || first != (kind == b"IHDR") || (first && end != HEADER) { return Err(DAMAGED.into()) }
-        if all || first || kind == b"iTXt" || kind == b"IEND" {
+        let end_mark = kind == b"IEND";
+        if (end_mark && len > 0) || len > LONGEST || first != (kind == b"IHDR") || (first && end != HEADER) { return Err(DAMAGED.into()) }
+        if !all && kind == b"iTXt" && len as usize > MOST_BYTES + 1024 {
+            // Too much to read just to look. It only matters if it is the XMP.
+            let mut name = [0; KEYWORD.len()];
+            r.read_exact(&mut name).map_err(|_| DAMAGED)?;
+            if name == KEYWORD { return Err("its XMP has too many bytes to read safely".into()) }
+            r.seek_relative(len as i64 - name.len() as i64 + 4).map_err(|e| e.to_string())?;
+        } else if all || first || kind == b"iTXt" || end_mark {
             let mut data = Vec::new();
             r.by_ref().take(len as u64 + 4).read_to_end(&mut data).map_err(|e| e.to_string())?;
             if at + 8 + data.len() != end { return Err(DAMAGED.into()) }
@@ -57,7 +65,7 @@ pub fn find(mut r: impl Read + Seek, all: bool) -> Result<Option<Packet>, String
             }
         } else { r.seek_relative(len as i64 + 4).map_err(|e| e.to_string())? }
         pixels |= kind == b"IDAT";
-        if kind == b"IEND" { return if pixels { Ok(found) } else { Err(DAMAGED.into()) } }
+        if end_mark { return if pixels { Ok(found) } else { Err(DAMAGED.into()) } }
         at = end;
     }
 }

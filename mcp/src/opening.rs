@@ -2,7 +2,7 @@
 //! and only by their usual app or a creative app that is installed.
 use crate::folders::Folders;
 use bridgecraft_core::entry::ext_of;
-use bridgecraft_core::handoff;
+use bridgecraft_core::{files, handoff};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -36,9 +36,9 @@ fn document(folders: &Folders, asked: &str) -> Result<PathBuf, String> {
 /// Finder aliases can have any name, and a file can carry its own choice of app.
 fn leads_elsewhere(path: &Path) -> bool {
     use std::io::Read;
-    let mut b = [0; 16];
-    let read = fs::File::open(path).and_then(|mut f| f.read(&mut b)).unwrap_or(0);
-    (read == b.len() && b.starts_with(b"book") && &b[8..12] == b"mark") || mac_marks(path)
+    let mut b = vec![];
+    let Ok(_) = files::open(path).and_then(|f| f.take(12).read_to_end(&mut b)) else { return true };
+    (b.starts_with(b"book") && b.ends_with(b"mark")) || mac_marks(path)
 }
 
 #[cfg(target_os = "macos")]

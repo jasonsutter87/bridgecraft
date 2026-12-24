@@ -5,9 +5,8 @@
 //! specification), JPEG segments (ITU T.81, JFIF 1.02), the ICC profile format
 //! (ICC.1) and the Photoshop file header (Adobe's published format).
 use crate::entry::{ext_of, Kind};
-use crate::meta;
+use crate::{files, meta};
 use exif::{Exif, In, Tag, Value};
-use std::fs::File;
 use std::io::{BufReader, Read, Seek};
 use std::path::Path;
 
@@ -55,20 +54,20 @@ pub fn read(path: &Path) -> Facts {
     let mut f = Facts::default();
     let mut exif = None;
     if matches!(kind, Kind::Image | Kind::Raw | Kind::Layered) {
-        if let Ok(file) = File::open(path) {
+        if let Ok(file) = files::open(path) {
             let r = BufReader::new(file);
             exif = match ext_of(path).as_str() {
                 "jpg" | "jpeg" => jpeg(r, &mut f),
                 "png" => png(r, &mut f),
                 "psd" | "psb" => photoshop(r, &mut f),
-                "heic" | "avif" | "webp" => exif::Reader::new().read_from_container(&mut { r }).ok(),
+                "heic" | "avif" | "webp" => exif::Reader::new().read_from_container(&mut r.take(LARGEST)).ok(),
                 "tif" | "tiff" => tiff(r),
                 _ if kind == Kind::Raw => tiff(r),
                 _ => None,
             };
         }
         if f.size.is_none() && kind != Kind::Raw {
-            f.size = imagesize::size(path).ok().and_then(|s| Some([s.width.try_into().ok()?, s.height.try_into().ok()?]));
+            f.size = files::open(path).ok().and_then(|r| imagesize::reader_size(BufReader::new(r)).ok()).and_then(|s| Some([s.width.try_into().ok()?, s.height.try_into().ok()?]));
         }
     }
     if let Some(e) = &exif { from_exif(e, kind, &ext_of(path), &mut f) }
@@ -81,6 +80,8 @@ pub fn read(path: &Path) -> Facts {
 
 /// The largest header block worth reading. A damaged length can't ask for more.
 const MOST: u64 = 4 * 1024 * 1024;
+/// These keep their details anywhere in the file, in a block that says how long it is.
+const LARGEST: u64 = 256 * 1024 * 1024;
 
 fn block(r: &mut impl Read, len: u64) -> Option<Vec<u8>> {
     if len > MOST { return None }

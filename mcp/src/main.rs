@@ -10,13 +10,15 @@ mod text;
 mod window;
 
 use bridgecraft_core::places;
+use changing::Changes;
 use folders::Folders;
 use rmcp::transport::async_rw::AsyncRwTransport;
 use rmcp::ServiceExt;
 use server::{Server, State, WORKERS};
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::sync::Arc;
+use std::sync::{Arc, MutexGuard, TryLockError};
+use std::time::{Duration, Instant};
 
 const LONGEST_REQUEST: usize = 1024 * 1024;
 const USAGE: &str = "Usage: bridgecraft-mcp --folder DIR [--folder DIR ...] [--any-path]
@@ -50,12 +52,39 @@ fn start() -> Result<(), String> {
         running.waiting().await.map(drop).map_err(|e| e.to_string())
     });
     // Let a rename finish, and start nothing new. Don't wait for a slow picture nobody will see.
-    std::mem::forget(state.turn());
+    std::mem::forget(last_turn(&state, LAST_CHANGE));
     runtime.shutdown_background();
     served
+}
+
+/// How long to wait for a change that is under way when the assistant has gone.
+const LAST_CHANGE: Duration = Duration::from_secs(20);
+
+fn last_turn(state: &State, patience: Duration) -> Option<MutexGuard<'_, Changes>> {
+    let start = Instant::now();
+    loop {
+        match state.changes.try_lock() {
+            Ok(turn) => return Some(turn),
+            Err(TryLockError::Poisoned(e)) => return Some(e.into_inner()),
+            Err(TryLockError::WouldBlock) if start.elapsed() > patience => return None,
+            Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(20)),
+        }
+    }
 }
 
 fn main() -> ExitCode {
     // Standard output belongs to the protocol. Everything for people goes here.
     match start() { Ok(()) => ExitCode::SUCCESS, Err(e) => { eprintln!("bridgecraft-mcp: {e}"); ExitCode::from(2) } }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_change_that_never_ends_does_not_keep_the_server() {
+        let state = State { changes: Default::default(), folders: Folders::new(&[], false, "/none".as_ref(), "/none".into()).unwrap(), config: "/none".into() };
+        assert!(last_turn(&state, Duration::ZERO).is_some());
+        let _busy = state.turn();
+        assert!(last_turn(&state, Duration::from_millis(100)).is_none());
+    }
 }
