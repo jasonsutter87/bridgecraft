@@ -1,5 +1,7 @@
 //! Reading a folder directly from disk: no import, no catalog.
+use crate::meta::sidecar;
 use std::cmp::Ordering;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 use std::{fs, io};
@@ -71,7 +73,10 @@ pub fn type_name(path: &Path, kind: Kind) -> String {
     format!("{} {what}", ext.to_uppercase())
 }
 
-#[derive(Clone, Debug)]
+/// A file's size and when it last changed. If neither differs, neither does the file.
+pub type Stamp = (u64, Option<SystemTime>);
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct Entry {
     pub path: PathBuf,
     /// The name to show. On Windows, shortcuts lose their `.lnk`.
@@ -81,7 +86,15 @@ pub struct Entry {
     pub size: u64,
     pub created: Option<SystemTime>,
     pub modified: Option<SystemTime>,
+    /// The `.xmp` file that holds its tags, if there is one.
+    pub sidecar: Option<Stamp>,
 }
+
+impl Entry {
+    pub fn stamp(&self) -> Stamp { (self.size, self.modified) }
+}
+
+pub fn stamp(path: &Path) -> Option<Stamp> { fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok())) }
 
 /// The local date, like "2026-03-09". Sorts as text.
 pub fn day(t: SystemTime) -> Option<String> {
@@ -123,26 +136,43 @@ fn hidden(item: &fs::DirEntry) -> bool { item.file_name().to_string_lossy().star
 
 /// One file or folder, or `None` if it is gone or unreadable.
 pub fn load(path: &Path) -> Option<Entry> {
+    let mut e = describe(path)?;
+    if e.kind != Kind::Folder { e.sidecar = stamp(&sidecar(path)) }
+    Some(e)
+}
+
+/// All but the sidecar.
+fn describe(path: &Path) -> Option<Entry> {
     let m = fs::metadata(path).ok()?;
     let kind = if m.is_dir() { Kind::Folder } else { Kind::of(path) };
     let full = path.file_name()?.to_string_lossy();
     let name = shown_name(&full, cfg!(windows) && kind != Kind::Folder).to_owned();
     Some(Entry {
         path: path.to_path_buf(), name, kind, type_name: type_name(path, kind),
-        size: m.len(), created: m.created().ok(), modified: m.modified().ok(),
+        size: m.len(), created: m.created().ok(), modified: m.modified().ok(), sidecar: None,
     })
 }
 
 /// Lists a folder. Hidden files and `.xmp` sidecars are left out; a file that
 /// disappears while we read is skipped rather than failing the whole folder.
 pub fn scan(dir: &Path) -> io::Result<Vec<Entry>> {
-    let mut out = Vec::new();
+    let mut out = list(dir)?;
+    sort(&mut out, SortBy::Name, false);
+    Ok(out)
+}
+
+/// The same, in no particular order.
+pub fn list(dir: &Path) -> io::Result<Vec<Entry>> {
+    // Some disks ignore case, so `A.XMP` can belong to `a.dng`.
+    let plain = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_lowercase());
+    let (mut out, mut sidecars) = (Vec::new(), HashMap::new());
     for item in fs::read_dir(dir)?.flatten() {
         let path = item.path();
-        if hidden(&item) || ext_of(&path) == "xmp" { continue }
-        out.extend(load(&path));
+        if ext_of(&path) == "xmp" { if let Some(s) = stamp(&path) { sidecars.insert(plain(&path), s); } continue }
+        if hidden(&item) { continue }
+        out.extend(describe(&path));
     }
-    sort(&mut out, SortBy::Name, false);
+    for e in &mut out { if e.kind != Kind::Folder { e.sidecar = sidecars.get(&plain(&sidecar(&e.path))).copied() } }
     Ok(out)
 }
 
