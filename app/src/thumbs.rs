@@ -1,7 +1,7 @@
 //! Pictures are decoded on background threads; the window only uploads them.
 use bridgecraft_core::entry::{ext_of, Entry, Kind};
 use bridgecraft_core::icons::Session;
-use bridgecraft_core::pictures;
+use bridgecraft_core::pictures::{self, Ours};
 use eframe::egui::{self, ColorImage, TextureFilter, TextureHandle, TextureOptions};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -11,8 +11,6 @@ pub const THUMB: u32 = 360;
 /// For large thumbnails and high-density screens.
 pub const SHARP: u32 = 720;
 pub const PREVIEW: u32 = 1800;
-/// Two decoders keep memory in check: one large photo can need over 100 MB.
-const WORKERS: usize = 2;
 const KEEP_THUMBS: usize = 400;
 const KEEP_SHARP: usize = 100;
 const KEEP_PREVIEWS: usize = 6;
@@ -33,7 +31,19 @@ type Key = (PathBuf, Want);
 type Job = (Key, PathBuf, u64);
 /// What came of a job, and which request it answers.
 type Made = (Key, u64, Option<ColorImage>);
-type Queue = Arc<(Mutex<VecDeque<Job>>, Condvar)>;
+/// Two workers keep memory in check: one large photo can need over 100 MB. Only
+/// one of them asks the system for pictures. That can be slow, and our own
+/// decoders go on in the other.
+#[derive(Clone, Copy, PartialEq)]
+enum Worker { Quick, AsksSystem }
+#[derive(Default)]
+struct Jobs {
+    /// Jobs nobody has looked at.
+    new: VecDeque<Job>,
+    /// Those our own decoders can't do.
+    system: VecDeque<Job>,
+}
+type Queue = Arc<(Mutex<Jobs>, Condvar)>;
 
 pub enum Pic { Loading, Failed, Ready(TextureHandle) }
 struct Slot { pic: Pic, used: u64, request: u64 }
@@ -56,9 +66,9 @@ impl Thumbs {
     pub fn new(ctx: &egui::Context) -> Self {
         let queue: Queue = Default::default();
         let (tx, results) = mpsc::channel();
-        for _ in 0..WORKERS {
+        for worker in [Worker::Quick, Worker::AsksSystem] {
             let (queue, tx, ctx) = (queue.clone(), tx.clone(), ctx.clone());
-            std::thread::spawn(move || work(&queue, &tx, &ctx));
+            std::thread::spawn(move || work(worker, &queue, &tx, &ctx));
         }
         Thumbs { queue, results, slots: HashMap::new(), clock: 0, requests: 0 }
     }
@@ -77,8 +87,8 @@ impl Thumbs {
         let (queue, requests) = (&self.queue, &mut self.requests);
         let slot = self.slots.entry(key.clone()).or_insert_with(|| {
             *requests += 1;
-            queue.0.lock().unwrap().push_back((key, from.to_path_buf(), *requests));
-            queue.1.notify_one();
+            queue.0.lock().unwrap().new.push_back((key, from.to_path_buf(), *requests));
+            queue.1.notify_all();
             Slot { pic: Pic::Loading, used: clock, request: *requests }
         });
         slot.used = clock;
@@ -91,11 +101,12 @@ impl Thumbs {
         let clock = self.clock;
         self.slots.retain(|k, s| k.0 != path || s.used + 1 >= clock);
         let mut queue = self.queue.0.lock().unwrap();
-        queue.retain(|job| job.0.0 != path);
+        let Jobs { new, system } = &mut *queue;
+        for jobs in [&mut *new, system] { jobs.retain(|job| job.0.0 != path) }
         for (key, slot) in self.slots.iter_mut().filter(|(k, _)| k.0 == path) {
             self.requests += 1;
             slot.request = self.requests;
-            queue.push_back((key.clone(), path.to_path_buf(), slot.request));
+            new.push_back((key.clone(), path.to_path_buf(), slot.request));
         }
         self.queue.1.notify_all();
     }
@@ -128,33 +139,55 @@ impl Thumbs {
 
     /// Drops the pictures. Icons that are ready stay, since folders share them.
     pub fn clear(&mut self) {
-        self.queue.0.lock().unwrap().clear();
+        *self.queue.0.lock().unwrap() = Jobs::default();
         self.slots.retain(|k, s| k.1 == Want::Icon && !matches!(s.pic, Pic::Loading));
     }
-    pub fn clear_all(&mut self) { self.clear(); self.slots.clear() }
+    /// To make everything again, also what took too long before.
+    pub fn clear_all(&mut self) { self.clear(); self.slots.clear(); pictures::try_all_again() }
 }
 
 /// What each decoder thread does until the app closes.
-fn work(queue: &(Mutex<VecDeque<Job>>, Condvar), results: &mpsc::Sender<Made>, ctx: &egui::Context) {
+fn work(worker: Worker, queue: &(Mutex<Jobs>, Condvar), results: &mpsc::Sender<Made>, ctx: &egui::Context) {
     let session = Session::start();
     loop {
-        let (key, from, request) = next(queue);
+        let (job, for_system) = next(worker, queue);
         // A strange file can make a decoder panic. That costs only its own picture.
-        let img = std::panic::catch_unwind(|| match key.1 {
-            Want::Icon => session.icon(&from, ICON),
-            Want::Picture(side) => pictures::decode(&session, &from, side),
-        }).ok().flatten();
+        let done = std::panic::catch_unwind(|| match job.0.1 {
+            Want::Icon => Ours::Done(session.icon(&job.1, ICON)),
+            Want::Picture(side) if for_system => Ours::Done(pictures::decode_by_system(&session, &job.1, side)),
+            Want::Picture(side) => pictures::decode_ourselves(&job.1, side),
+        }).unwrap_or(Ours::Done(None));
+        let Ours::Done(img) = done else {
+            queue.0.lock().unwrap().system.push_back(job);
+            queue.1.notify_all();
+            continue;
+        };
         let img = img.map(|i| ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i.as_raw()));
-        if results.send((key, request, img)).is_err() { return }
+        if results.send((job.0, job.2, img)).is_err() { return }
         ctx.request_repaint();
     }
 }
 
-/// Waits for a job. Newest first: what is on screen now matters most.
-fn next(queue: &(Mutex<VecDeque<Job>>, Condvar)) -> Job {
+/// Waits for a job, and says if it is one for the system. Newest first: what is
+/// on screen now matters most.
+fn next(worker: Worker, queue: &(Mutex<Jobs>, Condvar)) -> (Job, bool) {
     let mut q = queue.0.lock().unwrap();
     loop {
-        if let Some(job) = q.pop_back() { return job }
+        if worker == Worker::AsksSystem { if let Some(job) = q.system.pop_back() { return (job, true) } }
+        if let Some(job) = q.new.pop_back() { return (job, false) }
         q = queue.1.wait(q).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn one_worker_never_waits_for_the_system() {
+        let job = |n: &str| ((n.into(), Want::Picture(THUMB)), n.into(), 0);
+        let queue = (Mutex::new(Jobs { new: ["a", "b", "c"].map(job).into(), system: ["x", "y"].map(job).into() }), Condvar::new());
+        let take = |w| { let ((_, from, _), for_system) = next(w, &queue); (from.to_str().unwrap().to_owned(), for_system) };
+        assert_eq!([take(Worker::Quick), take(Worker::Quick)], [("c".into(), false), ("b".into(), false)], "though others wait for the system");
+        assert_eq!([(); 3].map(|_| take(Worker::AsksSystem)), [("y".into(), true), ("x".into(), true), ("a".into(), false)], "helps when it has nothing else");
     }
 }

@@ -166,3 +166,30 @@ fn asks_before_sending_a_script_to_an_app() {
     b.act(Act::OpenIn(0));
     assert!(b.forms.dialog == Dialog::None && !b.message.is_empty(), "a document needs no question");
 }
+
+/// These take the Mac's converter as long as we let it, and one hides that in its name.
+#[cfg(target_os = "macos")]
+#[test]
+fn slow_pictures_do_not_hold_up_the_others() {
+    let d = scratch();
+    let (good, slow) = (d.join("good.jpg"), ["a.svg", "b.jpg"].map(|n| d.join(n)));
+    picture(&good);
+    let line: String = (0..5000).map(|i| format!("L{} {}", i * 1919 % 3000, i * 2729 % 3000)).collect();
+    let path = format!(r#"<path d="M0 0{line}" opacity=".5"/>"#);
+    let drawing = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="3000">{}</svg>"#, path.repeat(100));
+    for p in &slow { fs::write(p, &drawing).unwrap() }
+    let ctx = egui::Context::default();
+    let mut t = Thumbs::new(&ctx);
+    for p in &slow { t.get(p, THUMB); }
+    std::thread::sleep(Duration::from_millis(500)); // Both are taken up before the good one comes.
+    let start = Instant::now();
+    let mut wait = |ok: &dyn Fn(&mut Thumbs) -> bool| while !ok(&mut t) {
+        t.update(&ctx);
+        assert!(start.elapsed() < Duration::from_secs(90));
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    wait(&|t| matches!(t.get(&good, THUMB), Pic::Ready(_)));
+    wait(&|t| { assert!(slow.iter().all(|p| matches!(t.get(p, THUMB), Pic::Loading)), "the good one had to wait"); true });
+    // Leaves no converter behind when the tests end.
+    wait(&|t| slow.iter().all(|p| !matches!(t.get(p, THUMB), Pic::Loading)));
+}
