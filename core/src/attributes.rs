@@ -61,3 +61,28 @@ pub fn swap(new: &Path, old: &Path) -> io::Result<()> {
     }
     std::fs::rename(new, old)
 }
+
+/// Keeps other copies of BridgeCraft from replacing this file until the result is
+/// dropped. `ResourceBusy` if one is doing so now; `None` where the disk can't tell.
+#[cfg(unix)]
+pub fn hold(file: &Path) -> io::Result<Option<File>> {
+    let f = File::open(file)?;
+    match f.try_lock() {
+        Ok(()) => Ok(Some(f)),
+        Err(std::fs::TryLockError::WouldBlock) => Err(io::ErrorKind::ResourceBusy.into()),
+        Err(std::fs::TryLockError::Error(_)) => Ok(None),
+    }
+}
+/// On Windows a lock would stop other apps from reading. Being the only one with
+/// the file open for writing does the same for us and lets them read.
+#[cfg(windows)]
+pub fn hold(file: &Path) -> io::Result<Option<File>> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const SHARE_READ_AND_DELETE: u32 = 0x1 | 0x4;
+    const IN_USE: i32 = 32;
+    match OpenOptions::new().write(true).share_mode(SHARE_READ_AND_DELETE).open(file) {
+        Ok(f) => Ok(Some(f)),
+        Err(e) if e.raw_os_error() == Some(IN_USE) => Err(io::ErrorKind::ResourceBusy.into()),
+        Err(_) => Ok(None),
+    }
+}

@@ -3,7 +3,7 @@
 mod common;
 
 use bridgecraft_core::entry::natural;
-use bridgecraft_core::rename::{self, Step};
+use bridgecraft_core::rename;
 use bridgecraft_core::xmp::{self, Change};
 use bridgecraft_core::{facts, meta};
 use common::*;
@@ -123,7 +123,7 @@ proptest! {
             prop_assert_eq!(meta::read(&s.to).unwrap().rating, if tagged >> i & 1 == 1 { (i % 5) as i8 + 1 } else { 0 });
         }
         prop_assert_eq!(all().len(), before.len());
-        rename::apply(&steps.into_iter().map(|s| Step { from: s.to, to: s.from }).collect::<Vec<_>>()).unwrap();
+        rename::apply(&rename::undo(&steps)).unwrap();
         prop_assert_eq!(all(), before);
     }
 

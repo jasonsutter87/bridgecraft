@@ -6,7 +6,7 @@
 //!   <https://www.w3.org/TR/png/>
 //! - Adobe XMP Specification Part 3, Storage in Files, on PNG: one uncompressed
 //!   `iTXt` chunk with the keyword `XML:com.adobe.xmp`.
-use crate::entry::{ext_of, is_raw};
+use crate::entry::{ext_of, is_raw, stamp, Stamp};
 use crate::xmp::{self, Change, Tags};
 use crate::fsutil;
 use std::collections::{HashMap, HashSet};
@@ -147,7 +147,7 @@ fn read_png(path: &Path) -> Result<Tags, String> {
     }
 }
 
-fn write_png(path: &Path, change: &Change) -> Result<(), String> {
+fn write_png(path: &Path, change: &Change, was: [Option<Stamp>; 2]) -> Result<(), Refused> {
     let b = fs::read(path).map_err(|e| e.to_string())?;
     let old = png(Cursor::new(&b), true)?;
     let side = sidecar_text(path)?;
@@ -168,14 +168,14 @@ fn write_png(path: &Path, change: &Change) -> Result<(), String> {
     out.extend_from_slice(&png_crc(b"iTXt", &data).to_be_bytes());
     out.extend_from_slice(&b[PNG_HEADER..gap.start]);
     out.extend_from_slice(&b[gap.end..]);
-    fsutil::replace(path, &out).map_err(|e| e.to_string())?;
+    fsutil::replace_unchanged(path, &out, was[0])?;
 
     // The tags are inside now. Take them out of the sidecar, keep whatever other
     // apps put there, and drop it only if nothing at all is left.
-    let (Some(was), Some(left)) = (side, left) else { return Ok(()) };
+    let (Some(had), Some(left)) = (side, left) else { return Ok(()) };
     let side = sidecar(path);
-    let done = if left == xmp::EMPTY { fs::remove_file(&side) } else if left != was { fsutil::replace(&side, left.as_bytes()) } else { Ok(()) };
-    done.map_err(|e| format!("saved in the picture, but {} still has the old tags: {e}", side.display()))
+    let done = if left == xmp::EMPTY { fs::remove_file(&side) } else if left != had { fsutil::replace_unchanged(&side, left.as_bytes(), was[1]) } else { Ok(()) };
+    done.map_err(|e| Refused::Other(format!("saved in the picture, but {} still has the old tags: {e}", side.display())))
 }
 
 fn sidecar_text(path: &Path) -> Result<Option<String>, String> {
@@ -216,14 +216,62 @@ pub fn read(path: &Path) -> Result<Tags, String> {
     packet(path, bytes.as_deref())?.map_or(Ok(Tags::default()), |s| xmp::read(&s))
 }
 
-pub fn write(path: &Path, change: &Change) -> Result<(), String> {
+pub fn write(path: &Path, change: &Change) -> Result<(), String> { save(path, change).map_err(|e| e.to_string()) }
+
+/// Why tags weren't saved. If another app got there first, it is worth trying again.
+enum Refused { Changed, Other(String) }
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str(match self { Refused::Changed => "another app just changed this file", Refused::Other(e) => e }) }
+}
+impl From<String> for Refused { fn from(e: String) -> Self { Refused::Other(e) } }
+impl From<&str> for Refused { fn from(e: &str) -> Self { Refused::Other(e.into()) } }
+impl From<io::Error> for Refused { fn from(e: io::Error) -> Self { if e.kind() == io::ErrorKind::ResourceBusy { Refused::Changed } else { Refused::Other(e.to_string()) } } }
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Edit { Rating(i8), Label(String), AddKeyword(String), RemoveKeyword(String) }
+
+/// Makes edits in one save and returns all the file's tags. Reads them first, so
+/// an edit never undoes another app's, and starts again if one saves meanwhile.
+pub fn edit(path: &Path, edits: &[Edit]) -> Result<Tags, String> {
+    const TRIES: u32 = 5;
+    for n in 1.. {
+        let mut tags = read(path)?;
+        let change = combine(&mut tags, edits);
+        if change == Change::default() { return Ok(tags) }
+        match save(path, &change) {
+            Ok(()) => return Ok(tags),
+            Err(Refused::Changed) if n < TRIES => std::thread::sleep(std::time::Duration::from_millis(10 * n as u64)),
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+    unreachable!()
+}
+
+/// Applies the edits to `tags`, and says what that changes in the file.
+fn combine(tags: &mut Tags, edits: &[Edit]) -> Change {
+    let mut change = Change::default();
+    for e in edits {
+        match e {
+            Edit::Rating(r) => { tags.rating = *r; change.rating = Some(*r) }
+            Edit::Label(l) => { tags.label = l.clone(); change.label = Some(l.clone()) }
+            Edit::AddKeyword(k) if tags.keywords.contains(k) => {}
+            Edit::AddKeyword(k) => { tags.keywords.push(k.clone()); change.keywords = Some(tags.keywords.clone()) }
+            Edit::RemoveKeyword(k) => { tags.keywords.retain(|x| x != k); change.keywords = Some(tags.keywords.clone()) }
+        }
+    }
+    change
+}
+
+fn save(path: &Path, change: &Change) -> Result<(), Refused> {
     if !path.is_file() { return Err("only files can be tagged".into()) }
-    if is_png(path) { return write_png(path, change) }
+    // How the picture and its sidecar are before anything is read from them.
+    let was = [stamp(path), stamp(&sidecar(path))];
+    if is_png(path) { return write_png(path, change, was) }
     let bytes = if is_jpeg(path) { Some(fs::read(path).map_err(|e| e.to_string())?) } else { None };
     let old = packet(path, bytes.as_deref())?;
     let new = xmp::edit(old.as_deref().unwrap_or(xmp::EMPTY), change)?;
     let Some(b) = bytes else {
-        return fsutil::replace(&sidecar(path), new.as_bytes()).map_err(|e| e.to_string());
+        return Ok(fsutil::replace_unchanged(&sidecar(path), new.as_bytes(), was[1])?);
     };
     let len = 2 + HEAD.len() + new.len();
     if len > u16::MAX as usize { return Err("this photo's metadata block is full".into()) }
@@ -236,5 +284,5 @@ pub fn write(path: &Path, change: &Change) -> Result<(), String> {
     out.extend_from_slice(HEAD);
     out.extend_from_slice(new.as_bytes());
     out.extend_from_slice(&b[r.end..]);
-    fsutil::replace(path, &out).map_err(|e| e.to_string())
+    Ok(fsutil::replace_unchanged(path, &out, was[0])?)
 }

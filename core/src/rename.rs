@@ -79,6 +79,8 @@ fn expand(pattern: &str, stem: &str, n: usize) -> Result<String, String> {
     Ok(out + rest)
 }
 
+pub fn undo(steps: &[Step]) -> Vec<Step> { steps.iter().map(|s| Step { from: s.to.clone(), to: s.from.clone() }).collect() }
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum How {
     Move,
@@ -134,7 +136,7 @@ fn drop_doubles(files: &[Move], sides: &mut Vec<Move>) {
 enum Done { Moved(PathBuf, PathBuf), Made(PathBuf) }
 
 /// Swaps work too. Any failure puts everything back.
-/// Passing the steps reversed (`to` and `from` swapped) is undo.
+/// Applying `undo` of the steps takes it back.
 pub fn apply(steps: &[Step]) -> Result<(), String> {
     let mut done = vec![];
     let Err(e) = run(moves(steps), &mut done) else { return Ok(()) };

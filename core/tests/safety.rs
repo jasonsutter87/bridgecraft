@@ -2,7 +2,7 @@
 mod common;
 
 use bridgecraft_core::rename::{self, Step};
-use bridgecraft_core::{fsutil, library::Library, meta, xmp};
+use bridgecraft_core::{fsutil, library::Library, meta::{self, Edit}, xmp};
 use common::*;
 use std::collections::BTreeMap;
 use std::fs;
@@ -52,8 +52,7 @@ fn undoing_a_rename_restores_every_name() {
     let steps = rename::plan(&["a.cr3", "b.png", "c.psd"].map(|n| d.join(n)), "trip {n:3}", 7).unwrap();
     rename::apply(&steps).unwrap();
     assert!(["trip 007.cr3", "trip 007.xmp", "trip 008.png", "trip 008.png.xmp", "trip 009.psd"].iter().all(|n| d.join(n).exists()));
-    let back: Vec<Step> = steps.into_iter().map(|s| Step { from: s.to, to: s.from }).collect();
-    rename::apply(&back).unwrap();
+    rename::apply(&rename::undo(&steps)).unwrap();
     assert_eq!(snapshot(&d), before);
 }
 
@@ -185,7 +184,6 @@ fn raw_pair() -> (Scratch, PathBuf, PathBuf) {
     meta::write(&a, &rate(4)).unwrap();
     (d, a, b)
 }
-fn back(steps: Vec<Step>) -> Vec<Step> { steps.into_iter().map(|s| Step { from: s.to, to: s.from }).collect() }
 fn rating(p: &Path) -> i8 { meta::read(p).unwrap().rating }
 
 #[test]
@@ -195,14 +193,14 @@ fn renaming_one_of_a_raw_pair_leaves_both_their_tags() {
     let steps = rename::plan(std::slice::from_ref(&a), "best", 1).unwrap();
     rename::apply(&steps).unwrap();
     assert_eq!((rating(&d.join("best.cr3")), rating(&b)), (4, 4));
-    rename::apply(&back(steps.clone())).unwrap();
+    rename::apply(&rename::undo(&steps)).unwrap();
     assert_eq!(snapshot(&d), before, "undo takes the copy away again");
 
     // Rated differently since: one sidecar can't hold both, so nothing is thrown away.
     rename::apply(&steps).unwrap();
     meta::write(&d.join("best.cr3"), &rate(5)).unwrap();
     let before = snapshot(&d);
-    assert!(rename::apply(&back(steps)).unwrap_err().contains("other tags"));
+    assert!(rename::apply(&rename::undo(&steps)).unwrap_err().contains("other tags"));
     assert_eq!(snapshot(&d), before);
 }
 
@@ -214,7 +212,7 @@ fn a_raw_pair_can_part_ways_and_meet_again() {
     rename::apply(&steps).unwrap();
     assert_eq!((rating(&d.join("x_1.cr3")), rating(&d.join("x_2.dng"))), (4, 4));
     assert!(!d.join("1.xmp").exists() && fs::read_dir(&*d).unwrap().count() == 4, "each has its own and none is left over");
-    rename::apply(&back(steps)).unwrap();
+    rename::apply(&rename::undo(&steps)).unwrap();
     assert_eq!(snapshot(&d), before);
 }
 
@@ -250,4 +248,44 @@ fn a_renamed_file_never_picks_up_someone_elses_tags() {
     let steps = rename::plan(&[d.join("a.png"), d.join("b.png")], "{n}", 1).unwrap();
     rename::apply(&steps).unwrap();
     assert_eq!((rating(&d.join("1.png")), rating(&d.join("2.png"))), (0, 5));
+}
+
+#[test]
+fn an_edit_never_undoes_what_another_app_saved_meanwhile() {
+    let d = scratch();
+    for (n, bytes) in [("a.jpg", JPEG.to_vec()), ("a.png", png(&[], &[])), ("a.psd", b"8BPS".to_vec())] {
+        let p = d.join(n);
+        fs::write(&p, bytes).unwrap();
+        // Two programs adding keywords as fast as they can.
+        let add = |who: &'static str| { let p = p.clone(); std::thread::spawn(move || for i in 0..15 { while meta::edit(&p, &[Edit::AddKeyword(format!("{who}{i}"))]).is_err() {} }) };
+        for t in [add("x"), add("y")] { t.join().unwrap() }
+        assert_eq!(meta::read(&p).unwrap().keywords.len(), 30, "{n}");
+    }
+}
+
+#[test]
+fn several_edits_are_one_save() {
+    let d = scratch();
+    let p = d.join("a.jpg");
+    fs::write(&p, JPEG).unwrap();
+    let t = meta::edit(&p, &[Edit::Rating(3), Edit::Label("Red".into()), Edit::AddKeyword("sea".into()), Edit::AddKeyword("sky".into()), Edit::AddKeyword("sea".into()), Edit::RemoveKeyword("sky".into())]).unwrap();
+    assert_eq!((t.rating, t.label.as_str(), t.keywords.as_slice()), (3, "Red", &["sea".to_string()][..]));
+    assert_eq!(meta::read(&p).unwrap(), t);
+    let before = fs::read(&p).unwrap();
+    assert!(meta::edit(&p, &[Edit::Rating(9)]).is_err());
+    assert_eq!(fs::read(&p).unwrap(), before);
+}
+
+#[test]
+fn two_copies_of_the_app_share_one_library() {
+    let d = scratch();
+    let file = d.join("library.json");
+    let each = |who: &'static str| { let file = file.clone(); std::thread::spawn(move || for i in 0..25 {
+        Library::update(&file, |l| { l.collections.insert(format!("{who}{i}"), vec![]); }).unwrap();
+    }) };
+    for t in [each("a"), each("b")] { t.join().unwrap() }
+    assert_eq!(Library::load(&file).unwrap().collections.len(), 50);
+    fs::write(&file, "{ damaged").unwrap();
+    assert!(Library::update(&file, |l| l.favorites.clear()).is_err());
+    assert_eq!(fs::read_to_string(&file).unwrap(), "{ damaged");
 }
