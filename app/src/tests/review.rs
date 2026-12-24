@@ -122,3 +122,19 @@ fn list_headings_sort_and_reverse() {
     s.click(&mut b, at);
     assert_eq!(names(&b), ["b.jpg", "a.png", "c.png", "d.txt"]);
 }
+
+#[test]
+fn review_carries_on_after_the_bin_while_a_filter_is_on() {
+    let (d, _home, _s, mut b) = three();
+    for n in ["a.png", "b.jpg", "c.png"] { meta::edit(&d.join(n), &[Edit::Rating(5)]).unwrap(); }
+    b.act(Act::Refresh);
+    until(&mut b, "stars", |b| ["a.png", "b.jpg", "c.png"].iter().all(|n| b.files.tags_of(&d.join(n)).rating == 5));
+    b.files.filter.toggle(Facet::Rating, "5");
+    b.files.refilter();
+    b.act(Act::Pick(0));
+    b.act(Act::Review(true));
+    fs::remove_file(d.join("a.png")).unwrap(); // as the bin does, without filling the real one
+    b.act(Act::Refresh);
+    b.keep_reviewing();
+    assert!(b.review && current(&b) == "b.jpg");
+}

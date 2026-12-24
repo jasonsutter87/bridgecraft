@@ -120,3 +120,45 @@ fn collections_hold_files_and_never_touch_them() {
     b.act(Act::Favorite(p));
     assert!(b.library.favorites.is_empty());
 }
+
+#[test]
+fn reloading_keeps_the_selection_while_a_filter_is_on() {
+    let (d, home) = (scratch(), scratch());
+    for n in ["a.png", "b.png", "c.png"] { picture(&d.join(n)); meta::edit(&d.join(n), &[Edit::Rating(4)]).unwrap(); }
+    let mut b = open(&egui::Context::default(), &d, &home);
+    settle(&mut b);
+    b.files.filter.toggle(Facet::Rating, "4");
+    b.files.refilter();
+    b.act(Act::Pick(1));
+    b.act(Act::Refresh);
+    assert_eq!((names(&b).len(), current(&b)), (3, "b.png"), "at once, not when the tags have been read again");
+    settle(&mut b);
+    assert_eq!(current(&b), "b.png");
+
+    b.forms.rename.pattern = "best".into();
+    b.act(Act::Rename);
+    assert_eq!((names(&b), current(&b)), (vec!["a.png", "best.png", "c.png"], "best.png"), "a new name, the same stars");
+    b.act(Act::UndoRename);
+    assert_eq!(current(&b), "b.png");
+
+    // Changes made elsewhere are still taken in.
+    meta::edit(&d.join("a.png"), &[Edit::Rating(1)]).unwrap();
+    b.act(Act::Refresh);
+    until(&mut b, "a.png leaves", |b| names(b) == ["b.png", "c.png"]);
+    assert_eq!(current(&b), "b.png");
+}
+
+#[test]
+fn some_file_is_current_whenever_any_is_selected() {
+    let (_d, _home, mut b) = five();
+    b.act(Act::Pick(0));
+    b.act(Act::Click(3, CMD));
+    b.act(Act::Click(4, CMD));
+    b.act(Act::Click(4, CMD));
+    assert_eq!((picked(&b), current(&b)), (vec!["a.txt", "d.txt"], "d.txt"), "the nearest one");
+    b.files.filter.text = "a".into();
+    b.files.refilter();
+    assert_eq!((picked(&b), current(&b)), (vec!["a.txt"], "a.txt"));
+    b.act(Act::Click(0, CMD));
+    assert!(picked(&b).is_empty() && current(&b).is_empty());
+}

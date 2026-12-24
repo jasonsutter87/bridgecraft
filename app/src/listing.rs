@@ -4,6 +4,7 @@ use crate::tagger::Ticket;
 use bridgecraft_core::entry::{self, Entry, Kind, SortBy};
 use bridgecraft_core::facts::Facts;
 use bridgecraft_core::filter::{Counts, Filter};
+use bridgecraft_core::rename::Step;
 use bridgecraft_core::xmp::Tags;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -53,6 +54,7 @@ impl Listing {
         let Some(p) = self.at(i).map(|e| e.path.clone()) else { return };
         if !self.selected.remove(&p) { self.selected.insert(p); }
         (self.cursor, self.anchor) = (i, i);
+        self.settle_cursor();
     }
     /// Selects everything from the last file clicked to this one.
     pub fn extend_to(&mut self, i: usize) {
@@ -68,8 +70,17 @@ impl Listing {
     }
     pub fn select_all(&mut self) { self.selected = self.shown.iter().map(|&i| self.entries[i].path.clone()).collect() }
 
+    /// While anything is selected, one of the selected files is the current one.
+    fn settle_cursor(&mut self) {
+        if self.current().is_some() { return }
+        let near = (0..self.shown.len()).filter(|&i| self.at(i).is_some_and(|e| self.selected.contains(&e.path))).min_by_key(|i| i.abs_diff(self.cursor));
+        self.cursor = near.unwrap_or(self.cursor);
+    }
+
     /// Forgets the place that was open.
     pub fn leave(&mut self) {
+        self.tags.clear();
+        self.facts.clear();
         self.selected.clear();
         (self.cursor, self.anchor) = (0, 0);
         if !self.keep_filter { self.filter.clear() }
@@ -84,6 +95,15 @@ impl Listing {
         let at = self.marks();
         self.entries = entries;
         self.show(at);
+    }
+    /// Renamed files keep what is known about them.
+    pub fn follow(&mut self, steps: &[Step]) {
+        fn moved<T>(map: &mut HashMap<PathBuf, T>, steps: &[Step]) {
+            let known: Vec<_> = steps.iter().filter_map(|s| Some((s.to.clone(), map.remove(&s.from)?))).collect();
+            map.extend(known);
+        }
+        moved(&mut self.tags, steps);
+        moved(&mut self.facts, steps);
     }
     pub fn sort_by(&mut self, by: SortBy, down: bool) {
         self.sort = (by, down);
@@ -121,6 +141,7 @@ impl Listing {
         let last = self.shown.len().saturating_sub(1);
         self.cursor = cursor.unwrap_or(self.cursor).min(last);
         self.anchor = anchor.unwrap_or(self.anchor).min(last);
+        self.settle_cursor();
     }
 }
 

@@ -217,11 +217,10 @@ impl Bridge {
         self.keep_reviewing();
     }
 
-    /// Lists the open place again and reads everything in it.
+    /// Lists the open place again and reads everything in it. What was known about
+    /// the files stays until the new readings arrive.
     pub fn load(&mut self) {
         self.thumbs.clear();
-        self.files.tags.clear();
-        self.files.facts.clear();
         self.tree.clear();
         let source = self.history.place.source(&self.library);
         let entries = source.list().unwrap_or_else(|e| { self.message = format!("Can't open {}: {e}", place_name(&self.history.place)); vec![] });

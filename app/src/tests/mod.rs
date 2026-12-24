@@ -2,7 +2,7 @@
 use crate::act::Act;
 use crate::app::{shortcut, Bridge, Dialog, Setup, View};
 use crate::tagger::Done;
-use bridgecraft_core::meta::Edit;
+use bridgecraft_core::meta::{self, Edit};
 use crate::theme::color;
 use crate::thumbs::{Pic, Thumbs, THUMB};
 use bridgecraft_core::entry::Kind;
