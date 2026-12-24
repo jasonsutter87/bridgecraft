@@ -45,22 +45,20 @@ impl Bridge {
                 item(ui, acts, true, "Find in this view", Some(shortcut::FIND), Act::Find);
             });
             ui.menu_button("View", |ui| {
-                outline(ui);
                 for (v, _, name) in VIEWS {
-                    if ui.radio(self.view == v, name).clicked() { acts.push(Act::View(v)); ui.close() }
+                    if outlined(ui, |ui| ui.radio(self.view == v, name)).clicked() { acts.push(Act::View(v)); ui.close() }
                 }
                 ui.separator();
                 ui.add_enabled_ui(self.view == View::Thumbnails, |ui| self.captions_box(ui));
-                ui.checkbox(&mut self.grid_lines, "Grid lines");
+                outlined(ui, |ui| ui.checkbox(&mut self.grid_lines, "Grid lines"));
                 let mut sharp = self.thumb == SHARP;
-                if ui.checkbox(&mut sharp, "Sharp thumbnails").changed() { self.thumb = if sharp { SHARP } else { THUMB } }
+                if outlined(ui, |ui| ui.checkbox(&mut sharp, "Sharp thumbnails")).changed() { self.thumb = if sharp { SHARP } else { THUMB } }
                 ui.menu_button("Sort by", |ui| {
-                    outline(ui);
                     let (by, down) = self.sort;
-                    for (s, name) in SORTS { if ui.radio(by == s, name).clicked() { acts.push(Act::Sort(s, down)) } }
+                    for (s, name) in SORTS { if outlined(ui, |ui| ui.radio(by == s, name)).clicked() { acts.push(Act::Sort(s, down)) } }
                     ui.separator();
                     let mut flip = down;
-                    if ui.checkbox(&mut flip, "Descending").changed() { acts.push(Act::Sort(by, flip)) }
+                    if outlined(ui, |ui| ui.checkbox(&mut flip, "Descending")).changed() { acts.push(Act::Sort(by, flip)) }
                 });
                 ui.separator();
                 item(ui, acts, self.can_go(false), "Back", Some(shortcut::BACK), Act::Back);
@@ -87,14 +85,12 @@ impl Bridge {
                 ui.add_enabled_ui(files, |ui| ui.menu_button("Add to collection", |ui| self.collection_menu(ui, acts)));
                 item(ui, acts, some && !in_folder, "Remove from collection", None, Act::TakeOut);
                 ui.separator();
-                outline(ui);
-                ui.checkbox(&mut self.keep_filter, "Keep filters when changing folder");
+                outlined(ui, |ui| ui.checkbox(&mut self.keep_filter, "Keep filters when changing folder"));
                 if ui.add_enabled(!self.filter.is_empty(), Button::new("Clear filters")).clicked() { self.clear_filter(); ui.close() }
             });
             ui.menu_button("Window", |ui| {
-                outline(ui);
-                ui.checkbox(&mut self.left_open, "Left panels");
-                ui.checkbox(&mut self.right_open, "Right panels");
+                outlined(ui, |ui| ui.checkbox(&mut self.left_open, "Left panels"));
+                outlined(ui, |ui| ui.checkbox(&mut self.right_open, "Right panels"));
                 ui.separator();
                 if ui.button("Minimize").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Minimized(true)); ui.close() }
             });
@@ -208,8 +204,7 @@ impl Bridge {
 
     fn captions_box(&mut self, ui: &mut Ui) {
         let mut only = !self.captions;
-        outline(ui);
-        if ui.checkbox(&mut only, "Thumbnails only").on_hover_text("Hide names and ratings").changed() { self.captions = !only }
+        if outlined(ui, |ui| ui.checkbox(&mut only, "Thumbnails only")).on_hover_text("Hide names and ratings").changed() { self.captions = !only }
     }
 
     pub fn status(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -255,5 +250,10 @@ fn paint_icon(ui: &mut Ui, what: Icon) {
     icon(ui.painter(), what, r.center(), 16.0, color::MUTED);
 }
 
-/// Gives empty checkboxes an edge that shows on a dark panel.
-pub fn outline(ui: &mut Ui) { ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, color::CONTROL) }
+/// Gives an empty checkbox an edge that shows on a dark panel.
+pub fn outlined<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.scope(|ui| {
+        ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, color::CONTROL);
+        add(ui)
+    }).inner
+}
