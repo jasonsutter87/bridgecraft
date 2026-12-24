@@ -3,7 +3,7 @@
 //! stays private: the assistant learns that it is elsewhere, and no more.
 use crate::reading::{picture_text, Order, Wanted};
 use crate::server::State;
-use crate::text::clean;
+use crate::text::{self, clean};
 use bridgecraft_core::library::Place;
 use bridgecraft_core::link::{self, ask, Request, Show, View};
 use schemars::JsonSchema;
@@ -67,7 +67,7 @@ impl State {
 
     fn may_see(&self, s: &link::State) -> Result<(), String> {
         let ok = match &s.place {
-            Place::Folder(p) => p.to_str().is_some_and(|p| self.folders.folder(p).is_ok()),
+            Place::Folder(p) => self.folders.folder(p).is_ok(),
             Place::Collection(_) => s.files.iter().all(|f| self.folders.allows(f)),
         };
         if ok { Ok(()) } else { Err(ELSEWHERE.into()) }
@@ -93,7 +93,7 @@ impl State {
     pub fn window_show(&self, a: WindowShow) -> Result<Value, String> {
         let place = match (a.folder, a.collection) {
             (None, None) => None,
-            (Some(f), None) => Some(Place::Folder(self.folders.folder(&f)?)),
+            (Some(f), None) => Some(Place::Folder(self.folders.folder(&text::path(&f))?)),
             (None, Some(c)) => {
                 let library = self.library()?;
                 let name = self.collection(&library, &c)?;
@@ -104,7 +104,7 @@ impl State {
         };
         let select = a.select.map(|all| {
             if all.len() > MOST_SELECTED { return Err(format!("too many files: {MOST_SELECTED} at most")) }
-            all.iter().map(|p| self.folders.find(p).map_err(|e| format!("{p}: {e}"))).collect::<Result<Vec<_>, _>>()
+            all.iter().map(|p| self.folders.find(&text::path(p)).map_err(|e| format!("{p}: {e}"))).collect::<Result<Vec<_>, _>>()
         }).transpose()?;
         let (w, now) = self.window(a.window.as_deref())?;
         if place.is_none() { self.may_see(&now)? }

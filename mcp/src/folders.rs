@@ -22,7 +22,7 @@ impl Folders {
             let says = |what: &str| format!("--folder {}: {what}", dir.display());
             let real = dir.to_str().filter(|s| is_plain(s)).and_then(|_| resolve(dir)).ok_or_else(|| says("needs the full path of a folder on this computer"))?;
             if !real.is_dir() { return Err(says("is not a folder")) }
-            let too_wide = real.parent().is_none() || home.as_ref().is_some_and(|h| h.starts_with(&real));
+            let too_wide = real.parent().is_none() || home.as_ref().is_some_and(|h| within(h, &real));
             if too_wide && !any_path { return Err(says("is too wide. Name a folder inside it, or add --any-path if you really mean all of it")) }
             if within(&real, &private) { return Err(says("holds BridgeCraft's own files")) }
             allowed.push(real);
@@ -37,19 +37,19 @@ impl Folders {
     /// The path to use for something that is there and allowed. Links on the way
     /// are followed first. A link at the end stays a link, so it is what gets
     /// renamed or trashed, but what it points at must be allowed too.
-    pub fn find(&self, asked: &str) -> Result<PathBuf, String> {
+    pub fn find(&self, asked: &Path) -> Result<PathBuf, String> {
         if self.allowed.is_empty() { return Err(NONE_ALLOWED.into()) }
-        if !is_plain(asked) { return Err("needs a full path on this computer, without \"..\"".into()) }
-        self.check(Path::new(asked)).ok_or_else(|| OUTSIDE.into())
+        if !asked.to_str().is_some_and(is_plain) { return Err("needs a full path on this computer, without \"..\"".into()) }
+        self.check(asked).ok_or_else(|| OUTSIDE.into())
     }
 
-    pub fn folder(&self, asked: &str) -> Result<PathBuf, String> {
+    pub fn folder(&self, asked: &Path) -> Result<PathBuf, String> {
         let p = self.find(asked)?;
         if p.is_dir() { Ok(p) } else { Err("is not a folder".into()) }
     }
 
     /// A file whose tags may be used as well: they can be in a second file.
-    pub fn file(&self, asked: &str) -> Result<PathBuf, String> {
+    pub fn file(&self, asked: &Path) -> Result<PathBuf, String> {
         let p = self.find(asked)?;
         if !p.is_file() { return Err("is not a file".into()) }
         self.sidecar_is_ours(&p)?;
@@ -59,13 +59,13 @@ impl Folders {
     /// Checks a path we already have, just before it is used. It must still lead
     /// to the same place.
     pub fn again(&self, path: &Path) -> Result<(), String> {
-        let now = self.file(path.to_str().ok_or(OUTSIDE)?)?;
+        let now = self.file(path)?;
         if now == path { Ok(()) } else { Err(OUTSIDE.into()) }
     }
 
     /// For files met in a folder or a collection, which aren't errors when left out.
     pub fn allows(&self, path: &Path) -> bool {
-        path.to_str().is_some_and(|s| self.find(s).is_ok_and(|p| p.is_dir() || self.sidecar_is_ours(&p).is_ok()))
+        self.find(path).is_ok_and(|p| p.is_dir() || self.sidecar_is_ours(&p).is_ok())
     }
 
     fn sidecar_is_ours(&self, file: &Path) -> Result<(), String> {
@@ -159,25 +159,24 @@ mod tests {
         let folders = Folders::new(std::slice::from_ref(&allowed), false, &root.join("out"), allowed.join("config")).unwrap();
         (Place { _keep: keep, root, allowed }, folders)
     }
-    fn text(p: &Path) -> String { p.to_str().unwrap().into() }
-
+    
     #[test]
     fn only_what_is_inside_is_found() {
         let (p, f) = place();
-        assert_eq!(f.file(&text(&p.allowed.join("a.jpg"))).unwrap(), p.allowed.join("a.jpg"));
-        assert!(f.folder(&text(&p.allowed)).is_ok());
+        assert_eq!(f.file(&p.allowed.join("a.jpg")).unwrap(), p.allowed.join("a.jpg"));
+        assert!(f.folder(&p.allowed).is_ok());
         for no in ["out/b.jpg", "in/../out/b.jpg", "in/sub/../a.jpg", "in/.git/d.jpg", "in/.e.jpg", "in/config/library.json", "in/config", "in-too.jpg", "in/none.jpg", "."] {
-            assert!(f.find(&text(&p.root.join(no))).is_err(), "{no}");
+            assert!(f.find(&p.root.join(no)).is_err(), "{no}");
         }
-        for no in ["", "a.jpg", "./a.jpg", "~/a.jpg", "/", "\0"] { assert!(f.find(no).is_err(), "{no:?}") }
-        let gone = f.find(&text(&p.root.join("out/none"))).unwrap_err();
-        assert_eq!(gone, f.find(&text(&p.root.join("out/b.jpg"))).unwrap_err(), "refusals don't say what exists");
+        for no in ["", "a.jpg", "./a.jpg", "~/a.jpg", "/", "\0"] { assert!(f.find(no.as_ref()).is_err(), "{no:?}") }
+        let gone = f.find(&p.root.join("out/none")).unwrap_err();
+        assert_eq!(gone, f.find(&p.root.join("out/b.jpg")).unwrap_err(), "refusals don't say what exists");
     }
 
     #[test]
     fn another_spelling_leads_nowhere_new() {
         let (p, f) = place();
-        let up = |s: &str| text(&p.root.join(s));
+        let up = |s: &str| p.root.join(s);
         for no in ["IN/CONFIG/library.json", "in/Config/Library.json", "OUT/b.jpg"] { assert!(f.find(&up(no)).is_err(), "{no}") }
         // Where case doesn't matter, the answer is inside. Elsewhere there is no such file.
         if let Ok(found) = f.find(&up("in/A.JPG")) { assert!(found.starts_with(&p.allowed)) }
@@ -194,15 +193,15 @@ mod tests {
         symlink(at("config"), at("innocent")).unwrap();
         symlink(at("a.jpg"), at("fine.jpg")).unwrap();
         symlink(&p.allowed, p.root.join("out/way-in")).unwrap();
-        for no in ["out.jpg", "door", "door/b.jpg", "innocent", "innocent/library.json"] { assert!(f.find(&text(&at(no))).is_err(), "{no}"); assert!(!f.allows(&at(no))) }
-        assert_eq!(f.file(&text(&at("fine.jpg"))).unwrap(), at("fine.jpg"), "the link itself, not its target");
-        assert_eq!(f.file(&text(&p.root.join("out/way-in/a.jpg"))).unwrap(), at("a.jpg"));
+        for no in ["out.jpg", "door", "door/b.jpg", "innocent", "innocent/library.json"] { assert!(f.find(&at(no)).is_err(), "{no}"); assert!(!f.allows(&at(no))) }
+        assert_eq!(f.file(&at("fine.jpg")).unwrap(), at("fine.jpg"), "the link itself, not its target");
+        assert_eq!(f.file(&p.root.join("out/way-in/a.jpg")).unwrap(), at("a.jpg"));
         // Tags kept outside are not ours to read or replace.
         fs::write(p.root.join("out/s.xmp"), "").unwrap();
         fs::write(at("r.cr3"), "").unwrap();
-        assert!(f.file(&text(&at("r.cr3"))).is_ok());
+        assert!(f.file(&at("r.cr3")).is_ok());
         symlink(p.root.join("out/s.xmp"), at("r.xmp")).unwrap();
-        assert!(f.file(&text(&at("r.cr3"))).unwrap_err().contains("tags"));
+        assert!(f.file(&at("r.cr3")).unwrap_err().contains("tags"));
         assert!(!f.allows(&at("r.cr3")));
     }
 
@@ -210,7 +209,7 @@ mod tests {
     #[test]
     fn a_folder_swapped_for_a_link_is_noticed() {
         let (p, f) = place();
-        let file = f.file(&text(&p.allowed.join("sub/c.jpg"))).unwrap();
+        let file = f.file(&p.allowed.join("sub/c.jpg")).unwrap();
         assert!(f.again(&file).is_ok());
         fs::rename(p.allowed.join("sub"), p.allowed.join("old")).unwrap();
         fs::write(p.root.join("out/c.jpg"), "").unwrap();
@@ -219,6 +218,17 @@ mod tests {
         fs::remove_file(p.allowed.join("sub")).unwrap();
         std::os::unix::fs::symlink(p.allowed.join("old"), p.allowed.join("sub")).unwrap();
         assert!(f.again(&file).is_err(), "allowed, but not the file that was checked");
+    }
+
+    /// A Mac has a second way to the same folders, which isn't a link.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_home_folder_by_another_way_is_still_too_wide() {
+        let (p, _) = place();
+        let other = Path::new("/System/Volumes/Data").join(p.allowed.strip_prefix("/").unwrap());
+        assert!(other.is_dir());
+        let e = Folders::new(&[other], false, &p.allowed.join("sub"), p.root.join("none")).err().unwrap();
+        assert!(e.contains("too wide"), "{e}");
     }
 
     #[test]
@@ -237,6 +247,6 @@ mod tests {
             assert!(new(wide, true).is_ok(), "{}", wide.display());
         }
         for bad in [p.root.join("none"), p.root.join("out/b.jpg"), "out".into(), p.allowed.join("config")] { assert!(new(&bad, true).is_err(), "{}", bad.display()) }
-        assert!(Folders::new(&[], false, &p.root, p.root.clone()).unwrap().find(&text(&p.allowed)).unwrap_err().contains("--folder"));
+        assert!(Folders::new(&[], false, &p.root, p.root.clone()).unwrap().find(&p.allowed).unwrap_err().contains("--folder"));
     }
 }

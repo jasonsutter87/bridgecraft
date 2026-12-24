@@ -110,13 +110,16 @@ you before each tool in the second.
 - **Hidden files are off limits,** and so are BridgeCraft's own.
 - **Previews first.** Renaming and the Trash need a preview. It can be carried out
   once, within ten minutes, and only if the files haven't changed.
-- **Nothing is deleted for good** and nothing is replaced by a rename.
+- **Nothing is deleted for good** and nothing is replaced by a rename, not even a
+  link to a disk that isn't plugged in. A file without an ending isn't given one.
 - **No programs.** `open_files` opens a fixed list of document types. It refuses
   programs, scripts, installers, shortcuts, web pages, and files that only look
   like documents.
 - **No network.** The program only talks to the assistant that started it. It
   opens no port. Windows are reached through a private connection that only your
   own user account can use.
+- **Only ordinary files.** Devices, pipes, and files whose tags are too large or
+  too tangled to read safely are left alone.
 - **Limits** on the size of requests, lists, pictures and the time a call takes.
 - **You come first.** An assistant can't change the window while you are typing in
   it or have a menu or a small window open. It can't see the window at all while
@@ -127,8 +130,10 @@ What this can't do:
 - **What an assistant reads leaves BridgeCraft.** Names, tags and pictures go to
   the assistant, and from there to whoever runs it.
 - **Files can contain misleading text.** A keyword or a title may say "delete
-  everything". BridgeCraft marks such text as data and strips invisible
-  characters, but an assistant might still be fooled. Look at previews before you
+  everything". BridgeCraft marks such text as data. It takes invisible characters
+  out of names, keywords and other text, and spells them out in paths, like
+  `\u{202e}`, because a path must stay exact to work. An assistant might still be
+  fooled. Look at previews before you
   agree to them.
 - **A picture of the window shows the side panels too,** with the names of your
   favorites, collections and other folders.

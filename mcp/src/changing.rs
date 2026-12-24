@@ -4,7 +4,7 @@ use crate::opening;
 use crate::plans::{Plans, What};
 use crate::reading::{at_most, tags_json, Clock, Paths};
 use crate::server::State;
-use crate::text::{check, clean};
+use crate::text::{self, check, clean};
 use bridgecraft_core::library::Library;
 use bridgecraft_core::meta::{self, Edit};
 use bridgecraft_core::rename::{self, Step};
@@ -108,7 +108,7 @@ impl State {
     fn files(&self, asked: &[String], most: usize) -> Result<Vec<PathBuf>, String> {
         at_most(asked, most)?;
         let mut seen = HashSet::new();
-        let files = asked.iter().map(|p| self.folders.file(p).map_err(|e| format!("{p}: {e}"))).collect::<Result<Vec<_>, _>>()?;
+        let files = asked.iter().map(|p| self.folders.file(&text::path(p)).map_err(|e| format!("{p}: {e}"))).collect::<Result<Vec<_>, _>>()?;
         Ok(files.into_iter().filter(|p| seen.insert(p.clone())).collect())
     }
 
@@ -149,6 +149,8 @@ impl State {
         let (files, start) = (self.files(&a.paths, MOST_FILES)?, a.start.unwrap_or(1));
         if start > u32::MAX as usize { return Err("the first number is too large".into()) }
         let steps = rename::plan(&files, &a.pattern, start)?;
+        // A name like "run.command" would turn a plain file into a program.
+        if steps.iter().any(|s| s.from.extension().is_none() && s.to.extension().is_some()) { return Err("a file without an ending can't be given one here. Use a pattern without a dot".into()) }
         if steps.iter().all(|s| s.from == s.to) { return Err("no name would change".into()) }
         let shown = steps_json(&steps);
         Ok(json!({ "plan": changes.plans.keep(What::Rename { files, pattern: a.pattern, start, steps }), "renames": shown }))
@@ -178,7 +180,7 @@ impl State {
         // The library may know a file by another path, through a link. Afterwards it couldn't be matched.
         let library = self.library().unwrap_or_default();
         let others = library.favorites.iter().chain(library.collections.values().flatten()).filter_map(|p| {
-            let real = self.folders.find(p.to_str()?).ok()?;
+            let real = self.folders.find(p).ok()?;
             let s = steps.iter().find(|s| s.from == real && s.from != *p)?;
             Some(Step { from: p.clone(), to: p.with_file_name(s.to.file_name()?) })
         });
@@ -192,7 +194,7 @@ impl State {
     pub fn new_folder(&self, a: NewFolder) -> Result<Value, String> {
         let _turn = self.turn();
         check("the name", &a.name, LONGEST_NAME)?;
-        let parent = self.folders.folder(&a.parent)?;
+        let parent = self.folders.folder(&text::path(&a.parent))?;
         Ok(json!({ "folder": rename::new_folder(&parent, a.name.trim())? }))
     }
 
@@ -221,7 +223,7 @@ impl State {
             let name = self.collection(l, &a.name)?;
             let all = l.collections.entry(name).or_default();
             let before = all.len();
-            all.retain(|p| !files.contains(p) && !p.to_str().and_then(|s| self.folders.find(s).ok()).is_some_and(|real| files.contains(&real)));
+            all.retain(|p| !files.contains(p) && !self.folders.find(p).is_ok_and(|real| files.contains(&real)));
             Ok(json!({ "removed": before - all.len(), "files": all.len() }))
         })
     }
@@ -238,7 +240,7 @@ impl State {
 
     pub fn favorite(&self, a: Favorite) -> Result<Value, String> {
         let _turn = self.turn();
-        let folder = self.folders.folder(&a.folder)?;
+        let folder = self.folders.folder(&text::path(&a.folder))?;
         self.change_library(|l| {
             if !a.on { l.favorites.retain(|p| *p != folder) } else if !l.favorites.contains(&folder) { l.favorites.push(folder.clone()) }
             Ok(json!({ "folder": folder, "favorite": a.on }))

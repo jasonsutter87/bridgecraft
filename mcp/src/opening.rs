@@ -1,6 +1,7 @@
 //! Opening a file may run it. So only types known to be documents are opened,
 //! and only by their usual app or a creative app that is installed.
 use crate::folders::Folders;
+use crate::text;
 use bridgecraft_core::entry::ext_of;
 use bridgecraft_core::{files, handoff};
 use std::fs;
@@ -26,8 +27,8 @@ pub fn open(folders: &Folders, asked: &[String], app: Option<&str>) -> Result<Ve
 
 /// The file itself, past any link, if it is a document.
 fn document(folders: &Folders, asked: &str) -> Result<PathBuf, String> {
-    let mut path = folders.file(asked)?;
-    if path.is_symlink() { path = folders.file(fs::canonicalize(&path).map_err(|e| e.to_string())?.to_str().unwrap_or_default().trim_start_matches(r"\\?\"))? }
+    let mut path = folders.file(&text::path(asked))?;
+    if path.is_symlink() { path = folders.file(Path::new(fs::canonicalize(&path).map_err(|e| e.to_string())?.to_str().unwrap_or_default().trim_start_matches(r"\\?\")))? }
     if !DOCUMENTS.contains(&ext_of(&path).as_str()) { return Err("this type of file can't be opened from here".into()) }
     if leads_elsewhere(&path) { return Err("its name says document, but it would open something else".into()) }
     Ok(path)
