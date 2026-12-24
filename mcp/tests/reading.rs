@@ -149,3 +149,21 @@ fn a_bad_start_says_why_and_stops() {
         assert!(!out.status.success() && out.stdout.is_empty() && !out.stderr.is_empty(), "{args:?}");
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn a_listing_leaves_out_what_leads_outside() {
+    use std::os::unix::fs::symlink;
+    let p = place();
+    let secret = picture(&p.outside.join("secret.jpg"));
+    symlink(&secret, p.inside.join("a.jpg")).unwrap();
+    symlink(&p.outside, p.inside.join("door")).unwrap();
+    // A photo inside whose tags would come from outside.
+    p.picture("b.cr3");
+    symlink(p.outside.join("b.xmp"), p.inside.join("b.xmp")).unwrap();
+    let mut c = p.start(OLD);
+    let v = c.ok("browse", json!({ "folder": p.inside }));
+    assert_eq!((&v["files"], &v["left_out"]), (&json!([]), &json!(3)));
+    let n = c.ok("filter_counts", json!({ "folder": p.inside }));
+    assert_eq!((&n["files"], &n["type"]), (&json!(0), &json!([])));
+}

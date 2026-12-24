@@ -298,3 +298,16 @@ fn discards_to_the_real_trash() {
         trash::os_limited::purge_all(found.drain(..)).unwrap();
     }
 }
+
+/// Not one of the previewed files, so only a second look at the folder shows it.
+#[test]
+fn a_neighbour_that_appears_after_the_preview_gets_no_tags() {
+    let p = place();
+    let f = p.picture("a.cr3");
+    meta::edit(&f, &[Edit::Rating(4)]).unwrap();
+    let mut c = p.start(OLD);
+    let v = c.ok("rename_preview", json!({ "paths": [f], "pattern": "b" }));
+    p.picture("b.dng");
+    assert!(c.refused("rename_apply", json!({ "plan": v["plan"] })).contains("share"));
+    assert!(f.exists() && !p.inside.join("b.xmp").exists());
+}
