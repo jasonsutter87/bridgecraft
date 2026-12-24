@@ -15,6 +15,7 @@ use bridgecraft_core::{handoff, places, rename};
 use eframe::egui;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 pub use bridgecraft_core::link::View;
 
@@ -106,9 +107,12 @@ pub struct Bridge {
     pub thumbs: Thumbs,
     pub tagger: Tagger,
     watcher: Watcher,
+    /// Tags or facts came in that the filter hasn't seen, when it last ran, and how long that took.
+    news: bool,
+    filtered: (Instant, Duration),
     pub remote: Remote,
     #[cfg(debug_assertions)]
-    pub shot: Option<(PathBuf, std::time::Instant)>,
+    pub shot: Option<(PathBuf, Instant)>,
 }
 
 impl Bridge {
@@ -129,10 +133,10 @@ impl Bridge {
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look::default(), forms: Forms::default(),
             review: false, message, undo: vec![], library, library_file,
             standard: standard_folders(&home), home, tree: HashMap::new(), apps: handoff::installed(),
-            thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger,
+            thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
             remote: Remote::new(ctx, config),
             #[cfg(debug_assertions)]
-            shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), std::time::Instant::now())),
+            shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
         b.remember();
         b.load();
@@ -177,7 +181,17 @@ impl Bridge {
             }
         }
         while let Ok((p, ticket, f)) = self.tagger.facts.try_recv() { changed |= self.files.take_facts(p, ticket, f) }
-        if changed { self.files.refilter(); self.keep_reviewing() }
+        self.news |= changed;
+        // Filtering a large folder takes a moment. While its files are being read,
+        // leave most of the time to the window.
+        const LARGE: usize = 1000;
+        const REST: u32 = 5;
+        let (since, took) = self.filtered;
+        if !self.news || (self.files.entries.len() > LARGE && since.elapsed() < took * REST) { return }
+        let start = Instant::now();
+        self.files.refilter();
+        (self.news, self.filtered) = (false, (Instant::now(), start.elapsed()));
+        self.keep_reviewing();
     }
 
     /// If the picture under review left the view, carries on with the next one.
@@ -248,6 +262,7 @@ impl Bridge {
         self.thumbs.update(&ctx);
         self.collect_news();
         self.collect_tags();
+        if self.news { ctx.request_repaint_after(self.filtered.1) }
         self.remote.note_use(&ctx);
         let mut acts = Vec::new();
         self.keys(&ctx, &mut acts);
