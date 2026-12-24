@@ -1,9 +1,11 @@
 //! Drives the app's own actions on real files, without opening a window.
-use crate::app::{color, shortcut, Act, Bridge, Dialog, Place, Setup, View};
-use crate::tagger::{Done, Edit};
+use crate::app::{color, shortcut, Act, Bridge, Dialog, Setup, View};
+use crate::tagger::Done;
+use bridgecraft_core::meta::Edit;
 use crate::thumbs::{Pic, Thumbs, THUMB};
 use bridgecraft_core::entry::Kind;
 use bridgecraft_core::filter::Facet;
+use bridgecraft_core::library::Place;
 use bridgecraft_core::xmp::Change;
 use eframe::egui::{self, pos2, vec2, Rect};
 use std::fs;

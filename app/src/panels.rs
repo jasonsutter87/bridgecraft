@@ -1,13 +1,14 @@
 //! The window's layout, and the panels on either side of the files.
-use crate::app::{color, count, Act, Bridge, Dialog, Place};
+use crate::app::{color, count, Act, Bridge, Dialog};
 use crate::bars::outlined;
 use crate::draw::{self, Icon};
-use crate::tagger::Edit;
+use bridgecraft_core::meta::Edit;
 use crate::thumbs::{can_show, PREVIEW};
 use crate::views::{middle, rating_buttons, small_icon};
 use bridgecraft_core::entry::{moment, size_text, Entry, Kind};
 use bridgecraft_core::facts::{named, Facts};
 use bridgecraft_core::filter::Facet;
+use bridgecraft_core::library::Place;
 use eframe::egui::{self, pos2, vec2, Align, Align2, Button, Color32, FontId, Frame, Label, Layout, Margin, Panel, Response, RichText, Sense, Stroke, StrokeKind, Ui};
 use std::path::{Path};
 

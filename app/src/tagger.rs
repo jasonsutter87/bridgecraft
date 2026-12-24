@@ -1,15 +1,13 @@
 //! Reads and writes ratings, labels and keywords away from the window.
 use bridgecraft_core::facts::{self, Facts};
 use bridgecraft_core::entry::{self, Stamp};
-use bridgecraft_core::{meta, xmp::{Change, Tags}};
+use bridgecraft_core::meta::{self, Edit};
+use bridgecraft_core::xmp::Tags;
 use eframe::egui;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};
 use std::thread::JoinHandle;
-
-#[derive(Clone, Debug)]
-pub enum Edit { Rating(i8), Label(String), AddKeyword(String), RemoveKeyword(String) }
 
 /// Every read takes a ticket when it starts and every write when it ends, so
 /// the higher ticket is the newer truth, in whatever order they arrive.
@@ -59,24 +57,6 @@ pub struct Tagger {
     pub pending: usize,
 }
 
-/// Reads the file's current tags first, so an edit never undoes another app's.
-fn apply(path: &Path, edit: Edit) -> Result<Tags, String> {
-    let mut t = meta::read(path)?;
-    let mut c = Change::default();
-    match edit {
-        Edit::Rating(r) => { t.rating = r; c.rating = Some(r) }
-        Edit::Label(l) => { t.label = l.clone(); c.label = Some(l) }
-        Edit::AddKeyword(k) => {
-            if t.keywords.contains(&k) { return Ok(t) }
-            t.keywords.push(k);
-            c.keywords = Some(t.keywords.clone());
-        }
-        Edit::RemoveKeyword(k) => { t.keywords.retain(|x| *x != k); c.keywords = Some(t.keywords.clone()) }
-    }
-    meta::write(path, &c)?;
-    Ok(t)
-}
-
 impl Tagger {
     pub fn new(ctx: &egui::Context) -> Self {
         let (tx, done) = mpsc::channel();
@@ -87,7 +67,7 @@ impl Tagger {
         let writer = std::thread::spawn(move || {
             for (path, edit) in inbox {
                 let before = entry::stamp(&path);
-                let result = apply(&path, edit);
+                let result = meta::edit(&path, &[edit]);
                 let stamps = if result.is_ok() { before.zip(entry::stamp(&path)) } else { None };
                 let _ = out.tags.send(Done { path, ticket: out.ticket(), result, wrote: true, stamps });
                 out.repaint();

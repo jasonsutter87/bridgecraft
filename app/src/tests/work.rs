@@ -82,3 +82,22 @@ fn a_kept_filter_survives_a_folder_change() {
     }
     assert_eq!(b.library.recent[..2], [d.clone(), d.join("sub")]);
 }
+
+/// Two copies of the app can be open. Each must keep what the other one saved.
+#[test]
+fn two_open_copies_keep_each_others_collections_and_favorites() {
+    let (d, home) = (scratch(), scratch());
+    fs::create_dir(d.join("sub")).unwrap();
+    picture(&d.join("a.png"));
+    let ctx = egui::Context::default();
+    let (mut a, mut b) = (open(&ctx, &d, &home), open(&ctx, &d, &home));
+    a.act(Act::NewCollection("From A".into()));
+    a.act(Act::Favorite(d.to_path_buf()));
+    b.act(Act::Go(Place::Folder(d.join("sub")))); // saved as a recent folder
+    b.act(Act::NewCollection("From B".into()));
+    a.act(Act::Go(Place::Folder(d.join("sub"))));
+    for l in [&a.library, &open(&ctx, &d, &home).library] {
+        assert_eq!(l.collections.keys().collect::<Vec<_>>(), ["From A", "From B"]);
+        assert_eq!((l.favorites.len(), l.favorites.first()), (1, Some(&*d)));
+    }
+}

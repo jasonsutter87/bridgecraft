@@ -1,18 +1,16 @@
 //! What the window knows, and what each action does to it.
-use crate::tagger::{Edit, Tagger, Ticket};
+use crate::tagger::{Tagger, Ticket};
 use crate::draw::Icon;
 use crate::thumbs::{self, Thumbs};
 use crate::watch::{News, Watcher};
 use bridgecraft_core::entry::{self, Entry, Kind, SortBy};
 use bridgecraft_core::facts::Facts;
 use bridgecraft_core::filter::{Counts, Filter};
-use bridgecraft_core::{bin, handoff, library::Library, places, rename, xmp::Tags};
+use bridgecraft_core::library::{Library, Place};
+use bridgecraft_core::{bin, handoff, meta::Edit, places, rename, xmp::Tags};
 use eframe::egui::{self, Color32, Key, KeyboardShortcut, Modifiers};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum Place { Folder(PathBuf), Collection(String) }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum View { Thumbnails, Details, List }
@@ -57,6 +55,8 @@ pub mod shortcut {
 pub fn keys_text(ctx: &egui::Context, k: KeyboardShortcut) -> String {
     ctx.format_shortcut(&k).replace("OpenBracket", "[").replace("CloseBracket", "]")
 }
+
+pub fn place_name(place: &Place) -> String { match place { Place::Folder(p) => p.display().to_string(), Place::Collection(n) => n.clone() } }
 
 /// "1 file", "2 files".
 pub fn count(n: usize, what: &str) -> String { format!("{n} {what}{}", if n == 1 { "" } else { "s" }) }
@@ -199,10 +199,12 @@ impl Bridge {
         const RECENT: usize = 12;
         let Place::Folder(p) = &self.place else { return };
         if self.library.recent.first() == Some(p) { return }
-        self.library.recent.retain(|r| r != p);
-        self.library.recent.insert(0, p.clone());
-        self.library.recent.truncate(RECENT);
-        self.save_library();
+        let p = p.clone();
+        self.change_library(|l| {
+            l.recent.retain(|r| *r != p);
+            l.recent.insert(0, p.clone());
+            l.recent.truncate(RECENT);
+        });
     }
 
     pub fn tags_of(&self, p: &Path) -> Tags { self.tags.get(p).cloned().unwrap_or_default() }
@@ -270,13 +272,10 @@ impl Bridge {
         self.tags.clear();
         self.facts.clear();
         self.tree.clear();
-        self.entries = match &self.place {
-            Place::Folder(p) => entry::scan(p).unwrap_or_else(|e| { self.message = format!("Can't open {}: {e}", p.display()); vec![] }),
-            Place::Collection(n) => self.library.collections.get(n).into_iter().flatten().filter_map(|p| entry::load(p)).collect(),
-        };
+        let source = self.place.source(&self.library);
+        self.entries = source.list().unwrap_or_else(|e| { self.message = format!("Can't open {}: {e}", place_name(&self.place)); vec![] });
         entry::sort(&mut self.entries, self.sort.0, self.sort.1);
-        let files = if let Place::Collection(n) = &self.place { self.library.collections.get(n).cloned().unwrap_or_default() } else { vec![] };
-        self.watcher.watch(self.place.clone(), files, self.entries.clone());
+        self.watcher.watch(source, self.entries.clone());
         self.tagger.read(self.entries.iter().filter(|e| e.kind != Kind::Folder).map(|e| e.path.clone()).collect());
         self.show(at);
     }
@@ -322,20 +321,23 @@ impl Bridge {
         (self.cursor, self.anchor) = (i, i);
     }
 
-    fn save_library(&mut self) {
-        if let Some(f) = &self.library_file {
-            if let Err(e) = self.library.save(f) { self.message = format!("Couldn't save collections: {e}") }
+    /// Changes the saved library, and takes in what other copies of the app saved.
+    fn change_library(&mut self, change: impl Fn(&mut Library)) {
+        let saved = self.library_file.as_ref().map(|f| Library::update(f, &change));
+        match saved {
+            Some(Ok(l)) => self.library = l,
+            Some(Err(e)) => { change(&mut self.library); self.message = format!("Couldn't save collections: {e}") }
+            None => change(&mut self.library),
         }
     }
 
     fn run_rename(&mut self, steps: Vec<rename::Step>, undoing: bool) {
         if self.tagger.pending > 0 { self.message = "Still saving tags. Try again in a moment.".into(); return }
         if let Err(e) = rename::apply(&steps) { self.message = format!("Nothing was renamed: {e}"); self.load(); return }
-        self.library.follow(&steps);
-        self.save_library();
         self.selected = steps.iter().map(|s| s.to.clone()).collect();
         self.message = format!("{} {}", if undoing { "Restored" } else { "Renamed" }, count(steps.len(), "file"));
-        self.undo = if undoing { vec![] } else { steps.into_iter().map(|s| rename::Step { from: s.to, to: s.from }).collect() };
+        self.change_library(|l| l.follow(&steps));
+        self.undo = if undoing { vec![] } else { rename::undo(&steps) };
         self.dialog = Dialog::None;
         self.load();
     }
@@ -411,30 +413,27 @@ impl Bridge {
             }
             Act::Sort(by, down) => { self.sort = (by, down); let at = self.places(); entry::sort(&mut self.entries, by, down); self.show(at) }
             Act::Favorite(p) => {
-                if let Some(i) = self.library.favorites.iter().position(|f| *f == p) { self.library.favorites.remove(i); }
-                else { self.library.favorites.push(p) }
-                self.save_library();
+                let had = self.library.favorites.contains(&p);
+                self.change_library(|l| { l.favorites.retain(|f| *f != p); if !had { l.favorites.push(p.clone()) } });
             }
             Act::NewCollection(n) => {
-                let n = n.trim().to_owned();
-                if n.is_empty() { return }
-                self.library.collections.entry(n.clone()).or_default();
-                self.act(Act::AddTo(n));
+                let n = n.trim();
+                if !n.is_empty() { self.act(Act::AddTo(n.into())) }
             }
             Act::AddTo(n) => {
                 let files = self.selected_files();
-                let c = self.library.collections.entry(n).or_default();
-                for f in files { if !c.contains(&f) { c.push(f) } }
-                self.save_library();
+                self.change_library(|l| {
+                    let c = l.collections.entry(n.clone()).or_default();
+                    for f in &files { if !c.contains(f) { c.push(f.clone()) } }
+                });
             }
-            Act::TakeOut => if let Place::Collection(n) = &self.place {
-                if let Some(c) = self.library.collections.get_mut(n) { c.retain(|p| !self.selected.contains(p)) }
-                self.save_library();
+            Act::TakeOut => if let Place::Collection(n) = self.place.clone() {
+                let going = self.selected.clone();
+                self.change_library(|l| if let Some(c) = l.collections.get_mut(&n) { c.retain(|p| !going.contains(p)) });
                 self.load();
             },
             Act::DeleteCollection(n) => {
-                self.library.collections.remove(&n);
-                self.save_library();
+                self.change_library(|l| { l.collections.remove(&n); });
                 self.past.retain(|p| *p != Place::Collection(n.clone()));
                 self.future.retain(|p| *p != Place::Collection(n.clone()));
                 if self.place == Place::Collection(n) { let h = self.home.clone(); self.go(Place::Folder(h)) }

@@ -1,8 +1,8 @@
 //! Notices what other apps do to the open folder or collection: one background
 //! thread lists it again and again, and speaks up only when something differs.
-use crate::app::Place;
 use crate::tagger::Reports;
-use bridgecraft_core::entry::{self, Entry, Kind, Stamp};
+use bridgecraft_core::entry::{Entry, Kind, Stamp};
+use bridgecraft_core::library::Source;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -25,7 +25,7 @@ pub enum News {
 }
 
 enum Order {
-    Watch(u64, Place, Vec<PathBuf>, Vec<Entry>),
+    Watch(u64, Source, Vec<Entry>),
     /// We tagged this file ourselves: how it was before and after.
     Tagged(PathBuf, Stamp, Stamp),
 }
@@ -47,11 +47,10 @@ impl Watcher {
         Watcher { orders, news, latest }
     }
 
-    /// Watches a place, given how it was when the window listed it. `files` are
-    /// the ones a collection points at.
-    pub fn watch(&self, place: Place, files: Vec<PathBuf>, entries: Vec<Entry>) {
+    /// Watches a place, given how it was when the window listed it.
+    pub fn watch(&self, source: Source, entries: Vec<Entry>) {
         let id = self.latest.fetch_add(1, Ordering::SeqCst) + 1;
-        let _ = self.orders.send(Order::Watch(id, place, files, entries));
+        let _ = self.orders.send(Order::Watch(id, source, entries));
     }
     pub fn is_current(&self, id: u64) -> bool { self.latest.load(Ordering::SeqCst) == id }
     /// Changing tags leaves the picture as it was, so it needn't be decoded again.
@@ -77,8 +76,8 @@ fn run(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Reports,
     let mut next = Instant::now() + BETWEEN;
     loop {
         match inbox.recv_timeout(next.saturating_duration_since(Instant::now())) {
-            Ok(Order::Watch(id, place, files, entries)) => {
-                watched = Some(Watched::new(id, place, files, entries));
+            Ok(Order::Watch(id, source, entries)) => {
+                watched = Some(Watched::new(id, source, entries));
                 next = Instant::now() + BETWEEN;
             }
             Ok(Order::Tagged(path, before, after)) => {
@@ -94,24 +93,21 @@ fn run(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Reports,
     }
 }
 
-struct Watched { id: u64, place: Place, files: Vec<PathBuf>, known: HashMap<PathBuf, Known>, new: HashSet<PathBuf> }
+struct Watched { id: u64, source: Source, known: HashMap<PathBuf, Known>, new: HashSet<PathBuf> }
 
 impl Watched {
-    fn new(id: u64, place: Place, files: Vec<PathBuf>, entries: Vec<Entry>) -> Self {
+    fn new(id: u64, source: Source, entries: Vec<Entry>) -> Self {
         let known = entries.into_iter().map(|e| {
             let now = Some((e.stamp(), e.sidecar));
             (e.path.clone(), Known { tags: now, facts: now, picture: e.stamp(), entry: e, tries: 0, gone: false, sidecar_gone: false })
         }).collect();
-        Watched { id, place, files, known, new: HashSet::new() }
+        Watched { id, source, known, new: HashSet::new() }
     }
 
     fn check(&mut self, news: &mpsc::Sender<News>, reports: &Reports, latest: &AtomicU64) {
-        let list = match &self.place {
-            // A folder that can't be read just now, such as on a sleeping network
-            // drive, says nothing about its files.
-            Place::Folder(p) => match entry::list(p) { Ok(l) => l, Err(_) => return },
-            Place::Collection(_) => self.files.iter().filter_map(|p| entry::load(p)).collect(),
-        };
+        // A folder that can't be read just now, such as on a sleeping network
+        // drive, says nothing about its files.
+        let Ok(list) = self.source.list() else { return };
         let here: HashSet<&PathBuf> = list.iter().map(|e| &e.path).collect();
         let before = self.known.len();
         self.known.retain(|p, k| { let twice = k.gone; k.gone = !here.contains(p); !(k.gone && twice) });

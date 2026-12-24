@@ -1,12 +1,13 @@
 //! The files themselves: thumbnails, details or a list.
-use crate::app::{color, Act, Bridge, Dialog, Place, View};
+use crate::app::{color, Act, Bridge, Dialog, View};
 use crate::draw::{self, Icon};
 use crate::panels::label_color;
-use crate::tagger::Edit;
+use bridgecraft_core::meta::Edit;
 use crate::thumbs::{has_thumbnail, Pic};
 use bridgecraft_core::bin;
 use bridgecraft_core::entry::{day, size_text, Entry, Kind, SortBy};
 use bridgecraft_core::xmp::Tags;
+use bridgecraft_core::library::Place;
 use eframe::egui::{self, pos2, vec2, Align2, Button, Color32, FontId, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
 
 /// All of a texture.
