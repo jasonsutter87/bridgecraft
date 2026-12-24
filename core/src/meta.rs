@@ -3,6 +3,7 @@ use crate::entry::{ext_of, is_raw};
 use crate::xmp::{self, Change, Tags};
 use crate::fsutil;
 use std::ffi::OsString;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
@@ -61,8 +62,17 @@ fn packet(path: &Path, bytes: Option<&[u8]>) -> Result<Option<String>, String> {
     sidecar_text(path)
 }
 
+/// Enough of a JPEG to hold its header; the whole file when the header is longer.
+fn jpeg_header(path: &Path) -> io::Result<Vec<u8>> {
+    const HEADER: u64 = 512 * 1024;
+    let mut b = Vec::new();
+    fs::File::open(path)?.take(HEADER).read_to_end(&mut b)?;
+    if jpeg(&b).is_err() { b = fs::read(path)? }
+    Ok(b)
+}
+
 pub fn read(path: &Path) -> Result<Tags, String> {
-    let bytes = if is_jpeg(path) { Some(fs::read(path).map_err(|e| e.to_string())?) } else { None };
+    let bytes = if is_jpeg(path) { Some(jpeg_header(path).map_err(|e| e.to_string())?) } else { None };
     packet(path, bytes.as_deref())?.map_or(Ok(Tags::default()), |s| xmp::read(&s))
 }
 

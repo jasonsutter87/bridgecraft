@@ -41,17 +41,22 @@ pub struct Entry {
     pub modified: Option<SystemTime>,
 }
 
+/// One file or folder, or `None` if it is gone or unreadable.
+pub fn load(path: &Path) -> Option<Entry> {
+    let m = fs::metadata(path).ok()?;
+    let kind = if m.is_dir() { Kind::Folder } else { Kind::of(path) };
+    let name = path.file_name()?.to_string_lossy().into_owned();
+    Some(Entry { path: path.to_path_buf(), name, kind, size: m.len(), modified: m.modified().ok() })
+}
+
 /// Lists a folder. Hidden files and `.xmp` sidecars are left out; a file that
 /// disappears while we read is skipped rather than failing the whole folder.
 pub fn scan(dir: &Path) -> io::Result<Vec<Entry>> {
     let mut out = Vec::new();
     for item in fs::read_dir(dir)?.flatten() {
-        let name = item.file_name().to_string_lossy().into_owned();
         let path = item.path();
-        if name.starts_with('.') || ext_of(&path) == "xmp" { continue }
-        let Ok(m) = fs::metadata(&path) else { continue };
-        let kind = if m.is_dir() { Kind::Folder } else { Kind::of(&path) };
-        out.push(Entry { path, name, kind, size: m.len(), modified: m.modified().ok() });
+        if item.file_name().to_string_lossy().starts_with('.') || ext_of(&path) == "xmp" { continue }
+        out.extend(load(&path));
     }
     sort(&mut out, SortBy::Name, false);
     Ok(out)
