@@ -14,7 +14,7 @@ use crate::thumbs::{SHARP, Thumbs};
 use crate::watch::{News, Watcher};
 use bridgecraft_core::entry::{Entry, Kind};
 use bridgecraft_core::library::{Library, Place};
-use bridgecraft_core::{handoff, places, rename};
+use bridgecraft_core::{fsutil, handoff, places, rename};
 use eframe::egui;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -49,6 +49,8 @@ pub struct Look {
     pub thumb: u32,
     /// Scroll to the current file in the next frame.
     pub reveal: bool,
+    /// Remembered, unlike the rest here.
+    pub hidden_files: bool,
     pub left_open: bool,
     pub right_open: bool,
     /// The open tab of each block that has tabs.
@@ -61,7 +63,7 @@ impl Default for Look {
     fn default() -> Look {
         Look {
             view: View::Thumbnails, cell: 236.0, columns: 1, captions: true, grid_lines: false, thumb: SHARP, reveal: false,
-            left_open: true, right_open: true, left_top: 0, left_bottom: 1, right_bottom: 0,
+            hidden_files: false, left_open: true, right_open: true, left_top: 0, left_bottom: 1, right_bottom: 0,
         }
     }
 }
@@ -107,6 +109,7 @@ pub struct Bridge {
     pub library: Library,
     /// None when the saved library can't be read, so that it is never written over.
     library_file: Option<PathBuf>,
+    config: PathBuf,
     pub home: PathBuf,
     /// Desktop, Documents and the like.
     pub standard: Vec<(Icon, PathBuf)>,
@@ -142,11 +145,11 @@ impl Bridge {
         let tagger = Tagger::new(ctx);
         let mut b = Bridge {
             ctx: ctx.clone(),
-            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look::default(), map: MapView::default(), forms: Forms::default(),
+            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: hidden_files(&config).is_file(), ..Look::default() }, map: MapView::default(), forms: Forms::default(),
             review: false, message, undo: vec![], library, library_file,
             standard: standard_folders(&home), home, tree: HashMap::new(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
-            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config), fetching: None,
+            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), config, fetching: None,
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
@@ -234,10 +237,19 @@ impl Bridge {
         self.thumbs.clear();
         self.tree.clear();
         let source = self.history.place.source(&self.library);
-        let entries = source.list().unwrap_or_else(|e| { self.message = format!("Can't open {}: {e}", place_name(&self.history.place)); vec![] });
+        let entries = source.list(self.look.hidden_files).unwrap_or_else(|e| { self.message = format!("Can't open {}: {e}", place_name(&self.history.place)); vec![] });
         self.files.replace(entries);
-        self.watcher.watch(source, self.files.entries.clone());
+        self.watcher.watch(source, self.look.hidden_files, self.files.entries.clone());
         self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect());
+    }
+
+    /// Shows or hides hidden files, here and in the tree, and remembers which.
+    pub fn show_hidden(&mut self, on: bool) {
+        self.look.hidden_files = on;
+        self.load();
+        let file = hidden_files(&self.config);
+        let saved = if on { std::fs::create_dir_all(&self.config).and_then(|_| fsutil::replace(&file, b"")) } else { fsutil::remove_if_there(&file) };
+        if let Err(e) = saved { self.message = format!("This won't be remembered: {e}") }
     }
 
     /// Shows the place that history now points at.
@@ -251,6 +263,9 @@ impl Bridge {
         self.load();
     }
 }
+
+/// There when the person asked to see hidden files. It holds nothing.
+fn hidden_files(config: &Path) -> PathBuf { config.join("show-hidden-files") }
 
 /// The folders most people have, where they exist.
 fn standard_folders(home: &Path) -> Vec<(Icon, PathBuf)> {

@@ -49,7 +49,10 @@ impl Bridge {
             tabs(ui, &["Favorites", "Folders"], &mut b.look.left_top);
             egui::ScrollArea::both().id_salt(("places", b.look.left_top)).auto_shrink(false).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 1.0;
-                if b.look.left_top == 0 { b.favorites(ui, acts) } else { let h = b.home.clone(); b.folder(ui, &h, acts) }
+                if b.look.left_top == 0 { b.favorites(ui, acts) }
+                // It names folders that an assistant may not have been given.
+                else if b.remote.is_posing() { ui.weak("Left out of pictures for assistants"); }
+                else { let h = b.home.clone(); b.folder(ui, &h, acts) }
             });
         });
         egui::CentralPanel::default().frame(block(PAD)).show(ui, |ui| {
@@ -135,10 +138,8 @@ impl Bridge {
         let open = state.is_open();
         state.show_header(ui, |ui| self.place_row(ui, Icon::Folder, p, acts)).body(|ui| {
             if !open { return }
-            let kids = self.tree.entry(p.to_path_buf()).or_insert_with(|| {
-                bridgecraft_core::entry::scan(p).unwrap_or_default().into_iter()
-                    .filter(|e| e.kind == Kind::Folder && e.path.extension().is_none_or(|x| x != "app")).map(|e| e.path).collect()
-            }).clone();
+            let hidden = self.look.hidden_files;
+            let kids = self.tree.entry(p.to_path_buf()).or_insert_with(|| bridgecraft_core::entry::folders(p, hidden).unwrap_or_default()).clone();
             for k in kids { self.folder(ui, &k, acts) }
         });
     }

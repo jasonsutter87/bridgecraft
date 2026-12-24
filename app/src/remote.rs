@@ -9,7 +9,7 @@ use bridgecraft_core::{fsutil, pictures};
 use eframe::egui::{self, ColorImage, ViewportCommand};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use std::{fs, io};
 
@@ -29,6 +29,8 @@ pub struct Remote {
     used: SystemTime,
     /// Counts each time the window shows something else, or stops letting assistants in.
     moves: Arc<AtomicU64>,
+    /// Since when a picture is being taken for an assistant, until it is there.
+    posing: Arc<Mutex<Option<Instant>>>,
     /// How many pictures were taken, so that a test can wait for one.
     #[cfg(test)]
     pub pictures: usize,
@@ -41,12 +43,16 @@ impl Remote {
     pub fn new(ctx: &egui::Context, config: PathBuf) -> Remote {
         const WAITING: usize = 4;
         let (send, calls) = mpsc::sync_channel(WAITING);
-        let mut r = Remote { ctx: ctx.clone(), host: None, send, calls, used: SystemTime::now(), moves: Arc::default(), #[cfg(test)] pictures: 0, config };
+        let mut r = Remote { ctx: ctx.clone(), host: None, send, calls, used: SystemTime::now(), moves: Arc::default(), posing: Arc::default(), #[cfg(test)] pictures: 0, config };
         if consent(&r.config).is_file() { r.host = r.listen().ok() }
         r
     }
 
     pub fn is_on(&self) -> bool { self.host.is_some() }
+
+    pub fn is_posing(&self) -> bool { self.posing.lock().unwrap().is_some_and(|t| t.elapsed() < PATIENCE) }
+
+    pub fn pose(&self, on: bool) { *self.posing.lock().unwrap() = on.then(Instant::now) }
 
     pub fn moved_on(&self) { self.moves.fetch_add(1, Ordering::SeqCst); }
 
@@ -56,7 +62,7 @@ impl Remote {
         if !on {
             self.host = None;
             self.moved_on();
-            return fs::remove_file(file).or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) });
+            return fsutil::remove_if_there(&file);
         }
         self.host = Some(self.listen()?);
         fsutil::replace(&file, b"")
@@ -107,6 +113,7 @@ impl Bridge {
                 Request::Show(s) => self.show(ctx, *s).map(|_| (self.state(), None)),
                 // It would give away where photos were taken.
                 Request::Picture if self.hides_choice() => Err("the window can't be shown now. Photo locations are turned off for assistants".into()),
+                Request::Picture if self.files.entries.iter().any(|e| e.hidden) => Err("the window can't be shown now, because it shows hidden files".into()),
                 Request::Picture => match self.undisturbed(ctx) {
                     Ok(()) => { self.photograph(ctx, c.answer); continue }
                     Err(e) => Err(e),
@@ -123,9 +130,12 @@ impl Bridge {
         { self.remote.pictures += 1 }
         // Around the choice made now, not the one made on the map before.
         if self.remote.locations() == Locations::Private && std::mem::take(&mut self.files.map_trace) { self.look.reveal = true }
+        let posing = self.remote.posing.clone();
+        self.remote.pose(true);
         let (state, moves, before) = (self.state(), self.remote.moves.clone(), self.remote.moves.load(Ordering::SeqCst));
         ctx.request_repaint();
         ctx.send_viewport_cmd(ViewportCommand::Screenshot(egui::ScreenshotCallback::new(move |p| {
+            *posing.lock().unwrap() = None;
             let same = moves.load(Ordering::SeqCst) == before;
             let _ = answer.try_send(if same { Ok((state, Some(p))) } else { Err("the window just moved on. Try again".into()) });
         })));
@@ -144,9 +154,11 @@ impl Bridge {
 
     fn state(&self) -> State {
         let f = &self.files;
+        // Hidden files stay between the window and the person.
+        let seen = |all: &[Entry]| -> Vec<PathBuf> { all.iter().filter(|e| !e.hidden).map(|e| e.path.clone()).collect() };
         State {
-            place: self.history.place.clone(), files: f.entries.iter().map(|e| e.path.clone()).collect(), shown: f.shown.len(),
-            selected: f.selection().map(|e| e.path.clone()).collect(), current: f.current().map(|e| e.path.clone()),
+            place: self.history.place.clone(), files: seen(&f.entries), shown: f.shown.iter().filter(|&&i| !f.entries[i].hidden).count(),
+            selected: f.selection().filter(|e| !e.hidden).map(|e| e.path.clone()).collect(), current: f.current().filter(|e| !e.hidden).map(|e| e.path.clone()),
             filter: f.filter.clone(), sort: f.sort, view: self.look.view, on_map: self.on_map(), review: self.review,
             reading: self.tagger.pending > 0 || f.entries.iter().any(|e| e.kind != bridgecraft_core::entry::Kind::Folder && !e.online_only && !f.tags.contains_key(&e.path) && !f.problems.contains_key(&e.path)),
             used: self.remote.used.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs(),

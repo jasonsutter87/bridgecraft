@@ -25,7 +25,8 @@ pub enum News {
 }
 
 enum Order {
-    Watch(u64, Source, Vec<Entry>),
+    /// Which it is, what to list, whether hidden files count, and how it was.
+    Watch(u64, Source, bool, Vec<Entry>),
     /// We tagged this file ourselves: how it was before and after.
     Tagged(PathBuf, Stamp, Stamp),
 }
@@ -48,9 +49,9 @@ impl Watcher {
     }
 
     /// Watches a place, given how it was when the window listed it.
-    pub fn watch(&self, source: Source, entries: Vec<Entry>) {
+    pub fn watch(&self, source: Source, with_hidden: bool, entries: Vec<Entry>) {
         let id = self.latest.fetch_add(1, Ordering::SeqCst) + 1;
-        let _ = self.orders.send(Order::Watch(id, source, entries));
+        let _ = self.orders.send(Order::Watch(id, source, with_hidden, entries));
     }
     pub fn is_current(&self, id: u64) -> bool { self.latest.load(Ordering::SeqCst) == id }
     /// Changing tags leaves the picture as it was, so it needn't be decoded again.
@@ -82,8 +83,8 @@ fn run(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Reports,
     let mut next = Instant::now() + BETWEEN;
     loop {
         match inbox.recv_timeout(next.saturating_duration_since(Instant::now())) {
-            Ok(Order::Watch(id, source, entries)) => {
-                watched = Some(Watched::new(id, source, entries));
+            Ok(Order::Watch(id, source, with_hidden, entries)) => {
+                watched = Some(Watched::new(id, source, with_hidden, entries));
                 next = Instant::now() + BETWEEN;
             }
             Ok(Order::Tagged(path, before, after)) => {
@@ -99,21 +100,21 @@ fn run(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Reports,
     }
 }
 
-struct Watched { id: u64, source: Source, known: HashMap<PathBuf, Known>, new: HashSet<PathBuf> }
+struct Watched { id: u64, source: Source, with_hidden: bool, known: HashMap<PathBuf, Known>, new: HashSet<PathBuf> }
 
 impl Watched {
-    fn new(id: u64, source: Source, entries: Vec<Entry>) -> Self {
+    fn new(id: u64, source: Source, with_hidden: bool, entries: Vec<Entry>) -> Self {
         let known = entries.into_iter().map(|e| {
             let now = Some(seen(&e));
             (e.path.clone(), Known { tags: now, facts: now, picture: e.stamp(), was_away: e.online_only, entry: e, tries: 0, gone: false, sidecar_gone: false })
         }).collect();
-        Watched { id, source, known, new: HashSet::new() }
+        Watched { id, source, with_hidden, known, new: HashSet::new() }
     }
 
     fn check(&mut self, news: &mpsc::Sender<News>, reports: &Reports, latest: &AtomicU64) {
         // A folder that can't be read just now, such as on a sleeping network
         // drive, says nothing about its files.
-        let Ok(list) = self.source.list() else { return };
+        let Ok(list) = self.source.list(self.with_hidden) else { return };
         let (differs, look) = self.compare(list);
         if differs {
             let _ = news.send(News::Listing(self.id, self.known.values().map(|k| k.entry.clone()).collect()));

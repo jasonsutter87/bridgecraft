@@ -79,6 +79,31 @@ fn an_assistant_sees_and_steers_the_window() {
 }
 
 #[test]
+fn hidden_files_and_the_tree_stay_with_the_person() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    picture(&r.photos.join(".d.jpg"));
+    r.b.act(Act::Hidden(true));
+    assert_eq!(names(&r.b).len(), 5);
+    r.b.act(Act::SelectAll);
+    let (s, _) = r.ask(Request::State).unwrap();
+    assert_eq!((s.files.len(), s.shown, s.selected.len()), (4, 4, 4));
+    assert!(s.files.iter().chain(&s.selected).all(|p| !p.ends_with(".d.jpg")));
+    assert!(r.ask(Request::Picture).unwrap_err().contains("hidden files"));
+    r.b.act(Act::Hidden(false));
+    // The folders of the tree are gone from the picture, and back right after it.
+    r.b.look.left_top = 1;
+    let home = crate::text::file_name(&r.b.home);
+    let seen = |r: &mut Room| r.s.rest(&mut r.b).iter().any(|t| t.text == home);
+    assert!(seen(&mut r));
+    r.b.remote.pose(true);
+    assert!(!seen(&mut r));
+    r.b.remote.pose(false);
+    r.ask(Request::Picture).unwrap();
+    assert!(seen(&mut r) && !r.b.remote.is_posing());
+}
+
+#[test]
 fn the_person_is_not_disturbed() {
     let mut r = room();
     r.b.act(Act::Assistants(true));

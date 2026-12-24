@@ -7,6 +7,7 @@ What changes for people who use BridgeCraft, newest first.
 There is no public release yet. The first one will have:
 
 - Browsing folders without importing, as thumbnails, details or a list
+- Hidden files and folders stay out of the way. View > Show hidden files brings them back
 - Ratings, labels and keywords, saved so that other apps can read them
 - Filters, collections, favorite folders and full-size review
 - A map of where photos were taken, which works offline. Streets from OpenStreetMap if you turn them on

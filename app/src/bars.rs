@@ -61,6 +61,8 @@ impl Bridge {
         outlined(ui, |ui| ui.checkbox(&mut self.look.grid_lines, "Grid lines"));
         let mut sharp = self.look.thumb == SHARP;
         if outlined(ui, |ui| ui.checkbox(&mut sharp, "Sharp thumbnails")).changed() { self.look.thumb = if sharp { SHARP } else { THUMB } }
+        let mut hidden = self.look.hidden_files;
+        if outlined(ui, |ui| ui.checkbox(&mut hidden, "Show hidden files")).changed() { acts.push(Act::Hidden(hidden)) }
         ui.menu_button("Sort by", |ui| self.sort_menu(ui, acts));
         if self.look.view == View::Map {
             ui.separator();
