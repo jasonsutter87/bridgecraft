@@ -1,6 +1,6 @@
 //! "Open in": finds installed Craft and Adobe apps and passes files to them.
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 /// Names to look for. Adobe adds the year, so these match as prefixes.
 pub const APPS: [&str; 8] = [
@@ -88,5 +88,6 @@ fn run(cmd: &mut Command) -> Result<(), String> {
     if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).trim().to_owned()) }
 }
 
-/// Starts a program and leaves it running.
-fn start(cmd: &mut Command) -> Result<(), String> { cmd.spawn().map(drop).map_err(|e| e.to_string()) }
+/// Starts a program and leaves it running. It gets no input or output of ours:
+/// for the assistant's server, those carry the conversation.
+fn start(cmd: &mut Command) -> Result<(), String> { cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map(drop).map_err(|e| e.to_string()) }

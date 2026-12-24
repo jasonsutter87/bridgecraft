@@ -1,5 +1,6 @@
 //! Reading a folder directly from disk: no import, no catalog.
 use crate::meta::sidecar;
+use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -176,7 +177,8 @@ pub fn list(dir: &Path) -> io::Result<Vec<Entry>> {
     Ok(out)
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum SortBy { #[default] Name, Size, Modified, Type }
 
 /// Folders always come first; ties fall back to the name.

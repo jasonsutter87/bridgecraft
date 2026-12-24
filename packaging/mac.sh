@@ -3,12 +3,13 @@
 # The app is signed for this Mac only, so it isn't ready to hand to other people.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-cargo build --release --locked -p bridgecraft
+cargo build --release --locked -p bridgecraft -p bridgecraft-mcp
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' app/Cargo.toml Cargo.toml | head -1)
 app=target/BridgeCraft.app
 rm -rf "$app" target/icon.iconset
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" target/icon.iconset
 cp target/release/bridgecraft "$app/Contents/MacOS/BridgeCraft"
+cp target/release/bridgecraft-mcp "$app/Contents/MacOS/bridgecraft-mcp"
 cp app/assets/OFL.txt LICENSE "$app/Contents/Resources/"
 python3 packaging/notices.py "$app/Contents/Resources/THIRD-PARTY.txt"
 
@@ -45,6 +46,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 plutil -lint -s "$app/Contents/Info.plist"
+# Inside first: signing the app covers what is in it.
+codesign --force --sign - "$app/Contents/MacOS/bridgecraft-mcp"
 codesign --force --sign - "$app"
-codesign --verify --strict "$app"
+codesign --verify --strict --deep "$app"
 echo "Built $app ($version)"

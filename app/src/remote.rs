@@ -1,0 +1,155 @@
+//! Lets an AI assistant see and steer this window, if the person allows it. The
+//! questions come from `bridgecraft-mcp` on this computer. None can change a file.
+use crate::act::Act;
+use crate::app::{Bridge, Dialog};
+use bridgecraft_core::entry::Entry;
+use bridgecraft_core::link::{Host, Reply, Request, Show, State};
+use bridgecraft_core::{fsutil, pictures};
+use eframe::egui::{self, ColorImage, ViewportCommand};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{mpsc, Arc};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::{fs, io};
+
+/// How long a question waits for the window. After that it is no longer answered.
+const PATIENCE: Duration = Duration::from_secs(6);
+const MOST_PICTURE_BYTES: usize = 1024 * 1024;
+
+type Answer = Result<(State, Option<Arc<ColorImage>>), String>;
+struct Call { request: Request, until: Instant, answer: mpsc::SyncSender<Answer> }
+
+pub struct Remote {
+    ctx: egui::Context,
+    config: PathBuf,
+    host: Option<Host>,
+    send: mpsc::SyncSender<Call>,
+    calls: mpsc::Receiver<Call>,
+    used: SystemTime,
+    /// Counts each time the window shows something else, or stops letting assistants in.
+    moves: Arc<AtomicU64>,
+}
+
+/// There when the person said yes. It holds nothing.
+fn consent(config: &Path) -> PathBuf { config.join("assistants-allowed") }
+
+impl Remote {
+    pub fn new(ctx: &egui::Context, config: PathBuf) -> Remote {
+        const WAITING: usize = 4;
+        let (send, calls) = mpsc::sync_channel(WAITING);
+        let mut r = Remote { ctx: ctx.clone(), host: None, send, calls, used: SystemTime::now(), moves: Arc::default(), config };
+        if consent(&r.config).is_file() { r.host = r.listen().ok() }
+        r
+    }
+
+    pub fn is_on(&self) -> bool { self.host.is_some() }
+
+    pub fn moved_on(&self) { self.moves.fetch_add(1, Ordering::SeqCst); }
+
+    /// Remembers the choice for the next window as well.
+    pub fn turn(&mut self, on: bool) -> io::Result<()> {
+        let file = consent(&self.config);
+        if !on {
+            self.host = None;
+            self.moved_on();
+            return fs::remove_file(file).or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) });
+        }
+        self.host = Some(self.listen()?);
+        fsutil::replace(&file, b"")
+    }
+
+    fn listen(&self) -> io::Result<Host> {
+        let (send, ctx) = (self.send.clone(), self.ctx.clone());
+        Host::open(&self.config, move |request| wait_for_window(&send, &ctx, request))
+    }
+
+    /// With several windows open, an assistant means the one used last.
+    pub fn note_use(&mut self, ctx: &egui::Context) {
+        if ctx.input(|i| i.focused && !i.events.is_empty()) { self.used = SystemTime::now() }
+    }
+}
+
+/// Runs on the link's thread: hands the question to the window and waits.
+fn wait_for_window(send: &mpsc::SyncSender<Call>, ctx: &egui::Context, request: Request) -> Reply {
+    let (answer, answered) = mpsc::sync_channel(1);
+    send.try_send(Call { request, until: Instant::now() + PATIENCE, answer }).map_err(|_| "the window is busy")?;
+    ctx.request_repaint();
+    let (state, picture) = answered.recv_timeout(PATIENCE).map_err(|_| "the window didn't answer in time")??;
+    let picture = picture.map_or(Ok(vec![]), |p| {
+        let pixels = p.pixels().iter().flat_map(|p| p.to_array()).collect();
+        let img = image::RgbaImage::from_raw(p.width() as u32, p.height() as u32, pixels).ok_or("the picture is damaged")?;
+        pictures::jpeg(img, MOST_PICTURE_BYTES)
+    })?;
+    Ok((state, picture))
+}
+
+impl Bridge {
+    pub fn answer_assistants(&mut self, ctx: &egui::Context) {
+        while let Ok(c) = self.remote.calls.try_recv() {
+            // Nothing may change after the assistant was told it didn't work, or after a "no".
+            if !self.remote.is_on() || Instant::now() > c.until { continue }
+            self.collect_news();
+            self.collect_tags();
+            let answer = match c.request {
+                Request::State => Ok((self.state(), None)),
+                Request::Show(s) => self.show(ctx, *s).map(|_| (self.state(), None)),
+                Request::Picture => match self.undisturbed(ctx) {
+                    Ok(()) => { self.photograph(ctx, c.answer); continue }
+                    Err(e) => Err(e),
+                }
+            };
+            let _ = c.answer.try_send(answer);
+        }
+    }
+
+    /// Takes the next frame. The server decides by the state whether the picture
+    /// may be passed on, so if the window moves on before that, nothing is sent.
+    fn photograph(&mut self, ctx: &egui::Context, answer: mpsc::SyncSender<Answer>) {
+        let (state, moves, before) = (self.state(), self.remote.moves.clone(), self.remote.moves.load(Ordering::SeqCst));
+        ctx.request_repaint();
+        ctx.send_viewport_cmd(ViewportCommand::Screenshot(egui::ScreenshotCallback::new(move |p| {
+            let same = moves.load(Ordering::SeqCst) == before;
+            let _ = answer.try_send(if same { Ok((state, Some(p))) } else { Err("the window just moved on. Try again".into()) });
+        })));
+    }
+
+    /// The person comes first: an open dialog, menu or text box stays as it is.
+    fn undisturbed(&self, ctx: &egui::Context) -> Result<(), String> {
+        let busy = self.forms.dialog != Dialog::None || egui::Popup::is_any_open(ctx) || ctx.memory(|m| m.focused().is_some());
+        if busy { Err("the person is in the middle of something in this window. Try again later".into()) } else { Ok(()) }
+    }
+
+    fn state(&self) -> State {
+        let f = &self.files;
+        State {
+            place: self.history.place.clone(), files: f.entries.iter().map(|e| e.path.clone()).collect(), shown: f.shown.len(),
+            selected: f.selection().map(|e| e.path.clone()).collect(), current: f.current().map(|e| e.path.clone()),
+            filter: f.filter.clone(), sort: f.sort, view: self.look.view, review: self.review,
+            reading: self.tagger.pending > 0 || f.entries.iter().any(|e| e.kind != bridgecraft_core::entry::Kind::Folder && !f.tags.contains_key(&e.path) && !f.problems.contains_key(&e.path)),
+            used: self.remote.used.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs(),
+        }
+    }
+
+    fn show(&mut self, ctx: &egui::Context, s: Show) -> Result<(), String> {
+        self.undisturbed(ctx)?;
+        if let Some(p) = s.place { self.act(Act::Go(p)) }
+        if let Some((by, down)) = s.sort { self.act(Act::Sort(by, down)) }
+        if let Some(v) = s.view { self.act(Act::View(v)) }
+        if let Some(f) = s.filter { self.files.filter = f; self.files.refilter() }
+        if let Some(all) = s.select {
+            let wanted = |e: &Entry| all.iter().any(|p| same_file(p, &e.path));
+            let at: Vec<usize> = (0..self.files.shown.len()).filter(|&i| self.files.at(i).is_some_and(wanted)).collect();
+            self.files.selected.clear();
+            for i in at { self.files.toggle(i) }
+            self.look.reveal = true;
+        }
+        if let Some(on) = s.review { self.act(Act::Review(on)) }
+        ctx.request_repaint();
+        Ok(())
+    }
+}
+
+/// The window may have come to a folder through a link, and the assistant not.
+fn same_file(a: &Path, b: &Path) -> bool {
+    a == b || (a.file_name() == b.file_name() && fs::canonicalize(a).ok().is_some_and(|a| fs::canonicalize(b).ok() == Some(a)))
+}

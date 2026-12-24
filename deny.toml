@@ -6,6 +6,11 @@ allow = [
     "MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "ISC", "Zlib", "Unicode-3.0",
     "OFL-1.1", "Ubuntu-font-1.0", # fonts that come with egui
 ]
+# 0BSD is permissive and asks for nothing. These two come with `interprocess`.
+exceptions = [
+    { allow = ["0BSD"], crate = "doctest-file" },
+    { allow = ["0BSD"], crate = "recvmsg" },
+]
 [licenses.private]
 ignore = true # our own crates
 

@@ -132,15 +132,19 @@ pub enum Edit { Rating(i8), Label(String), AddKeyword(String), RemoveKeyword(Str
 
 /// Makes edits in one save and returns all the file's tags. Reads them first, so
 /// an edit never undoes another app's, and starts again if one saves meanwhile.
-pub fn edit(path: &Path, edits: &[Edit]) -> Result<Tags, String> {
+pub fn edit(path: &Path, edits: &[Edit]) -> Result<Tags, String> { edit_from(path, edits).map(|(_, new)| new) }
+
+/// The same, with the tags as they were just before.
+pub fn edit_from(path: &Path, edits: &[Edit]) -> Result<(Tags, Tags), String> {
     const TRIES: u32 = 5;
     for n in 1.. {
         let was = stamps(path);
-        let mut tags = read(path)?;
+        let old = read(path)?;
+        let mut tags = old.clone();
         let change = combine(&mut tags, edits);
-        if change == Change::default() { return Ok(tags) }
+        if change == Change::default() { return Ok((old, tags)) }
         match save(path, &change, was) {
-            Ok(()) => return Ok(tags),
+            Ok(()) => return Ok((old, tags)),
             Err(Refused::Changed) if n < TRIES => std::thread::sleep(std::time::Duration::from_millis(10 * n as u64)),
             Err(e) => return Err(e.to_string()),
         }

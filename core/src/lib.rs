@@ -8,6 +8,7 @@ pub mod fsutil;
 pub mod handoff;
 pub mod icons;
 pub mod library;
+pub mod link;
 pub mod meta;
 pub mod pictures;
 pub mod places;

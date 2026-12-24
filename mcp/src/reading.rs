@@ -1,0 +1,298 @@
+//! Tools that only look. Everything they find passes the folder rules again,
+//! and everything they say about a file is a field of its own.
+use crate::server::{State, PATIENCE};
+use crate::text::clean;
+use base64::Engine;
+use bridgecraft_core::entry::{self, sort, Entry, Kind, SortBy};
+use bridgecraft_core::facts::{self, Facts, Named};
+use bridgecraft_core::filter::{Facet, Filter};
+use bridgecraft_core::icons::Session;
+use bridgecraft_core::library::{Library, Place};
+use bridgecraft_core::xmp::Tags;
+use bridgecraft_core::{handoff, meta, pictures};
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::{json, Map, Value};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+const PAGE: usize = 200;
+const PAGE_BYTES: usize = 256 * 1024;
+const MOST_KEYWORDS: usize = 100;
+const MOST_INFO: usize = 50;
+const MOST_VALUES: usize = 200;
+const LARGEST_SIDE: u32 = 1024;
+const MOST_PIXELS: u64 = 250_000_000;
+const MOST_IMAGE_BYTES: usize = 1024 * 1024;
+
+/// Stops a tool that reads many files before the assistant gives up on it.
+pub struct Clock(Instant);
+impl Clock {
+    pub fn start() -> Clock { Clock(Instant::now()) }
+    pub fn is_up(&self) -> bool { self.0.elapsed() > PATIENCE.mul_f32(0.8) }
+    fn check(&self) -> Result<(), String> { if self.is_up() { Err("too many files to read in time. Try a smaller folder or fewer filters".into()) } else { Ok(()) } }
+}
+
+#[derive(Deserialize, JsonSchema, Clone, Copy, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Order { #[default] Name, Size, Modified, Type }
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Where {
+    /// Full path of a folder. Give this or `collection`.
+    pub folder: Option<String>,
+    /// Name of a collection.
+    pub collection: Option<String>,
+}
+
+/// Which files to list. Values are those that bridgecraft_filter_counts returns.
+/// Any value in one list will do; every list that is given must match.
+#[derive(Deserialize, JsonSchema, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct Wanted {
+    /// Part of a file name or keyword.
+    pub text: String,
+    /// 1 to 5 stars, 0 for unrated, -1 for rejected.
+    pub ratings: Vec<i8>,
+    /// Label names. An empty text means no label.
+    pub labels: Vec<String>,
+    /// Such as "PNG image".
+    pub types: Vec<String>,
+    pub keywords: Vec<String>,
+    /// Ask for every keyword, not just one of them.
+    pub all_keywords: bool,
+    pub copyright: Vec<String>,
+    /// Days, like "2026-03-09".
+    pub created: Vec<String>,
+    /// Days, like "2026-03-09".
+    pub modified: Vec<String>,
+    /// Landscape, Portrait or Square.
+    pub orientation: Vec<String>,
+    /// Such as "3:2".
+    pub aspect: Vec<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Browse {
+    /// Full path of a folder. Give this or `collection`.
+    pub folder: Option<String>,
+    /// Name of a collection.
+    pub collection: Option<String>,
+    #[serde(default)]
+    pub filter: Wanted,
+    #[serde(default)]
+    pub sort: Order,
+    #[serde(default)]
+    pub descending: bool,
+    /// How many to pass over: `next` from the page before.
+    #[serde(default)]
+    pub skip: usize,
+    /// Files on a page, at most 200.
+    pub limit: Option<usize>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Paths {
+    /// Full paths of files.
+    pub paths: Vec<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Look {
+    /// Full path of a picture.
+    pub path: String,
+    /// Longest side in pixels, at most 1024.
+    pub size: Option<u32>,
+}
+
+impl Order {
+    pub fn by(self) -> SortBy { match self { Order::Name => SortBy::Name, Order::Size => SortBy::Size, Order::Modified => SortBy::Modified, Order::Type => SortBy::Type } }
+}
+
+impl Wanted {
+    pub fn filter(&self) -> Filter {
+        let mut f = Filter::default();
+        (f.text, f.all_keywords) = (self.text.clone(), self.all_keywords);
+        let ratings = self.ratings.iter().map(i8::to_string).collect();
+        let lists = [(Facet::Rating, &ratings), (Facet::Label, &self.labels), (Facet::Type, &self.types), (Facet::Keyword, &self.keywords), (Facet::Copyright, &self.copyright),
+            (Facet::Created, &self.created), (Facet::Modified, &self.modified), (Facet::Orientation, &self.orientation), (Facet::Aspect, &self.aspect)];
+        for (facet, values) in lists { for v in values { if !f.has(facet, v) { f.toggle(facet, v) } } }
+        f
+    }
+}
+
+/// A file's tags as they may be shown and compared. An unreadable one has none.
+fn tags(path: &Path) -> Tags { shown(meta::read(path).unwrap_or_default()) }
+
+fn shown(t: Tags) -> Tags { Tags { rating: t.rating, label: clean(&t.label), keywords: t.keywords.iter().map(|k| clean(k)).collect() } }
+
+fn shown_facts(path: &Path) -> Facts {
+    let mut f = facts::read(path);
+    for (_, v) in f.camera.iter_mut().chain(&mut f.credits) { *v = clean(v) }
+    f
+}
+
+pub fn tags_json(stored: Tags) -> Value {
+    let t = shown(stored.clone());
+    let exact = t == stored;
+    let more = t.keywords.len().saturating_sub(MOST_KEYWORDS);
+    let mut v = json!({ "rating": t.rating, "label": t.label, "keywords": t.keywords.iter().take(MOST_KEYWORDS).collect::<Vec<_>>() });
+    if more > 0 { v["keywords_not_shown"] = more.into() }
+    if !exact { v["cleaned_for_display"] = true.into() }
+    v
+}
+
+fn entry_json(e: &Entry) -> Value {
+    let mut v = json!({ "path": e.path, "name": clean(&e.name), "type": clean(&e.type_name), "folder": e.kind == Kind::Folder });
+    if let Some(m) = e.modified.and_then(entry::moment) { v["modified"] = m.into() }
+    if e.kind != Kind::Folder {
+        v["bytes"] = e.size.into();
+        v["tags"] = tags_json(meta::read(&e.path).unwrap_or_default());
+    }
+    v
+}
+
+fn facts_json(f: &Facts) -> Value {
+    let named = |n: &Named| n.iter().map(|(k, v)| (k.to_lowercase(), v.clone().into())).collect::<Map<String, Value>>();
+    json!({ "pixels": f.size, "bits": f.bits, "mode": f.mode, "profile": f.profile.as_deref().map(clean), "dpi": f.dpi,
+        "taken": f.taken.as_deref().map(clean), "camera": named(&f.camera), "credits": named(&f.credits) })
+}
+
+/// Takes items until the reply is long enough. At least one, so there is always progress.
+fn page(items: impl Iterator<Item = Value>, most: usize) -> Vec<Value> {
+    let (mut out, mut bytes) = (vec![], 0);
+    for v in items.take(most) {
+        bytes += v.to_string().len();
+        if bytes > PAGE_BYTES && !out.is_empty() { break }
+        out.push(v);
+    }
+    out
+}
+
+impl State {
+    pub fn library(&self) -> Result<Library, String> { Library::load(&self.library_file()) }
+
+    /// The collection someone means: its exact name, or as we showed it.
+    pub fn collection(&self, library: &Library, name: &str) -> Result<String, String> {
+        if library.collections.contains_key(name) { return Ok(name.into()) }
+        let mut same = library.collections.keys().filter(|k| clean(k) == name);
+        match (same.next(), same.next()) { (Some(k), None) => Ok(k.clone()), _ => Err("no collection has that name".into()) }
+    }
+
+    /// The allowed files in a place, their names made safe to show, and how many were left out.
+    fn entries(&self, folder: Option<&str>, collection: Option<&str>) -> Result<(Vec<Entry>, usize), String> {
+        let (mut found, left_out) = self.allowed_in(folder, collection)?;
+        for e in &mut found { (e.name, e.type_name) = (clean(&e.name), clean(&e.type_name)) }
+        Ok((found, left_out))
+    }
+
+    fn allowed_in(&self, folder: Option<&str>, collection: Option<&str>) -> Result<(Vec<Entry>, usize), String> {
+        let (place, library) = match (folder, collection) {
+            (Some(f), None) => (Place::Folder(self.folders.folder(f)?), Library::default()),
+            (None, Some(c)) => { let l = self.library()?; (Place::Collection(self.collection(&l, c)?), l) }
+            _ => return Err("give a folder or a collection, not both".into()),
+        };
+        // Nothing in a collection is looked at, not even for its size, until it is allowed.
+        if let Place::Collection(name) = &place {
+            let all = &library.collections[name];
+            let ours: Vec<Entry> = all.iter().filter(|p| self.folders.allows(p)).filter_map(|p| entry::load(p)).collect();
+            let left_out = all.len() - ours.len();
+            return Ok((ours, left_out));
+        }
+        let mut found = place.source(&library).list().map_err(|e| e.to_string())?;
+        let all = found.len();
+        found.retain(|e| self.folders.allows(&e.path));
+        let left_out = all - found.len();
+        Ok((found, left_out))
+    }
+
+    pub fn browse(&self, a: Browse) -> Result<Value, String> {
+        let (mut found, left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
+        let (filter, clock) = (a.filter.filter(), Clock::start());
+        if !filter.is_empty() {
+            let mut kept = vec![];
+            for e in found { clock.check()?; if filter.allows(&e, &tags(&e.path), &shown_facts(&e.path)) { kept.push(e) } }
+            found = kept;
+        }
+        sort(&mut found, a.sort.by(), a.descending);
+        let files = page(found.iter().skip(a.skip).map(entry_json), a.limit.unwrap_or(PAGE).clamp(1, PAGE));
+        let next = a.skip.saturating_add(files.len());
+        let mut v = json!({ "files": files, "total": found.len(), "left_out": left_out });
+        if next < found.len() { v["next"] = next.into() }
+        Ok(v)
+    }
+
+    pub fn filter_counts(&self, a: Where) -> Result<Value, String> {
+        let (found, left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
+        let (mut all_tags, mut all_facts, clock) = (HashMap::new(), HashMap::new(), Clock::start());
+        for e in &found {
+            clock.check()?;
+            all_tags.insert(e.path.clone(), tags(&e.path));
+            all_facts.insert(e.path.clone(), shown_facts(&e.path));
+        }
+        let counts = Filter::default().count(&found, &all_tags, &all_facts);
+        let mut v = json!({ "files": found.len(), "left_out": left_out });
+        for (facet, values) in counts {
+            let list = page(values.iter().map(|(value, files)| json!({ "value": value, "files": files })), MOST_VALUES);
+            if list.len() < values.len() { v["values_not_shown"] = (v["values_not_shown"].as_u64().unwrap_or(0) + (values.len() - list.len()) as u64).into() }
+            v[format!("{facet:?}").to_lowercase()] = list.into();
+        }
+        Ok(v)
+    }
+
+    pub fn file_info(&self, a: Paths) -> Result<Value, String> {
+        at_most(&a.paths, MOST_INFO)?;
+        let files = page(a.paths.iter().map(|p| match self.folders.file(p) {
+            Err(e) => json!({ "path": p, "error": e }),
+            Ok(path) => {
+                let mut v = entry::load(&path).map_or(Value::Null, |e| entry_json(&e));
+                v["facts"] = facts_json(&shown_facts(&path));
+                if let Err(e) = meta::read(&path) { v["tags_error"] = clean(&e).into() }
+                v
+            }
+        }), MOST_INFO);
+        let left = a.paths.len() - files.len();
+        Ok(json!({ "files": files, "not_done": left }))
+    }
+
+    /// A JPEG of the picture, as text.
+    pub fn look_at_file(&self, a: Look) -> Result<String, String> {
+        let path = self.folders.file(&a.path)?;
+        if !pictures::can_show(Kind::of(&path)) { return Err("is not a picture".into()) }
+        if facts::read(&path).size.is_some_and(|[w, h]| w as u64 * h as u64 > MOST_PIXELS) { return Err("has too many pixels to open safely".into()) }
+        let side = a.size.unwrap_or(LARGEST_SIDE).clamp(16, LARGEST_SIDE);
+        let picture = pictures::decode(&Session::start(), &path, side).ok_or("can't be shown on this computer")?;
+        picture_text(picture)
+    }
+
+    pub fn library_json(&self) -> Result<Value, String> {
+        let l = self.library()?;
+        let collections = page(l.collections.iter().map(|(name, files)| {
+            let here = files.iter().filter(|p| self.folders.allows(p)).count();
+            json!({ "name": clean(name), "files": here, "left_out": files.len() - here })
+        }), PAGE);
+        let ours = |all: &[PathBuf]| {
+            let here: Vec<_> = all.iter().filter(|p| self.folders.allows(p)).take(PAGE).collect();
+            json!({ "folders": here, "left_out": all.len() - here.len() })
+        };
+        Ok(json!({ "collections_not_shown": l.collections.len() - collections.len(), "collections": collections, "favorites": ours(&l.favorites), "recent": ours(&l.recent) }))
+    }
+}
+
+pub fn apps() -> Value { json!({ "apps": handoff::installed().into_iter().map(|a| a.name).collect::<Vec<_>>() }) }
+
+pub fn at_most(paths: &[String], most: usize) -> Result<(), String> {
+    if paths.is_empty() { return Err("no files were named".into()) }
+    if paths.len() > most { return Err(format!("too many files: {most} at most in one call")) }
+    Ok(())
+}
+
+/// A picture as it goes into a reply.
+pub fn picture_text(picture: image::RgbaImage) -> Result<String, String> {
+    pictures::jpeg(picture, MOST_IMAGE_BYTES).map(|b| base64::engine::general_purpose::STANDARD.encode(b))
+}

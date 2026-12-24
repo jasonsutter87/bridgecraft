@@ -12,6 +12,7 @@ mod history;
 mod info;
 mod listing;
 mod panels;
+mod remote;
 mod review;
 #[cfg(debug_assertions)]
 mod shot;

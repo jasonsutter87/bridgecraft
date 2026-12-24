@@ -70,7 +70,8 @@ fn turn(file: &Path) -> Result<Option<File>, String> {
 }
 
 /// Somewhere to be: a folder, or a collection by name.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Place { Folder(PathBuf), Collection(String) }
 
 /// What a place shows: all of a folder, or the files a collection points at.

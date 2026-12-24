@@ -16,7 +16,7 @@ pub enum Act {
     Sort(SortBy, bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     Rename, UndoRename, NewFolder(String), Bin,
-    Ask(Dialog), Find, View(View),
+    Ask(Dialog), Find, View(View), Assistants(bool),
 }
 
 /// A click on a rating or label sets it. A click on the one a file has clears it.
@@ -41,6 +41,7 @@ impl Bridge {
             Act::Ask(d) => { self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
             Act::Find => self.forms.find = true,
             Act::View(v) => (self.look.view, self.look.reveal) = (v, true),
+            Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
             Act::NewFolder(name) => self.new_folder(&name),
             Act::Bin => self.discard(),
             Act::Open => self.open(),
