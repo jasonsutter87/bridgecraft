@@ -19,7 +19,7 @@ pub const ONLINE_ONLY: &str = "it is online only, so it has to be downloaded fir
 /// contents are online only. Never opens the file for reading, so it downloads nothing.
 pub fn about(path: &Path) -> io::Result<(Metadata, bool)> {
     #[cfg(windows)]
-    if attributes::listed(path).is_some_and(attributes::listed_as_online_only) {
+    if let Some(path) = attributes::recalled(path) {
         // Even a look at the file itself could fetch it. Its folder knows enough.
         let same = |i: &fs::DirEntry| Some(i.file_name().as_os_str()) == path.file_name();
         let item = path.parent().map(fs::read_dir).transpose()?.into_iter().flatten().flatten().find(same).ok_or(io::ErrorKind::NotFound)?;
