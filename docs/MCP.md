@@ -73,13 +73,20 @@ two choices, for every assistant that uses `bridgecraft-mcp`:
 - **Private**, which it is until you change it. An assistant gets no coordinates and
   can't find or count photos by place. It only learns that locations are turned off,
   the same for every photo, and not which photos have one. It can't see the window
-  while that shows the map, or which photos you picked on the map.
+  while that shows the map, or which photos you picked on the map. That lasts, also in
+  other views and with other filters, until you or it picks others, or another folder
+  is opened.
 - **Full.** Assistants you connect can see exactly where your photos were taken, and
   may send that to the company that runs them.
 
 Only you can change this, in BridgeCraft. It counts from the next answer on, also for an
 assistant that is already running. What an assistant has read, it can't forget. If the
 setting is missing or damaged, it is Private.
+
+An assistant can take the window to another allowed folder. If that shows the
+[street map](MAP.md) then, it goes to thumbnails first: only you can show OpenStreetMap
+the area of other photos. In a folder that is on the street map already, a filter an
+assistant sets can still make the map move closer, to the photos that are left.
 
 ## What it can do
 

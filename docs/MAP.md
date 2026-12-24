@@ -60,7 +60,17 @@ nobody knew, stay with the built-in map. Their
   [rules](https://operations.osmfoundation.org/policies/tiles/) don't allow it.
 - Squares are kept on your disk for as long as OpenStreetMap says, 100 MB at most,
   in `street-map` in BridgeCraft's own folder. Only your user account can read them.
-  They show where you looked, so turning the street map off deletes them.
+  They show where you looked, so turning the street map off deletes them. If that
+  folder is a link to somewhere else, nothing is kept in it and nothing there is
+  touched. A square that OpenStreetMap says not to keep is only shown.
+- Turning it off counts at once in every window. A question that was already on its way
+  can't be taken back; it ends within 20 seconds, and its answer isn't kept. Turning it
+  on counts in that window, and in others from their next start. If the choice can't be
+  saved, BridgeCraft says so.
+- If your computer or company sends web traffic through a proxy, so does the street map,
+  as `HTTPS_PROXY` and `ALL_PROXY` say. The proxy can see that you use OpenStreetMap, and
+  when, but not which area. Only if your computer trusts a certificate of theirs, as on
+  some work computers, can they see that too.
 - If the server can't be reached or asks for a rest, you see the built-in map.
 - OpenStreetMap is run by volunteers and donations. They may refuse an app at any time.
 
