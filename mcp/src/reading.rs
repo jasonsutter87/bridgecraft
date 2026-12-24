@@ -1,5 +1,6 @@
 //! Tools that only look. Everything they find passes the folder rules again,
 //! and everything they say about a file is a field of its own.
+use crate::folders::{Folders, OUTSIDE};
 use crate::server::{State, PATIENCE};
 use crate::text::{self, clean};
 use base64::Engine;
@@ -192,14 +193,14 @@ pub fn tags_json(stored: Tags) -> Value {
     v
 }
 
-fn entry_json(e: &Entry) -> Value {
+fn entry_json(folders: &Folders, e: &Entry) -> Value {
     let mut v = json!({ "path": e.path, "name": clean(&e.name), "type": clean(&e.type_name), "folder": e.kind == Kind::Folder });
     if let Some(m) = e.modified.and_then(entry::moment) { v["modified"] = m.into() }
     if e.kind != Kind::Folder {
         v["bytes"] = e.size.into();
         // Its tags aren't "none" but unknown, so nothing is said about them.
         if e.online_only { v["online_only"] = true.into(); return v }
-        let tags = meta::read(&e.path);
+        let tags = folders.reading(&e.path, meta::read).unwrap_or_else(|| Err(OUTSIDE.into()));
         if let Err(e) = &tags { v["tags_error"] = clean(e).into() }
         v["tags"] = tags_json(tags.unwrap_or_default());
     }
@@ -263,15 +264,21 @@ impl State {
     }
 
     pub fn browse(&self, a: Browse) -> Result<Value, String> {
-        let (mut found, left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
+        let (mut found, mut left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
         let (filter, clock) = (a.filter.filter(), Clock::start());
         if !filter.is_empty() {
             let mut kept = vec![];
-            for e in found { clock.check()?; if filter.allows(&e, &tags(&e.path), &shown_facts(&e.path, false)) { kept.push(e) } }
+            for e in found {
+                clock.check()?;
+                match self.folders.reading(&e.path, |p| (tags(p), shown_facts(p, false))) {
+                    Some((t, f)) => if filter.allows(&e, &t, &f) { kept.push(e) },
+                    None => left_out += 1,
+                }
+            }
             found = kept;
         }
         sort(&mut found, a.sort.by(), a.descending);
-        let files = page(found.iter().skip(a.skip).map(entry_json), a.limit.unwrap_or(PAGE).clamp(1, PAGE));
+        let files = page(found.iter().skip(a.skip).map(|e| entry_json(&self.folders, e)), a.limit.unwrap_or(PAGE).clamp(1, PAGE));
         let next = a.skip.saturating_add(files.len());
         let mut v = json!({ "files": files, "total": found.len(), "left_out": left_out });
         if next < found.len() { v["next"] = next.into() }
@@ -279,12 +286,15 @@ impl State {
     }
 
     pub fn filter_counts(&self, a: Where) -> Result<Value, String> {
-        let (found, left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
+        let (listed, mut left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
+        let mut found = vec![];
         let (mut all_tags, mut all_facts, clock) = (HashMap::new(), HashMap::new(), Clock::start());
-        for e in &found {
+        for e in listed {
             clock.check()?;
-            all_tags.insert(e.path.clone(), tags(&e.path));
-            all_facts.insert(e.path.clone(), shown_facts(&e.path, false));
+            let Some((t, f)) = self.folders.reading(&e.path, |p| (tags(p), shown_facts(p, false))) else { left_out += 1; continue };
+            all_tags.insert(e.path.clone(), t);
+            all_facts.insert(e.path.clone(), f);
+            found.push(e);
         }
         let counts = Filter::default().count(&found, &all_tags, &all_facts);
         let mut v = json!({ "files": found.len(), "left_out": left_out });
@@ -301,15 +311,15 @@ impl State {
         let shared = self.locations_are_shared();
         let files = page(a.paths.iter().map(|p| match self.folders.file(&text::path(p)) {
             Err(e) => json!({ "path": p, "error": e }),
-            Ok(path) => {
-                let mut v = entry::load(&path).map_or(Value::Null, |e| entry_json(&e));
-                if !files::is_online_only(&path) {
-                    let f = shown_facts(&path, shared);
+            Ok(path) => self.folders.reading(&path, |path| {
+                let mut v = entry::load(path).map_or(Value::Null, |e| entry_json(&self.folders, &e));
+                if !files::is_online_only(path) {
+                    let f = shown_facts(path, shared);
                     v["facts"] = facts_json(&f);
                     if shared { v["facts"]["location"] = f.spot.map(spot_json).into() }
                 }
                 v
-            }
+            }).unwrap_or_else(|| json!({ "path": p, "error": OUTSIDE })),
         }), MOST_INFO);
         let left = a.paths.len() - files.len();
         let mut v = json!({ "files": files, "not_done": left });
@@ -326,13 +336,14 @@ impl State {
     pub fn photos_in_area(&self, a: Area) -> Result<Value, String> {
         self.still_shared()?;
         a.check()?;
-        let (mut found, left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
+        let (mut found, mut left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
         found.retain(|e| e.kind.is_photo());
         sort(&mut found, SortBy::Name, false);
         let (mut there, mut nowhere, mut away, clock) = (vec![], 0, 0, Clock::start());
         for e in &found {
             clock.check()?;
-            match facts::read(&e.path).spot {
+            let Some(f) = self.folders.reading(&e.path, facts::read) else { left_out += 1; continue };
+            match f.spot {
                 Some(s) => if a.holds(s) { there.push((e, s)) },
                 None if e.online_only || e.sidecar_online_only => away += 1,
                 None => nowhere += 1,
@@ -360,6 +371,7 @@ impl State {
         let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
         let picture = pictures::decode(&Session::start(), &path, side).ok_or("can't be shown on this computer")?;
         drop(turn);
+        self.folders.again(&path)?;
         picture_text(picture)
     }
 
