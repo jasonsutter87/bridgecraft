@@ -58,7 +58,7 @@ pub fn read(path: &Path) -> Facts {
             exif = match ext_of(path).as_str() {
                 "jpg" | "jpeg" => jpeg(r, &mut f),
                 "png" => png(r, &mut f),
-                "psd" | "psb" => { photoshop(r, &mut f); None }
+                "psd" | "psb" => photoshop(r, &mut f),
                 "heic" | "avif" | "webp" => exif::Reader::new().read_from_container(&mut { r }).ok(),
                 "tif" | "tiff" => tiff(r),
                 _ if kind == Kind::Raw => tiff(r),
@@ -159,14 +159,40 @@ fn png(mut r: impl Read + Seek, f: &mut Facts) -> Option<Exif> {
     exif
 }
 
-fn photoshop(mut r: impl Read, f: &mut Facts) {
-    let Some(b) = block(&mut r, 26).filter(|b| b.starts_with(b"8BPS")) else { return };
+fn photoshop(mut r: impl Read + Seek, f: &mut Facts) -> Option<Exif> {
+    let b = block(&mut r, 26).filter(|b| b.starts_with(b"8BPS"))?;
     f.size = be32(&b, 18).zip(be32(&b, 14)).map(|(w, h)| [w, h]);
     f.bits = be16(&b, 22);
     f.mode = match be16(&b, 24) {
         Some(0) => Some("Bitmap"), Some(1) => Some("Grayscale"), Some(2) => Some("Indexed"), Some(3) => Some("RGB"), Some(4) => Some("CMYK"),
         Some(7) => Some("Multichannel"), Some(8) => Some("Duotone"), Some(9) => Some("Lab"), _ => None,
     };
+    // Next a colour table, then a list of numbered blocks, each padded to an even length.
+    const RESOLUTION: u32 = 1005;
+    const PROFILE: u32 = 1039;
+    const EXIF: u32 = 1058;
+    let table = be32(&block(&mut r, 4)?, 0)?;
+    r.seek_relative(table.into()).ok()?;
+    let mut left = be32(&block(&mut r, 4)?, 0)? as u64;
+    let mut exif = None;
+    while left >= 12 {
+        let Some(head) = block(&mut r, 7).filter(|h| h.starts_with(b"8BIM")) else { break };
+        let name = head[6] as u64 | 1; // with its length byte, an even count
+        let Some(len) = r.seek_relative(name as i64).ok().and_then(|_| block(&mut r, 4)).and_then(|b| be32(&b, 0)) else { break };
+        let even = len as u64 + (len as u64 & 1);
+        let id = be16(&head, 4)?;
+        if matches!(id, RESOLUTION | PROFILE | EXIF) {
+            let Some(b) = block(&mut r, even) else { break };
+            match id {
+                // Always per inch, as 16.16 fixed point.
+                RESOLUTION => f.dpi = be32(&b, 0).zip(be32(&b, 8)).map(|(x, y)| [x as f64 / 65536.0, y as f64 / 65536.0]).filter(|d| d[0] > 0.0 && d[1] > 0.0),
+                PROFILE => f.profile = profile_name(&b),
+                _ => exif = raw_exif(b),
+            }
+        } else if r.seek_relative(even as i64).is_err() { break }
+        left = left.saturating_sub(7 + name + 4 + even);
+    }
+    exif
 }
 
 /// TIFF, and the RAW formats built on it. Their directory is usually near the
@@ -225,6 +251,8 @@ fn from_exif(e: &Exif, kind: Kind, ext: &str, f: &mut Facts) {
     let turned = number(e, Tag::Orientation).is_some_and(|o| (5.0..=8.0).contains(&o)) && !matches!(ext, "heic" | "avif");
     if turned { if let Some(s) = &mut f.size { s.reverse() } }
     if matches!(ext, "tif" | "tiff") {
+        const PROFILE: Tag = Tag(exif::Context::Tiff, 34675);
+        if let Some(Value::Undefined(icc, _)) = e.get_field(PROFILE, In::PRIMARY).map(|p| &p.value) { f.profile = profile_name(icc) }
         f.bits = whole(Tag::BitsPerSample);
         f.mode = match number(e, Tag::PhotometricInterpretation).map(|n| n as u32) {
             Some(0 | 1) => Some("Grayscale"), Some(2 | 6) => Some("RGB"), Some(3) => Some("Indexed"), Some(5) => Some("CMYK"), Some(8) => Some("Lab"), _ => None,
@@ -251,7 +279,7 @@ fn from_exif(e: &Exif, kind: Kind, ext: &str, f: &mut Facts) {
         ("On 35 mm film", whole(Tag::FocalLengthIn35mmFilm).map(|n| format!("{n} mm"))),
         ("Program", words(e, Tag::ExposureProgram)),
         ("Metering", words(e, Tag::MeteringMode)),
-        ("White balance", words(e, Tag::WhiteBalance)),
+        ("White balance", number(e, Tag::WhiteBalance).and_then(|n| match n as u32 { 0 => Some("Auto".into()), 1 => Some("Manual".into()), _ => None })),
         ("Flash", words(e, Tag::Flash)),
     ].into_iter().filter_map(|(n, v)| Some((n, v?))).collect();
     f.credits = [("Creator", words(e, Tag::Artist)), ("Copyright", words(e, Tag::Copyright))].into_iter().filter_map(|(n, v)| Some((n, v?))).collect();

@@ -365,9 +365,12 @@ fn facts_from_png_and_photoshop_headers() {
     assert_eq!(f.credits, [("Copyright", "Bo".to_string())]);
 
     let p = d.join("a.psd");
-    fs::write(&p, b"8BPS\0\x01\0\0\0\0\0\0\0\x04\0\0\x01\0\0\0\x02\0\0\x10\0\x04").unwrap();
+    let header = b"8BPS\0\x01\0\0\0\0\0\0\0\x04\0\0\x01\0\0\0\x02\0\0\x10\0\x04";
+    // An unknown block with an odd length first, then 240 pixels per inch.
+    let blocks = [&b"8BIM\x04\x00\x02ab\0\0\0\0\x01z\0"[..], b"8BIM\x03\xED\0\0\0\0\0\x10\0\xF0\0\0\0\x01\0\x01\0\xF0\0\0\0\x01\0\x01"].concat();
+    fs::write(&p, [&header[..], &[0; 4], &(blocks.len() as u32).to_be_bytes(), &blocks].concat()).unwrap();
     let f = facts::read(&p);
-    assert_eq!((f.size, f.bits, f.mode), (Some([512, 256]), Some(16), Some("CMYK")));
+    assert_eq!((f.size, f.bits, f.mode, f.dpi), (Some([512, 256]), Some(16), Some("CMYK"), Some([240.0, 240.0])));
 
     // Broken and empty files say nothing, and never stop the reader.
     for n in ["x.jpg", "x.png", "x.psd", "x.tif", "x.cr2", "x.heic", "x.txt"] {
