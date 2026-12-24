@@ -5,6 +5,8 @@ members = ["core", "app"]
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
+rust-version = "1.95" # what egui needs
 
 # Small debug builds: this is developed on a laptop with little free disk.
 [profile.dev]

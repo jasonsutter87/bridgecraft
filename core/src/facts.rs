@@ -215,7 +215,7 @@ fn profile_name(icc: &[u8]) -> Option<String> {
         b"mluc" => {
             let (len, at) = (be32(d, 20)? as usize, be32(d, 24)? as usize);
             let text = d.get(at..at.checked_add(len)?)?;
-            String::from_utf16_lossy(&text.chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect::<Vec<_>>())
+            String::from_utf16_lossy(&text.as_chunks().0.iter().map(|c| u16::from_be_bytes(*c)).collect::<Vec<_>>())
         }
         _ => return None,
     };

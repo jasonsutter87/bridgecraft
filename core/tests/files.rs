@@ -71,7 +71,7 @@ fn finds_craft_and_yearly_adobe_apps() {
     for p in ["PhotoCraft.app", "Adobe Photoshop 2026/Adobe Photoshop 2026.app", "Adobe Photoshop 2026/Uninstall Adobe Photoshop.app", "Other.app"] {
         fs::create_dir_all(d.join(p)).unwrap();
     }
-    let names: Vec<_> = handoff::find_mac(&[d.clone()]).into_iter().map(|a| a.name).collect();
+    let names: Vec<_> = handoff::find_mac(std::slice::from_ref(&d)).into_iter().map(|a| a.name).collect();
     assert_eq!(names, ["Adobe Photoshop 2026", "PhotoCraft"]);
     fs::remove_dir_all(d).unwrap();
 }
@@ -84,7 +84,7 @@ fn finds_windows_programs() {
         fs::create_dir_all(d.join(p).parent().unwrap()).unwrap();
         fs::write(d.join(p), "").unwrap();
     }
-    let names: Vec<_> = handoff::find_windows(&[d.clone()]).into_iter().map(|a| a.name).collect();
+    let names: Vec<_> = handoff::find_windows(std::slice::from_ref(&d)).into_iter().map(|a| a.name).collect();
     assert_eq!(names, ["Adobe After Effects 2026", "Adobe Lightroom Classic", "Adobe Photoshop 2026", "Adobe Premiere Pro 2026", "PhotoCraft"]);
     fs::remove_dir_all(d).unwrap();
 }
@@ -172,7 +172,7 @@ fn a_shared_sidecar_stays_until_its_last_photo_leaves() {
     for n in ["1.cr3", "1.dng", "1.xmp", "2.png", "2.png.xmp"] { fs::write(d.join(n), n).unwrap() }
     fs::create_dir(d.join("1")).unwrap();
     let (a, b) = (d.join("1.cr3"), d.join("1.dng"));
-    assert_eq!(bin::own_sidecar(&a, &[a.clone()]), None);
+    assert_eq!(bin::own_sidecar(&a, std::slice::from_ref(&a)), None);
     assert_eq!(bin::own_sidecar(&a, &[a.clone(), b]), Some(d.join("1.xmp")));
     assert_eq!(bin::own_sidecar(&d.join("1"), &[d.join("1")]), None);
     assert_eq!(bin::own_sidecar(&d.join("2.png"), &[d.join("2.png")]), Some(d.join("2.png.xmp")));
