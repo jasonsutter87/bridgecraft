@@ -6,7 +6,7 @@ use crate::app::Bridge;
 use crate::commands::Command;
 use crate::widgets::outlined;
 use bridgecraft_core::entry::Stamp;
-use bridgecraft_core::update::place::{started, turn, Place};
+use bridgecraft_core::update::place::{started, turn, Place, BY_HAND};
 use bridgecraft_core::update::{Keys, News, Offer, Seen, Signed, Version, MANIFEST, MANIFEST_SIGNATURE, MOST_MANIFEST, PLATFORM};
 use bridgecraft_core::{files, fsutil};
 use eframe::egui::{self, Ui};
@@ -114,12 +114,7 @@ impl Updates {
     pub fn can(&self) -> bool { self.ask.is_some() }
     pub fn stage(&self) -> Stage { self.board.lock().unwrap().stage.clone() }
     pub fn by_itself(&self) -> bool { !refusal(&self.config).exists() }
-    pub fn set_by_itself(&self, on: bool) -> io::Result<()> {
-        let file = refusal(&self.config);
-        if on { return fsutil::remove_if_there(&file) }
-        std::fs::create_dir_all(&self.config)?;
-        fsutil::replace(&file, b"")
-    }
+    pub fn set_by_itself(&self, on: bool) -> io::Result<()> { fsutil::remember(&refusal(&self.config), !on) }
     fn send(&self, a: Ask) { if let Some(s) = &self.ask { let _ = s.send(a); } }
 }
 
@@ -151,6 +146,9 @@ impl Worker {
         }
     }
 
+    fn turn(&self) -> Result<std::fs::File, String> { turn(&self.config).ok_or_else(|| "another window is doing that now".into()) }
+    /// What a release means for this copy. One that can't replace itself has no use for a package.
+    fn news(&self, s: &Signed) -> Result<News, String> { s.news(self.source.now, self.source.platform.filter(|_| self.source.place.is_ok())) }
     fn file(&self, name: &str) -> PathBuf { self.config.join("updates").join(name) }
     fn show(&self, stage: Stage, message: Option<String>) {
         #[cfg(feature = "test-updates")]
@@ -169,7 +167,7 @@ impl Worker {
     }
 
     fn is_due(&self) -> bool {
-        if refusal(&self.config).exists() { return false }
+        if self.is_off(false) { return false }
         let (last, now) = (files::read(&self.file("looked"), 100).ok().and_then(|b| String::from_utf8(b).ok()?.parse::<u64>().ok()), (self.source.clock)());
         // A clock that was set back doesn't keep us from looking for years.
         last.is_none_or(|l| now < l || now - l >= DAY)
@@ -191,7 +189,7 @@ impl Worker {
         let (stage, text) = match found {
             Ok(News::None) => (Stage::Quiet, format!("BridgeCraft {} is the newest version", self.source.now)),
             Ok(News::ByHand(v)) => {
-                let how = self.source.place.clone().err().unwrap_or_else(|| "Download the new version and install it like the first time".into());
+                let how = self.source.place.clone().err().unwrap_or_else(|| BY_HAND.into());
                 (Stage::ByHand(v, how), format!("BridgeCraft {v} is out"))
             }
             Ok(News::Offer(o)) => { let v = o.version; self.ready = Some(o); (Stage::Ready(v), format!("BridgeCraft {v} is ready to install")) }
@@ -204,38 +202,45 @@ impl Worker {
     /// Nothing is ready any more.
     fn forget(&mut self) {
         self.ready = None;
-        if let Some(_turn) = turn(&self.config) { self.discard() }
+        if let Ok(_turn) = self.turn() { self.discard() }
     }
     /// Only during our turn.
     fn discard(&self) { for name in [MANIFEST, MANIFEST_SIGNATURE, PACKAGE] { let _ = fsutil::remove_if_there(&self.file(name)); } }
 
     /// Asks GitHub, and fetches the package if there is something newer.
     fn find(&self, asked: bool) -> Result<News, Failed> {
-        let _turn = turn(&self.config).ok_or("another window is doing that now")?;
-        // Turning it off counts from the next request on.
-        let is_off = || !asked && refusal(&self.config).exists();
-        let get = |at: String, most| if !is_off() { (self.source.fetch)(&format!("{RELEASES}/{at}"), most) } else { Err("it was turned off".into()) };
-        let latest = |name: &str| get(format!("latest/download/{name}"), MOST_MANIFEST);
+        let _turn = self.turn()?;
+        let latest = |name: &str| self.get(asked, format!("latest/download/{name}"), MOST_MANIFEST);
         let (manifest, signature) = (latest(MANIFEST)?, latest(MANIFEST_SIGNATURE)?);
         let signed = Signed::open(&manifest, &signature, &self.keys)?;
         let mut seen = Seen::read(&self.file("seen"));
         if let Err(e) = seen.take(&signed, &self.keys) { self.note_look()?; return Err(Failed::Older(e)) }
         seen.save(&self.file("seen")).map_err(|e| e.to_string())?;
-        // A copy that can't replace itself has no use for a package.
-        let news = signed.news(self.source.now, self.source.platform.filter(|_| self.source.place.is_ok()))?;
-        let missing = match &news { News::Offer(o) => self.kept(o).is_err().then_some(o), _ => None };
-        if let Some(o) = missing {
-            self.show(Stage::Fetching(o.version), None);
-            let package = get(format!("download/v{}/{}", o.version, o.package.name), o.package.size);
-            let package = package.and_then(|p| o.check(&p, &self.keys).map(|_| p)).map_err(|e| if is_off() { e } else { self.note_failure(o.version).err().unwrap_or(e) })?;
-            for (name, bytes) in [(PACKAGE, &package), (MANIFEST, &manifest), (MANIFEST_SIGNATURE, &signature)] {
-                fsutil::replace_private(&self.file(name), bytes).map_err(|e| format!("it can't be kept: {e}"))?;
+        let news = self.news(&signed)?;
+        if let News::Offer(o) = &news {
+            if self.kept(o).is_err() {
+                let package = self.fetch(asked, o)?;
+                for (name, bytes) in [(PACKAGE, &package), (MANIFEST, &manifest), (MANIFEST_SIGNATURE, &signature)] {
+                    fsutil::replace_private(&self.file(name), bytes).map_err(|e| format!("it can't be kept: {e}"))?;
+                }
             }
         }
         // Last, so that whatever failed is tried again in an hour.
         self.note_look()?;
         Ok(news)
     }
+    /// The package of an offer, once it was checked.
+    fn fetch(&self, asked: bool, o: &Offer) -> Result<Vec<u8>, String> {
+        self.show(Stage::Fetching(o.version), None);
+        let package = self.get(asked, format!("download/v{}/{}", o.version, o.package.name), o.package.size);
+        package.and_then(|p| o.check(&p, &self.keys).map(|_| p)).map_err(|e| if self.is_off(asked) { e } else { self.note_failure(o.version).err().unwrap_or(e) })
+    }
+    /// Turning it off counts from the next request on.
+    fn get(&self, asked: bool, at: String, most: u64) -> Result<Vec<u8>, String> {
+        if self.is_off(asked) { return Err("it was turned off".into()) }
+        (self.source.fetch)(&format!("{RELEASES}/{at}"), most)
+    }
+    fn is_off(&self, asked: bool) -> bool { !asked && refusal(&self.config).exists() }
     /// The second time that a version's package doesn't come or isn't right, the next try is tomorrow.
     fn note_failure(&self, v: Version) -> Result<(), String> {
         let (file, v) = (self.file("failed"), v.to_string());
@@ -252,10 +257,10 @@ impl Worker {
 
     /// Goes on with what another window or an earlier start has fetched. This asks for nothing.
     fn take_up(&mut self) {
-        let Some(_turn) = turn(&self.config) else { return };
+        let Ok(_turn) = self.turn() else { return };
         let read = |name| files::read(&self.file(name), MOST_MANIFEST).ok();
         let Some((manifest, signature)) = read(MANIFEST).zip(read(MANIFEST_SIGNATURE)) else { return };
-        let news = Signed::open(&manifest, &signature, &self.keys).and_then(|s| { Seen::read(&self.file("seen")).take(&s, &self.keys)?; s.news(self.source.now, self.source.platform.filter(|_| self.source.place.is_ok())) });
+        let news = Signed::open(&manifest, &signature, &self.keys).and_then(|s| { Seen::read(&self.file("seen")).take(&s, &self.keys)?; self.news(&s) });
         match news {
             Ok(News::Offer(o)) if self.kept(&o).is_ok() => { self.show(Stage::Ready(o.version), None); self.ready = Some(o) }
             _ => self.discard(),
@@ -266,7 +271,7 @@ impl Worker {
     fn install(&mut self, open: &Path) {
         let (Some(o), Ok(place)) = (self.ready.take(), self.source.place.clone()) else { return };
         self.show(Stage::Installing(o.version), None);
-        let done = turn(&self.config).ok_or_else(|| "another window is doing that now".to_owned()).and_then(|turn| {
+        let done = self.turn().and_then(|turn| {
             let package = self.kept(&o)?;
             let here = place.turn(self.opened)?;
             place.install(&here, &o, &package, &self.keys)?;

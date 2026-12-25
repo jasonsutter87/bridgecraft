@@ -12,10 +12,11 @@ static NEXT: AtomicU64 = AtomicU64::new(0);
 
 pub use attributes::close_to_others;
 
+const OURS: &str = ".bridgecraft-";
 /// An unused hidden name beside `path`, on the same volume so rename is atomic.
 pub fn temp_beside(path: &Path) -> PathBuf {
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    path.with_file_name(format!(".bridgecraft-{}-{n}.tmp", program()))
+    path.with_file_name(format!("{OURS}{}-{n}.tmp", program()))
 }
 /// Two copies of BridgeCraft never use the same name.
 #[cfg(not(target_arch = "wasm32"))]
@@ -40,7 +41,6 @@ pub fn carried(name: &str) -> Option<&str> {
     let is_number = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
     made_by.split_once('-').filter(|(a, b)| is_number(a) && is_number(b) && !name.is_empty()).map(|_| name)
 }
-const OURS: &str = ".bridgecraft-";
 /// Whether a name is one of those.
 pub fn is_temporary(name: &str) -> bool { name.starts_with(OURS) && name.ends_with(".tmp") }
 
@@ -70,6 +70,13 @@ pub fn shown(name: &str) -> String {
 
 pub fn remove_if_there(file: &Path) -> io::Result<()> {
     fs::remove_file(file).or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
+}
+
+/// Keeps a yes or no: an empty file that is there or not. Makes its folder if need be.
+pub fn remember(file: &Path, yes: bool) -> io::Result<()> {
+    if !yes { return remove_if_there(file) }
+    if let Some(d) = file.parent() { fs::create_dir_all(d)? }
+    replace(file, b"")
 }
 
 /// Looks a second time if the first one fails. On Windows a file has no name for a moment

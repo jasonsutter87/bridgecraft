@@ -185,7 +185,8 @@ impl Place {
     }
 }
 const CHANGED: &str = "another version was put in its place since this window opened. Close it and open BridgeCraft again";
-const BY_HAND: &str = "Download the new version and install it like the first time";
+/// For a copy that can't replace itself.
+pub const BY_HAND: &str = "Download the new version and install it like the first time";
 fn cant_change() -> String { format!("You can't change the folder BridgeCraft is in. {BY_HAND}") }
 
 /// See `Place::turn`.
