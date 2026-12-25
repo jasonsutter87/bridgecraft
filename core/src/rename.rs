@@ -187,10 +187,13 @@ struct Running { dir: PathBuf, page: Page, notes: Notes }
 impl Running {
     fn start(dir: PathBuf, part: Part, home: &Path) -> Result<Running, String> {
         let made: HashSet<&String> = part.ops.iter().map(|op| &op.to).collect();
-        let first = |op: &&order::Op| !made.contains(&op.from) || !is_temporary(&op.from);
+        // Only what is there before the rename. A temporary name is made on the way.
+        let is_there = |name: &&String| !made.contains(name) || !is_temporary(name);
         let mut seen = HashSet::new();
-        let files = part.ops.iter().filter(first).filter(|op| seen.insert(&op.from))
-            .map(|op| Ok(Noted { was: op.from.clone(), now: op.from.clone(), look: Some(Look::at(&dir.join(&op.from)).ok_or_else(|| format!("{} isn't there any more", op.from))?), copy: false })).collect::<Result<_, String>>()?;
+        let files = part.ops.iter().map(|op| &op.from).filter(is_there).filter(|name| seen.insert(*name)).map(|name| {
+            let look = Look::at(&dir.join(name)).ok_or_else(|| format!("{name} isn't there any more"))?;
+            Ok(Noted { was: name.clone(), now: name.clone(), look: Some(look), copy: false })
+        }).collect::<Result<_, String>>()?;
         let page = Page { files, ops: part.ops, spare: part.spare, back: false };
         let notes = back::begin(home, &dir, &page)?;
         Ok(Running { dir, page, notes })

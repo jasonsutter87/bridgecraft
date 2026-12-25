@@ -193,7 +193,8 @@ fn a_rename_on_another_disk_at_the_same_path_leaves_the_notes_of_the_first() {
 #[test]
 fn notes_say_nothing_about_other_photos_with_the_same_names() {
     const NAMES: [&str; 4] = ["1.cr3", "2.cr3", "3.cr3", "4.cr3"];
-    for parts in 1..6 {
+    // With and without a tag file that seems to be apart from one of them.
+    for (parts, tags) in (1..6).flat_map(|n| [(n, None), (n, Some("3.xmp"))]) {
         for some in 1..16_usize {
             let p = Place::new(CHAIN.0);
             let (before, away) = (p.files(), p.dir().with_extension("away"));
@@ -201,7 +202,7 @@ fn notes_say_nothing_about_other_photos_with_the_same_names() {
             fs::rename(p.dir(), &away).unwrap();
             fs::create_dir(p.dir()).unwrap();
             let there: Vec<&str> = (0..4).filter(|i| some >> i & 1 == 1).map(|i| NAMES[i]).collect();
-            for n in &there { p.write(n, "another photo, by the same name") }
+            for n in there.iter().copied().chain(tags) { p.write(n, "another photo, by the same name") }
             assert_eq!((p.look(), p.apply(&[(there[0], "trip.cr3")]), p.look()), (None, Ok(()), None), "{there:?} after {parts}");
             fs::remove_dir_all(p.dir()).unwrap();
             fs::rename(&away, p.dir()).unwrap();
@@ -348,6 +349,19 @@ fn another_photo_that_has_the_name_now_is_left_alone() {
     assert_eq!(found.changes, [("3.cr3".into(), Some("2.cr3".into())), ("3.xmp".into(), Some("2.xmp".into()))]);
     assert_eq!(p.back(), Ok(()));
     assert_eq!((&*p.files()["4.cr3"], p.look()), ("another photo", None));
+}
+
+#[test]
+fn a_number_is_free_and_nobody_elses_old_name() {
+    let p = Place::new(&["a.png", "a 2.png", "z.png"]);
+    let before = p.files();
+    p.stop(&[("a.png", "x.png"), ("a 2.png", "y.png"), ("z.png", "w.png")], 2);
+    // The second one was replaced, so it stays.
+    p.remove("y.png");
+    crate::background::pause(std::time::Duration::from_millis(30));
+    for n in ["y.png", "a.png", "a 3.png"] { p.write(n, "new") }
+    assert_eq!(p.look().unwrap().changes, [("x.png".into(), Some("a 4.png".into()))]);
+    assert_eq!((p.back(), &p.files()["a 4.png"]), (Ok(()), &before["a.png"]));
 }
 
 #[test]
