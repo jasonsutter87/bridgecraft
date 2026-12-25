@@ -1,12 +1,13 @@
 //! Favorites and collections. Collections only point at files; they never move them.
 use crate::entry::{self, Entry};
-use crate::{attributes, files, fsutil, rename::Step};
+use crate::clock::Instant;
+use crate::disk::{self as fs, File, TryLockError};
+use crate::{attributes, background, files, fsutil, rename::Step};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::fs::{self, File, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// Room for about a million files.
 const LARGEST: u64 = 256 * 1024 * 1024;
@@ -56,7 +57,7 @@ impl Library {
 
 /// BridgeCraft's own folder. Which folders someone uses is nobody else's business.
 fn make_home(file: &Path) -> Result<(), String> {
-    let Some(d) = file.parent().filter(|d| !d.is_dir()) else { return Ok(()) };
+    let Some(d) = file.parent().filter(|d| !fs::is_dir(d)) else { return Ok(()) };
     fs::create_dir_all(d).map_err(|e| e.to_string())?;
     attributes::close_to_others(d);
     Ok(())
@@ -75,7 +76,7 @@ fn turn(file: &Path) -> Result<Option<File>, String> {
     loop {
         match lock.try_lock() {
             Ok(()) => return Ok(Some(lock)),
-            Err(TryLockError::WouldBlock) if start.elapsed() < PATIENCE => std::thread::sleep(Duration::from_millis(5)),
+            Err(TryLockError::WouldBlock) if start.elapsed() < PATIENCE => background::pause(Duration::from_millis(5)),
             Err(TryLockError::WouldBlock) => return Err("another copy of BridgeCraft is using the library".into()),
             // Some network disks have no locks. Reading it again first still helps there.
             Err(TryLockError::Error(_)) => return Ok(None),
@@ -87,6 +88,11 @@ fn turn(file: &Path) -> Result<Option<File>, String> {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Place { Folder(PathBuf), Collection(String), Computer }
+
+/// How the files of a place are shown.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum View { Thumbnails, Details, List, Map }
 
 /// What a place shows: all of a folder, or the files a collection points at.
 #[derive(Clone, Debug, PartialEq)]

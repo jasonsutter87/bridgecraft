@@ -71,8 +71,9 @@ pub fn jpeg(mut img: RgbaImage, most: usize) -> Result<Vec<u8>, String> {
 }
 
 /// A small file can claim to be a huge picture. Past either of these, we don't try.
-const MOST_PIXELS: u64 = 500_000_000;
-const MOST_BYTES: u64 = 2 << 30;
+/// A page has far less room than a program.
+const MOST_PIXELS: u64 = if cfg!(target_arch = "wasm32") { 100_000_000 } else { 500_000_000 };
+const MOST_BYTES: u64 = if cfg!(target_arch = "wasm32") { 512 << 20 } else { 2 << 30 };
 
 enum Why { TooLarge, Unreadable }
 

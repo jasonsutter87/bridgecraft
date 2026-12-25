@@ -69,7 +69,7 @@ impl Bridge {
         let names: Vec<_> = self.files.selection().map(|e| &e.name).collect();
         ui.label(format!("Move {} to the {}?", count(names.len(), "item"), discard::NAME));
         first_few(ui, names.iter().map(|n| egui::RichText::new(*n).weak()));
-        ui.weak("Tags stay with their files. You can restore them from there.");
+        ui.weak(if crate::WEB { "Here that is a folder of this page, next to the samples." } else { "Tags stay with their files. You can restore them from there." });
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             if ui.button(format!("Move to {}", discard::NAME)).clicked() { acts.push(Act::Bin) }
@@ -129,6 +129,7 @@ fn keys_box(ui: &mut Ui) {
         rows.extend(Command::ALL.iter().filter_map(|c| Some((f(c.shortcut()?), c.name().trim_end_matches('…').to_owned()))));
         for (k, what) in rows { ui.strong(k); ui.label(what); ui.end_row(); }
     });
+    if crate::WEB { return }
     ui.add_space(6.0);
     ui.weak("In review, the number keys work on their own.");
 }

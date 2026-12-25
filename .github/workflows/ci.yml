@@ -70,3 +70,36 @@ jobs:
             target/release/THIRD-PARTY.txt
           if-no-files-found: error
           retention-days: 14
+  web:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # The whole history, because Help > About thanks everyone in it.
+        with:
+          fetch-depth: 0
+      - run: rustup update stable --no-self-update && rustup default stable && rustup component add clippy && rustup target add wasm32-unknown-unknown
+      - run: |
+          file=wasm-bindgen-0.2.130-x86_64-unknown-linux-musl
+          curl -fsSLO "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/$file.tar.gz"
+          echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  $file.tar.gz" | sha256sum --check
+          tar xzf "$file.tar.gz"
+          echo "WASM_BINDGEN=$PWD/$file/wasm-bindgen" >> "$GITHUB_ENV"
+        working-directory: ${{ runner.temp }}
+      # Also finds what compiles for a browser and fails in one.
+      - run: CLIPPY_CONF_DIR=web cargo clippy --locked --profile web --target wasm32-unknown-unknown -p bridgecraft -- -D warnings
+      - run: web/build.sh
+      - run: |
+          npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/browser" playwright-core@1.61.1
+          npx --prefix "$RUNNER_TEMP/browser" playwright-core install --with-deps --only-shell chromium
+          mkdir shots
+          PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright-core/index.js" SHOTS=shots node web/test.mjs
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BridgeCraft-web
+          path: |
+            target/page
+            shots
+          retention-days: 14

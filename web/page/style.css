@@ -1,0 +1,32 @@
+/* The page around the app. Colours are those of app/src/theme.rs. */
+:root { color-scheme: dark; --bg: #1b1b1d; --panel: #222225; --border: #3c3c41; --text: #ececee; --muted: #ababb1; --gold: #f3c877; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+body { display: flex; flex-direction: column; -webkit-user-select: none; user-select: none; }
+a { color: var(--gold); }
+button { padding: 5px 12px; border: 1px solid var(--border); border-radius: 6px; background: #2f2f33; color: inherit; font: inherit; cursor: pointer; }
+button:hover:enabled { border-color: var(--muted); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 12px; border-bottom: 1px solid var(--border); background: var(--panel); }
+header p { flex: 1 1 320px; margin: 0; color: var(--muted); }
+header strong { color: var(--gold); }
+
+main { position: relative; flex: 1; min-height: 0; }
+canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; outline: none; }
+#cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; background: var(--bg); text-align: center; }
+#cover h1 { margin: 0; font-size: 26px; }
+#cover p { max-width: 460px; margin: 0; }
+#cover img { border-radius: 20px; }
+progress { width: min(280px, 70vw); accent-color: var(--gold); }
+#drop { position: absolute; inset: auto 0 56px; width: fit-content; max-width: 90%; margin: auto; padding: 12px 20px; border: 2px solid var(--gold); border-radius: 8px; background: var(--panel); pointer-events: none; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+dialog { -webkit-user-select: text; user-select: text; max-width: 520px; padding: 20px 24px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); color: inherit; }
+dialog::backdrop { background: rgb(0 0 0 / .6); }
+dialog h2 { margin: 0 0 8px; font-size: 20px; }
+dialog li { margin: 4px 0; }
+dialog form { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+@media (max-width: 700px) { header p span { display: none; } }

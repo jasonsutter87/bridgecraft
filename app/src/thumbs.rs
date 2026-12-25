@@ -66,10 +66,7 @@ impl Thumbs {
     pub fn new(ctx: &egui::Context) -> Self {
         let queue: Queue = Default::default();
         let (tx, results) = mpsc::channel();
-        for worker in [Worker::Quick, Worker::AsksSystem] {
-            let (queue, tx, ctx) = (queue.clone(), tx.clone(), ctx.clone());
-            std::thread::spawn(move || work(worker, &queue, &tx, &ctx));
-        }
+        start_workers(&queue, &tx, ctx);
         Thumbs { queue, results, slots: HashMap::new(), clock: 0, requests: 0 }
     }
 
@@ -158,6 +155,28 @@ impl Thumbs {
     pub fn clear_all(&mut self) { self.clear(); self.slots.clear(); pictures::try_all_again() }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn start_workers(queue: &Queue, results: &mpsc::Sender<Made>, ctx: &egui::Context) {
+    for worker in [Worker::Quick, Worker::AsksSystem] {
+        let (queue, results, ctx) = (queue.clone(), results.clone(), ctx.clone());
+        std::thread::spawn(move || work(worker, &queue, &results, &ctx));
+    }
+}
+/// A page has a program beside it that decodes. This passes it the jobs, a few at a time.
+#[cfg(target_arch = "wasm32")]
+fn start_workers(queue: &Queue, results: &mpsc::Sender<Made>, ctx: &egui::Context) {
+    use bridgecraft_core::background::{self, Next};
+    let (queue, results, ctx) = (queue.clone(), results.clone(), ctx.clone());
+    background::keep(move || {
+        if !crate::web::decoder::is_free() { return Next::Rest }
+        let Some((key, from, request)) = queue.0.lock().unwrap().new.pop_back() else { return Next::Rest };
+        let (results, ctx, want) = (results.clone(), ctx.clone(), key.1);
+        let answer = move |img| { let _ = results.send((key, request, img)); ctx.request_repaint() };
+        match want { Want::Icon => answer(None), Want::Picture(side) => crate::web::decoder::decode(&from, side, answer) }
+        Next::Again
+    });
+}
+
 /// What each decoder thread does until the app closes.
 fn work(worker: Worker, queue: &(Mutex<Jobs>, Condvar), results: &mpsc::Sender<Made>, ctx: &egui::Context) {
     let session = Session::start();
@@ -182,6 +201,7 @@ fn work(worker: Worker, queue: &(Mutex<Jobs>, Condvar), results: &mpsc::Sender<M
 
 /// Waits for a job, and says if it is one for the system. Newest first: what is
 /// on screen now matters most.
+#[cfg_attr(target_arch = "wasm32", allow(clippy::disallowed_methods))] // nobody calls it there
 fn next(worker: Worker, queue: &(Mutex<Jobs>, Condvar)) -> (Job, bool) {
     let mut q = queue.0.lock().unwrap();
     loop {

@@ -19,6 +19,8 @@ where they are. Free and open source, with no account and no subscription, on Ma
 [releases page](https://github.com/jasonsutter87/bridgecraft/releases). To hear about it, click
 **Watch** at the top of this page, then **Custom** and **Releases**.
 
+**Just curious?** [Try it in your browser](https://trybridgecraft.com/try/) with sample photos. Nothing to install.
+
 ### Your computer will warn you the first time
 
 BridgeCraft isn't signed by Apple or Microsoft yet. That costs money every year, and we're
@@ -106,6 +108,7 @@ cargo run --release -p bridgecraft -- ~/Pictures
 
 - **Tests:** `cargo test`
 - **Mac app:** `packaging/mac.sh` makes `target/BridgeCraft.app`, signed for your own Mac only. It needs `rsvg-convert` (`brew install librsvg`).
+- **Browser version:** `web/build.sh`. [How it is built and tested](docs/WEB.md)
 - **Where things are:** `core/` reads and writes files and tags, `app/` is the window, and `mcp/` is for AI assistants.
 
 **AI assistants.** `bridgecraft-mcp` lets an assistant look through, tag, rename and open files, only in the folders

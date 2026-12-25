@@ -1,0 +1,169 @@
+// Uses the browser version as a visitor would, in a real browser without a window.
+//
+//   node web/test.mjs [target/page] [chromium|firefox|webkit]
+//
+// Needs `playwright-core` and its browser. PLAYWRIGHT can say where the first is, and
+// SHOTS a folder for pictures of what it saw (not in webkit, where taking them breaks the rules of the page).
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { deflateSync, crc32 } from 'node:zlib';
+
+const [root = 'target/page', kind = 'chromium'] = process.argv.slice(2);
+const playwright = (await import(process.env.PLAYWRIGHT ?? 'playwright-core')).default;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.wasm': 'application/wasm' };
+
+const server = createServer(async (ask, answer) => {
+  const path = normalize(decodeURIComponent(new URL(ask.url, 'http://x').pathname)).replace(/\/$/, '/index.html');
+  try {
+    const body = await readFile(join(root, path));
+    answer.writeHead(200, { 'Content-Type': TYPES[extname(path)] ?? 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' }).end(body);
+  } catch { answer.writeHead(404).end(); }
+});
+await new Promise(ready => server.listen(0, '127.0.0.1', ready));
+const origin = `http://127.0.0.1:${server.address().port}`;
+
+const browser = await playwright[kind].launch({ args: kind === 'chromium' ? ['--enable-unsafe-swiftshader'] : [] });
+const page = await browser.newPage({ viewport: { width: 1360, height: 860 }, acceptDownloads: true });
+const [outside, complaints] = [[], []];
+page.on('request', r => { if (!r.url().startsWith(origin) && !r.url().startsWith('blob:')) outside.push(r.url()); });
+page.on('console', m => { if (m.type() === 'error') complaints.push(m.text()); });
+page.on('pageerror', e => complaints.push(String(e)));
+await page.addInitScript(() => document.addEventListener('securitypolicyviolation', e => console.error(`blocked: ${e.violatedDirective} ${e.blockedURI}`)));
+
+/** What the window shows, in words: see `shown` in app/src/web/mod.rs. */
+const shown = () => page.evaluate(async () => {
+  const app = document.querySelector('script[type=module]').src;
+  return (await import(app.replace('app.js', 'bridgecraft.js'))).shown();
+});
+async function until(what, wanted) {
+  const end = Date.now() + 15_000;
+  let now;
+  do {
+    now = await shown();
+    if (wanted.test(now)) return now;
+    await page.waitForTimeout(50);
+  } while (Date.now() < end);
+  await shot('failed');
+  assert.fail(`${what}: expected ${wanted}, but it shows "${now}"\n${complaints.join('\n')}`);
+}
+let shots = 0;
+const shot = async name => { if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `${kind}-${++shots}-${name}.png`) }); };
+async function step(name, act) { const start = Date.now(); await act(); await shot(name.replaceAll(' ', '-')); console.log(`ok  ${name} (${Date.now() - start} ms)`); }
+
+/** A click at a place in the app, counted from its top left corner. */
+async function click(x, y, how) { const box = await page.locator('#app').boundingBox(); await page.mouse.click(box.x + x, box.y + y, how); }
+const press = keys => page.keyboard.press(keys);
+
+/** A PNG that says how large it is, whatever is in it. */
+function png(wide, high, rows = high) {
+  const chunk = (name, body) => {
+    const both = Buffer.concat([Buffer.from(name), body]);
+    const [size, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    size.writeUInt32BE(body.length); sum.writeUInt32BE(crc32(both));
+    return Buffer.concat([size, both, sum]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(wide, 0); head.writeUInt32BE(high, 4); head.set([8, 2], 8);
+  const row = Buffer.alloc(1 + wide * 3, 200); row[0] = 0;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.concat(Array(rows).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+}
+const file = (name, buffer) => ({ name, mimeType: 'application/octet-stream', buffer });
+
+try {
+  await step('starts with the samples', async () => {
+    await page.goto(`${origin}/`);
+    await page.locator('#cover').waitFor({ state: 'hidden', timeout: 60_000 });
+    await until('the samples', /^World trip, Thumbnails\. 9 items/);
+    await page.waitForTimeout(3000);
+  });
+  await step('sets stars and a label', async () => {
+    await click(400, 250);
+    await until('a click selects', /1 selected.*Now at Boats at sunset\.webp: 5 stars, Green, sea/);
+    await press('3');
+    await until('three stars', /Now at Boats at sunset\.webp: 3 stars, Green/);
+    await press('6');
+    await until('a red label', /3 stars, Red/);
+  });
+  await step('finds by name', async () => {
+    await press('ControlOrMeta+f');
+    await page.waitForTimeout(200);
+    await page.keyboard.type('night');
+    await until('the filter', /2 items, 7 hidden by filters/);
+    await press('ControlOrMeta+a');
+    await press('Backspace');
+    await until('no filter', /9 items(?!, \d+ hidden)/);
+    await press('Escape');
+  });
+  await step('renames with a preview and takes it back', async () => {
+    await click(400, 250);
+    await press('ControlOrMeta+a');
+    await until('all', /9 selected/);
+    await press('F2');
+    await page.waitForTimeout(400);
+    await shot('rename-box');
+    await click(513, 556);
+    await until('the new names', /Renamed 9 files.*_001/);
+    await press('ControlOrMeta+z');
+    await until('the old names', /Restored 9 files/);
+  });
+  await step('reviews one at a time', async () => {
+    await click(400, 250);
+    await press('Space');
+    await until('review', /, Review\./);
+    await press('ArrowRight');
+    await press('4');
+    await until('the next picture', /Review.*Now at Cable car\.webp: 4 stars/);
+    await page.waitForTimeout(1000);
+    await shot('review');
+    await press('Escape');
+    await until('back', /, Thumbnails\./);
+  });
+  await step('adds pictures and refuses what is none', async () => {
+    const bad = png(8, 8); bad.fill(255, 60);
+    await page.setInputFiles('#files', [file('mine.png', png(300, 200)), file('<img src=x onerror=alert(1)>.png', png(20, 20)), file('huge.png', png(60_000, 60_000, 1)), file('bad.jpg', Buffer.from('not a picture')), file('notes.txt', Buffer.from('text'))]);
+    await until('the added pictures', /^Your pictures.* 2 items.*Added 2 pictures\. Not added: huge\.png.*and 2 more/);
+    assert.equal(await page.locator('img[src=x]').count(), 0);
+  });
+  await step('takes a dropped picture', async () => {
+    const data = await page.evaluateHandle(bytes => {
+      const data = new DataTransfer();
+      data.items.add(new File([new Uint8Array(bytes)], 'dropped.png'));
+      return data;
+    }, [...png(40, 30)]);
+    for (const event of ['dragenter', 'dragover', 'drop']) await page.dispatchEvent('#app', event, { dataTransfer: data });
+    await until('the dropped picture', /^Your pictures.* 3 items.*Added 1 picture/);
+  });
+  await step('downloads a copy', async () => {
+    await click(400, 250);
+    await press('5');
+    await until('five stars', /<img src=x onerror=alert\(1\)>\.png: 5 stars/);
+    await click(798, 85);
+    await page.waitForTimeout(300);
+    const [download] = await Promise.all([page.waitForEvent('download'), click(810, 111)]);
+    const bytes = await readFile(await download.path());
+    assert.match(bytes.toString('latin1'), /xmp:Rating/, 'the copy has its stars inside');
+  });
+  await step('shows the map', async () => {
+    await press('ControlOrMeta+[');
+    await until('back', /^World trip/);
+    await click(838, 796);
+    await until('the map', /^World trip, Map/);
+    await page.waitForTimeout(2500);
+  });
+  await step('starts over', async () => {
+    await page.click('#again');
+    await page.locator('#cover').waitFor({ state: 'visible' });
+    await page.locator('#cover').waitFor({ state: 'hidden', timeout: 60_000 });
+    await until('the samples', /^World trip, Thumbnails\. 9 items/);
+    await click(400, 250);
+    await until('as they were', /5 stars, Green/);
+  });
+  assert.deepEqual(outside, [], 'asks only its own server');
+  assert.deepEqual(complaints, [], 'nothing went wrong on the way');
+  console.log(`ok  all of it in ${kind} ${browser.version()}, with no request to anywhere else`);
+} finally {
+  await browser.close();
+  server.close();
+}

@@ -2,6 +2,7 @@
 //! how much that is. Nothing starts this by itself.
 use crate::app::{Bridge, Dialog};
 use crate::text::{count, file_name};
+use bridgecraft_core::background;
 use bridgecraft_core::entry::{size_text, Kind};
 use bridgecraft_core::files::{self, room};
 use bridgecraft_core::meta::sidecar;
@@ -37,7 +38,7 @@ impl Fetching {
     fn start(ctx: &egui::Context, files: Vec<PathBuf>) -> Fetching {
         let (stop, (tell, news), all) = (Arc::new(AtomicBool::new(false)), mpsc::channel(), files.len());
         let (halt, ctx) = (stop.clone(), ctx.clone());
-        std::thread::spawn(move || for f in files {
+        background::once("download", move || for f in files {
             let done = fetch(&f, &halt).map_err(|e| format!("{}: {e}", file_name(&f)));
             if halt.load(Ordering::SeqCst) || tell.send(done).is_err() { break }
             ctx.request_repaint();

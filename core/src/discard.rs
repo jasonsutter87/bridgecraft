@@ -28,17 +28,29 @@ fn no_drives(files: &[PathBuf]) -> Result<(), String> {
 /// Stops at the first file that can't be moved and says which one it was.
 pub fn to_trash(files: &[PathBuf]) -> Result<(), String> {
     no_drives(files)?;
-    #[allow(unused_mut)]
-    let mut bin = trash::TrashContext::default();
-    // The other way drives Finder by script, which needs the user's permission.
-    #[cfg(target_os = "macos")]
-    trash::macos::TrashContextExtMacos::set_delete_method(&mut bin, trash::macos::DeleteMethod::NsFileManager);
+    let mut bin = Bin::new();
     for (file, side) in with_sidecars(files) {
-        for p in [Some(file), side].into_iter().flatten() {
-            bin.delete(&p).map_err(|e| format!("{}: {e}", p.display()))?;
-        }
+        for p in [Some(file), side].into_iter().flatten() { bin.take(&p).map_err(|e| format!("{}: {e}", p.display()))? }
     }
     Ok(())
+}
+
+#[cfg(target_arch = "wasm32")]
+use crate::web::Bin;
+
+#[cfg(not(target_arch = "wasm32"))]
+struct Bin(trash::TrashContext);
+#[cfg(not(target_arch = "wasm32"))]
+impl Bin {
+    fn new() -> Bin {
+        #[allow(unused_mut)]
+        let mut bin = trash::TrashContext::default();
+        // The other way drives Finder by script, which needs the user's permission.
+        #[cfg(target_os = "macos")]
+        trash::macos::TrashContextExtMacos::set_delete_method(&mut bin, trash::macos::DeleteMethod::NsFileManager);
+        Bin(bin)
+    }
+    fn take(&mut self, p: &std::path::Path) -> Result<(), trash::Error> { self.0.delete(p) }
 }
 
 #[cfg(all(test, unix))]
