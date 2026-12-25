@@ -3,7 +3,7 @@
 //   node web/test.mjs [target/page] [chromium|firefox|webkit]
 //
 // Needs `playwright-core` and its browser. PLAYWRIGHT can say where the first is, and
-// SHOTS a folder for pictures of what it saw.
+// SHOTS a folder for pictures of what it saw (not in webkit, where taking them breaks the rules of the page).
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
