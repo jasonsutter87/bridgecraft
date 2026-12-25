@@ -296,6 +296,7 @@ fn tags_that_changed_during_a_ring_are_never_mixed_up_without_a_word() {
                 }
                 let found = p.look();
                 if let Some(c) = &found { put_back(c, &p.home()).unwrap() }
+                assert_eq!(p.look(), None, "{names:?} by us {by_us}, after {parts}: once is enough");
                 let has_own = |(n, text): (&String, &String)| meta::read(&p.dir().join(n)).unwrap().keywords.iter().any(|k| *k == text[..1]);
                 let is_right = p.files().iter().filter(|(n, _)| !n.ends_with(".xmp")).all(has_own);
                 assert!(is_right || found.as_ref().is_some_and(|c| c.left > 0 || !c.parted.is_empty()), "{names:?} by us {by_us}, after {parts}: {found:?}");

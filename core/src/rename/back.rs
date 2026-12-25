@@ -216,8 +216,10 @@ fn offer(list: &Listing, path: &Path, page: &Page) -> Option<CutOff> {
     let tied: HashSet<String> = files.iter().zip(after(page, last)).filter(|(a, b)| a.now != b.now && is_ours(a, &a.now) && is_ours(a, &b.now)).map(|(a, _)| a.was.clone()).collect();
     if tied.is_empty() && (last == page.ops.len() && !page.back || first == 0 && !page.back) { return None }
     files.retain(|f| !f.copy || list.has(f));
+    let unclear: HashSet<String> = files.iter().filter(|f| tied.contains(&f.was)).map(group_of).collect();
     let mut found = plan(list, files, &tied);
-    found.page.files.retain(|f| !tied.contains(&f.was));
+    // What stays with them is done with as well, or it would be offered again on its own.
+    found.page.files.retain(|f| is_temporary(&f.now) || !unclear.contains(&group_of(f)));
     found.notes = Some(path.into());
     // On the way back, a person already read which ones are parted.
     (!tied.is_empty() || !found.changes.is_empty() || !page.back && !found.parted.is_empty()).then_some(found)
