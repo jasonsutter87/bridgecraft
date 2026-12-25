@@ -62,6 +62,13 @@ async function step(name, act) { const start = Date.now(); await act(); await sh
 /** Where "Get the free desktop app" is in the menu of a file. */
 const LINK_IN_MENU = 190;
 
+/** Opens the menu at the top of the window. Its first frame only measures it, so one more has to follow. */
+async function openMenu() {
+  await click(798, 85);
+  await until('the menu', /A menu is open$/);
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+}
+
 /** A click at a place in the app, counted from its top left corner. */
 async function click(x, y, how) { const box = await page.locator('#app').boundingBox(); await page.mouse.click(box.x + x, box.y + y, how); }
 const press = keys => page.keyboard.press(keys);
@@ -159,8 +166,7 @@ try {
     await click(400, 250);
     await press('5');
     await until('five stars', /<img src=x onerror=alert\(1\)>\.png: 5 stars/);
-    await click(798, 85);
-    await page.waitForTimeout(300);
+    await openMenu();
     const [download] = await Promise.all([page.waitForEvent('download'), click(810, 111)]);
     const bytes = await readFile(await download.path());
     assert.match(bytes.toString('latin1'), /xmp:Rating/, 'the copy has its stars inside');
@@ -182,8 +188,7 @@ try {
   });
   await step('opens a link in a tab of its own', async () => {
     await page.context().route('https://trybridgecraft.com/**', r => r.fulfill({ contentType: 'text/html', body: 'the site' }));
-    await click(798, 85);
-    await page.waitForTimeout(300);
+    await openMenu();
     const [tab] = await Promise.all([page.context().waitForEvent('page', { timeout: 5000 }), click(810, LINK_IN_MENU)]);
     await tab.waitForLoadState();
     assert.match(tab.url(), /^https:\/\/trybridgecraft\.com\//);

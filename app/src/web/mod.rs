@@ -110,7 +110,7 @@ impl Page {
         Page { app }
     }
 
-    fn in_words(&self) -> String {
+    fn in_words(&self, ctx: &egui::Context) -> String {
         let app = &self.app;
         let view = if app.review { "Review" } else { VIEWS.iter().find(|v| v.0 == app.look.view).map_or("", |v| v.2) };
         let current = app.files.current().map_or(String::new(), |e| {
@@ -118,7 +118,8 @@ impl Page {
             let tags = [Some(facet_text(Facet::Rating, &t.rating.to_string())), (!t.label.is_empty()).then_some(t.label)].into_iter().flatten().chain(t.keywords);
             format!(". Now at {}: {}", e.name, tags.collect::<Vec<_>>().join(", "))
         });
-        format!("{}, {view}. {}{current}", app.name_of(&app.history.place), app.status_text())
+        let menu = if egui::Popup::is_any_open(ctx) { ". A menu is open" } else { "" };
+        format!("{}, {view}. {}{current}{menu}", app.name_of(&app.history.place), app.status_text())
     }
 
     fn take_news(&mut self) {
@@ -139,7 +140,7 @@ impl eframe::App for Page {
         self.app.frame(ui);
         open_links(ui.ctx());
         ui.ctx().request_repaint_after(if busy { Duration::ZERO } else { IDLE });
-        SHOWN.set(self.in_words());
+        SHOWN.set(self.in_words(ui.ctx()));
     }
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] { crate::theme::color::BG.to_normalized_gamma_f32() }
 }
