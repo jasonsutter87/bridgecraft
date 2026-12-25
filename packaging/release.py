@@ -4,7 +4,6 @@
   release.py version              the version, from Cargo.toml
   release.py pack FOLDER FILE     an update package of what is in FOLDER
   release.py keys FOLDER          fails unless main.pub and spare.pub are two real keys
-  release.py check FOLDER KEYS    fails unless FOLDER has exactly the files of a release
   release.py workflow             fails if release.yml uses a cache, or an action that isn't pinned
   release.py notes                what CHANGELOG.md says about this version
   release.py private PROGRAM…     fails if a program names the home folder of who built it
@@ -16,10 +15,6 @@ import base64, gzip, json, os, pathlib, re, sys, tarfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Copies older than this can't go to the new version by themselves. So far, all can.
 OLDEST = "0.0.0"
-# The first bytes of each kind of file.
-KINDS = {".gz": b"\x1f\x8b", ".zip": b"PK\3\4", ".exe": b"MZ", ".AppImage": b"\x7fELF", ".deb": b"!<arch>\n", ".rpm": b"\xed\xab\xee\xdb"}
-# Compiled in for tests only, by the feature `test-updates`.
-TEST_MARK = b"BRIDGECRAFT_TEST_UPDATES"
 
 
 def version():
@@ -29,12 +24,6 @@ def version():
 
 
 def updates(v): return {p: f"BridgeCraft-{v}-{p}.update.tar.gz" for p in ("mac-universal", "windows-x64")}
-
-
-def expected(v):
-    people = ["mac-universal.dmg", "windows-x64-setup.exe", "windows-x64-portable.zip"]
-    people += [f"linux-{cpu}.{kind}" for cpu in ("x64", "arm64") for kind in ("AppImage", "deb", "rpm")]
-    return sorted([f"BridgeCraft-{v}-{n}" for n in people] + list(updates(v).values()))
 
 
 def pack(folder, file):
@@ -61,22 +50,6 @@ def keys(folder):
         except ValueError: raw = b""
         if len(raw) != 42 or raw[:2] != b"Ed": sys.exit(f"{folder}/{name}.pub holds no real key yet. docs/SIGNING.md says how to make one.")
     if lines[0] == lines[1]: sys.exit("the main key and the spare are the same")
-
-
-def check(folder, key_folder):
-    v, folder = version(), pathlib.Path(folder)
-    found = sorted(f.name for f in folder.iterdir())
-    if found != expected(v): sys.exit(f"not the files of a release.\nmissing: {set(expected(v)) - set(found)}\nextra: {set(found) - set(expected(v))}")
-    for f in folder.iterdir():
-        start = KINDS.get(f.suffix, b"")
-        with f.open("rb") as opened:
-            if opened.read(len(start)) != start: sys.exit(f"{f.name} isn't what its name says")
-    # Every copy must be able to check the versions after it.
-    for name in updates(v).values():
-        with tarfile.open(folder / name) as tar:
-            app = next(tar.extractfile(m).read() for m in tar if m.name.split("/")[-1] in ("BridgeCraft", "BridgeCraft.exe"))
-        if TEST_MARK in app: sys.exit(f"{name} was built for tests")
-        if any(line.encode() not in app for line in key_lines(key_folder)): sys.exit(f"{name} doesn't hold the public keys")
 
 
 def workflow():
@@ -118,7 +91,7 @@ def manifest(folder):
     (folder / "update.json").write_text(json.dumps(says, indent=1) + "\n", "utf-8")
 
 
-DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "check": check, "workflow": workflow, "notes": notes, "signing": signing, "private": private, "manifest": manifest}
+DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "workflow": workflow, "notes": notes, "signing": signing, "private": private, "manifest": manifest}
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in DO: sys.exit(__doc__)
     DO[sys.argv[1]](*sys.argv[2:])

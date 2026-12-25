@@ -1,12 +1,12 @@
 #!/bin/bash
-# Checks the files of a release, signs what the app's updater takes, and adds
-# update.json and SHA256SUMS. It compiles nothing, so nothing else runs beside the key.
+# Signs what the app's updater takes, and adds update.json and SHA256SUMS, both signed too.
+# check.py has looked at the files before. This is the only part of a release that needs
+# the key: it works anywhere that has minisign and Python, and opens no file it signs.
 #   UPDATE_KEY_PASSWORD=… packaging/sign-release.sh FILES PUBLIC-KEYS PRIVATE-KEY
 set -euo pipefail
 cd "$(dirname "$0")/.."
 files=$1 public=$2 private=$3
 python3 packaging/release.py keys "$public"
-python3 packaging/release.py check "$files" "$public"
 
 # Signed, and then checked with the keys that are in the app.
 sign() {
@@ -19,4 +19,6 @@ python3 packaging/release.py manifest "$files"
 sign "$files/update.json"
 # Their signatures are in update.json.
 rm "${files:?}"/*.update.tar.gz.minisig
-(cd "$files" && sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS .)
+sums=$(cd "$files" && shasum -a 256 -- *)
+echo "$sums" > "$files/SHA256SUMS"
+sign "$files/SHA256SUMS"
