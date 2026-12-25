@@ -127,6 +127,14 @@ fn keep_created(f: &File, old: &fs::Metadata) {
 #[cfg(not(any(windows, target_os = "macos")))]
 fn keep_created(_: &File, _: &fs::Metadata) {}
 
+/// Characters that can't be seen, or that change the order of the text around them.
+pub fn unseen(c: char) -> bool {
+    c.is_control() || matches!(c,
+        '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}' | '\u{1160}' | '\u{17b4}' | '\u{17b5}' | '\u{180b}'..='\u{180f}'
+        | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{3164}' | '\u{fe00}'..='\u{fe0f}'
+        | '\u{feff}' | '\u{ffa0}' | '\u{fff9}'..='\u{fffb}' | '\u{1d173}'..='\u{1d17a}' | '\u{e0000}'..='\u{e0fff}')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

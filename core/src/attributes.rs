@@ -103,6 +103,23 @@ pub fn allow_downloads() {
     }
 }
 
+/// Where drives are mounted, from the system's own list. No drive is asked anything.
+#[cfg(target_os = "macos")]
+pub fn mount_points() -> Vec<std::path::PathBuf> {
+    use std::os::unix::ffi::OsStrExt;
+    const MOST: usize = 1024;
+    // SAFETY: all zeros is a valid record, and the call is told how many bytes it may write.
+    let (all, n) = unsafe {
+        let mut all = vec![std::mem::zeroed::<libc::statfs>(); MOST];
+        let n = libc::getfsstat(all.as_mut_ptr(), std::mem::size_of_val(&all[..]) as libc::c_int, libc::MNT_NOWAIT);
+        (all, n)
+    };
+    all.iter().take(n.max(0) as usize).map(|m| {
+        let name: Vec<u8> = m.f_mntonname.iter().take_while(|c| **c != 0).map(|c| *c as u8).collect();
+        std::ffi::OsStr::from_bytes(&name).into()
+    }).collect()
+}
+
 /// How many bytes the disk of this folder still has room for.
 #[cfg(unix)]
 #[allow(clippy::unnecessary_cast)] // the types differ between systems

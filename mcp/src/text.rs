@@ -1,6 +1,7 @@
 //! Text that came from a file, made safe to show. Whoever made the file chose
 //! it, so it may be long, invisible, or written to mislead.
 
+use bridgecraft_core::fsutil::unseen;
 use serde_json::Value;
 use std::path::PathBuf;
 
@@ -65,13 +66,6 @@ pub fn check<'a>(what: &str, s: &'a str, longest: usize) -> Result<&'a str, Stri
     if s.chars().count() > longest { return Err(format!("{what} is longer than {longest} characters")) }
     if clean(s) != s { return Err(format!("{what} has characters that can't be seen")) }
     Ok(s)
-}
-
-fn unseen(c: char) -> bool {
-    c.is_control() || matches!(c,
-        '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}' | '\u{1160}' | '\u{17b4}' | '\u{17b5}' | '\u{180b}'..='\u{180f}'
-        | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{3164}' | '\u{fe00}'..='\u{fe0f}'
-        | '\u{feff}' | '\u{ffa0}' | '\u{fff9}'..='\u{fffb}' | '\u{1d173}'..='\u{1d17a}' | '\u{e0000}'..='\u{e0fff}')
 }
 
 #[cfg(test)]

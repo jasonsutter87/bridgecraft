@@ -2,6 +2,7 @@
 //! list is asked for at once. Everything else is asked on a thread for each drive,
 //! and nothing here ever waits for an answer. No drive is looked into.
 use crate::entry::{Entry, Kind};
+use crate::fsutil;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -42,9 +43,14 @@ impl Drive {
     /// "Work Drive (D:)", or "Drive (D:)" for one without a name.
     pub fn label(&self) -> String {
         let kind = self.about.as_ref().map_or("Drive", |a| a.kind);
-        let name = self.about.as_ref().map(|a| a.name.trim()).filter(|n| !n.is_empty());
-        if let Some(l) = letter(&self.path) { return format!("{} ({l}:)", name.unwrap_or(kind)) }
-        name.map(str::to_owned).unwrap_or_else(|| self.path.file_name().map_or_else(|| "System disk".into(), |n| n.to_string_lossy().into_owned()))
+        let name = self.about.as_ref().map(|a| tidy(&a.name)).filter(|n| !n.is_empty());
+        if let Some(l) = letter(&self.path) { return format!("{} ({l}:)", name.as_deref().unwrap_or(kind)) }
+        name.unwrap_or_else(|| self.plain_label())
+    }
+    /// The same without what the volume is called: "Drive (D:)", or the name of its folder.
+    pub fn plain_label(&self) -> String {
+        if let Some(l) = letter(&self.path) { return format!("Drive ({l}:)") }
+        self.path.file_name().map_or_else(|| "System disk".into(), |n| tidy(&n.to_string_lossy()))
     }
     /// What it is, or why it can't be used now.
     pub fn says(&self) -> &'static str {
@@ -65,6 +71,13 @@ impl Drive {
     }
 }
 
+/// A volume's name as it can be shown. Whoever made the volume chose it, so it may be endless,
+/// or have characters that can't be seen or that turn text around to look like another drive.
+fn tidy(name: &str) -> String {
+    const LONGEST: usize = 255;
+    name.chars().filter(|c| !fsutil::unseen(*c)).take(LONGEST).collect::<String>().trim().to_owned()
+}
+
 /// The letter of `D:\`.
 fn letter(root: &Path) -> Option<char> {
     match root.to_str()?.as_bytes() { [l, b':'] | [l, b':', b'\\' | b'/'] if l.is_ascii_alphabetic() => Some(l.to_ascii_uppercase() as char), _ => None }
@@ -74,6 +87,8 @@ fn letter(root: &Path) -> Option<char> {
 /// renamed or thrown away. A link to a drive is only a link.
 pub fn is_drive(path: &Path) -> bool {
     if path.parent().is_none() || path.file_name().is_none() { return true }
+    // Windows drops dots and spaces at the end of a name, so `C:\...` is `C:\` to it.
+    if cfg!(windows) && path.file_name().is_some_and(|n| n.to_string_lossy().trim_end_matches(['.', ' ']).is_empty()) { return true }
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
@@ -85,6 +100,27 @@ pub fn is_drive(path: &Path) -> bool {
     #[cfg(not(unix))]
     false
 }
+
+/// Whether a drive is mounted somewhere in this folder. What would happen to the folder
+/// would happen to the drive as well.
+#[cfg(unix)]
+pub fn holds_a_drive(folder: &Path) -> bool {
+    // Mount points are listed with all links followed. The folder may be a link itself, which holds nothing.
+    let Some(real) = folder.parent().and_then(|p| std::fs::canonicalize(p).ok()).and_then(|p| Some(p.join(folder.file_name()?))) else { return false };
+    if real.symlink_metadata().map_or(true, |m| !m.is_dir()) { return false }
+    mount_points().iter().any(|m| m.starts_with(&real))
+}
+#[cfg(not(unix))]
+pub fn holds_a_drive(_: &Path) -> bool { false }
+
+/// An ordinary folder of this system with something mounted in it.
+#[cfg(all(test, unix))]
+pub fn folder_around_a_mount() -> Option<PathBuf> { mount_points().iter().filter_map(|m| m.parent()).find(|p| p.parent().is_some() && p.is_dir() && !is_drive(p)).map(Path::to_path_buf) }
+
+#[cfg(target_os = "macos")]
+fn mount_points() -> Vec<PathBuf> { crate::attributes::mount_points() }
+#[cfg(all(unix, not(target_os = "macos")))]
+fn mount_points() -> Vec<PathBuf> { in_table(&table()).collect() }
 
 enum Note { Watch(bool), Answer(PathBuf, Option<About>), Stop }
 
@@ -244,8 +280,7 @@ fn volumes() -> impl Iterator<Item = std::fs::DirEntry> { std::fs::read_dir("/Vo
 #[cfg(not(any(windows, target_os = "macos")))]
 impl Source for System {
     fn roots(&self) -> Vec<PathBuf> {
-        let table = crate::files::read(Path::new("/proc/self/mounts"), crate::files::LARGEST).unwrap_or_default();
-        mounted(&String::from_utf8_lossy(&table))
+        mounted(&table())
     }
     fn about(&self, root: &Path) -> Option<About> {
         if !std::fs::metadata(root).ok()?.is_dir() { return None }
@@ -253,13 +288,19 @@ impl Source for System {
     }
 }
 
-/// `/` and the usual places for other drives, from the system's own table. Reading
-/// that asks no drive anything.
+/// The system's own table of what is mounted. Reading that asks no drive anything.
+#[cfg(not(any(windows, target_os = "macos")))]
+fn table() -> String {
+    String::from_utf8_lossy(&crate::files::read(Path::new("/proc/self/mounts"), crate::files::LARGEST).unwrap_or_default()).into_owned()
+}
+#[cfg(any(test, not(any(windows, target_os = "macos"))))]
+fn in_table(table: &str) -> impl Iterator<Item = PathBuf> + '_ { table.lines().filter_map(|l| l.split(' ').nth(1)).map(|p| PathBuf::from(plain(p))) }
+
+/// `/` and the usual places for other drives.
 #[cfg(any(test, not(any(windows, target_os = "macos"))))]
 fn mounted(table: &str) -> Vec<PathBuf> {
     const PLACES: [&str; 3] = ["/media", "/run/media", "/mnt"];
-    let at = table.lines().filter_map(|l| l.split(' ').nth(1)).map(|p| PathBuf::from(plain(p)));
-    let mut all: Vec<PathBuf> = at.filter(|p| PLACES.iter().any(|d| p.starts_with(d))).chain(std::iter::once("/".into())).collect();
+    let mut all: Vec<PathBuf> = in_table(table).filter(|p| PLACES.iter().any(|d| p.starts_with(d))).chain(std::iter::once("/".into())).collect();
     all.sort();
     all.dedup();
     all
@@ -322,6 +363,9 @@ mod tests {
         assert_eq!((label("E:\\", "", "Drive"), label("z:/", " ", "Network drive")), ("Drive (E:)".into(), "Network drive (Z:)".into()));
         assert_eq!((label("/Volumes/Card", "Card", "Drive"), label("/", "", "Drive")), ("Card".into(), "System disk".into()));
         assert_eq!(Drive::new("F:\\".into()).label(), "Drive (F:)", "before it answers");
+        // A name can't pass for another drive, or for none, or take up the whole window.
+        assert_eq!(label("D:\\", "\u{202e}yalp\u{202c}\u{7}\n Card\u{200b}", "Drive"), "yalp Card (D:)");
+        assert_eq!((label("D:\\", "\u{200f}\u{1}", "Drive"), label("D:\\", &"a".repeat(9000), "Drive").len()), ("Drive (D:)".into(), 260));
     }
     #[test]
     fn mounts_are_read_from_the_table() {
@@ -339,6 +383,19 @@ mod tests {
         assert!(s.about(ours).is_some() && is_drive(ours));
         assert_eq!(s.about(Path::new(if cfg!(windows) { "?:\\" } else { "/Volumes/none here" })), None);
     }
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_with_a_drive_in_it_is_known() {
+        let mounted = mount_points();
+        assert!(mounted.contains(&"/".into()) && mounted.iter().all(|m| m.is_absolute()), "{mounted:?}");
+        // `/dev` is a disk of its own on every system here, and only the root is around it.
+        assert!(holds_a_drive(Path::new("/dev")) && !holds_a_drive(Path::new("/none here")));
+        if let Some(p) = folder_around_a_mount() { assert!(holds_a_drive(&p) && !is_drive(&p), "{}", p.display()) }
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir(d.path().join("sub")).unwrap();
+        std::os::unix::fs::symlink("/", d.path().join("link")).unwrap();
+        for n in ["sub", "link", "none"] { assert!(!holds_a_drive(&d.path().join(n)), "{n}") }
+    }
     #[test]
     fn only_drives_are_drives() {
         let d = tempfile::tempdir().unwrap();
@@ -348,6 +405,8 @@ mod tests {
         assert!(!is_drive(&sub) && !is_drive(&d.path().join("a.jpg")) && !is_drive(&d.path().join("none")));
         assert!(is_drive(Path::new("/")));
         for top in if cfg!(windows) { &["C:\\", "D:", "\\\\server\\share\\"][..] } else { &["/dev"][..] } { assert!(is_drive(Path::new(top)), "{top}") }
+        #[cfg(windows)]
+        for top in ["C:\\...", "C:\\ ", "C:\\. ."] { assert!(is_drive(Path::new(top)), "{top}") }
         #[cfg(unix)]
         { std::os::unix::fs::symlink("/", d.path().join("link")).unwrap(); assert!(!is_drive(&d.path().join("link"))) }
     }
