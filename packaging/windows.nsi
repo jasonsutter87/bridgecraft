@@ -17,6 +17,8 @@ InstallDir "$LOCALAPPDATA\Programs\BridgeCraft"
 RequestExecutionLevel user
 ManifestDPIAware true
 SetCompressor /SOLID lzma
+; So that the same files always give the same setup program. check.py relies on it.
+SetDateSave off
 
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey ProductName BridgeCraft

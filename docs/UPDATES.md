@@ -4,7 +4,7 @@ BridgeCraft can look for a new version of itself, so that you get fixes without 
 
 ## What it does
 
-- **When.** Between ten seconds and a minute after it starts, and then once a day while it is open. If GitHub can't be reached or the download fails, it tries again after an hour. **Help > Check for updates** looks right away.
+- **When.** Between ten seconds and a minute after it starts, and then once a day while it is open. If GitHub can't be reached or the download fails, it tries again after an hour. A download that fails twice waits for the next day. **Help > Check for updates** looks right away.
 - **What it asks for.** Two small files from the [releases page](https://github.com/jasonsutter87/bridgecraft/releases) of this project on GitHub: the number of the newest version, and its signature. Only if there is something newer does it download that.
 - **What it sends.** The question itself, with the name BridgeCraft and its version. As with any website, GitHub also sees your internet address. Nothing about you, your computer or your files is sent, and nobody counts who asks.
 - **What you see.** Nothing, until a new version is ready. Then the bar at the bottom has a button, **Restart to update**. It is up to you when you press it. Nothing is installed before that, and never while something is being saved or downloaded.
@@ -26,7 +26,9 @@ Untick **Help > Check once a day**. BridgeCraft then never asks by itself, also 
 | Linux, `.deb` or `.rpm` | The same. Install the new package over the old one. BridgeCraft never changes what your system's package manager put there |
 | Built from the source | With `--release` it tells you, like on Linux. Otherwise it never looks |
 
-Only one copy of BridgeCraft at a time installs or clears away an update, also when two people on one computer share it.
+Only one copy of BridgeCraft at a time installs or clears away an update, also when two people on one computer share it. A window that is still open from before an update can't install another one: close it and open BridgeCraft again. What anyone else leaves beside the app is never put in.
+
+On a Mac, the app has to be on a disk in the APFS format, like every Mac's own disk since 2017. On another one it says that it can't replace itself, and leads you to the download.
 
 If BridgeCraft may not change the folder it is in, it says so and leads you to the download.
 

@@ -4,13 +4,14 @@
   release.py version              the version, from Cargo.toml
   release.py pack FOLDER FILE     an update package of what is in FOLDER
   release.py keys FOLDER          fails unless main.pub and spare.pub are two real keys
-  release.py workflow             fails if release.yml uses a cache, or an action that isn't pinned
+  release.py workflow             fails if release.yml uses a cache or an action that isn't pinned, or opens downloads beside the key
+  release.py match FOLDER [all]   fails unless the files in FOLDER have the SHA-256 in $SUMS
   release.py notes                what CHANGELOG.md says about this version
   release.py private PROGRAM…     fails if a program names the home folder of who built it
   release.py signing              fails unless everything for Apple and Microsoft is set
   release.py manifest FOLDER      writes update.json from the packages and their signatures
 """
-import base64, gzip, json, os, pathlib, re, sys, tarfile
+import base64, gzip, hashlib, json, os, pathlib, re, sys, tarfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Copies older than this can't go to the new version by themselves. So far, all can.
@@ -24,6 +25,23 @@ def version():
 
 
 def updates(v): return {p: f"BridgeCraft-{v}-{p}.update.tar.gz" for p in ("mac-universal", "windows-x64")}
+
+
+def expected(v):
+    """The files that each job hands over."""
+    names = {"files-mac": ["mac-universal.dmg", "mac-universal.update.tar.gz"],
+             "files-windows": ["windows-x64-setup.exe", "windows-x64-portable.zip", "windows-x64.update.tar.gz"],
+             **{f"files-linux-{cpu}": [f"linux-{cpu}.{kind}" for kind in ("AppImage", "deb", "rpm")] for cpu in ("x64", "arm64")}}
+    return {job: {f"BridgeCraft-{v}-{n}" for n in files} for job, files in names.items()}
+
+
+def match(folder, whole=None):
+    """Against the lines of SHA256SUMS that check.py gave, in the variable SUMS."""
+    sums = {name: s for s, name in (line.split("  ") for line in os.environ["SUMS"].splitlines() if line)}
+    found = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in pathlib.Path(folder).iterdir() if f.is_file() and not f.is_symlink() or sys.exit(f"{f} isn't a file")}
+    wrong = sorted(n for n in found if found[n] != sums.get(n))
+    if wrong or not found: sys.exit(f"these aren't the files that were checked: {', '.join(wrong) or 'there are none'}")
+    if whole and set(found) != set().union(*expected(version()).values()): sys.exit(f"these aren't all the files of a release: {', '.join(sorted(found))}")
 
 
 def pack(folder, file):
@@ -60,6 +78,8 @@ def workflow():
         if not uses: continue
         if "cache@" in uses[1] or uses[1].startswith("azure/artifact-signing-action@") and not re.search(r"^ +cache-dependencies: false\b", step, re.M): sys.exit(f"release.yml: this step uses a cache:\n{step}")
         if not re.search(r"@[0-9a-f]{40}$", uses[1]): sys.exit(f"release.yml: {uses[1]} isn't pinned to a commit")
+    for name, job in re.findall(r"^  ([\w-]+):\n(.*?)(?=^  [\w-]+:\n|\Z)", text, re.M | re.S):
+        if "secrets.UPDATE_KEY" in job and re.search(r"check\.py|unsquashfs|bsdtar|tar -x|7z", job): sys.exit(f"release.yml: the job {name} holds the key, and opens downloads")
 
 
 def private(*programs):
@@ -91,7 +111,7 @@ def manifest(folder):
     (folder / "update.json").write_text(json.dumps(says, indent=1) + "\n", "utf-8")
 
 
-DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "workflow": workflow, "notes": notes, "signing": signing, "private": private, "manifest": manifest}
+DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "match": match, "workflow": workflow, "notes": notes, "signing": signing, "private": private, "manifest": manifest}
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in DO: sys.exit(__doc__)
     DO[sys.argv[1]](*sys.argv[2:])

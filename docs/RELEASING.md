@@ -14,7 +14,7 @@ The first time, do [SIGNING.md](SIGNING.md) first: both keys must be in place.
    git switch main && git pull
    git tag v0.1.1 && git push origin v0.1.1
    ```
-5. Open the **Release** run on the [Actions page](https://github.com/jasonsutter87/bridgecraft/actions/workflows/release.yml). After about half an hour it waits for you. Choose **Review deployments**, tick **release**, and **Approve and deploy**. It then opens every download, checks that each holds what was built, and signs.
+5. Open the **Release** run on the [Actions page](https://github.com/jasonsutter87/bridgecraft/actions/workflows/release.yml). After about half an hour it waits for you. Choose **Review deployments**, tick **release**, and **Approve and deploy**. By then every download was opened and compared with what was built. Now it signs exactly those files.
 6. Open the draft on the [releases page](https://github.com/jasonsutter87/bridgecraft/releases). Download the file for your own computer and try it.
 7. Choose **Edit**, keep **Set as the latest release** ticked, and **Publish release**. From now on people get it.
 8. In the website's folder: `node scripts/sync.mjs`.
