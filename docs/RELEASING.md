@@ -8,11 +8,13 @@ GitHub builds and tries everything. You sign it, on your own Mac. Nobody sees an
 
 ## The first release, 0.1.0
 
-This is done already: both keys are made and in the app, the version and the text of the release are written, and the settings on GitHub are on. This is what is left. Type the commands in the Terminal, in the project's folder, one line at a time.
+This is done already: both keys are made and in the app, the version and the text of the release are written, and the settings on GitHub are on. This is what is left.
+
+Open the Terminal and go to the project's folder: the main copy, not a worktree or another copy beside it. Type `cd`, a space, and drag the folder from the Finder into the window. Then press Enter. In the commands below, that is the line `cd path/to/bridgecraft`. Type one line at a time.
 
 **Before the day**
 
-1. **Your backups.** Open both copies of `BridgeCraft-keys`, on the USB stick and in your password manager, and see that `main.key` and `spare.key` are there. `spare.key` shouldn't be on your computer any more.
+1. **Your backups.** Open them wherever you keep the two copies. In each there must be the two files `main.key` and `spare.key`, not only their passwords: a password without its file can't sign anything, and a file without its password can't either. `spare.key` shouldn't be on your computer any more.
 2. **Two-step sign-in.** On GitHub, under [Settings > Password and authentication](https://github.com/settings/security), it should say that two-factor authentication is on. Whoever gets into your account could offer people a false download, so this matters.
 3. **No key on GitHub.** This lists what GitHub holds for releases:
    ```
@@ -25,21 +27,24 @@ This is done already: both keys are made and in the app, the version and the tex
 4. **Merge** the pull request for 0.1.0, once everything in it is green.
 5. **Get exactly that**, and see which commit it is:
    ```
+   cd path/to/bridgecraft
    git switch main && git pull
    git rev-parse HEAD
    ```
-   The last line is a number of 40 letters and digits: the commit. The review of 0.1.0 ends with such a number too. If it is another one, because merging makes a new commit, this has to print nothing, with the review's number in the place of `REVIEWED`:
+   The last line is a number of 40 letters and digits: the merged commit. **Keep it**, because the next steps ask for it. It is *not* the number that was reviewed, and that is right: merging always makes a new commit, with a new number. What has to be the same is what is in it. So put the reviewed number in the place of `REVIEWED` here:
    ```
    git diff REVIEWED HEAD
    ```
-   If it prints anything, something was changed after the review. Stop, and ask why.
+   It has to print nothing. If it prints anything, something was changed after the review: stop, and ask why.
 6. **Keep the signing scripts** outside the project:
    ```
+   cd path/to/bridgecraft
    packaging/sign-at-home.py install
    ```
    It prints `Kept in …/BridgeCraft-signing, from this commit:` and the number of step 5.
 7. **Make the tag.** With this, GitHub starts to build:
    ```
+   cd path/to/bridgecraft
    git tag v0.1.0
    git push origin v0.1.0
    ```
@@ -47,6 +52,7 @@ This is done already: both keys are made and in the app, the version and the tex
 8. **Wait** about half an hour for the [Release run](https://github.com/jasonsutter87/bridgecraft/actions/workflows/release.yml) to become green. Then there is a draft on the [releases page](https://github.com/jasonsutter87/bridgecraft/releases), and its title ends with **(not signed yet)**. Only you can see it. Don't publish it yet.
 9. **Sign it:**
    ```
+   cd path/to/bridgecraft
    git switch --detach v0.1.0
    ~/BridgeCraft-signing/sign-at-home.py v0.1.0
    ```
@@ -62,6 +68,7 @@ This is done already: both keys are made and in the app, the version and the tex
    It downloads everything twice, so it takes some minutes. The end is `v0.1.0 is signed, and is still a draft.`, with a link. If it says `STOPPED`, nothing is lost: it says why, and what to do.
 10. **Go back:**
     ```
+    cd path/to/bridgecraft
     git switch main
     ```
 11. **Try it.** Open the link, download the file for your own computer, and install it. Your computer warns you, because Apple and Microsoft don't know the app yet: [this is how to open it](UPDATES.md#the-first-time-you-open-it).
@@ -72,8 +79,9 @@ This is done already: both keys are made and in the app, the version and the tex
     cd ~/Downloads/BridgeCraft-0.1.0
     minisign -V -p ~/BridgeCraft-keys/main.pub -m SHA256SUMS
     shasum -a 256 -c SHA256SUMS
+    cd path/to/bridgecraft
     ```
-    The third line has to say `Signature and comment signature verified`, and the last one `OK` for each file. Otherwise do what [When something is wrong](#when-something-is-wrong) says.
+    The third line has to say `Signature and comment signature verified`, and the fourth `OK` for each file. The last one takes you back to the project. Otherwise do what [When something is wrong](#when-something-is-wrong) says.
 14. **The website.** In the website's folder: `node scripts/sync.mjs`. Then try its download buttons.
 
 ## A release
@@ -85,6 +93,7 @@ Before the first one with your own keys, do [SIGNING.md](SIGNING.md).
 3. Push the branch and open a pull request. Nothing can be pushed to `main` directly. Besides the usual tests, the **Release** workflow makes a trial of the whole release with throwaway keys. It installs and removes every package, and updates an older version on a Mac and on Windows. Merge when all is green.
 4. Take the merged `main`, and make the tag. Only the tag is pushed:
    ```
+   cd path/to/bridgecraft
    git switch main && git pull
    git tag v1.2.3 && git push origin v1.2.3
    ```
@@ -92,6 +101,7 @@ Before the first one with your own keys, do [SIGNING.md](SIGNING.md).
 5. Wait for the **Release** run on the [Actions page](https://github.com/jasonsutter87/bridgecraft/actions/workflows/release.yml), about half an hour. It ends with a draft whose title says **not signed yet**. Don't publish that one: no copy could update to it, and its signatures couldn't be added later.
 6. Sign it, in the same folder:
    ```
+   cd path/to/bridgecraft
    git switch --detach v1.2.3
    ~/BridgeCraft-signing/sign-at-home.py v1.2.3
    git switch main
@@ -151,14 +161,14 @@ Each has the app, `bridgecraft-mcp` and the licences.
 
 For 1.2.3, in the project's folder. For the first release, use `0.1.0` and also do the lines with a star.
 
-- [ ] * Both backups of the keys opened, and `spare.key` not on this computer
+- [ ] * Both backups opened, each with `main.key` and `spare.key`, and `spare.key` not on this computer
 - [ ] * Two-step sign-in is on
 - [ ] * `gh secret list --env release --repo jasonsutter87/bridgecraft` shows no `UPDATE_KEY`
 - [ ] `Cargo.toml`, `Cargo.lock` and `CHANGELOG.md` have the new version
 - [ ] The pull request is green, and merged
-- [ ] `git switch main && git pull`
-- [ ] * `git rev-parse HEAD` is the reviewed commit, or `git diff REVIEWED HEAD` prints nothing
-- [ ] * `packaging/sign-at-home.py install`
+- [ ] `cd path/to/bridgecraft`, the main copy, and `git switch main && git pull`
+- [ ] * `git rev-parse HEAD` gives a number to keep, and `git diff REVIEWED HEAD` prints nothing
+- [ ] * `packaging/sign-at-home.py install` prints the same number
 - [ ] `git tag v1.2.3 && git push origin v1.2.3`
 - [ ] The **Release** run is green, and the draft says **(not signed yet)**
 - [ ] `git switch --detach v1.2.3`

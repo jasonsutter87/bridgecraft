@@ -25,9 +25,10 @@ The script that signs also checks the release, and another one sees the password
    ```
 2. In the project's folder, see which commit you have:
    ```
+   cd path/to/bridgecraft
    git rev-parse HEAD
    ```
-   Compare the number with the commit that was reviewed. Go on only if it is the same. This is the one time that you have to trust what is in the folder.
+   Compare the number with the commit that was reviewed. If it was merged after that, the number is another one: then `git diff REVIEWED HEAD` has to print nothing, with the reviewed number in the place of `REVIEWED`. Go on only if one of these is so. This is the one time that you have to trust what is in the folder.
 3. Make the copy:
    ```
    packaging/sign-at-home.py install
