@@ -72,7 +72,7 @@ fn write_png(path: &Path, change: &Change, was: Stamps) -> Result<(), Refused> {
     let done = if left == xmp::EMPTY && stamp(&side) == was[1] { fs::remove_file(&side) }
         else if left != had { fsutil::replace_unchanged(&side, left.as_bytes(), was[1]) }
         else { Ok(()) };
-    done.map_err(|e| Refused::Other(format!("saved in the picture, but {} still has the old tags: {e}", side.display())))
+    done.map_err(|e| Refused::Other(format!("saved in the picture, but {} still has the old tags: {e}", fsutil::name_of(&side))))
 }
 
 fn sidecar_text(path: &Path) -> Result<Option<String>, String> {

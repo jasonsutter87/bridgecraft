@@ -2,7 +2,7 @@
 use crate::drives::is_drive;
 use crate::entry::ext_of;
 use crate::{disk as fs, files};
-use crate::fsutil::{self, is_taken, rename_new, temp_beside};
+use crate::fsutil::{self, is_taken, name_of, rename_new, temp_beside};
 use crate::meta::{by_sidecar, sidecar};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io;
@@ -50,7 +50,7 @@ pub fn plan(files: &[PathBuf], pattern: &str, start: usize) -> Result<Vec<Step>,
 }
 
 fn no_drives(steps: &[Step]) -> Result<(), String> {
-    steps.iter().find(|s| is_drive(&s.from)).map_or(Ok(()), |s| Err(format!("{} is a drive and can't be renamed here", s.from.display())))
+    steps.iter().find(|s| is_drive(&s.from)).map_or(Ok(()), |s| Err(format!("{} is a drive and can't be renamed here", name_of(&s.from))))
 }
 
 /// Refuses a rename that would replace something, join two files, or hand a
@@ -61,12 +61,12 @@ fn check(steps: &[Step]) -> Result<(), String> {
     let leaving: HashSet<_> = moves.iter().filter(|m| m.how != How::Copy).map(|m| key(&m.from)).collect();
     let mut seen = HashSet::new();
     for m in moves.iter().filter(|m| m.how != How::Drop) {
-        if !seen.insert(key(&m.to)) { return Err(format!("two files would be named {}", m.to.display())) }
-        if is_taken(&m.to) && !leaving.contains(&key(&m.to)) { return Err(format!("{} already exists", m.to.display())) }
+        if !seen.insert(key(&m.to)) { return Err(format!("two files would be named {}", name_of(&m.to))) }
+        if is_taken(&m.to) && !leaving.contains(&key(&m.to)) { return Err(format!("{} already exists", name_of(&m.to))) }
     }
     for s in steps {
         let there = sidecar(&s.to);
-        if is_taken(&there) && !is_taken(&sidecar(&s.from)) && !leaving.contains(&key(&there)) { return Err(format!("{} already exists and would give {} its tags", there.display(), s.to.display())) }
+        if is_taken(&there) && !is_taken(&sidecar(&s.from)) && !leaving.contains(&key(&there)) { return Err(format!("{} already exists and would give {} its tags", name_of(&there), name_of(&s.to))) }
     }
     check_sharing(steps, &moves)
 }
@@ -81,7 +81,7 @@ fn check_sharing(steps: &[Step], moves: &[Move]) -> Result<(), String> {
             .filter(|p| !going.contains(p) && !is_sidecar(p) && side_key(p) == key(&m.to));
         let arriving = steps.iter().filter(|s| side_key(&s.to) == key(&m.to)).map(|s| s.from.clone());
         if let Some(other) = staying.chain(arriving).find(|p| side_key(p) != key(&m.from)) {
-            return Err(format!("{} would share its tags with {}: RAW photos with the same name use one tag file", m.to.with_extension("").display(), other.display()));
+            return Err(format!("{} would share its tags with {}: RAW photos with the same name use one tag file", name_of(&m.to.with_extension("")), name_of(&other)));
         }
     }
     Ok(())
@@ -179,7 +179,7 @@ pub fn apply(steps: &[Step]) -> Result<(), String> {
 }
 
 fn run(mut all: Vec<Move>, done: &mut Vec<Done>) -> Result<(), String> {
-    let says = |p: &Path, e: io::Error| format!("{}: {e}", p.display());
+    let says = |p: &Path, e: io::Error| format!("{}: {e}", name_of(p));
     let step = |from: &Path, to: &Path, done: &mut Vec<Done>| rename_new(from, to).map(|_| done.push(Done::Moved(from.into(), to.into())));
     // Copies first, while the sidecar they are made from is still there.
     all.sort_by_key(|m| m.how != How::Copy);
@@ -205,7 +205,7 @@ fn run(mut all: Vec<Move>, done: &mut Vec<Done>) -> Result<(), String> {
         if all[i].how == How::Drop { continue }
         if is_taken(to) {
             let what = if is_sidecar(to) { "already exists with other tags" } else { "already exists" };
-            return Err(format!("{} {what}", to.display()));
+            return Err(format!("{} {what}", name_of(to)));
         }
         step(&from[i], to, done).map_err(|e| says(to, e))?;
     }

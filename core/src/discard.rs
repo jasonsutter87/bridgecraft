@@ -1,5 +1,6 @@
 //! Moving files to the system Trash or Recycle Bin. Nothing here deletes for good.
 use crate::drives::{holds_a_drive, is_drive};
+use crate::fsutil::name_of;
 use crate::meta::by_sidecar;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -20,8 +21,8 @@ pub fn with_sidecars(files: &[PathBuf]) -> Vec<(PathBuf, Option<PathBuf>)> {
 }
 
 fn no_drives(files: &[PathBuf]) -> Result<(), String> {
-    if let Some(d) = files.iter().find(|f| is_drive(f)) { return Err(format!("{}: it is a drive", d.display())) }
-    if let Some(d) = files.iter().find(|f| holds_a_drive(f)) { return Err(format!("{}: there is a drive in this folder. Eject it first", d.display())) }
+    if let Some(d) = files.iter().find(|f| is_drive(f)) { return Err(format!("{}: it is a drive", name_of(d))) }
+    if let Some(d) = files.iter().find(|f| holds_a_drive(f)) { return Err(format!("{}: there is a drive in this folder. Eject it first", name_of(d))) }
     Ok(())
 }
 
@@ -30,7 +31,7 @@ pub fn to_trash(files: &[PathBuf]) -> Result<(), String> {
     no_drives(files)?;
     let mut bin = Bin::new();
     for (file, side) in with_sidecars(files) {
-        for p in [Some(file), side].into_iter().flatten() { bin.take(&p).map_err(|e| format!("{}: {e}", p.display()))? }
+        for p in [Some(file), side].into_iter().flatten() { bin.take(&p).map_err(|e| format!("{}: {e}", name_of(&p)))? }
     }
     Ok(())
 }
