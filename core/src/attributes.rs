@@ -54,6 +54,21 @@ pub fn listed_as_online_only(attributes: u32) -> bool {
     const RECALL_ON_OPEN: u32 = 0x4_0000;
     attributes & RECALL_ON_OPEN != 0
 }
+/// The number a file has on its disk, which stays when it gets another name. Asking downloads nothing.
+#[cfg(unix)]
+pub fn number_of(_: &Path, m: &Metadata) -> Option<u64> { Some(std::os::unix::fs::MetadataExt::ino(m)) }
+#[cfg(windows)]
+pub fn number_of(file: &Path, _: &Metadata) -> Option<u64> {
+    use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
+    use windows::Win32::{Foundation::HANDLE, Storage::FileSystem::*};
+    let how = FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_OPEN_NO_RECALL;
+    let open = OpenOptions::new().access_mode(0).custom_flags(how.0).open(file).ok()?;
+    let mut about = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: the file is open until this returns, and `about` is of the type that is filled in.
+    unsafe { GetFileInformationByHandle(HANDLE(open.as_raw_handle()), &mut about) }.ok()?;
+    Some(u64::from(about.nFileIndexHigh) << 32 | u64::from(about.nFileIndexLow))
+}
+
 /// The file that opening this one would fetch: itself, or what it leads to as a link.
 #[cfg(windows)]
 pub fn recalled(file: &Path) -> Option<std::path::PathBuf> { with_mark(file, listed_as_online_only) }

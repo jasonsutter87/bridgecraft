@@ -447,3 +447,13 @@ fn the_notes_are_nobody_elses_business() {
     let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
     assert_eq!([mode(&p.home()), mode(&p.home().join("renames")), mode(&p.notes()[0])], [0o700, 0o700, 0o600]);
 }
+
+#[test]
+fn a_file_keeps_its_number_when_it_gets_another_name() {
+    let p = Place::new(&["a.png", "b.png"]);
+    let number = |n: &str| { let at = p.dir().join(n); crate::attributes::number_of(&at, &fs::symlink_metadata(&at).unwrap()) };
+    let (a, b) = (number("a.png"), number("b.png"));
+    p.apply(&[("a.png", "b.png"), ("b.png", "a.png")]).unwrap();
+    assert!(a.is_some() && a != b);
+    assert_eq!((number("b.png"), number("a.png")), (a, b));
+}

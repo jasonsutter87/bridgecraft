@@ -23,9 +23,9 @@ impl Look {
         let m = fs::symlink_metadata(path).ok()?;
         // Windows hands this date on to the next file that gets the name, so it says nothing there.
         let created = nanos(m.created()).filter(|_| cfg!(not(windows)));
-        #[cfg(unix)]
-        let id = Some(std::os::unix::fs::MetadataExt::ino(&m));
-        #[cfg(not(unix))]
+        #[cfg(not(target_arch = "wasm32"))]
+        let id = attributes::number_of(path, &m);
+        #[cfg(target_arch = "wasm32")]
         let id = None;
         Some(Look { size: m.len(), modified: nanos(m.modified()), created, id })
     }
