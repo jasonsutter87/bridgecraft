@@ -29,12 +29,14 @@ impl Look {
         let id = None;
         Some(Look { size: m.len(), modified: nanos(m.modified()), created, id })
     }
+    /// From here on it is another file.
+    pub const ANOTHER: i64 = 2;
     /// How far apart they are: 0 is the same, 1 the same but for something small, and 2 another file.
     /// One with something else in it still has the day it was made, and one from a backup its size and date.
     pub fn distance(&self, now: &Look) -> i64 {
         fn may_be<T: PartialEq>(a: &Option<T>, b: &Option<T>) -> bool { a.is_none() || b.is_none() || a == b }
         let is_alike = (self.size, self.modified) == (now.size, now.modified);
-        if is_alike && may_be(&self.created, &now.created) && may_be(&self.id, &now.id) { 0 } else if is_alike || self.created.is_some() && self.created == now.created { 1 } else { 2 }
+        if is_alike && may_be(&self.created, &now.created) && may_be(&self.id, &now.id) { 0 } else if is_alike || self.created.is_some() && self.created == now.created { 1 } else { Look::ANOTHER }
     }
 }
 /// Some disks have no date for everything, and say 0.
@@ -43,6 +45,10 @@ fn nanos(t: io::Result<SystemTime>) -> Option<i64> { t.ok()?.duration_since(UNIX
 /// A file of a rename. A tag file that the rename copied has the old name of the first one, and no look.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(super) struct Noted { pub was: String, pub now: String, pub look: Option<Look>, pub copy: bool }
+impl Noted {
+    /// Whether a file that looks like this now can be the noted one. Nothing speaks against a copy.
+    pub fn can_be(&self, now: &Look) -> bool { self.look.as_ref().is_none_or(|was| was.distance(now) < Look::ANOTHER) }
+}
 
 /// Everything that is about to be done in one folder: a rename, or the way back from one.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

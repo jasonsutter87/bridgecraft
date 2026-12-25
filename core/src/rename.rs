@@ -1,14 +1,18 @@
 //! Naming things. Batch rename: preview first, then all or nothing. Sidecars move with their file.
 mod back;
+mod hidden;
 mod notes;
 mod order;
+mod plan_back;
+mod seen;
 
 use crate::drives::is_drive;
 use crate::entry::ext_of;
 use crate::{disk as fs, files};
 use crate::fsutil::{is_taken, is_temporary, name_of};
 use crate::meta::{all_in, by_sidecar_of, sidecar};
-pub use back::{cut_off, in_the_way, keep, put_back, CutOff, QUIET};
+pub use back::{cut_off, in_the_way, keep, put_back, CutOff};
+pub use hidden::QUIET;
 use notes::{Look, Noted, Notes, Page};
 use order::Part;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -198,7 +202,7 @@ impl Running {
     }
     /// The same way back as for a rename that was cut off, once everything was done.
     fn undo(&mut self) {
-        let files = back::after(&self.page, self.page.ops.len());
+        let files = seen::after(&self.page, self.page.ops.len());
         if let Some(p) = back::way_back(&self.dir, files, &HashSet::new(), &mut self.notes) { self.page = p; let _ = self.go(); }
     }
 }
@@ -221,7 +225,7 @@ pub fn apply(steps: &[Step], home: &Path) -> Result<(), String> {
 /// Why a rename was refused, and what is true about the names now, as far as it can be seen.
 fn refused(why: &str, old: &[(PathBuf, Vec<Noted>)]) -> String {
     let is_or_are = |n| if n == 1 { "1 file has".to_owned() } else { format!("{n} files have") };
-    match old.iter().map(|(d, f)| back::misnamed(d, f)).sum::<Option<usize>>() {
+    match old.iter().map(|(d, f)| seen::misnamed(d, f)).sum::<Option<usize>>() {
         Some(0) => format!("Nothing was renamed: {why}"),
         Some(n) => format!("The rename stopped halfway: {why}. {} another name than before. Open this folder again to see what can be put back", is_or_are(n)),
         None => format!("The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back"),
