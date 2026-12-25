@@ -1,4 +1,5 @@
 //! Reading a folder directly from disk: no import, no catalog.
+use crate::files;
 use crate::meta::sidecar;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
@@ -19,6 +20,8 @@ pub fn ext_of(path: &Path) -> String {
 }
 
 impl Kind {
+    pub fn is_photo(self) -> bool { matches!(self, Kind::Image | Kind::Raw | Kind::Layered) }
+
     pub fn of(path: &Path) -> Kind {
         let ext = ext_of(path);
         match ext.as_str() {
@@ -89,13 +92,20 @@ pub struct Entry {
     pub modified: Option<SystemTime>,
     /// The `.xmp` file that holds its tags, if there is one.
     pub sidecar: Option<Stamp>,
+    /// Its contents are in the cloud and not on this computer. Nothing in them is
+    /// known, and nothing may read them until the person asks for a download.
+    pub online_only: bool,
+    /// The same for its `.xmp` file.
+    pub sidecar_online_only: bool,
 }
 
 impl Entry {
     pub fn stamp(&self) -> Stamp { (self.size, self.modified) }
+    fn take_sidecar(&mut self, s: Option<(Stamp, bool)>) { (self.sidecar, self.sidecar_online_only) = (s.map(|s| s.0), s.is_some_and(|s| s.1)) }
 }
 
-pub fn stamp(path: &Path) -> Option<Stamp> { fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok())) }
+pub fn stamp(path: &Path) -> Option<Stamp> { files::about(path).ok().map(|a| stamp_of(&a.0)) }
+fn stamp_of(m: &fs::Metadata) -> Stamp { (m.len(), m.modified().ok()) }
 
 /// The local date, like "2026-03-09". Sorts as text.
 pub fn day(t: SystemTime) -> Option<String> {
@@ -137,21 +147,20 @@ fn hidden(item: &fs::DirEntry) -> bool { item.file_name().to_string_lossy().star
 
 /// One file or folder, or `None` if it is gone or unreadable.
 pub fn load(path: &Path) -> Option<Entry> {
-    let mut e = describe(path)?;
-    if e.kind != Kind::Folder { e.sidecar = stamp(&sidecar(path)) }
+    let mut e = describe(path, files::about(path).ok()?)?;
+    if e.kind != Kind::Folder { e.take_sidecar(files::about(&sidecar(path)).ok().map(|(m, online)| (stamp_of(&m), online))) }
     Some(e)
 }
 
 /// All but the sidecar. Devices, pipes and the like are neither files nor folders.
-fn describe(path: &Path) -> Option<Entry> {
-    let m = fs::metadata(path).ok()?;
+fn describe(path: &Path, (m, online_only): (fs::Metadata, bool)) -> Option<Entry> {
     if !m.is_dir() && !m.is_file() { return None }
     let kind = if m.is_dir() { Kind::Folder } else { Kind::of(path) };
     let full = path.file_name()?.to_string_lossy();
     let name = shown_name(&full, cfg!(windows) && kind != Kind::Folder).to_owned();
     Some(Entry {
         path: path.to_path_buf(), name, kind, type_name: type_name(path, kind),
-        size: m.len(), created: m.created().ok(), modified: m.modified().ok(), sidecar: None,
+        size: m.len(), created: m.created().ok(), modified: m.modified().ok(), sidecar: None, online_only, sidecar_online_only: false,
     })
 }
 
@@ -170,11 +179,11 @@ pub fn list(dir: &Path) -> io::Result<Vec<Entry>> {
     let (mut out, mut sidecars) = (Vec::new(), HashMap::new());
     for item in fs::read_dir(dir)?.flatten() {
         let path = item.path();
-        if ext_of(&path) == "xmp" { if let Some(s) = stamp(&path) { sidecars.insert(plain(&path), s); } continue }
+        if ext_of(&path) == "xmp" { if let Ok((m, online)) = files::about_item(&item) { sidecars.insert(plain(&path), (stamp_of(&m), online)); } continue }
         if hidden(&item) { continue }
-        out.extend(describe(&path));
+        out.extend(files::about_item(&item).ok().and_then(|a| describe(&path, a)));
     }
-    for e in &mut out { if e.kind != Kind::Folder { e.sidecar = sidecars.get(&plain(&sidecar(&e.path))).copied() } }
+    for e in &mut out { if e.kind != Kind::Folder { e.take_sidecar(sidecars.get(&plain(&sidecar(&e.path))).copied()) } }
     Ok(out)
 }
 

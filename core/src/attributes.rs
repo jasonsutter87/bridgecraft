@@ -7,6 +7,104 @@ use std::fs::{File, Metadata, OpenOptions};
 use std::io;
 use std::path::Path;
 
+/// Whether the system says that a file's contents are only in the cloud, so that
+/// reading them would download them first. Asking this downloads nothing.
+#[cfg(target_os = "macos")]
+pub fn is_online_only(m: &Metadata) -> bool {
+    use std::os::macos::fs::MetadataExt;
+    /// `SF_DATALESS` in Apple's sys/stat.h. Only the system can set it.
+    const DATALESS: u32 = 0x4000_0000;
+    m.st_flags() & DATALESS != 0
+}
+#[cfg(windows)]
+pub fn is_online_only(m: &Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const OFFLINE: u32 = 0x1000;
+    const RECALL_ON_DATA_ACCESS: u32 = 0x40_0000;
+    m.file_attributes() & (OFFLINE | RECALL_ON_DATA_ACCESS) != 0
+}
+/// Linux has no common mark for this.
+#[cfg(not(any(windows, target_os = "macos")))]
+pub fn is_online_only(_: &Metadata) -> bool { false }
+
+/// Windows has one more mark, for files that opening alone would fetch. It is only
+/// given in the listing of a folder; anywhere else the same number means something
+/// different. So this takes attributes from there and nowhere else.
+#[cfg(windows)]
+pub fn listed_as_online_only(attributes: u32) -> bool {
+    const RECALL_ON_OPEN: u32 = 0x4_0000;
+    attributes & RECALL_ON_OPEN != 0
+}
+/// The file that opening this one would fetch: itself, or what it leads to as a link.
+#[cfg(windows)]
+pub fn recalled(file: &Path) -> Option<std::path::PathBuf> { with_mark(file, listed_as_online_only) }
+#[cfg(windows)]
+fn with_mark(file: &Path, has: fn(u32) -> bool) -> Option<std::path::PathBuf> {
+    const REPARSE_POINT: u32 = 0x400;
+    const MOST_LINKS: u32 = 32;
+    let mut at = file.to_path_buf();
+    for _ in 0..MOST_LINKS {
+        let a = listed(&at)?;
+        if has(a) { return Some(at) }
+        if a & REPARSE_POINT == 0 { return None }
+        // Reads the link itself. This fails for anything else, such as a file of a cloud service.
+        at = at.parent()?.join(std::fs::read_link(&at).ok()?);
+    }
+    None
+}
+/// The attributes that a folder's listing gives for one file, without opening it.
+#[cfg(windows)]
+fn listed(file: &Path) -> Option<u32> {
+    use windows::core::HSTRING;
+    use windows::Win32::Storage::FileSystem::{FindClose, FindFirstFileW, WIN32_FIND_DATAW};
+    /// Longer names than this, in full, need the form without a limit.
+    const SHORT: usize = 200;
+    let name = if file.is_absolute() && file.as_os_str().len() < SHORT { HSTRING::from(file) } else { long(file).ok()? };
+    let mut found = WIN32_FIND_DATAW::default();
+    // SAFETY: the name is a live, zero-ended string, `found` is ours to write to, and
+    // the search is closed right away.
+    unsafe {
+        let search = FindFirstFileW(&name, &mut found).ok()?;
+        let _ = FindClose(search);
+    }
+    Some(found.dwFileAttributes)
+}
+
+/// Lets this thread fetch files from the cloud by reading them. A Mac may refuse that otherwise.
+pub fn allow_downloads() {
+    #[cfg(target_os = "macos")]
+    {
+        // From sys/resource.h. The libc crate doesn't have these.
+        extern "C" { fn setiopolicy_np(kind: libc::c_int, scope: libc::c_int, policy: libc::c_int) -> libc::c_int; }
+        const MATERIALIZE_DATALESS_FILES: libc::c_int = 3;
+        const THIS_THREAD: libc::c_int = 1;
+        const ON: libc::c_int = 2;
+        // SAFETY: a plain system call with three numbers. If it fails, reading the file will say so.
+        unsafe { setiopolicy_np(MATERIALIZE_DATALESS_FILES, THIS_THREAD, ON); }
+    }
+}
+
+/// How many bytes the disk of this folder still has room for.
+#[cfg(unix)]
+#[allow(clippy::unnecessary_cast)] // the types differ between systems
+pub fn room(folder: &Path) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let name = std::ffi::CString::new(folder.as_os_str().as_bytes()).ok()?;
+    let mut about = std::mem::MaybeUninit::<libc::statvfs>::zeroed();
+    // SAFETY: the name is live and zero-ended, and all zeros is a valid record, should the call fail.
+    let about = unsafe { if libc::statvfs(name.as_ptr(), about.as_mut_ptr()) != 0 { return None } about.assume_init() };
+    Some(about.f_bavail as u64 * about.f_frsize as u64)
+}
+#[cfg(windows)]
+pub fn room(folder: &Path) -> Option<u64> {
+    use windows::core::HSTRING;
+    use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    let mut free = 0;
+    // SAFETY: the name is a live, zero-ended string, and `free` is ours to write to.
+    unsafe { GetDiskFreeSpaceExW(&HSTRING::from(folder), Some(&mut free), None, None) }.ok()?;
+    Some(free)
+}
+
 /// Opens a file without waiting, as a pipe nobody writes to would make us do.
 #[cfg(unix)]
 pub fn open_at_once(file: &Path) -> io::Result<File> {
@@ -126,16 +224,17 @@ pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
     let cannot = e.raw_os_error().is_some_and(|n| n == libc::EINVAL || n == libc::ENOTSUP || n == libc::ENOSYS);
     Err(if cannot { io::ErrorKind::Unsupported.into() } else { e })
 }
+/// The plain form of a path has a length limit; the one Rust gives for a folder doesn't.
+#[cfg(windows)]
+fn long(p: &Path) -> io::Result<windows::core::HSTRING> {
+    use windows::core::HSTRING;
+    let p = std::path::absolute(p)?;
+    let folder = p.parent().and_then(|d| std::fs::canonicalize(d).ok());
+    Ok(folder.zip(p.file_name()).map_or(HSTRING::from(p.as_path()), |(d, n)| HSTRING::from(d.join(n).as_path())))
+}
 #[cfg(windows)]
 pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
-    use windows::core::HSTRING;
     use windows::Win32::Storage::FileSystem::{MoveFileExW, MOVE_FILE_FLAGS};
-    // The plain form of a path has a length limit; the one Rust gives for a folder doesn't.
-    let long = |p: &Path| -> io::Result<HSTRING> {
-        let p = std::path::absolute(p)?;
-        let folder = p.parent().and_then(|d| std::fs::canonicalize(d).ok());
-        Ok(folder.zip(p.file_name()).map_or(HSTRING::from(p.as_path()), |(d, n)| HSTRING::from(d.join(n).as_path())))
-    };
     let (from, to) = (long(from)?, long(to)?);
     // SAFETY: both names are live, zero-ended strings. No flags: it neither replaces nor copies.
     unsafe { MoveFileExW(&from, &to, MOVE_FILE_FLAGS(0)) }.map_err(|e| io::Error::from_raw_os_error(e.code().0 & 0xFFFF))
@@ -165,5 +264,32 @@ pub fn hold(file: &Path) -> io::Result<Option<File>> {
         Ok(f) => Ok(Some(f)),
         Err(e) if e.raw_os_error() == Some(IN_USE) => Err(io::ErrorKind::ResourceBusy.into()),
         Err(_) => Ok(None),
+    }
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+    use std::os::windows::fs::OpenOptionsExt;
+    /// Only the system gives the real mark, so Hidden stands in for it here.
+    const HIDDEN: u32 = 0x2;
+    fn hidden(a: u32) -> bool { a & HIDDEN != 0 }
+
+    #[test]
+    fn a_mark_is_seen_in_a_very_long_path_and_behind_links() {
+        let d = tempfile::tempdir().unwrap();
+        let folder = std::fs::canonicalize(d.path()).unwrap().join("a".repeat(120)).join("b".repeat(120));
+        std::fs::create_dir_all(&folder).unwrap();
+        // The form that people and other apps use.
+        let folder = std::path::PathBuf::from(folder.to_str().unwrap().trim_start_matches(r"\\?\"));
+        let (file, plain) = (folder.join("c.jpg"), folder.join("d.jpg"));
+        OpenOptions::new().write(true).create_new(true).attributes(HIDDEN).open(&file).unwrap();
+        std::fs::write(&plain, "").unwrap();
+        assert_eq!((with_mark(&file, hidden), with_mark(&plain, hidden), with_mark(&folder.join("none"), hidden)), (Some(file.clone()), None, None));
+        // Not every user may make links.
+        let (one, two) = (d.path().join("one.jpg"), d.path().join("two.jpg"));
+        if std::os::windows::fs::symlink_file(&file, &one).is_err() { return }
+        std::os::windows::fs::symlink_file("one.jpg", &two).unwrap();
+        assert!(with_mark(&two, hidden).is_some_and(|p| p.ends_with("c.jpg")));
     }
 }

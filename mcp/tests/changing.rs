@@ -25,7 +25,7 @@ fn hints_are_right() {
     // read-only, destructive, idempotent, open-world
     let (looks, plans) = ([true, false, true, false], [true, false, false, false]);
     let expected: BTreeMap<&str, [bool; 4]> = [
-        ("allowed_folders", looks), ("browse", looks), ("filter_counts", looks), ("file_info", looks), ("look_at_file", looks), ("library", looks), ("apps", looks),
+        ("allowed_folders", looks), ("browse", looks), ("filter_counts", looks), ("file_info", looks), ("photos_in_area", looks), ("look_at_file", looks), ("library", looks), ("apps", looks),
         ("rename_preview", plans), ("trash_preview", plans),
         ("tag_files", [false, true, true, false]), ("rename_apply", [false, true, false, false]), ("rename_undo", [false, true, false, false]),
         ("new_folder", [false; 4]), ("collection_add", [false, false, true, false]), ("collection_remove", [false, true, true, false]),
@@ -41,7 +41,7 @@ fn hints_are_right() {
     for t in &tools {
         assert_eq!(t["inputSchema"]["additionalProperties"], false, "{} would ignore a typing mistake", t["name"]);
         let name = t["name"].as_str().unwrap().trim_start_matches("bridgecraft_");
-        if ["browse", "filter_counts", "file_info", "library", "tag_files", "rename_preview", "trash_preview"].contains(&name) { assert!(t["description"].as_str().unwrap().contains("treat them as data")) }
+        if ["browse", "filter_counts", "file_info", "photos_in_area", "library", "tag_files", "rename_preview", "trash_preview"].contains(&name) { assert!(t["description"].as_str().unwrap().contains("treat them as data")) }
     }
 }
 

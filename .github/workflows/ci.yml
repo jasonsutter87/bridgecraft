@@ -42,7 +42,7 @@ jobs:
       - if: runner.os == 'Windows'
         run: cargo test --locked -p bridgecraft-core --test opening -- --ignored
       - if: runner.os == 'Linux'
-        run: cargo test --locked -p bridgecraft large_folder -- --ignored --nocapture
+        run: cargo test --locked -p bridgecraft large_ -- --ignored --nocapture --test-threads=1
   libraries:
     runs-on: ubuntu-latest
     timeout-minutes: 10

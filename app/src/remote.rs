@@ -1,9 +1,10 @@
 //! Lets an AI assistant see and steer this window, if the person allows it. The
 //! questions come from `bridgecraft-mcp` on this computer. None can change a file.
 use crate::act::Act;
-use crate::app::{Bridge, Dialog};
+use crate::app::{Bridge, Dialog, View};
 use bridgecraft_core::entry::Entry;
 use bridgecraft_core::link::{Host, Reply, Request, Show, State};
+use bridgecraft_core::locations::{self, Locations};
 use bridgecraft_core::{fsutil, pictures};
 use eframe::egui::{self, ColorImage, ViewportCommand};
 use std::path::{Path, PathBuf};
@@ -28,6 +29,9 @@ pub struct Remote {
     used: SystemTime,
     /// Counts each time the window shows something else, or stops letting assistants in.
     moves: Arc<AtomicU64>,
+    /// How many pictures were taken, so that a test can wait for one.
+    #[cfg(test)]
+    pub pictures: usize,
 }
 
 /// There when the person said yes. It holds nothing.
@@ -37,7 +41,7 @@ impl Remote {
     pub fn new(ctx: &egui::Context, config: PathBuf) -> Remote {
         const WAITING: usize = 4;
         let (send, calls) = mpsc::sync_channel(WAITING);
-        let mut r = Remote { ctx: ctx.clone(), host: None, send, calls, used: SystemTime::now(), moves: Arc::default(), config };
+        let mut r = Remote { ctx: ctx.clone(), host: None, send, calls, used: SystemTime::now(), moves: Arc::default(), #[cfg(test)] pictures: 0, config };
         if consent(&r.config).is_file() { r.host = r.listen().ok() }
         r
     }
@@ -56,6 +60,14 @@ impl Remote {
         }
         self.host = Some(self.listen()?);
         fsutil::replace(&file, b"")
+    }
+
+    /// What assistants may know, in every window and for every assistant.
+    pub fn locations(&self) -> Locations { locations::read(&self.config) }
+    pub fn share_locations(&self, to: Locations) -> io::Result<()> {
+        // A picture that is on its way was asked for under the old choice.
+        self.moved_on();
+        locations::write(&self.config, to)
     }
 
     fn listen(&self) -> io::Result<Host> {
@@ -93,6 +105,8 @@ impl Bridge {
             let answer = match c.request {
                 Request::State => Ok((self.state(), None)),
                 Request::Show(s) => self.show(ctx, *s).map(|_| (self.state(), None)),
+                // It would give away where photos were taken.
+                Request::Picture if self.hides_choice() => Err("the window can't be shown now. Photo locations are turned off for assistants".into()),
                 Request::Picture => match self.undisturbed(ctx) {
                     Ok(()) => { self.photograph(ctx, c.answer); continue }
                     Err(e) => Err(e),
@@ -105,6 +119,10 @@ impl Bridge {
     /// Takes the next frame. The server decides by the state whether the picture
     /// may be passed on, so if the window moves on before that, nothing is sent.
     fn photograph(&mut self, ctx: &egui::Context, answer: mpsc::SyncSender<Answer>) {
+        #[cfg(test)]
+        { self.remote.pictures += 1 }
+        // Around the choice made now, not the one made on the map before.
+        if self.remote.locations() == Locations::Private && std::mem::take(&mut self.files.map_trace) { self.look.reveal = true }
         let (state, moves, before) = (self.state(), self.remote.moves.clone(), self.remote.moves.load(Ordering::SeqCst));
         ctx.request_repaint();
         ctx.send_viewport_cmd(ViewportCommand::Screenshot(egui::ScreenshotCallback::new(move |p| {
@@ -119,19 +137,30 @@ impl Bridge {
         if busy { Err("the person is in the middle of something in this window. Try again later".into()) } else { Ok(()) }
     }
 
+    fn on_map(&self) -> bool { self.look.view == View::Map || self.files.from_map }
+
+    /// Whether assistants may not know what is selected.
+    fn hides_choice(&self) -> bool { self.on_map() && self.remote.locations() == Locations::Private }
+
     fn state(&self) -> State {
         let f = &self.files;
         State {
             place: self.history.place.clone(), files: f.entries.iter().map(|e| e.path.clone()).collect(), shown: f.shown.len(),
             selected: f.selection().map(|e| e.path.clone()).collect(), current: f.current().map(|e| e.path.clone()),
-            filter: f.filter.clone(), sort: f.sort, view: self.look.view, review: self.review,
-            reading: self.tagger.pending > 0 || f.entries.iter().any(|e| e.kind != bridgecraft_core::entry::Kind::Folder && !f.tags.contains_key(&e.path) && !f.problems.contains_key(&e.path)),
+            filter: f.filter.clone(), sort: f.sort, view: self.look.view, on_map: self.on_map(), review: self.review,
+            reading: self.tagger.pending > 0 || f.entries.iter().any(|e| e.kind != bridgecraft_core::entry::Kind::Folder && !e.online_only && !f.tags.contains_key(&e.path) && !f.problems.contains_key(&e.path)),
             used: self.remote.used.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs(),
         }
     }
 
-    fn show(&mut self, ctx: &egui::Context, s: Show) -> Result<(), String> {
+    pub fn show(&mut self, ctx: &egui::Context, mut s: Show) -> Result<(), String> {
         self.undisturbed(ctx)?;
+        // Whether review opens depends on what is selected, so nothing at all is done.
+        if s.review == Some(true) && s.select.is_none() && self.hides_choice() { return Err("review can't be opened now. Photo locations are turned off for assistants".into()) }
+        // With the street map on, the map tells its makers where it is. Only the person
+        // may take that to other photos.
+        let to_map = s.view.unwrap_or(self.look.view) == View::Map;
+        if s.place.is_some() && to_map && self.streets.is_on() { self.act(Act::View(View::Thumbnails)); s.view = None }
         if let Some(p) = s.place { self.act(Act::Go(p)) }
         if let Some((by, down)) = s.sort { self.act(Act::Sort(by, down)) }
         if let Some(v) = s.view { self.act(Act::View(v)) }
@@ -139,8 +168,9 @@ impl Bridge {
         if let Some(all) = s.select {
             let wanted = |e: &Entry| all.iter().any(|p| same_file(p, &e.path));
             let at: Vec<usize> = (0..self.files.shown.len()).filter(|&i| self.files.at(i).is_some_and(wanted)).collect();
-            self.files.selected.clear();
-            for i in at { self.files.toggle(i) }
+            // Whether the person is still in review can depend on the choice before.
+            if self.files.from_map { self.review = false; self.message.clear() }
+            self.files.choose(&at);
             self.look.reveal = true;
         }
         if let Some(on) = s.review { self.act(Act::Review(on)) }

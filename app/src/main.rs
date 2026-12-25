@@ -8,17 +8,21 @@ mod bars;
 mod commands;
 mod dialogs;
 mod draw;
+mod fetch;
 mod filters;
 mod history;
 mod info;
 mod listing;
 #[cfg(target_os = "macos")]
 mod mac_menu;
+mod map;
 mod panels;
 mod remote;
 mod review;
 #[cfg(debug_assertions)]
 mod shot;
+mod squares;
+mod streets;
 mod tagger;
 mod text;
 mod theme;

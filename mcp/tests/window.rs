@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 
 fn state(place: Place, files: &[PathBuf]) -> State {
     State { place, files: files.to_vec(), shown: files.len(), selected: files.to_vec(), current: files.first().cloned(), filter: Filter::default(),
-        sort: (SortBy::Name, false), view: View::Thumbnails, review: false, reading: false, used: 1 }
+        sort: (SortBy::Name, false), view: View::Thumbnails, on_map: false, review: false, reading: false, used: 1 }
 }
 
 /// Shows whatever is in `now`, and does as it is told.

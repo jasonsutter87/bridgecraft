@@ -1,7 +1,7 @@
 //! The one list of commands: what each is called, its keys, when it can be used
 //! and what it does. Menus, buttons, keys and the shortcut window all use it.
 use crate::act::Act;
-use crate::app::{Bridge, Dialog};
+use crate::app::{Bridge, Dialog, View};
 use crate::text::keys_text;
 use crate::theme::LABELS;
 use bridgecraft_core::{discard, meta::Edit};
@@ -10,6 +10,7 @@ use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Command {
     Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys, About,
+    MapIn, MapOut, MapFit, Download,
 }
 use Command::*;
 
@@ -22,14 +23,17 @@ pub const DIGITS: [KeyboardShortcut; 10] = [cmd(Key::Num0), cmd(Key::Num1), cmd(
 
 impl Command {
     /// In the order the shortcut window lists them.
-    pub const ALL: [Command; 16] = [Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys, About];
+    pub const ALL: [Command; 20] = [Open, Review, Download, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, MapIn, MapOut, MapFit, Keys, About];
+    /// Only for the map.
+    pub const MAP: [Command; 3] = [MapIn, MapOut, MapFit];
 
     /// "…" means that it asks something first.
     pub fn name(self) -> String {
         match self {
             Open => "Open", Review => "Review full size", Rename => "Rename…", Bin => return format!("Move to {}…", discard::NAME),
             NewFolder => "New folder…", Undo => "Undo rename", SelectAll => "Select all", SelectNone => "Select none", Find => "Find in this view",
-            Up => "Up one folder", Back => "Back", Forward => "Forward", Refresh => "Refresh", TakeOut => "Remove from collection", Keys => "Keyboard shortcuts", About => "About BridgeCraft",
+            Up => "Up one folder", Back => "Back", Forward => "Forward", Refresh => "Refresh", TakeOut => "Remove from collection",
+            MapIn => "Zoom in on the map", MapOut => "Zoom out of the map", MapFit => "Fit all photos on the map", Keys => "Keyboard shortcuts", Download => "Download…", About => "About BridgeCraft",
         }.into()
     }
 
@@ -40,7 +44,8 @@ impl Command {
             NewFolder => KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::N),
             Undo => cmd(Key::Z), SelectAll => cmd(Key::A), Find => cmd(Key::F),
             Up => cmd(Key::ArrowUp), Back => cmd(Key::OpenBracket), Forward => cmd(Key::CloseBracket), Refresh => cmd(Key::R),
-            SelectNone | TakeOut | Keys | About => return None,
+            MapIn => plain(Key::Plus), MapOut => plain(Key::Minus), MapFit => plain(Key::Num0),
+            SelectNone | TakeOut | Keys | About | Download => return None,
         })
     }
 
@@ -49,6 +54,7 @@ impl Command {
             Open => b.files.current().is_some(),
             Review => b.review || b.can_review(),
             Rename => b.files.has_files(),
+            Download => b.fetching.is_none() && b.any_absent(),
             Bin | SelectNone => !b.files.selected.is_empty(),
             NewFolder | Up => b.can_add_folder(),
             Undo => !b.undo.is_empty(),
@@ -56,6 +62,7 @@ impl Command {
             Back => b.history.can_go(false),
             Forward => b.history.can_go(true),
             TakeOut => !b.files.selected.is_empty() && !b.can_add_folder(),
+            MapIn | MapOut | MapFit => b.look.view == View::Map && !b.review && !b.files.shown.is_empty(),
             Find | Refresh | Keys | About => true,
         }
     }
@@ -65,7 +72,8 @@ impl Command {
             Open => Act::Open, Review => Act::Review(!b.review), Rename => Act::Ask(Dialog::Rename), Bin => Act::Ask(Dialog::Bin),
             NewFolder => Act::Ask(Dialog::NewFolder), Undo => Act::UndoRename, SelectAll => Act::SelectAll, SelectNone => Act::SelectNone,
             Find => Act::Find, Up => Act::Up, Back => Act::Back, Forward => Act::Forward, Refresh => Act::Refresh,
-            TakeOut => Act::TakeOut, Keys => Act::Ask(Dialog::Keys), About => Act::Ask(Dialog::About),
+            MapIn => Act::MapZoom(1.0), MapOut => Act::MapZoom(-1.0), MapFit => Act::MapFit,
+            TakeOut => Act::TakeOut, Keys => Act::Ask(Dialog::Keys), Download => Act::Ask(Dialog::Download), About => Act::Ask(Dialog::About),
         }
     }
 }
@@ -86,21 +94,38 @@ impl Bridge {
     pub fn row(&self, ui: &mut Ui, acts: &mut Vec<Act>, c: Command) { self.row_named(ui, acts, c, &c.name()) }
     pub fn row_named(&self, ui: &mut Ui, acts: &mut Vec<Act>, c: Command, name: &str) { item(ui, acts, c.enabled(self), name, c.shortcut(), c.act(self)) }
 
+    fn map_keys(&self, i: &mut egui::InputState, acts: &mut Vec<Act>) {
+        // Plus is on the same key as equals, which saves pressing Shift.
+        if i.consume_key(Modifiers::NONE, Key::Equals) && MapIn.enabled(self) { acts.push(MapIn.act(self)) }
+        for c in Command::MAP { if c.shortcut().is_some_and(|s| i.consume_shortcut(&s)) && c.enabled(self) { acts.push(c.act(self)) } }
+    }
+
     /// Turns the keys pressed into acts.
     pub fn keys(&self, ctx: &egui::Context, acts: &mut Vec<Act>) {
         if self.forms.dialog != Dialog::None {
             if ctx.input(|i| i.key_pressed(Key::Escape)) { acts.push(Act::Ask(Dialog::None)) }
             return;
         }
-        if ctx.memory(|m| m.focused().is_some()) || egui::Popup::is_any_open(ctx) { return }
+        if egui::Popup::is_any_open(ctx) { return }
+        let on_map = self.look.view == View::Map && !self.review;
+        if ctx.memory(|m| m.focused().is_some()) {
+            // A hotspot that has the keyboard still leaves the map its own keys.
+            if on_map && self.map.focus.is_some() { ctx.input_mut(|i| self.map_keys(i, acts)) }
+            return;
+        }
         let row = if self.review { 1 } else { self.look.columns as isize };
         ctx.input_mut(|i| {
             for (n, s) in DIGITS.iter().enumerate() {
                 // In review the numbers work on their own.
                 if i.consume_shortcut(s) || (self.review && i.consume_key(Modifiers::NONE, s.logical_key)) { acts.push(digit_act(n)) }
             }
+            if on_map { self.map_keys(i, acts) }
             for c in Command::ALL {
                 if c.shortcut().is_some_and(|s| i.consume_shortcut(&s)) && c.enabled(self) { acts.push(c.act(self)) }
+            }
+            for (k, x, y) in [(Key::ArrowLeft, 1.0, 0.0), (Key::ArrowRight, -1.0, 0.0), (Key::ArrowUp, 0.0, 1.0), (Key::ArrowDown, 0.0, -1.0)] {
+                const STEP: f64 = 90.0;
+                if on_map && i.consume_key(Modifiers::NONE, k) { acts.push(Act::MapPan([x * STEP, y * STEP])) }
             }
             for (k, by) in [(Key::ArrowLeft, -1), (Key::ArrowRight, 1), (Key::ArrowUp, -row), (Key::ArrowDown, row)] {
                 if i.consume_key(Modifiers::NONE, k) { acts.push(Act::Step(by)) }

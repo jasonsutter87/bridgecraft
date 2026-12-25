@@ -63,6 +63,14 @@ impl Folders {
         if now == path { Ok(()) } else { Err(OUTSIDE.into()) }
     }
 
+    /// Reads something that was allowed when it was found. None if it leads elsewhere
+    /// before or after that, as when a link took its place meanwhile.
+    pub fn reading<T>(&self, path: &Path, read: impl FnOnce(&Path) -> T) -> Option<T> {
+        if !self.allows(path) { return None }
+        let found = read(path);
+        self.allows(path).then_some(found)
+    }
+
     /// For files met in a folder or a collection, which aren't errors when left out.
     pub fn allows(&self, path: &Path) -> bool {
         self.find(path).is_ok_and(|p| p.is_dir() || self.sidecar_is_ours(&p).is_ok())
@@ -227,6 +235,20 @@ mod tests {
         fs::remove_file(p.allowed.join("sub")).unwrap();
         std::os::unix::fs::symlink(p.allowed.join("old"), p.allowed.join("sub")).unwrap();
         assert!(f.again(&file).is_err(), "allowed, but not the file that was checked");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn what_was_read_through_a_new_link_is_not_used() {
+        let (p, f) = place();
+        let (file, side) = (p.allowed.join("a.jpg"), p.allowed.join("a.jpg.xmp"));
+        let swap = |to: &str| { let _ = fs::remove_file(&file); std::os::unix::fs::symlink(p.root.join(to), &file).unwrap() };
+        assert_eq!(f.reading(&file, |p| fs::read_to_string(p).unwrap()).unwrap(), "in/a.jpg");
+        assert!(f.reading(&file, |p| { swap("out/b.jpg"); fs::read_to_string(p).unwrap() }).is_none(), "put there meanwhile");
+        assert!(f.reading::<()>(&file, |_| panic!("read")).is_none(), "there before");
+        swap("in/sub/c.jpg");
+        assert!(f.reading(&file, |_| ()).is_some(), "still allowed");
+        assert!(f.reading(&file, |_| std::os::unix::fs::symlink(p.root.join("out/b.jpg"), &side).unwrap()).is_none(), "nor its tags");
     }
 
     /// A Mac has a second way to the same folders, which isn't a link.

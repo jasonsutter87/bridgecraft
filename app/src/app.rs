@@ -1,9 +1,12 @@
 //! What the window knows, and how it takes in what happens in the background.
 use crate::act::Act;
 use crate::draw::Icon;
+use crate::fetch::{Fetching, Plan};
 use crate::history::History;
 use crate::listing::Listing;
+use crate::map::MapView;
 use crate::remote::Remote;
+use crate::streets::{internet, Streets, Web};
 use crate::tagger::Tagger;
 use crate::text::place_name;
 use crate::theme::{self, color};
@@ -15,21 +18,22 @@ use bridgecraft_core::{handoff, places, rename};
 use eframe::egui;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 pub use bridgecraft_core::link::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, NewFolder, Bin, Run, Keys, About }
+pub enum Dialog { None, Rename, NewFolder, Bin, Run, Download, Streets, Keys, About }
 
 /// What the app is told when it starts. Tests use folders of their own.
-pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf }
+pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, pub web: Web }
 
 impl Setup {
     pub fn on_this_computer(start: Option<PathBuf>) -> Setup {
         let home = places::home();
         let config = places::config(&home);
-        Setup { start, home, config }
+        Setup { start, home, config, web: internet() }
     }
 }
 
@@ -71,8 +75,12 @@ pub struct Forms {
     pub find: bool,
     /// Waiting for a yes, because some of them could run a program.
     pub to_open: Vec<PathBuf>,
+    /// They could run a program. If not, they are online only.
+    pub risky: bool,
     /// The app to open them with, or none for each file's usual one.
     pub to_app: Option<handoff::App>,
+    /// What would be downloaded, by itself or by opening files.
+    pub download: Plan,
     pub rename: RenameBox,
     pub new_folder: String,
     pub new_keyword: String,
@@ -82,14 +90,16 @@ pub struct Forms {
 impl Default for Forms {
     fn default() -> Forms {
         let rename = RenameBox { pattern: "{name}_{n:3}".into(), start: 1 };
-        Forms { dialog: Dialog::None, find: false, to_open: vec![], to_app: None, rename, new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
+        Forms { dialog: Dialog::None, find: false, to_open: vec![], risky: false, to_app: None, download: Plan::default(), rename, new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
     }
 }
 
 pub struct Bridge {
+    pub ctx: egui::Context,
     pub history: History,
     pub files: Listing,
     pub look: Look,
+    pub map: MapView,
     pub forms: Forms,
     pub review: bool,
     pub message: String,
@@ -106,15 +116,20 @@ pub struct Bridge {
     pub thumbs: Thumbs,
     pub tagger: Tagger,
     watcher: Watcher,
+    /// Tags or facts came in that the filter hasn't seen, when it last ran, and how long that took.
+    news: bool,
+    filtered: (Instant, Duration),
     pub remote: Remote,
+    pub streets: Streets,
+    pub fetching: Option<Fetching>,
     #[cfg(debug_assertions)]
-    pub shot: Option<(PathBuf, std::time::Instant)>,
+    pub shot: Option<(PathBuf, Instant)>,
 }
 
 impl Bridge {
     pub fn new(ctx: &egui::Context, setup: Setup) -> Self {
         theme::apply(ctx);
-        let Setup { start, home, config } = setup;
+        let Setup { start, home, config, web } = setup;
         let file = config.join("library.json");
         let (library, library_file, message) = match Library::load(&file) {
             Ok(l) => (l, Some(file), String::new()),
@@ -126,13 +141,14 @@ impl Bridge {
         });
         let tagger = Tagger::new(ctx);
         let mut b = Bridge {
-            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look::default(), forms: Forms::default(),
+            ctx: ctx.clone(),
+            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look::default(), map: MapView::default(), forms: Forms::default(),
             review: false, message, undo: vec![], library, library_file,
             standard: standard_folders(&home), home, tree: HashMap::new(), apps: handoff::installed(),
-            thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger,
-            remote: Remote::new(ctx, config),
+            thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
+            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config), fetching: None,
             #[cfg(debug_assertions)]
-            shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), std::time::Instant::now())),
+            shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
         b.remember();
         b.load();
@@ -177,7 +193,17 @@ impl Bridge {
             }
         }
         while let Ok((p, ticket, f)) = self.tagger.facts.try_recv() { changed |= self.files.take_facts(p, ticket, f) }
-        if changed { self.files.refilter(); self.keep_reviewing() }
+        self.news |= changed;
+        // Filtering a large folder takes a moment. While its files are being read,
+        // leave most of the time to the window.
+        const LARGE: usize = 1000;
+        const REST: u32 = 5;
+        let (since, took) = self.filtered;
+        if !self.news || (self.files.entries.len() > LARGE && since.elapsed() < took * REST) { return }
+        let start = Instant::now();
+        self.files.refilter();
+        (self.news, self.filtered) = (false, (Instant::now(), start.elapsed()));
+        self.keep_reviewing();
     }
 
     /// If the picture under review left the view, carries on with the next one.
@@ -211,12 +237,13 @@ impl Bridge {
         let entries = source.list().unwrap_or_else(|e| { self.message = format!("Can't open {}: {e}", place_name(&self.history.place)); vec![] });
         self.files.replace(entries);
         self.watcher.watch(source, self.files.entries.clone());
-        self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder).map(|e| e.path.clone()).collect());
+        self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect());
     }
 
     /// Shows the place that history now points at.
     pub fn enter(&mut self) {
         self.files.leave();
+        self.map.leave();
         self.look.reveal = true;
         self.review = false;
         self.message.clear();
@@ -252,7 +279,10 @@ impl Bridge {
         self.thumbs.update(&ctx);
         self.collect_news();
         self.collect_tags();
+        self.collect_downloads();
+        if self.news { ctx.request_repaint_after(self.filtered.1) }
         self.remote.note_use(&ctx);
+        if self.look.view != View::Map || self.review { self.streets.rest() }
         let mut acts = Vec::new();
         self.keys(&ctx, &mut acts);
         if self.review { self.review_screen(ui, &mut acts) } else { self.panels(ui, &mut acts) }

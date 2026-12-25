@@ -104,8 +104,7 @@ fn a_picture_is_never_of_the_next_place() {
     let asking = std::thread::spawn(move || ask(&at, &Request::Picture));
     // The person leaves between the question and the picture.
     let start = Instant::now();
-    while !r.s.ctx.has_requested_repaint() || start.elapsed() < Duration::from_millis(200) { std::thread::sleep(Duration::from_millis(2)); assert!(start.elapsed() < WAIT) }
-    r.b.answer_assistants(&r.s.ctx);
+    while r.b.remote.pictures == 0 { r.b.answer_assistants(&r.s.ctx); std::thread::sleep(Duration::from_millis(2)); assert!(start.elapsed() < WAIT) }
     r.b.act(Act::Go(Place::Folder(r.photos.join("sub"))));
     while !asking.is_finished() { r.step() }
     assert!(asking.join().unwrap().unwrap_err().contains("moved on"));
@@ -131,4 +130,230 @@ fn consent_is_apart_from_the_library() {
     r.b.act(Act::Favorite(r.photos.to_path_buf()));
     assert_eq!(Library::load(&r.home.join("config/library.json")).unwrap().favorites, [r.photos.to_path_buf()]);
     assert!(r.b.remote.is_on());
+}
+
+/// Three photos at one place and one far away, on the map.
+fn map_room() -> Room {
+    let r = room();
+    for n in ["a.jpg", "b.jpg", "c.jpg"] { super::map::photo_at(&r.photos.join(n), 20.0, 30.0) }
+    super::map::photo_at(&r.photos.join("far.jpg"), -40.0, -70.0);
+    let mut r = Room { b: open(&r.s.ctx, &r.photos, &r.home), ..r };
+    until(&mut r.b, "every header read", |b| b.files.facts.len() == 4);
+    r.b.act(Act::Assistants(true));
+    r.b.act(Act::View(View::Map));
+    r.s.rest(&mut r.b);
+    r
+}
+
+#[test]
+fn the_map_stays_private_until_the_person_says_otherwise() {
+    use bridgecraft_core::locations::{read, Locations};
+    let mut r = map_room();
+    let config = r.home.join("config");
+    assert_eq!(read(&config), Locations::Private, "without being asked");
+    assert!(r.ask(Request::Picture).unwrap_err().contains("turned off"));
+    // The menu says what Full means before anyone picks it.
+    r.s.click_text(&mut r.b, "Window");
+    assert!(r.s.rest(&mut r.b).iter().any(|t| t.text == crate::bars::FULL && t.clip.contains_rect(t.at)));
+    r.s.click_text(&mut r.b, "Full");
+    assert_eq!(read(&config), Locations::Full);
+    r.s.press(&mut r.b, egui::KeyboardShortcut::new(Default::default(), egui::Key::Escape));
+    r.s.rest(&mut r.b);
+    assert!(r.ask(Request::Picture).is_ok());
+    r.b.act(Act::Locations(Locations::Private));
+    assert!(read(&config) == Locations::Private && r.ask(Request::Picture).is_err(), "and back at once");
+}
+
+#[test]
+fn photos_picked_on_the_map_say_so_in_every_view() {
+    let mut r = map_room();
+    let hotspot = r.b.files.shown.iter().enumerate().filter(|(_, &i)| r.b.files.entries[i].name.len() == 5).map(|(at, _)| at).collect::<Vec<_>>();
+    r.b.act(Act::PickPlace(hotspot, [0.5, 0.5], false));
+    assert_eq!(picked(&r.b).len(), 3);
+    for v in [View::Map, View::List, View::Thumbnails] {
+        // An assistant may change the view, but not to find out what was picked.
+        let (s, _) = r.show(Show { view: (v != View::Map).then_some(v), ..Default::default() }).unwrap();
+        assert!(s.on_map && s.view == v && r.ask(Request::Picture).is_err(), "{v:?}");
+    }
+    let shift = egui::Modifiers { command: true, ..Default::default() };
+    r.b.act(Act::Click(0, shift));
+    r.b.act(Act::Step(1));
+    assert!(r.ask(Request::State).unwrap().0.on_map, "more or fewer, but still from there");
+    // A new choice, by the person or by the assistant, isn't.
+    r.b.act(Act::Pick(1));
+    assert!(!r.ask(Request::State).unwrap().0.on_map && r.ask(Request::Picture).is_ok());
+}
+
+/// Picks one photo on the map and leaves the map.
+fn picked_on_the_map(name: &str) -> Room {
+    let mut r = map_room();
+    let at = (0..r.b.files.shown.len()).filter(|&i| r.b.files.at(i).unwrap().name == name).collect();
+    r.b.act(Act::PickPlace(at, [0.5, 0.5], false));
+    r.b.act(Act::View(View::Thumbnails));
+    r
+}
+
+#[test]
+fn nothing_tells_what_was_picked_on_the_map() {
+    use bridgecraft_core::entry::SortBy;
+    let text = |t: &str| { let mut f = Filter::default(); f.text = t.into(); Show { filter: Some(f), ..Default::default() } };
+    // Whether the filter leaves the picked one or not.
+    for name in ["far.jpg", "a.jpg"] {
+        let mut r = picked_on_the_map(name);
+        let steps = [text("far"), Show { review: Some(false), ..Default::default() }, text(""),
+            Show { sort: Some((SortBy::Name, true)), ..Default::default() }, Show { view: Some(View::List), ..Default::default() }];
+        for (n, s) in steps.into_iter().enumerate() {
+            assert!(r.show(s).unwrap().0.on_map && r.ask(Request::Picture).is_err(), "{name}, step {n}");
+        }
+        // The current file is still from there after these.
+        for a in [Act::SelectNone, Act::SelectAll, Act::Step(1), Act::Refresh] { r.b.act(a); assert!(r.ask(Request::State).unwrap().0.on_map); }
+        // The assistant's own choice, even of nothing, leaves no trace of it.
+        let (s, _) = r.show(Show { select: Some(vec![]), ..Default::default() }).unwrap();
+        assert_eq!((s.on_map, s.current, s.selected.len(), r.b.files.cursor), (false, None, 0, 0));
+        r.b.act(Act::Click(1, egui::Modifiers::SHIFT));
+        assert_eq!(picked(&r.b).len(), 2, "from the first file on, not from the one on the map");
+    }
+    let mut r = picked_on_the_map("far.jpg");
+    let to = Place::Folder(r.photos.join("sub"));
+    assert!(!r.show(Show { place: Some(to), ..Default::default() }).unwrap().0.on_map, "another folder");
+}
+
+/// One thing that happens in a window after a photo was picked on the map.
+enum Turn { Asks(Show), Does(Act), News, Looks }
+
+/// All an assistant learns from this, by the rules the server has for what the window says.
+fn told(r: Room, name: &str, turns: Vec<Turn>) -> (Room, Vec<String>) {
+    // The same folder in a new window.
+    let Room { b, photos, home, .. } = r;
+    drop(b);
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut r = Room { b: open(&s.ctx, &photos, &home), s, photos, home };
+    until(&mut r.b, "every header read", |b| b.files.facts.len() == 5);
+    r.b.act(Act::View(View::Map));
+    r.s.rest(&mut r.b);
+    let at = (0..r.b.files.shown.len()).filter(|&i| r.b.files.at(i).unwrap().name == name).collect();
+    r.b.act(Act::PickPlace(at, [0.5, 0.5], false));
+    r.b.message = format!("Couldn't tag {name}");
+    let all = turns.into_iter().map(|t| {
+        let looks = matches!(t, Turn::Looks);
+        let reply = match t {
+            Turn::Asks(s) => r.show(s),
+            Turn::Does(a) => { r.b.act(a); r.ask(Request::State) }
+            Turn::News => { r.b.keep_reviewing(); r.ask(Request::State) }
+            Turn::Looks => r.ask(Request::Picture),
+        };
+        let looks = looks && reply.is_ok();
+        let said = reply.map(|(mut s, _)| {
+            if s.on_map { (s.selected, s.current, s.review) = (vec![], None, false) }
+            let at = |p: &PathBuf| p.file_name().unwrap().to_owned();
+            format!("{:?} {:?} {:?} {} {:?} {:?}", s.selected.iter().map(at).collect::<Vec<_>>(), s.current.as_ref().map(at), (s.on_map, s.review, s.shown), s.filter.text, s.sort, s.view)
+        });
+        // A picture has all the words in the window. "TXT" goes once the note's icon is there.
+        let words = if looks { r.s.rest(&mut r.b).iter().filter(|t| t.text != "TXT").map(|t| format!("{}{:?}", t.text, t.at.min)).collect() } else { vec![] };
+        format!("{said:?} {words:?}")
+    }).collect();
+    (r, all)
+}
+
+#[test]
+fn no_way_through_the_window_tells_what_was_picked_on_the_map() {
+    use Turn::*;
+    let text = |t: &str| { let mut f = Filter::default(); f.text = t.into(); Some(f) };
+    let filter = |t: &str| Asks(Show { filter: text(t), ..Default::default() });
+    let filter_review = |t: &str| Asks(Show { filter: text(t), review: Some(true), ..Default::default() });
+    let review = |on| Asks(Show { review: Some(on), ..Default::default() });
+    let select = |r: &str| Asks(Show { select: Some(if r.is_empty() { vec![] } else { vec![r.into()] }), filter: text(""), ..Default::default() });
+    let leave = || Does(Act::View(View::Thumbnails));
+    // The same each time, for a photo that the filters leave and one that they don't.
+    let ways = || [
+        vec![leave(), filter_review("far"), select(""), Looks],
+        vec![leave(), filter("far"), review(true), select(""), Looks],
+        vec![leave(), filter_review("far"), filter(""), Does(Act::Pick(1)), Looks],
+        vec![filter_review("far"), leave(), filter(""), Does(Act::Click(1, Default::default())), Looks],
+        vec![leave(), Does(Act::Review(true)), filter("txt"), filter(""), Does(Act::Review(false)), Does(Act::Pick(2)), Looks],
+        // Review goes on with the picked photo, or with the note, which it can't show.
+        vec![leave(), Does(Act::Review(true)), filter("far"), News, select(""), Looks],
+        vec![leave(), Does(Act::Review(true)), filter("far"), News, Does(Act::Review(false)), Does(Act::Pick(0)), Looks],
+        vec![leave(), Does(Act::Review(true)), select(""), Looks],
+        vec![leave(), Asks(Show { filter: text("far"), select: Some(vec![]), review: Some(true), ..Default::default() }), Looks],
+        vec![leave(), Asks(Show { view: Some(View::List), review: Some(true), ..Default::default() }), Asks(Show { view: Some(View::List), ..Default::default() }), Does(Act::Pick(0)), Looks],
+    ];
+    for (n, (one, two)) in ways().into_iter().zip(ways()).enumerate() {
+        let r = map_room();
+        fs::write(r.photos.join("far.txt"), "not a picture").unwrap();
+        let (r, far) = told(r, "far.jpg", one);
+        let (_r, near) = told(r, "a.jpg", two);
+        for (step, (a, b)) in far.iter().zip(&near).enumerate() { assert_eq!(a, b, "way {n}, step {step}") }
+        assert!(far.last().unwrap().starts_with("Ok"), "way {n} ends with a picture: {}", far.last().unwrap());
+    }
+}
+
+#[test]
+fn a_refused_review_changes_nothing_else() {
+    let mut r = picked_on_the_map("far.jpg");
+    let mut f = Filter::default();
+    f.text = "a".into();
+    let all = |select| Show { place: Some(Place::Folder(r.photos.join("sub"))), view: Some(View::List), filter: Some(f.clone()), review: Some(true), select, ..Default::default() };
+    let (no, yes) = (all(None), Show { place: None, select: Some(vec![r.photos.join("a.jpg")]), ..all(None) });
+    assert!(r.show(no).unwrap_err().contains("turned off"));
+    assert_eq!((&r.b.history.place, r.b.look.view, r.b.files.filter.text.as_str(), r.b.review), (&Place::Folder(r.photos.to_path_buf()), View::Thumbnails, "", false));
+    // With a choice of its own it may, and with locations shared as well.
+    assert!(r.show(yes).unwrap().0.review);
+    let mut r = picked_on_the_map("far.jpg");
+    r.b.act(Act::Locations(bridgecraft_core::locations::Locations::Full));
+    assert!(r.show(Show { review: Some(true), ..Default::default() }).unwrap().0.review);
+}
+
+#[test]
+fn a_picture_doesnt_show_how_far_the_files_were_scrolled_for_the_map() {
+    let seen = |pick: usize| {
+        let (photos, home) = (scratch(), scratch());
+        for i in 0..80 { super::map::photo_at(&photos.join(format!("{i:02}.jpg")), 20.0, 30.0) }
+        let s = Screen::new(vec2(1360.0, 860.0));
+        let mut r = Room { b: open(&s.ctx, &photos, &home), s, photos, home };
+        until(&mut r.b, "every header read", |b| b.files.facts.len() == 80);
+        r.b.act(Act::Assistants(true));
+        r.b.act(Act::View(View::Map));
+        r.b.act(Act::PickPlace(vec![pick], [0.5, 0.5], false));
+        r.b.act(Act::View(View::Thumbnails));
+        r.s.rest(&mut r.b);
+        r.b.act(Act::Pick(40));
+        r.ask(Request::Picture).unwrap();
+        r.s.rest(&mut r.b).into_iter().filter(|t| t.text.ends_with(".jpg")).map(|t| format!("{}{:?}", t.text, t.at.min)).collect::<Vec<_>>()
+    };
+    assert_eq!(seen(3), seen(77));
+}
+
+#[test]
+fn an_assistant_cant_take_the_street_map_elsewhere() {
+    let mut r = map_room();
+    let to = |r: &Room, sub: bool, view| Show { place: Some(Place::Folder(if sub { r.photos.join("sub") } else { r.photos.to_path_buf() })), view, ..Default::default() };
+    // The built-in map asks nobody.
+    let s = to(&r, true, None);
+    assert_eq!(r.show(s).unwrap().0.view, View::Map);
+    // Never drawn while it is on, so nothing is asked for in this test.
+    r.b.act(Act::View(View::Thumbnails));
+    r.b.act(Act::Streets(true));
+    r.b.look.view = View::Map;
+    r.b.streets.rest();
+    for (sub, view) in [(false, None), (true, Some(View::Map))] {
+        r.b.look.view = View::Map;
+        let s = to(&r, sub, view);
+        r.b.show(&r.s.ctx, s).unwrap();
+        assert_eq!((r.b.look.view, r.b.streets.is_on()), (View::Thumbnails, true));
+    }
+}
+
+#[test]
+fn a_picture_asked_for_under_the_old_choice_is_not_sent() {
+    use bridgecraft_core::locations::Locations;
+    let mut r = map_room();
+    r.b.act(Act::Locations(Locations::Full));
+    let at = r.windows().pop().unwrap();
+    let asking = std::thread::spawn(move || ask(&at, &Request::Picture));
+    let start = Instant::now();
+    while r.b.remote.pictures == 0 { r.b.answer_assistants(&r.s.ctx); std::thread::sleep(Duration::from_millis(2)); assert!(start.elapsed() < WAIT) }
+    r.b.act(Act::Locations(Locations::Private));
+    while !asking.is_finished() { r.step() }
+    assert!(asking.join().unwrap().is_err());
 }

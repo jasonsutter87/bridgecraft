@@ -3,12 +3,14 @@
 //! Edits are spliced into the original text, so properties written by other
 //! apps, develop settings included, survive byte for byte. A packet we cannot
 //! parse is an error: it is never replaced with a fresh one.
+use crate::geo::{self, Spot};
 use roxmltree::{Document, Node};
 use std::ops::Range;
 
 const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 const XMP: &str = "http://ns.adobe.com/xap/1.0/";
 const DC: &str = "http://purl.org/dc/elements/1.1/";
+const EXIF: &str = "http://ns.adobe.com/exif/1.0/";
 
 pub const EMPTY: &str = "<?xpacket begin=\"\u{feff}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\"></rdf:Description></rdf:RDF></x:xmpmeta>\n<?xpacket end=\"w\"?>";
 
@@ -132,16 +134,30 @@ fn descriptions<'a, 'i>(doc: &'a Document<'i>) -> Vec<Node<'a, 'i>> {
 
 pub fn read(text: &str) -> Result<Tags, String> { present(text).map(Tags::from) }
 
+/// A plain property, written either as an attribute or as an element.
+fn simple(d: &Node, space: &str, name: &str) -> Option<String> {
+    d.attribute((space, name)).map(str::to_owned).or_else(|| {
+        d.children().find(|c| c.has_tag_name((space, name))).and_then(|c| c.text()).map(|s| s.trim().to_owned())
+    })
+}
+
+/// Where the picture was taken, when the packet says so and it makes sense.
+pub fn spot(text: &str) -> Option<Spot> {
+    const LATITUDE: &str = "GPSLatitude";
+    // Most don't, and reading a packet takes time.
+    if !text.contains(LATITUDE) { return None }
+    let doc = parse(text).ok()?;
+    let all = descriptions(&doc);
+    let find = |name| all.iter().find_map(|d| simple(d, EXIF, name));
+    geo::from_text(&find(LATITUDE)?, &find("GPSLongitude")?)
+}
+
 /// The tags a packet holds. `None` means it doesn't say, unlike a rating of 0.
 pub fn present(text: &str) -> Result<Change, String> {
     let doc = parse(text)?;
     let mut t = Change::default();
     for d in descriptions(&doc) {
-        let simple = |name: &str| {
-            d.attribute((XMP, name)).map(str::to_owned).or_else(|| {
-                d.children().find(|c| c.has_tag_name((XMP, name))).and_then(|c| c.text()).map(|s| s.trim().to_owned())
-            })
-        };
+        let simple = |name| simple(&d, XMP, name);
         if let Some(r) = simple("Rating").and_then(|s| s.parse::<f32>().ok()) { t.rating = Some(r.clamp(-1.0, 5.0) as i8) }
         if let Some(l) = simple("Label") { t.label = Some(l) }
         if let Some(s) = d.children().find(|c| c.has_tag_name((DC, "subject"))) {

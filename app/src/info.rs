@@ -1,6 +1,7 @@
 //! What is known about the current file: Preview, Metadata and Keywords.
 use crate::act::{Act, label, rate};
 use crate::app::Bridge;
+use crate::commands::Command;
 use crate::theme::{color, LABELS};
 use crate::thumbs::PREVIEW;
 use crate::views::rating_buttons;
@@ -29,13 +30,23 @@ impl Bridge {
     pub fn metadata(&mut self, ui: &mut Ui, acts: &mut Vec<Act>, roomy: bool) {
         let Some(e) = self.files.current().cloned() else { ui.weak("Nothing selected"); return };
         let t = self.files.tags_of(&e.path);
-        if e.kind != Kind::Folder { self.tag_controls(ui, &t, acts) }
+        if e.online_only || e.sidecar_online_only { self.online_box(ui, e.online_only, acts) }
+        else if e.kind != Kind::Folder { self.tag_controls(ui, &t, acts) }
         if let Some(why) = self.files.problems.get(&e.path) { ui.colored_label(color::REJECTED, format!("Its tags can't be read: {why}")); }
         let unread = Facts::default();
         let f = self.files.facts.get(&e.path).unwrap_or(&unread);
         if e.kind != Kind::Folder { summary(ui, &e, f) }
         if !roomy { return groups(ui, &e, f, &t.keywords) }
         bordered().show(ui, |ui| egui::ScrollArea::vertical().id_salt("properties").auto_shrink(false).show(ui, |ui| groups(ui, &e, f, &t.keywords)));
+    }
+
+    /// Why there is so little to see, and what to do about it.
+    fn online_box(&self, ui: &mut Ui, picture: bool, acts: &mut Vec<Act>) {
+        ui.strong("Online only");
+        ui.label(RichText::new(if picture { "This file isn't on this computer. Its picture, tags and details appear once it is downloaded." }
+            else { "The .xmp file with its tags isn't on this computer. The tags appear once it is downloaded." }).size(12.5).weak());
+        if ui.add_enabled(Command::Download.enabled(self), Button::new("Download…")).clicked() { acts.push(Command::Download.act(self)) }
+        ui.add_space(4.0);
     }
 
     /// Stars, Reject and the colour labels. Clicking what is on turns it off.

@@ -29,7 +29,7 @@ impl Bridge {
             if let Some(e) = self.files.current().cloned() { self.picture(ui, &e, PREVIEW, area) }
             // Load the neighbours early so flipping feels instant.
             for at in [self.files.cursor.wrapping_sub(1), self.files.cursor + 1] {
-                if let Some(e) = self.files.shown.get(at).map(|&i| self.files.entries[i].clone()) { if can_show(e.kind) { self.thumbs.get(&e.path, PREVIEW); } }
+                if let Some(e) = self.files.shown.get(at).map(|&i| self.files.entries[i].clone()) { if can_show(e.kind) && !e.online_only { self.thumbs.get(&e.path, PREVIEW); } }
             }
         });
     }

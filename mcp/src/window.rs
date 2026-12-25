@@ -1,7 +1,7 @@
 //! Tools that see and steer an open BridgeCraft window, once the person has
 //! allowed that in it. A window that shows a place outside the allowed folders
 //! stays private: the assistant learns that it is elsewhere, and no more.
-use crate::reading::{picture_text, Order, Wanted};
+use crate::reading::{picture_text, Order, Wanted, OFF};
 use crate::server::State;
 use crate::text::{self, clean};
 use bridgecraft_core::library::Place;
@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 
 const NONE: &str = "No BridgeCraft window lets assistants in. The person can allow it: open BridgeCraft, then the Window menu, then \"Let assistants use this window\".";
 const ELSEWHERE: &str = "the window shows something outside the allowed folders";
+const MAP: &str = "the window can't be shown now. Photo locations are turned off for assistants";
 const MOST_SELECTED: usize = 500;
 
 #[derive(Deserialize, JsonSchema)]
@@ -75,14 +76,20 @@ impl State {
 
     fn state_json(&self, window: &Path, s: &link::State) -> Result<Value, String> {
         self.may_see(s)?;
-        let selected: Vec<_> = s.selected.iter().filter(|p| self.folders.allows(p)).take(MOST_SELECTED).collect();
+        // Photos picked on the map were taken in one place, which says something about each.
+        let hidden = s.on_map && !self.locations_are_shared();
+        let picked = if hidden { &[][..] } else { &s.selected[..] };
+        let selected: Vec<_> = picked.iter().filter(|p| self.folders.allows(p)).take(MOST_SELECTED).collect();
         let place = match &s.place { Place::Folder(p) => json!({ "folder": p }), Place::Collection(n) => json!({ "collection": clean(n) }) };
-        Ok(json!({
+        let mut v = json!({
             "window": id(window), "windows": link::windows(&self.config).iter().map(|w| id(w)).collect::<Vec<_>>(),
-            "place": place, "files": s.files.len(), "shown": s.shown, "selected": selected, "selected_not_shown": s.selected.len() - selected.len(),
-            "current": s.current.as_ref().filter(|p| self.folders.allows(p)), "filter": cleaned(serde_json::to_value(&s.filter).unwrap_or_default()),
+            "place": place, "files": s.files.len(), "shown": s.shown, "selected": selected, "selected_not_shown": picked.len() - selected.len(),
+            "current": s.current.as_ref().filter(|p| !hidden && self.folders.allows(p)), "filter": cleaned(serde_json::to_value(&s.filter).unwrap_or_default()),
             "sort": s.sort.0, "descending": s.sort.1, "view": s.view, "review": s.review, "still_reading_tags": s.reading,
-        }))
+        });
+        // Review needs a selected photo, so it says something about that as well.
+        if hidden { (v["selection"], v["review"]) = (OFF.into(), Value::Null) }
+        Ok(v)
     }
 
     pub fn window_state(&self, a: Which) -> Result<Value, String> {
@@ -129,6 +136,7 @@ impl State {
     /// A picture also shows files that are only links to somewhere else.
     fn may_be_pictured(&self, s: &link::State) -> Result<(), String> {
         self.may_see(s)?;
+        if s.on_map && !self.locations_are_shared() { return Err(MAP.into()) }
         if s.files.iter().all(|f| self.folders.allows(f)) { Ok(()) } else { Err(ELSEWHERE.into()) }
     }
 }

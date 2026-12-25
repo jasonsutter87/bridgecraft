@@ -1,8 +1,12 @@
 //! Everything a click, a key or a menu can do.
 use crate::app::{Bridge, Dialog, View};
+use crate::fetch::Plan;
+use crate::map::Strip;
 use crate::text::count;
 use bridgecraft_core::entry::{Kind, SortBy};
 use bridgecraft_core::library::Place;
+use bridgecraft_core::locations::Locations;
+use bridgecraft_core::map::Flat;
 use bridgecraft_core::meta::Edit;
 use bridgecraft_core::{discard, handoff, rename};
 use bridgecraft_core::pictures::can_show;
@@ -11,12 +15,17 @@ use std::path::PathBuf;
 
 pub enum Act {
     Go(Place), Back, Forward, Up, Refresh,
-    Click(usize, Modifiers), Pick(usize), Step(isize), SelectAll, SelectNone,
+    Click(usize, Modifiers), Pick(usize), PickAll(Vec<usize>, usize), Step(isize), SelectAll, SelectNone,
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
     Sort(SortBy, bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     Rename, UndoRename, NewFolder(String), Bin,
-    Ask(Dialog), Find, View(View), Assistants(bool),
+    Ask(Dialog), Download, StopDownload, Find, View(View), Assistants(bool), Locations(Locations), Streets(bool),
+    /// The photos of a hotspot and where it is, and whether they come on top of those picked before.
+    PickPlace(Vec<usize>, Flat, bool),
+    MapZoom(f64), MapPan([f64; 2]), MapFit, MapTo(Flat),
+    /// Which photos the strip under the map shows, other than those of a hotspot.
+    MapStrip(Strip),
 }
 
 /// A click on a rating or label sets it. A click on the one a file has clears it.
@@ -25,6 +34,7 @@ pub fn label(now: &str, to: &str) -> Act { Act::Tag(Edit::Label(if now == to { S
 
 impl Bridge {
     pub fn act(&mut self, a: Act) {
+        self.note_origin(&a);
         match a {
             Act::Go(p) => if self.history.go(p) { self.enter() },
             Act::Back => if self.history.back() { self.enter() },
@@ -32,22 +42,40 @@ impl Bridge {
             Act::Up => self.up(),
             Act::Refresh => { self.thumbs.clear_all(); self.load() }
             Act::Pick(i) => self.files.pick(i),
+            Act::PickAll(all, current) => self.files.pick_all(&all, current),
+            Act::PickPlace(photos, at, more) => {
+                let all = self.map.pick(&self.files, &photos, Some(at), more);
+                self.files.pick_all(&all, photos.iter().copied().min().filter(|p| all.contains(p)).or(all.first().copied()).unwrap_or(0));
+            }
+            Act::MapZoom(by) => self.map.zoom(by),
+            Act::MapPan(by) => self.map.pan(by),
+            Act::MapFit => self.map.fit_all(),
+            Act::MapTo(at) => self.map.zoom_to(at),
+            Act::MapStrip(which) => self.map.show_strip(&self.files, which),
             Act::Click(i, m) if m.shift => self.files.extend_to(i),
             Act::Click(i, m) if m.command => self.files.toggle(i),
             Act::Click(i, _) => self.files.pick(i),
             Act::Step(by) => { self.files.step(by); self.look.reveal = true }
             Act::SelectAll => self.files.select_all(),
             Act::SelectNone => self.files.selected.clear(),
+            Act::Ask(Dialog::Download) => self.ask_download(),
+            Act::Download => self.download(),
+            Act::StopDownload => self.stop_download(),
             Act::Ask(d) => { self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
             Act::Find => self.forms.find = true,
-            Act::View(v) => (self.look.view, self.look.reveal) = (v, true),
+            Act::View(v) => { (self.look.view, self.look.reveal) = (v, true); self.remote.moved_on() }
             Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
+            Act::Locations(l) => if let Err(e) = self.remote.share_locations(l) { self.message = format!("Couldn't change what assistants see: {e}") },
+            Act::Streets(on) => {
+                self.forms.dialog = Dialog::None;
+                if let Err(e) = self.streets.turn(&self.ctx, on) { self.message = e }
+            }
             Act::NewFolder(name) => self.new_folder(&name),
             Act::Bin => self.discard(),
             Act::Open => self.open(),
-            Act::OpenAnyway => { self.forms.dialog = Dialog::None; let files = std::mem::take(&mut self.forms.to_open); let app = self.forms.to_app.take(); self.hand_over(&files, app.as_ref()) }
+            Act::OpenAnyway => if self.forms.download.fits() { self.forms.dialog = Dialog::None; let files = std::mem::take(&mut self.forms.to_open); let app = self.forms.to_app.take(); self.hand_over(&files, app.as_ref()) }
             Act::OpenIn(i) => self.open_in(i),
-            Act::Tag(edit) => for p in self.files.selected_files() { self.tagger.edit(p, edit.clone()) },
+            Act::Tag(edit) => self.tag(edit),
             Act::Review(on) => { self.review = on && self.can_review(); self.look.reveal = true }
             Act::Sort(by, down) => self.files.sort_by(by, down),
             Act::Favorite(p) => self.toggle_favorite(p),
@@ -63,10 +91,31 @@ impl Bridge {
         }
     }
 
+    /// Remembers whether the selection comes from the map. Adding to one that does,
+    /// stepping on from it, selecting all or nothing doesn't make it a new choice: the
+    /// current file, or where the next Shift-click starts, would still be from there.
+    fn note_origin(&mut self, a: &Act) {
+        let anew = match a { Act::Click(_, m) => !m.shift && !m.command, Act::Pick(_) | Act::PickAll(..) | Act::PickPlace(..) => true, _ => false };
+        if self.look.view == View::Map && matches!(a, Act::Click(..) | Act::SelectAll) || anew {
+            let was = std::mem::replace(&mut self.files.from_map, self.look.view == View::Map);
+            // What was said about the photos from the map would now be free to see, and
+            // where the files are scrolled to is seen to before the next picture.
+            if was && !self.files.from_map { self.message.clear(); self.files.map_trace = true }
+        }
+    }
+
     pub fn can_review(&self) -> bool { self.files.current().is_some_and(|e| can_show(e.kind)) }
     pub fn can_add_folder(&self) -> bool { matches!(self.history.place, Place::Folder(_)) }
     pub fn rename_plan(&self) -> Result<Vec<rename::Step>, String> {
         rename::plan(&self.files.selected_files(), &self.forms.rename.pattern, self.forms.rename.start)
+    }
+
+    /// Files that are online only stay as they are: they may have tags we can't see.
+    fn tag(&mut self, edit: Edit) {
+        let files: Vec<(PathBuf, bool)> = self.files.selection().filter(|e| e.kind != Kind::Folder).map(|e| (e.path.clone(), e.online_only || e.sidecar_online_only)).collect();
+        let away = files.iter().filter(|f| f.1).count();
+        if away > 0 { self.message = format!("{} online only and can't be tagged. Download {} first", if away == 1 { "1 file is".into() } else { format!("{away} files are") }, if away == 1 { "it" } else { "them" }) }
+        for (p, away) in files { if !away { self.tagger.edit(p, edit.clone()) } }
     }
 
     /// Files mustn't move while their tags are being saved.
@@ -97,7 +146,10 @@ impl Bridge {
     }
 
     fn open_or_ask(&mut self, files: Vec<PathBuf>, app: Option<handoff::App>, ask: bool) {
-        if !ask { return self.hand_over(&files, app.as_ref()) }
+        // The other app would download these, so the person sees how much that is first.
+        let absent = self.absent();
+        if !ask && absent.is_empty() { return self.hand_over(&files, app.as_ref()) }
+        (self.forms.risky, self.forms.download) = (ask, Plan::new(absent));
         (self.forms.dialog, self.forms.to_open, self.forms.to_app) = (Dialog::Run, files, app);
     }
 

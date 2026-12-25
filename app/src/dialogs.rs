@@ -3,10 +3,11 @@ use crate::about::about_box;
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
 use crate::commands::{Command, DIGITS};
+use crate::fetch::{plan_text, KEEP_FREE};
 use crate::text::{count, file_name, keys_text};
 use crate::theme::color;
 use crate::widgets::{first_few, typed};
-use bridgecraft_core::discard;
+use bridgecraft_core::{discard, entry::size_text};
 use eframe::egui::{self, Align2, Ui};
 
 impl Bridge {
@@ -16,7 +17,9 @@ impl Bridge {
             Dialog::Rename => "Rename files".into(),
             Dialog::NewFolder => "New folder".into(),
             Dialog::Bin => format!("Move to {}", discard::NAME),
-            Dialog::Run => "Could run a program".into(),
+            Dialog::Run => if self.forms.risky { "Could run a program" } else { "Online only" }.into(),
+            Dialog::Download => "Download".into(),
+            Dialog::Streets => "Street map".into(),
             Dialog::Keys => "Keyboard shortcuts".into(),
             Dialog::About => "About BridgeCraft".into(),
         };
@@ -28,6 +31,8 @@ impl Bridge {
                 Dialog::NewFolder => self.new_folder_box(ui, acts),
                 Dialog::Bin => self.bin_box(ui, acts),
                 Dialog::Run => self.run_box(ui, acts),
+                Dialog::Download => self.download_box(ui, acts),
+                Dialog::Streets => streets_box(ui, acts),
                 Dialog::About => about_box(ui, acts),
                 _ => keys_box(ui),
             }
@@ -72,24 +77,52 @@ impl Bridge {
         });
     }
 
-    fn run_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        let with = self.forms.to_app.as_ref().map(|a| format!(" in {}", a.name)).unwrap_or_default();
-        ui.label(format!("Open {}{with}? It could run a program instead of showing a document.", count(self.forms.to_open.len(), "file")));
-        first_few(ui, self.forms.to_open.iter().map(|p| egui::RichText::new(file_name(p)).weak()));
-        ui.weak("Only open it if you know where it came from.");
+    fn download_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let p = &self.forms.download;
+        ui.label(format!("Download {}?", count(p.files.len(), "file")));
+        first_few(ui, p.files.iter().map(|f| egui::RichText::new(file_name(f)).weak()));
+        ui.label(plan_text(p));
+        if !p.fits() { too_large(ui) }
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            if ui.button("Open anyway").clicked() { acts.push(Act::OpenAnyway) }
+            if ui.add_enabled(p.fits(), egui::Button::new("Download")).clicked() { acts.push(Act::Download) }
             if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
         });
     }
+
+    fn run_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let with = self.forms.to_app.as_ref().map(|a| format!(" in {}", a.name)).unwrap_or_default();
+        let what = count(self.forms.to_open.len(), "file");
+        ui.label(if self.forms.risky { format!("Open {what}{with}? It could run a program instead of showing a document.") } else { format!("Open {what}{with}? That downloads what isn't on this computer yet.") });
+        first_few(ui, self.forms.to_open.iter().map(|p| egui::RichText::new(file_name(p)).weak()));
+        if !self.forms.download.files.is_empty() { ui.weak(plan_text(&self.forms.download)); ui.weak("BridgeCraft can't check what is in a file before it is here."); }
+        let fits = self.forms.download.fits();
+        if !fits { too_large(ui) }
+        ui.weak("Only open it if you know where it came from.");
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            if ui.add_enabled(fits, egui::Button::new(if self.forms.risky { "Open anyway" } else { "Download and open" })).clicked() { acts.push(Act::OpenAnyway) }
+            if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+        });
+    }
+}
+
+fn too_large(ui: &mut Ui) { ui.colored_label(color::REJECTED, format!("That doesn't fit. BridgeCraft leaves at least {} free. Select fewer files.", size_text(KEEP_FREE))); }
+
+fn streets_box(ui: &mut Ui, acts: &mut Vec<Act>) {
+    ui.label("The map provider, OpenStreetMap, can see which area you look at, and never your photos.");
+    ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        if ui.button("Turn on").clicked() { acts.push(Act::Streets(true)) }
+        if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+    });
 }
 
 fn keys_box(ui: &mut Ui) {
     egui::Grid::new("keys").num_columns(2).spacing([24.0, 6.0]).show(ui, |ui| {
         let f = |k| keys_text(ui.ctx(), k);
         let mut rows = vec![
-            ("Arrow keys".into(), "Move the selection".into()),
+            ("Arrow keys".into(), "Move the selection, or the map".into()),
             (format!("{} to {}", f(DIGITS[1]), f(DIGITS[5])), "Rate 1 to 5 stars".into()), (f(DIGITS[0]), "Clear the rating".into()),
             (format!("{} to {}", f(DIGITS[6]), f(DIGITS[9])), "Red, yellow, green, blue label".into()),
         ];

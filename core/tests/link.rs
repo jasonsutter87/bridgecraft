@@ -7,7 +7,7 @@ use std::fs;
 use std::path::Path;
 
 fn state(place: &str) -> State {
-    State { place: Place::Folder(place.into()), files: vec!["é.jpg".into()], shown: 1, selected: vec![], current: None, filter: Filter::default(), sort: (SortBy::Name, false), view: View::List, review: false, reading: false, used: 7 }
+    State { place: Place::Folder(place.into()), files: vec!["é.jpg".into()], shown: 1, selected: vec![], current: None, filter: Filter::default(), sort: (SortBy::Name, false), view: View::List, on_map: false, review: false, reading: false, used: 7 }
 }
 fn host(config: &Path) -> Host {
     Host::open(config, |r| -> Reply {

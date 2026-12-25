@@ -1,15 +1,18 @@
 //! Tools that only look. Everything they find passes the folder rules again,
 //! and everything they say about a file is a field of its own.
+use crate::folders::{Folders, OUTSIDE};
 use crate::server::{State, PATIENCE};
 use crate::text::{self, clean};
 use base64::Engine;
 use bridgecraft_core::entry::{self, sort, Entry, Kind, SortBy};
 use bridgecraft_core::facts::{self, Facts, Named};
 use bridgecraft_core::filter::{Facet, Filter};
+use bridgecraft_core::geo::Spot;
 use bridgecraft_core::icons::Session;
 use bridgecraft_core::library::{Library, Place};
+use bridgecraft_core::locations::{self, Locations};
 use bridgecraft_core::xmp::Tags;
-use bridgecraft_core::{handoff, meta, pictures};
+use bridgecraft_core::{files, handoff, meta, pictures};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
@@ -18,6 +21,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Instant;
 
+/// Not a word about how to turn it on: that is for the person to come up with.
+pub const OFF: &str = "photo locations are turned off for assistants";
 const PAGE: usize = 200;
 const PAGE_BYTES: usize = 256 * 1024;
 const MOST_KEYWORDS: usize = 100;
@@ -111,6 +116,40 @@ pub struct Look {
     pub size: Option<u32>,
 }
 
+/// An area on the map, in degrees. North and east are above zero.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Area {
+    /// Full path of a folder. Give this or `collection`.
+    pub folder: Option<String>,
+    /// Name of a collection.
+    pub collection: Option<String>,
+    pub south: f64,
+    pub north: f64,
+    /// May be larger than `east`, for an area across the 180 degree line.
+    pub west: f64,
+    pub east: f64,
+    /// How many to pass over: `next` from the page before.
+    #[serde(default)]
+    pub skip: usize,
+    /// Photos on a page, at most 200.
+    pub limit: Option<usize>,
+}
+
+impl Area {
+    fn check(&self) -> Result<(), String> {
+        let ok = [self.south, self.north].iter().all(|v| v.abs() <= 90.0) && [self.west, self.east].iter().all(|v| v.abs() <= 180.0);
+        if !ok { return Err("latitude goes from -90 to 90, and longitude from -180 to 180".into()) }
+        if self.south > self.north { return Err("south must not be above north".into()) }
+        Ok(())
+    }
+
+    fn holds(&self, s: Spot) -> bool {
+        let across = if self.west <= self.east { s.lon >= self.west && s.lon <= self.east } else { s.lon >= self.west || s.lon <= self.east };
+        s.lat >= self.south && s.lat <= self.north && across
+    }
+}
+
 impl Order {
     pub fn by(self) -> SortBy { match self { Order::Name => SortBy::Name, Order::Size => SortBy::Size, Order::Modified => SortBy::Modified, Order::Type => SortBy::Type } }
 }
@@ -127,13 +166,19 @@ impl Wanted {
     }
 }
 
+/// Nothing here downloads a file: only the person can ask for that, in the app.
+pub fn here(path: &Path) -> Result<(), String> {
+    if files::is_online_only(path) { Err("it is online only: its contents aren't on this computer, and this server never downloads. The person can download it in BridgeCraft".into()) } else { Ok(()) }
+}
+
 /// A file's tags as they may be shown and compared. An unreadable one has none.
 fn tags(path: &Path) -> Tags { shown(meta::read(path).unwrap_or_default()) }
 
 fn shown(t: Tags) -> Tags { Tags { rating: t.rating, label: clean(&t.label), keywords: t.keywords.iter().map(|k| clean(k)).collect() } }
 
-fn shown_facts(path: &Path) -> Facts {
-    let mut f = facts::read(path);
+/// Without the place, unless that is asked for.
+fn shown_facts(path: &Path, place: bool) -> Facts {
+    let mut f = if place { facts::read(path) } else { facts::read_without_place(path) };
     for (_, v) in f.camera.iter_mut().chain(&mut f.credits) { *v = clean(v) }
     f
 }
@@ -148,12 +193,14 @@ pub fn tags_json(stored: Tags) -> Value {
     v
 }
 
-fn entry_json(e: &Entry) -> Value {
+fn entry_json(folders: &Folders, e: &Entry) -> Value {
     let mut v = json!({ "path": e.path, "name": clean(&e.name), "type": clean(&e.type_name), "folder": e.kind == Kind::Folder });
     if let Some(m) = e.modified.and_then(entry::moment) { v["modified"] = m.into() }
     if e.kind != Kind::Folder {
         v["bytes"] = e.size.into();
-        let tags = meta::read(&e.path);
+        // Its tags aren't "none" but unknown, so nothing is said about them.
+        if e.online_only { v["online_only"] = true.into(); return v }
+        let tags = folders.reading(&e.path, meta::read).unwrap_or_else(|| Err(OUTSIDE.into()));
         if let Err(e) = &tags { v["tags_error"] = clean(e).into() }
         v["tags"] = tags_json(tags.unwrap_or_default());
     }
@@ -165,6 +212,8 @@ fn facts_json(f: &Facts) -> Value {
     json!({ "pixels": f.size, "bits": f.bits, "mode": f.mode, "profile": f.profile.as_deref().map(clean), "dpi": f.dpi,
         "taken": f.taken.as_deref().map(clean), "camera": named(&f.camera), "credits": named(&f.credits) })
 }
+
+fn spot_json(s: Spot) -> Value { json!({ "latitude": s.lat, "longitude": s.lon }) }
 
 /// Takes items until the reply is long enough. At least one, so there is always progress.
 fn page(items: impl Iterator<Item = Value>, most: usize) -> Vec<Value> {
@@ -215,15 +264,21 @@ impl State {
     }
 
     pub fn browse(&self, a: Browse) -> Result<Value, String> {
-        let (mut found, left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
+        let (mut found, mut left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
         let (filter, clock) = (a.filter.filter(), Clock::start());
         if !filter.is_empty() {
             let mut kept = vec![];
-            for e in found { clock.check()?; if filter.allows(&e, &tags(&e.path), &shown_facts(&e.path)) { kept.push(e) } }
+            for e in found {
+                clock.check()?;
+                match self.folders.reading(&e.path, |p| (tags(p), shown_facts(p, false))) {
+                    Some((t, f)) => if filter.allows(&e, &t, &f) { kept.push(e) },
+                    None => left_out += 1,
+                }
+            }
             found = kept;
         }
         sort(&mut found, a.sort.by(), a.descending);
-        let files = page(found.iter().skip(a.skip).map(entry_json), a.limit.unwrap_or(PAGE).clamp(1, PAGE));
+        let files = page(found.iter().skip(a.skip).map(|e| entry_json(&self.folders, e)), a.limit.unwrap_or(PAGE).clamp(1, PAGE));
         let next = a.skip.saturating_add(files.len());
         let mut v = json!({ "files": files, "total": found.len(), "left_out": left_out });
         if next < found.len() { v["next"] = next.into() }
@@ -231,12 +286,15 @@ impl State {
     }
 
     pub fn filter_counts(&self, a: Where) -> Result<Value, String> {
-        let (found, left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
+        let (listed, mut left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
+        let mut found = vec![];
         let (mut all_tags, mut all_facts, clock) = (HashMap::new(), HashMap::new(), Clock::start());
-        for e in &found {
+        for e in listed {
             clock.check()?;
-            all_tags.insert(e.path.clone(), tags(&e.path));
-            all_facts.insert(e.path.clone(), shown_facts(&e.path));
+            let Some((t, f)) = self.folders.reading(&e.path, |p| (tags(p), shown_facts(p, false))) else { left_out += 1; continue };
+            all_tags.insert(e.path.clone(), t);
+            all_facts.insert(e.path.clone(), f);
+            found.push(e);
         }
         let counts = Filter::default().count(&found, &all_tags, &all_facts);
         let mut v = json!({ "files": found.len(), "left_out": left_out });
@@ -250,23 +308,61 @@ impl State {
 
     pub fn file_info(&self, a: Paths) -> Result<Value, String> {
         at_most(&a.paths, MOST_INFO)?;
+        let shared = self.locations_are_shared();
         let files = page(a.paths.iter().map(|p| match self.folders.file(&text::path(p)) {
             Err(e) => json!({ "path": p, "error": e }),
-            Ok(path) => {
-                let mut v = entry::load(&path).map_or(Value::Null, |e| entry_json(&e));
-                v["facts"] = facts_json(&shown_facts(&path));
+            Ok(path) => self.folders.reading(&path, |path| {
+                let mut v = entry::load(path).map_or(Value::Null, |e| entry_json(&self.folders, &e));
+                if !files::is_online_only(path) {
+                    let f = shown_facts(path, shared);
+                    v["facts"] = facts_json(&f);
+                    if shared { v["facts"]["location"] = f.spot.map(spot_json).into() }
+                }
                 v
-            }
+            }).unwrap_or_else(|| json!({ "path": p, "error": OUTSIDE })),
         }), MOST_INFO);
         let left = a.paths.len() - files.len();
-        Ok(json!({ "files": files, "not_done": left }))
+        let mut v = json!({ "files": files, "not_done": left });
+        // The same for every file, so that it says nothing about any of them.
+        if !shared { v["locations"] = OFF.into(); return Ok(v) }
+        self.still_shared()?;
+        Ok(v)
+    }
+
+    pub fn locations_are_shared(&self) -> bool { locations::read(&self.config) == Locations::Full }
+    /// Asked again before an answer leaves, because reading takes a while.
+    fn still_shared(&self) -> Result<(), String> { if self.locations_are_shared() { Ok(()) } else { Err(OFF.into()) } }
+
+    pub fn photos_in_area(&self, a: Area) -> Result<Value, String> {
+        self.still_shared()?;
+        a.check()?;
+        let (mut found, mut left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
+        found.retain(|e| e.kind.is_photo());
+        sort(&mut found, SortBy::Name, false);
+        let (mut there, mut nowhere, mut away, clock) = (vec![], 0, 0, Clock::start());
+        for e in &found {
+            clock.check()?;
+            let Some(f) = self.folders.reading(&e.path, facts::read) else { left_out += 1; continue };
+            match f.spot {
+                Some(s) => if a.holds(s) { there.push((e, s)) },
+                None if e.online_only || e.sidecar_online_only => away += 1,
+                None => nowhere += 1,
+            }
+        }
+        let files = page(there.iter().skip(a.skip).map(|(e, s)| json!({ "path": e.path, "name": clean(&e.name), "location": spot_json(*s) })), a.limit.unwrap_or(PAGE).clamp(1, PAGE));
+        let next = a.skip.saturating_add(files.len());
+        let mut v = json!({ "files": files, "total": there.len(), "photos_without_location": nowhere, "photos_online_only": away, "left_out": left_out });
+        if next < there.len() { v["next"] = next.into() }
+        self.still_shared()?;
+        Ok(v)
     }
 
     /// A JPEG of the picture, as text.
     pub fn look_at_file(&self, a: Look) -> Result<String, String> {
         let path = self.folders.file(&text::path(&a.path))?;
         if !pictures::can_show(Kind::of(&path)) { return Err("is not a picture".into()) }
-        let said = facts::read(&path).size.map(|[w, h]| w as u64 * h as u64);
+        here(&path)?;
+        let said = facts::read_without_place(&path).size.map(|[w, h]| w as u64 * h as u64);
         let found = pictures::pixels(&path).map_err(|e| e.to_string())?;
         if said.max(found).is_some_and(|n| n > MOST_PIXELS) { return Err("has too many pixels to open safely".into()) }
         let side = a.size.unwrap_or(LARGEST_SIDE).clamp(16, LARGEST_SIDE);
@@ -275,6 +371,7 @@ impl State {
         let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
         let picture = pictures::decode(&Session::start(), &path, side).ok_or("can't be shown on this computer")?;
         drop(turn);
+        self.folders.again(&path)?;
         picture_text(picture)
     }
 

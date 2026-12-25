@@ -41,6 +41,7 @@ pub fn decode_ourselves(path: &Path, side: u32) -> Ours {
 
 /// For what our own decoders can't read. This can take many seconds.
 pub fn decode_by_system(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
+    if files::is_online_only(path) { return None }
     let img = mac_converter(path, side).or_else(|| session.thumbnail(path, side).map(DynamicImage::from))?;
     Some(img.thumbnail(side, side).to_rgba8())
 }

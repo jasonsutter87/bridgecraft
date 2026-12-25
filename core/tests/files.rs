@@ -321,3 +321,47 @@ fn facts_from_png_and_photoshop_headers() {
         }
     }
 }
+
+#[test]
+fn where_a_picture_was_taken() {
+    use bridgecraft_core::geo::Spot;
+    let d = scratch();
+    let whole = |d, m, s| [(d, 1), (m, 1), (s, 1)];
+    let camera = |ns, lat, ew, lon| exif_with_gps(&[], &[], &gps(ns, lat, ew, lon));
+    let read = |name: &str, b: &[u8]| { fs::write(d.join(name), b).unwrap(); facts::read(&d.join(name)).spot };
+    let is = |s: Option<Spot>, lat: f64, lon: f64| s.is_some_and(|s| (s.lat - lat).abs() < 1e-6 && (s.lon - lon).abs() < 1e-6);
+    let place = camera("S", whole(12, 30, 36), "W", whole(45, 15, 0));
+    assert!(is(read("a.jpg", &jpeg_with_exif(&place)), -12.51, -45.25));
+    assert!(is(read("a.png", &png(&chunk(b"eXIf", &place), &[])), -12.51, -45.25));
+    assert!(is(read("a.tif", &place), -12.51, -45.25) && is(read("a.dng", &place), -12.51, -45.25));
+    assert!(is(read("b.jpg", &jpeg_with_exif(&camera("N", [(12, 1), (305, 10), (0, 1)], "E", whole(179, 59, 60)))), 12.508333333, 180.0));
+
+    // Unknown, impossible or damaged is none, not a guess.
+    let zero = [(0, 0); 3];
+    for e in [camera("N", zero, "E", zero), camera("N", whole(0, 0, 0), "E", whole(0, 0, 0)), camera("N", whole(91, 0, 0), "E", whole(1, 0, 0)), camera("N", whole(1, 0, 0), "E", whole(181, 0, 0)),
+        camera("N", whole(1, 99, 0), "E", whole(1, 0, 0)), camera("", whole(1, 0, 0), "E", whole(1, 0, 0)), camera("E", whole(1, 0, 0), "N", whole(1, 0, 0)), camera("N", [(1, 1), (1, 0), (0, 1)], "E", whole(1, 0, 0)),
+        exif_with_gps(&[], &[], &gps("N", whole(1, 0, 0), "E", whole(1, 0, 0))[..2])] {
+        assert_eq!(read("c.jpg", &jpeg_with_exif(&e)), None);
+    }
+
+    // XMP fills in, inside the file first and then beside it.
+    let xmp = |lat: &str, lon: &str| format!(r#"<r:RDF xmlns:r="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><r:Description xmlns:e="http://ns.adobe.com/exif/1.0/" e:GPSLatitude="{lat}"><e:GPSLongitude>{lon}</e:GPSLongitude></r:Description></r:RDF>"#);
+    fs::write(d.join("d.png.xmp"), xmp("20,0N", "30,0E")).unwrap();
+    assert!(is(read("d.png", &png(&[], &[])), 20.0, 30.0));
+    assert!(is(read("d.png", &png(&xmp_chunk(&xmp("0,0N", "0,0E")), &[])), 20.0, 30.0));
+    assert!(is(read("d.png", &png(&xmp_chunk(&xmp("21,30S", "30,0E")), &[])), -21.5, 30.0));
+    assert!(is(read("d.png", &png(&[xmp_chunk(&xmp("21,30S", "30,0E")), chunk(b"eXIf", &place)].concat(), &[])), -12.51, -45.25), "the camera knows best");
+    fs::write(d.join("e.xmp"), xmp("20,0N", "30,0W")).unwrap();
+    assert!(is(read("e.cr3", b"RAW"), 20.0, -30.0));
+
+    // Who mustn't know the place gets everything else, whatever says it.
+    for n in ["a.jpg", "a.png", "d.png", "e.cr3"] {
+        let all = facts::read(&d.join(n));
+        assert!(all.spot.is_some());
+        assert_eq!(facts::read_without_place(&d.join(n)), facts::Facts { spot: None, ..all }, "{n}");
+    }
+
+    // Tagging keeps it.
+    meta::write(&d.join("a.jpg"), &rate(3)).unwrap();
+    assert!(is(facts::read(&d.join("a.jpg")).spot, -12.51, -45.25));
+}

@@ -5,6 +5,7 @@
 //! specification), JPEG segments (ITU T.81, JFIF 1.02), the ICC profile format
 //! (ICC.1) and the Photoshop file header (Adobe's published format).
 use crate::entry::{ext_of, Kind};
+use crate::geo::{self, Spot};
 use crate::{files, meta};
 use exif::{Exif, In, Tag, Value};
 use std::io::{BufReader, Read, Seek};
@@ -29,6 +30,8 @@ pub struct Facts {
     pub camera: Named,
     /// Title, description, creator and copyright.
     pub credits: Named,
+    /// Where it was taken. This is private: think before showing it anywhere but on the map.
+    pub spot: Option<Spot>,
 }
 
 pub fn named<'a>(list: &'a Named, name: &str) -> Option<&'a str> { list.iter().find(|n| n.0 == name).map(|n| n.1.as_str()) }
@@ -49,7 +52,13 @@ impl Facts {
     }
 }
 
-pub fn read(path: &Path) -> Facts {
+pub fn read(path: &Path) -> Facts { read_and_place(path, true) }
+
+/// The same, but for the place it doesn't look at all, so that not even the time this
+/// takes depends on whether there is one.
+pub fn read_without_place(path: &Path) -> Facts { Facts { spot: None, ..read_and_place(path, false) } }
+
+fn read_and_place(path: &Path, place: bool) -> Facts {
     let kind = Kind::of(path);
     let mut f = Facts::default();
     let mut exif = None;
@@ -71,7 +80,9 @@ pub fn read(path: &Path) -> Facts {
         }
     }
     if let Some(e) = &exif { from_exif(e, kind, &ext_of(path), &mut f) }
-    for (name, value) in meta::credits(path) {
+    let (credits, spot) = meta::credits_and_spot(path, place && f.spot.is_none());
+    f.spot = f.spot.or(spot);
+    for (name, value) in credits {
         match f.credits.iter_mut().find(|c| c.0 == name) { Some(c) => c.1 = value, None => f.credits.push((name, value)) }
     }
     f.credits.sort_by_key(|c| crate::xmp::CREDITS.iter().position(|x| x.1 == c.0));
@@ -257,9 +268,22 @@ fn from_exif(e: &Exif, kind: Kind, ext: &str, f: &mut Facts) {
     if turned { if let Some(s) = &mut f.size { s.reverse() } }
     if matches!(ext, "tif" | "tiff") { tiff_colour(e, f) }
     if f.dpi.is_none() && kind != Kind::Raw { f.dpi = exif_dpi(e) }
+    f.spot = spot(e);
     f.taken = words(e, Tag::DateTimeOriginal);
     f.camera = camera(e);
     f.credits = said([("Creator", words(e, Tag::Artist)), ("Copyright", words(e, Tag::Copyright))]);
+}
+
+/// The camera's position, if all of it is there and makes sense.
+fn spot(e: &Exif) -> Option<Spot> {
+    let one = |tag, letter, direction| {
+        let Value::Rational(parts) = &e.get_field(tag, In::PRIMARY)?.value else { return None };
+        let Value::Ascii(letter) = &e.get_field(letter, In::PRIMARY)?.value else { return None };
+        // Nothing divided by nothing means that the camera didn't know.
+        let parts = parts.iter().map(|p| (p.denom != 0).then(|| p.to_f64())).collect::<Option<Vec<_>>>()?;
+        geo::degrees(&parts, *letter.first()?.first()? as char, direction)
+    };
+    Spot::new(one(Tag::GPSLatitude, Tag::GPSLatitudeRef, geo::LATITUDE)?, one(Tag::GPSLongitude, Tag::GPSLongitudeRef, geo::LONGITUDE)?)
 }
 
 fn tiff_colour(e: &Exif, f: &mut Facts) {

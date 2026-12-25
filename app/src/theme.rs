@@ -13,6 +13,12 @@ pub mod color {
     pub const CONTROL: Color32 = Color32::from_rgb(133, 133, 141);
     pub const GOLD: Color32 = Color32::from_rgb(243, 200, 119);
     pub const TEAL: Color32 = Color32::from_rgb(15, 107, 114);
+    /// The map. Quiet, so that photos and names stand out.
+    pub const WATER: Color32 = Color32::from_rgb(21, 32, 36);
+    pub const LAND: Color32 = Color32::from_rgb(52, 55, 59);
+    /// The photos behind the first of a hotspot.
+    pub const PILE: Color32 = Color32::from_rgb(96, 98, 104);
+    pub const FRONTIER: Color32 = Color32::from_rgb(112, 118, 124);
     /// "Danger" on dark.
     pub const REJECTED: Color32 = Color32::from_rgb(255, 156, 148);
 }
