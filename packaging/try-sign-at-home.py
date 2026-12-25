@@ -16,7 +16,9 @@ hub, say = pathlib.Path(os.environ["PRETEND_HUB"]), sys.argv[1:]
 state = json.loads((hub / "state").read_text())
 draft = hub / "draft"
 def option(name): return say[say.index(name) + 1]
-if say[0] == "api":
+if say[0] == "api" and say[1].endswith("/immutable-releases"):
+    print(state["stay"] or sys.exit("gh: Not Found (HTTP 404)"))
+elif say[0] == "api":
     if "--paginate" not in say: sys.exit("not all of them")
     for n, tag in enumerate(state["drafts"]): print("draft", tag, n, "https://github.com/draft", sep="\\t")
     for n, tag in enumerate(state["out"]): print("out", tag, 100 + n, "https://github.com/out", sep="\\t")
@@ -60,7 +62,7 @@ class Desk:
         subprocess.run(["git", "init", "-q", "--bare", work / "github.git"], env=self.env, check=True)
         self.git("init", "-q")
         self.git("remote", "add", "origin", "https://github.com/jasonsutter87/bridgecraft.git")
-        self.state = {"out": [], "drafts": [TAG], "meddle": "", "ref": f"refs/tags/{TAG}"}
+        self.state = {"out": [], "drafts": [TAG], "meddle": "", "stay": "true", "ref": f"refs/tags/{TAG}"}
         self.release("All of it")
         for n in NAMES: (self.hub / "draft" / n).write_bytes(n.encode() * 100)
         self.state["built"] = [hashlib.sha256(f.read_bytes()).hexdigest() for f in (self.hub / "draft").iterdir()]
@@ -161,6 +163,7 @@ WRONG = [
     ("a file built from another commit", lambda d: d.state.update(commit="0" * 40), "doesn't confirm"),
     ("a wrong password", answer("Password: ", "wrong"), "It isn't signed"),
     ("another key", stranger, "doesn't belong to either public key"),
+    ("files that could be changed later", state(stay="false"), "Immutable releases are off"),
     ("no draft", state(drafts=[]), "There is no draft"),
     ("two drafts", state(drafts=[TAG, TAG]), "There are 2 drafts"),
     ("a last release that GitHub doesn't know", lost_release(), "has the tag v0.0.9, but the last release on GitHub is none"),
@@ -172,14 +175,15 @@ WRONG = [
 
 
 def the_changes(d):
-    """All since the last release, however many."""
+    """All since the last release, however many. GitHub doesn't say here whether the files will stay."""
+    d.state["stay"] = ""
     d.git("tag", "v0.0.9")
     for n in range(60): d.git("commit", "-q", "--allow-empty", "-m", f"Change {n}.")
     (d.repo / ".gitattributes").write_text("* -diff\n")
     d.release("The last one")
     d.state["out"] = ["v0.0.8", "v0.0.9", "v0.0.7"]
     said = d.sign()
-    if "is still a draft" not in said or any(f"Change {n}." not in said for n in range(60)) or "61 changes since v0.0.9" not in said or ".gitattributes |" not in said: sys.exit(f"{said}\nnot so: it shows every change")
+    if "is still a draft" not in said or "didn't say whether immutable" not in said or any(f"Change {n}." not in said for n in range(60)) or "61 changes since v0.0.9" not in said or ".gitattributes |" not in said: sys.exit(f"{said}\nnot so: it shows every change")
     print("ok: it shows every change since the last release")
 
 

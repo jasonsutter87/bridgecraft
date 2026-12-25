@@ -115,6 +115,13 @@ def last_release(tag):
     return last
 
 
+def files_will_stay():
+    """Once it is published, nobody can put other files in the release."""
+    said = run("gh", "api", f"repos/{REPO}/immutable-releases", "--jq", ".enabled").stdout.strip()
+    if said == "false": stop("Immutable releases are off, so the files could be changed after you publish. Turn them on under Settings > General > Releases, and start again.")
+    show("Nobody can change its files once it is published." if said == "true" else "GitHub didn't say whether immutable releases are on. Look under Settings > General > Releases.")
+
+
 def the_draft(tag):
     """Its number and page. With two, one could be signed and the other published."""
     pages = [about for kind, t, *about in releases() if kind == "draft" and t == tag]
@@ -206,6 +213,7 @@ def sign_release(project, tag, key):
     step(2, "the version")
     last = last_release(tag)
     higher(tag, last)
+    files_will_stay()
     step(3, "what changed")
     have_read(tag, last)
     with tempfile.TemporaryDirectory(prefix="bridgecraft-") as work:
