@@ -14,7 +14,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
 /// Names that are on their way back, on a thread of their own.
-pub type PuttingBack = Receiver<Result<&'static str, String>>;
+pub type PuttingBack = Receiver<Result<String, String>>;
 
 /// What the window and the button that opens it are called.
 pub fn title(c: Option<&CutOff>) -> &'static str { if c.is_none_or(|c| c.is_known) { "Put the old names back" } else { "Show hidden files again" } }
@@ -63,12 +63,16 @@ impl Bridge {
     }
 
     pub fn put_names_back(&mut self) {
-        let done = if self.cut_off_here().is_none_or(|c| c.is_known) { "The old names are back" } else { "The hidden files are here again" };
+        let done = match self.cut_off_here() {
+            Some(c) if !c.is_known => "The hidden files are here again".into(),
+            Some(c) if c.left > 0 => format!("The old names are back, but not for {}", count(c.left, "file")),
+            _ => "The old names are back".to_owned(),
+        };
         self.end_cut_off(move |c, home| rename::put_back(c, home).map(|_| done));
     }
-    pub fn keep_names(&mut self) { self.end_cut_off(|c, home| rename::keep(c, home).map(|_| "The names stay as they are")) }
+    pub fn keep_names(&mut self) { self.end_cut_off(|c, home| rename::keep(c, home).map(|_| "The names stay as they are".into())) }
 
-    fn end_cut_off(&mut self, work: impl FnOnce(&CutOff, &Path) -> Result<&'static str, String> + Send + 'static) {
+    fn end_cut_off(&mut self, work: impl FnOnce(&CutOff, &Path) -> Result<String, String> + Send + 'static) {
         self.forms.dialog = Dialog::None;
         let (Some(c), false) = (self.cut_off_here().cloned(), self.still_saving()) else { return };
         self.message = "Putting the names back…".into();
@@ -87,6 +91,6 @@ impl Bridge {
         };
         self.putting_back = None;
         self.load();
-        self.message = done.map_or_else(|e| e, str::to_owned);
+        self.message = done.unwrap_or_else(|e| e);
     }
 }

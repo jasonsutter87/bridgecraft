@@ -312,28 +312,44 @@ fn a_file_that_is_refused_doesnt_hold_up_the_others() {
     assert_eq!((p.back(), p.files()), (Ok(()), before));
 }
 
-/// Windows lets nobody give a file the date of another, and on Linux nobody can set the day it was made.
-#[cfg(target_os = "macos")]
+/// As on disks that know only size and date: every file of the rename has the same date.
+fn stop_with_few_facts(p: &Place, pairs: &[(&str, &str)], parts: usize) -> bool {
+    const THEN: u64 = 1_000_000_000;
+    for n in p.files().keys() { fs::OpenOptions::new().write(true).open(p.dir().join(n)).unwrap().set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(THEN)).unwrap() }
+    let mut r = p.begin(pairs);
+    for f in &mut r.page.files { f.look = Some(serde_json::from_value(serde_json::json!({ "size": fs::metadata(p.dir().join(&f.was)).unwrap().len(), "modified": THEN * 1_000_000_000 })).unwrap()) }
+    r.notes.add(&r.page).unwrap();
+    r.page.ops.iter().take(parts).for_each(|op| back::one(&p.dir(), op).unwrap());
+    parts <= r.page.ops.len()
+}
+
 #[test]
 fn files_that_cant_be_told_apart_are_left_alone() {
     let p = Place::new(TWO_CIRCLES.0);
-    for n in ["a.png", "b.png"] {
-        p.write(n, "same");
-        fs::OpenOptions::new().write(true).open(p.dir().join(n)).unwrap().set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000)).unwrap();
-    }
+    for n in ["a.png", "b.png"] { p.write(n, "same") }
     // The first two swapped names, or didn't. The other two didn't yet.
-    p.stop(TWO_CIRCLES.1, 3);
+    stop_with_few_facts(&p, TWO_CIRCLES.1, 3);
     let found = p.look().unwrap();
     assert_eq!((found.left, found.changes.len(), found.can_keep), (2, 0, true));
     keep(&found, &p.home()).unwrap();
     // What came after them tells that they did.
-    p.stop(TWO_CIRCLES.1, 4);
+    stop_with_few_facts(&p, TWO_CIRCLES.1, 4);
     assert_eq!((p.look().unwrap().left, p.look().unwrap().changes.len(), p.back()), (0, 3, Ok(())));
     // Others can still go back.
-    p.stop(&[("c.png", "x.png"), ("a.png", "b.png"), ("b.png", "a.png")], 1);
+    stop_with_few_facts(&p, &[("c.png", "x.png"), ("a.png", "b.png"), ("b.png", "a.png")], 1);
     let found = p.look().unwrap();
     assert_eq!((found.left, &*found.changes), (2, &[("x.png".into(), Some("c.png".into()))][..]));
     assert_eq!((p.back(), p.look()), (Ok(()), None));
+}
+
+#[test]
+fn a_photo_never_stays_hidden_because_of_its_tags() {
+    for parts in 0.. {
+        let p = Place::new(&[]);
+        for n in ["a.cr2", "b.cr2", "a.dng", "b.dng", "a.xmp", "b.xmp"] { p.write(n, "same") }
+        if !stop_with_few_facts(&p, &[("a.cr2", "b.cr2"), ("b.cr2", "a.cr2"), ("a.dng", "b.dng"), ("b.dng", "a.dng")], parts) { return }
+        assert_eq!((p.back(), p.ours(), p.files().len()), (Ok(()), vec![], 6), "after {parts}");
+    }
 }
 
 #[test]

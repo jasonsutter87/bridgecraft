@@ -14,19 +14,28 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 /// Room for about a million files.
 const LARGEST: u64 = 256 * 1024 * 1024;
 
-/// What tells a file from another one that has its name later.
+/// What tells a file from another one that has its name later. Not every disk or system knows all of it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub(super) struct Look { size: u64, modified: Option<i64>, created: Option<i64> }
+pub(super) struct Look { size: u64, modified: Option<i64>, created: Option<i64>, /** Its number on the disk. */ id: Option<u64> }
 
 impl Look {
     pub fn at(path: &Path) -> Option<Look> {
         let m = fs::symlink_metadata(path).ok()?;
         // Windows hands this date on to the next file that gets the name, so it says nothing there.
         let created = nanos(m.created()).filter(|_| cfg!(not(windows)));
-        Some(Look { size: m.len(), modified: nanos(m.modified()), created })
+        #[cfg(unix)]
+        let id = Some(std::os::unix::fs::MetadataExt::ino(&m));
+        #[cfg(not(unix))]
+        let id = None;
+        Some(Look { size: m.len(), modified: nanos(m.modified()), created, id })
     }
-    /// How far apart they are: 0 is the same, and 1 the same file with something else in it now.
-    pub fn distance(&self, now: &Look) -> i64 { if self == now { 0 } else if self.created.is_some() && self.created == now.created { 1 } else { 2 } }
+    /// How far apart they are: 0 is the same, 1 the same but for something small, and 2 another file.
+    /// One with something else in it still has the day it was made.
+    pub fn distance(&self, now: &Look) -> i64 {
+        fn may_be<T: PartialEq>(a: &Option<T>, b: &Option<T>) -> bool { a.is_none() || b.is_none() || a == b }
+        let is_alike = (self.size, self.modified) == (now.size, now.modified) && may_be(&self.created, &now.created);
+        if is_alike && may_be(&self.id, &now.id) { 0 } else if is_alike || self.created.is_some() && self.created == now.created { 1 } else { 2 }
+    }
 }
 fn nanos(t: io::Result<SystemTime>) -> Option<i64> { t.ok()?.duration_since(UNIX_EPOCH).ok()?.as_nanos().try_into().ok() }
 

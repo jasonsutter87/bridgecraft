@@ -287,8 +287,8 @@ fn groups(list: &Listing, files: &[Noted], leave: &HashSet<String>) -> Vec<Vec<u
     for (i, f) in files.iter().enumerate() { all.entry(if is_side(f) { name_key(&f.was) } else { name_key(&side_of(&f.was)) }).or_default().push(i) }
     let same_as_first = |g: &[usize], copy: &Noted| g.iter().map(|i| &files[*i]).any(|f| is_side(f) && !f.copy && is_copy(&list.dir.join(&f.now), &list.dir.join(&copy.now)));
     all.into_values().filter_map(|mut g| {
-        // A copy with other tags in it by now would lose them.
-        if g.iter().map(|i| &files[*i]).any(|f| leave.contains(&f.was) || f.copy && !same_as_first(&g, f)) { return None }
+        // A copy with other tags in it by now would lose them. But nothing stays hidden.
+        if g.iter().map(|i| &files[*i]).any(|f| leave.contains(&f.was) || f.copy && !same_as_first(&g, f)) { g.retain(|i| is_temporary(&files[*i].now) && !leave.contains(&files[*i].was)) }
         let is_known = |f: &Noted| list.look(&f.now).is_some_and(|l| is_temporary(&f.now) || f.look.as_ref().is_none_or(|was| was.distance(&l) < 2));
         let photos: Vec<bool> = g.iter().map(|i| &files[*i]).filter(|f| !is_side(f)).map(is_known).collect();
         g.retain(|i| { let f = &files[*i]; is_known(f) && (!is_side(f) || photos.is_empty()) || is_side(f) && (photos.contains(&true) || is_temporary(&f.now)) && list.look(&f.now).is_some() });

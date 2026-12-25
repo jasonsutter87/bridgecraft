@@ -266,7 +266,7 @@ fn files_wait_while_the_names_are_put_back() {
         b.act(a);
         assert!(b.message.contains("still being put back"), "{}", b.message);
     }
-    done.send(Ok("Back")).unwrap();
+    done.send(Ok("Back".into())).unwrap();
     until(&mut b, "the names are back", |b| b.putting_back.is_none());
     assert!(b.message == "Back" && d.join("a.png").exists());
 }
