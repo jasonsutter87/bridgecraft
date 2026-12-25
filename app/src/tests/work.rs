@@ -308,3 +308,17 @@ fn the_keywords_and_details_of_a_photo_with_countless_keywords_stay_short() {
     let shown = texts(&mut b, |b, ui| b.metadata(ui, &mut vec![], false));
     assert!(shown.iter().any(|t| t.starts_with("k0000, k0001")) && shown.iter().all(|t| t.len() < 3_000));
 }
+
+#[test]
+fn a_long_name_leaves_the_reason_in_sight() {
+    let (d, home) = (scratch(), scratch());
+    let long = format!("{}.png", "x".repeat(200));
+    picture(&d.join(&long));
+    let mut b = open(&egui::Context::default(), &d, &home);
+    settle(&mut b);
+    fs::write(d.join(&long), "no picture").unwrap();
+    b.act(Act::Pick(0));
+    b.act(Act::Tag(Edit::Rating(4)));
+    settle(&mut b);
+    assert!(b.message.starts_with("Couldn't tag xxx") && b.message.chars().count() < 200, "{}", b.message);
+}
