@@ -126,6 +126,15 @@ try {
     await until('the added pictures', /^Your pictures.* 2 items.*Added 2 pictures\. Not added: huge\.png.*and 2 more/);
     assert.equal(await page.locator('img[src=x]').count(), 0);
   });
+  await step('takes a dropped picture', async () => {
+    const data = await page.evaluateHandle(bytes => {
+      const data = new DataTransfer();
+      data.items.add(new File([new Uint8Array(bytes)], 'dropped.png'));
+      return data;
+    }, [...png(40, 30)]);
+    for (const event of ['dragenter', 'dragover', 'drop']) await page.dispatchEvent('#app', event, { dataTransfer: data });
+    await until('the dropped picture', /^Your pictures.* 3 items.*Added 1 picture/);
+  });
   await step('downloads a copy', async () => {
     await click(400, 250);
     await press('5');
