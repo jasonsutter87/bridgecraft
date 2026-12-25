@@ -9,7 +9,13 @@ BridgeCraft can look for a new version of itself, so that you get fixes without 
 - **What it sends.** The question itself, with the name BridgeCraft and its version. As with any website, GitHub also sees your internet address. Nothing about you, your computer or your files is sent, and nobody counts who asks.
 - **What you see.** Nothing, until a new version is ready. Then the bar at the bottom has a button, **Restart to update**. It is up to you when you press it. Nothing is installed before that, and never while something is being saved or downloaded.
 
-When you press it, the new version opens on the same folder and the old window closes. If the new version doesn't start, the old one comes back by itself. The old one is only cleared away after the new one has shown its window. If a new version turns out to have a fault and is withdrawn before you installed it, the button goes away the next time BridgeCraft looks. Your settings, collections and photos aren't touched.
+When you press it, the new version opens on the same folder and the old window closes. If the new version doesn't start, the old one comes back by itself, with [one exception](#if-it-is-cut-off). The old one is only cleared away after the new one has shown its window. If a new version turns out to have a fault and is withdrawn before you installed it, the button goes away the next time BridgeCraft looks. Your settings, collections and photos aren't touched.
+
+## If it is cut off
+
+The old window puts the old version back, so it has to be running still. If the computer goes off, or someone ends BridgeCraft by force, in the few seconds while the new version starts for the first time, the new one stays. Nearly always it just works the next time you open it.
+
+If it doesn't start, [download the newest version](https://github.com/jasonsutter87/bridgecraft/releases) and install it like the first time, over the one that is there. Your settings, collections and photos aren't touched.
 
 ## Turning it off
 

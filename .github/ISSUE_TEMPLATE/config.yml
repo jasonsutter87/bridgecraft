@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Help and guides
+    url: https://trybridgecraft.com/docs/
+    about: How to do things in BridgeCraft, step by step.
+  - name: A security problem
+    url: https://github.com/jasonsutter87/bridgecraft/security
+    about: Please report these privately, not in a public issue.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Makes the setup program again, from the update, and fails unless it is the same as the one in
-# FILES, whether Microsoft signed that or not. In Git Bash.   packaging/try-setup.sh FILES
+# FILES, byte for byte. In Git Bash.   packaging/try-setup.sh FILES
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name="BridgeCraft-$(python packaging/release.py version)-windows-x64"

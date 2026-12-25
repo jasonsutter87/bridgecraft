@@ -55,7 +55,7 @@ To try it all without releasing: Actions > Release > **Run workflow**, on any br
 
 Copies that have installed it stay on it, because no copy ever goes back to an older version. So release a higher one, such as 0.1.2, with the fault fixed or the change taken out. If the bad one was the first release, there is none before it: release the higher one right away.
 
-**A copy that doesn't start after an update** has put the version before back by itself. Nothing is needed on that computer.
+**A copy that doesn't start after an update** puts the version before back by itself. Nothing is needed on that computer. There is one exception: if the update was cut off while the new version started for the first time, for example because the computer went off, the new one stays. Whoever has that downloads the newest version that works and installs it over the one that is there. No pictures or settings are touched.
 
 **A key is lost or stolen:** see [SIGNING.md](SIGNING.md#if-something-happens-to-a-key).
 

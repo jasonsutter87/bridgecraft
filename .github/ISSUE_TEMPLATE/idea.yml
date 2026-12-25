@@ -1,0 +1,17 @@
+name: An idea
+description: Something BridgeCraft could do, or do better.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What would you like to do?
+      description: Tell us about the work more than the button. It helps us find the best way.
+      placeholder: After a wedding I sort 3,000 photos, and I'd like to…
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it now?
+      description: In BridgeCraft, in Adobe Bridge, or by hand.

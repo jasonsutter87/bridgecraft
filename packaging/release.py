@@ -8,6 +8,7 @@
   release.py match FOLDER [all]   fails unless the files in FOLDER have the SHA-256 in $SUMS
   release.py notes                what CHANGELOG.md says about this version
   release.py private PROGRAM…     fails if a program names the home folder of who built it
+  release.py switch               fails if SIGNING is on, in $SWITCH: see below
   release.py signing              fails unless everything for Apple and Microsoft is set
   release.py manifest FOLDER      writes update.json from the packages and their signatures
 """
@@ -89,6 +90,13 @@ def private(*programs):
         if any(found): sys.exit(f"{program} names a home folder: {next(f for f in found if f)[0][:300]}")
 
 
+def switch():
+    """What Apple and Microsoft sign can't be compared with what was built yet, so it stays off until check.py can do that."""
+    said = os.environ.get("SWITCH", "")
+    if said == "on": sys.exit("SIGNING is on, but packaging/check.py can't compare signed programs with what was built yet. docs/SIGNING.md says what is missing. Until then: gh variable delete SIGNING")
+    if said not in ("", "off"): sys.exit(f"The variable SIGNING is '{said}'. It should be off, or not be there")
+
+
 def signing():
     """Both or neither, so that Mac and Windows get it together. docs/SIGNING.md has the list."""
     names = [f"APPLE_{n}" for n in ("CERTIFICATE", "CERTIFICATE_PASSWORD", "SIGNING_IDENTITY", "ID", "PASSWORD", "TEAM_ID")]
@@ -110,7 +118,7 @@ def manifest(folder):
     (folder / "update.json").write_text(json.dumps(says, indent=1) + "\n", "utf-8")
 
 
-DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "match": match, "workflow": workflow, "notes": notes, "signing": signing, "private": private, "manifest": manifest}
+DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "match": match, "workflow": workflow, "notes": notes, "switch": switch, "signing": signing, "private": private, "manifest": manifest}
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in DO: sys.exit(__doc__)
     DO[sys.argv[1]](*sys.argv[2:])
