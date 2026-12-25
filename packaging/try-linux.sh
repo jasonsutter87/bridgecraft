@@ -9,13 +9,14 @@ file="$folder/BridgeCraft-$version-linux-$cpu"
 echo "== $PRETTY_NAME"
 # Only a screen and something that draws: what the app itself needs must come with its package.
 case $ID in
-  debian|ubuntu) export DEBIAN_FRONTEND=noninteractive; apt-get update -q > /dev/null
+  # These small systems leave documents out of every package, and so the licences.
+  debian|ubuntu) rm -f /etc/dpkg/dpkg.cfg.d/excludes; export DEBIAN_FRONTEND=noninteractive; apt-get update -q > /dev/null
     install() { apt-get install -yq --no-install-recommends "$@" > /dev/null; }
     install "$(realpath "$file.deb")"; install xvfb xauth libgl1-mesa-dri
     remove() { apt-get purge -yq bridgecraft > /dev/null; } ;;
   fedora) dnf install -yq "$file.rpm" > /dev/null; dnf install -yq xorg-x11-server-Xvfb mesa-dri-drivers procps-ng > /dev/null
     remove() { dnf remove -yq bridgecraft > /dev/null; } ;;
-  opensuse*) zypper -nq install --allow-unsigned-rpm "$file.rpm" > /dev/null; zypper -nq install xvfb-run Mesa-dri > /dev/null
+  opensuse*) zypper -nq install --allow-unsigned-rpm "$file.rpm" > /dev/null; zypper -nq install xvfb-run Mesa-dri findutils > /dev/null
     remove() { zypper -nq remove bridgecraft > /dev/null; } ;;
 esac
 must() { local what=$1; shift; "$@" || { echo "not so: $what"; exit 1; }; echo "ok: $what"; }
@@ -23,12 +24,12 @@ answers() { [[ $("$@" --help 2>&1) == *Usage* ]]; }
 in_window() { LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1400x900x24" "$here/try-start.sh" "$version" "$@"; }
 in_window bridgecraft
 must "bridgecraft-mcp answers" answers bridgecraft-mcp
-for f in LICENSE OFL.txt THIRD-PARTY.txt; do test -s "/usr/share/doc/bridgecraft/$f"; done
-test -s /usr/share/applications/bridgecraft.desktop; test -s /usr/share/icons/hicolor/256x256/apps/bridgecraft.png
+for f in doc/bridgecraft/{LICENSE,OFL.txt,THIRD-PARTY.txt} applications/bridgecraft.desktop icons/hicolor/256x256/apps/bridgecraft.png; do must "it has $f" [ -s "/usr/share/$f" ]; done
 remove
+find /usr -iname '*bridgecraft*'
 must "nothing is left" [ -z "$(find /usr -iname '*bridgecraft*')" ]
 # The AppImage unpacks itself here, because a container can't mount it.
 export APPIMAGE_EXTRACT_AND_RUN=1
-cp "$file.AppImage" /tmp/BridgeCraft.AppImage
+cp "$file.AppImage" /tmp/BridgeCraft.AppImage; chmod +x /tmp/BridgeCraft.AppImage
 in_window /tmp/BridgeCraft.AppImage
 must "the AppImage has both programs" answers /tmp/BridgeCraft.AppImage --mcp

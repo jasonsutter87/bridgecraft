@@ -46,8 +46,9 @@ impl Source {
         // Not every copy at the same moment, and not while the window is just opening.
         let first = Duration::from_secs(10 + u64::from(std::process::id()) % 50);
         let place = std::env::current_exe().map_err(|e| e.to_string()).and_then(|p| Place::of(&if cfg!(windows) { p } else { p.canonicalize().unwrap_or(p) }));
+        // Never while BridgeCraft is being made or tested.
         let real = Source {
-            fetch: Arc::new(crate::net::from_github), keys: Keys::built_in(), now: Version::of_this_app(), place, platform: PLATFORM,
+            fetch: Arc::new(crate::net::from_github), keys: Keys::built_in().filter(|_| !cfg!(debug_assertions)), now: Version::of_this_app(), place, platform: PLATFORM,
             clock: Arc::new(|| SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()), first, patience: Duration::from_secs(40), at_once: false,
         };
         #[cfg(feature = "test-updates")]

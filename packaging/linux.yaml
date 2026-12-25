@@ -16,6 +16,7 @@ contents:
   - { src: target/linux/bridgecraft-mcp, dst: /usr/bin/bridgecraft-mcp, file_info: { mode: 0755 } }
   - { src: packaging/bridgecraft.desktop, dst: /usr/share/applications/bridgecraft.desktop }
   - { src: app/assets/icon.png, dst: /usr/share/icons/hicolor/256x256/apps/bridgecraft.png }
+  - { dst: /usr/share/doc/bridgecraft, type: dir }
   - { src: LICENSE, dst: /usr/share/doc/bridgecraft/LICENSE }
   - { src: app/assets/OFL.txt, dst: /usr/share/doc/bridgecraft/OFL.txt }
   - { src: target/linux/THIRD-PARTY.txt, dst: /usr/share/doc/bridgecraft/THIRD-PARTY.txt }

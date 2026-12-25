@@ -43,7 +43,8 @@ fn without_two_different_keys_there_are_no_updates() {
     assert!(Keys::read(&main, &main).is_none() && Keys::read(&main, "").is_none());
     let placeholder = "untrusted comment: not made yet\nPLACEHOLDER\n";
     assert!(Keys::read(&main, placeholder).is_none() && Keys::read(placeholder, &spare).is_none());
-    // Nobody may ship the keys of these tests.
+    // Nobody may ship the keys of these tests, or none.
+    assert!(Keys::built_in().is_some());
     for shipped in [include_str!("../keys/main.pub"), include_str!("../keys/spare.pub")] {
         for ours in [&main, &spare] { assert_ne!(shipped.lines().nth(1), ours.lines().nth(1)) }
     }
@@ -150,7 +151,7 @@ fn nothing_is_unpacked_outside_its_folder() {
 }
 
 /// A copy of 0.1.0 as on Windows, with a file of the person's own in the same folder.
-struct Copy { _keep: tempfile::TempDir, home: PathBuf, folder: PathBuf, place: Place }
+struct Copy { _keep: tempfile::TempDir, #[cfg_attr(windows, allow(dead_code))] home: PathBuf, folder: PathBuf, place: Place }
 fn copy() -> Copy {
     let d = tempfile::tempdir().unwrap();
     let (home, folder) = (d.path().join("home"), d.path().join("app"));
@@ -186,10 +187,9 @@ fn a_new_version_goes_in_and_the_old_one_can_come_back() {
 fn whatever_goes_wrong_the_old_version_stays() {
     let c = copy();
     assert!(c.place.install(&offer("good", "windows-x64"), &file("broken-windows.tar.gz"), &keys()).is_err() && c.is_old());
-    // Something else has the name of the folder beside it.
-    fs::write(c.beside(), "a file").unwrap();
-    assert!(c.install("good").is_err() && c.is_old());
-    let _ = fs::remove_file(c.beside());
+    // Rightly signed, but for a Mac: nothing in it belongs here.
+    assert!(c.place.install(&offer("good", "mac-universal"), &file("good-mac.tar.gz"), &keys()).is_err());
+    assert!(c.is_old() && !c.beside().exists());
     // Left by an update that was cut short.
     fs::create_dir_all(c.beside().join("BridgeCraft.exe")).unwrap();
     c.install("good").unwrap();

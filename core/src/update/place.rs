@@ -133,7 +133,7 @@ fn exchange_apps(_: &Path, _: &Path) -> io::Result<()> { Err(io::ErrorKind::Unsu
 
 /// Windows can't replace a program that runs, but lets it have another name.
 fn exchange_files(new: &Path, old: &Path) -> io::Result<()> {
-    let mut names = fs::read_dir(new)?.map(|f| f.map(|f| f.file_name())).collect::<io::Result<Vec<_>>>()?;
+    let mut names = fs::read_dir(new)?.collect::<io::Result<Vec<_>>>()?.into_iter().filter(|f| f.path().is_file()).map(|f| f.file_name()).collect::<Vec<_>>();
     names.sort_by_key(|n| n == EXE);
     for (n, name) in names.iter().enumerate() {
         let Err(e) = exchange_file(&new.join(name), &old.join(name)) else { continue };

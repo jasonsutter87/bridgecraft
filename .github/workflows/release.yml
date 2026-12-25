@@ -46,6 +46,8 @@ jobs:
           mkdir keys
           for k in main spare; do printf 'trial\ntrial\n' | minisign -G -p "keys/$k.pub" -s "keys/$k.key" > /dev/null; done
           python3 packaging/release.py keys keys
+          mkdir none && printf 'untrusted comment: not made yet\nPLACEHOLDER\n' | tee none/main.pub > none/spare.pub
+          if python3 packaging/release.py keys none; then echo "placeholders were taken for keys"; exit 1; fi
       - if: github.ref_type != 'tag'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: trial-keys, path: keys, retention-days: 1 }

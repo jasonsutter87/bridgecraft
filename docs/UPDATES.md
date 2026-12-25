@@ -24,7 +24,7 @@ Untick **Help > Check once a day**. BridgeCraft then never asks by itself, also 
 | Windows, portable `.zip` | Updates itself in the folder it is in |
 | Linux, AppImage | Tells you that there is a new version, and opens the page to download it |
 | Linux, `.deb` or `.rpm` | The same. Install the new package over the old one. BridgeCraft never changes what your system's package manager put there |
-| Built from the source | Never looks |
+| Built from the source | With `--release` it tells you, like on Linux. Otherwise it never looks |
 
 If BridgeCraft may not change the folder it is in, it says so and leads you to the download.
 
