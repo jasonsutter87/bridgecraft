@@ -27,7 +27,9 @@ pub struct Opening { source: Source, with_hidden: bool, since: Instant, answer: 
 
 /// What is known about a folder in the tree.
 #[derive(Default)]
-pub struct Branch { pub folders: Vec<PathBuf>, pub note: &'static str, stale: bool, asked: Option<Receiver<Option<Vec<PathBuf>>>> }
+pub struct Branch { pub folders: Vec<PathBuf>, pub note: &'static str, stale: bool, asked: Option<Asked> }
+/// The question under way, and whether it was for hidden folders as well.
+type Asked = (bool, Receiver<Option<Vec<PathBuf>>>);
 
 /// Runs `work` on a thread of its own, since any of them may get stuck.
 fn away<T: Send + 'static>(ctx: &egui::Context, work: impl FnOnce() -> T + Send + 'static) -> Receiver<T> {
@@ -47,7 +49,12 @@ impl Bridge {
     /// What to call a place on its own.
     pub fn name_of(&self, place: &Place) -> String {
         match place {
-            Place::Folder(p) => self.drives.get(p).map_or_else(|| crate::text::file_name(p), |d| d.label()),
+            Place::Folder(p) => match self.drives.get(p) {
+                // What the drive's volume is called isn't for assistants.
+                Some(d) if self.remote.is_posing() => d.plain_label(),
+                Some(d) => d.label(),
+                None => crate::text::file_name(p),
+            },
             Place::Collection(n) => n.clone(),
             Place::Computer => COMPUTER.into(),
         }
@@ -57,7 +64,8 @@ impl Bridge {
         let (drives, with_hidden, what) = (self.drives.source.clone(), self.look.hidden_files, source.clone());
         let place = match &source { Source::Folder(p) => Some(p.clone()), Source::Files(_) => None };
         let root = place.as_ref().and_then(|p| self.drives.root_of(p));
-        let name = root.as_ref().map_or(String::new(), |r| self.name_of(&Place::Folder(r.clone())));
+        // This text can stay, also while a picture is taken for an assistant.
+        let name = root.as_ref().and_then(|r| self.drives.get(r)).map_or(String::new(), |d| d.plain_label());
         let answer = away(&self.ctx, move || {
             let away = |r: &PathBuf| not_ready(&drives, r);
             if root == place && root.as_ref().is_some_and(away) { return Err(not_ready_text(&name)) }
@@ -126,6 +134,8 @@ impl Bridge {
 
     /// The tree is read again, bit by bit as it is drawn. Until then it stays as it was.
     pub fn wilt(&mut self) { for b in self.tree.values_mut() { b.stale = true } }
+    /// The tree starts again, but doesn't ask a second time where an answer is still to come.
+    pub fn replant(&mut self) { for b in self.tree.values_mut() { (b.stale, b.folders, b.note) = (true, vec![], "Opening…") } }
 
     /// The folders in a folder of the tree.
     pub fn branch(&mut self, p: &Path) -> &Branch {
@@ -134,11 +144,14 @@ impl Bridge {
         let mut wait = Duration::ZERO;
         if b.stale && b.asked.is_none() {
             let (at, source, is_root) = (p.to_path_buf(), drives.source.clone(), drives.get(p).is_some());
-            b.asked = Some(away(&self.ctx, move || if is_root && not_ready(&source, &at) { None } else { entry::folders(&at, hidden).ok() }));
+            let answer = away(&self.ctx, move || if is_root && not_ready(&source, &at) { None } else { entry::folders(&at, hidden).ok() });
+            b.asked = Some((hidden, answer));
             (b.stale, wait) = (false, self.patience.branch);
         }
-        match b.asked.as_ref().map(|a| a.recv_timeout(wait)) {
+        match b.asked.as_ref().map(|(_, a)| a.recv_timeout(wait)) {
             None | Some(Err(RecvTimeoutError::Timeout)) => {}
+            // Hidden folders were switched on or off since. The next frame asks again.
+            Some(Ok(_)) if b.asked.as_ref().is_some_and(|a| a.0 != hidden) => { (b.stale, b.asked) = (true, None); self.ctx.request_repaint() }
             Some(Ok(Some(all))) => (b.folders, b.note, b.asked) = (all, "", None),
             Some(_) => (b.folders, b.note, b.asked) = (vec![], "Can't be opened now", None),
         }

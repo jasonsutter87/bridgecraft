@@ -229,7 +229,9 @@ impl Bridge {
 
     /// If the picture under review left the view, carries on with the next one.
     pub fn keep_reviewing(&mut self) {
-        if self.review && self.files.current().is_none() { self.files.pick(self.files.cursor); self.act(Act::Review(true)) }
+        if !self.review || self.files.current().is_some() { return }
+        if let Some(i) = self.files.nearest(|_| true) { self.files.pick(i) }
+        self.act(Act::Review(true));
     }
 
     /// Takes in what other apps did to the open place. Only what changed is touched.
@@ -247,6 +249,8 @@ impl Bridge {
         let folders = |all: &[Entry]| all.iter().filter(|e| e.kind == Kind::Folder).map(|e| e.path.clone()).collect::<HashSet<_>>();
         if folders(&entries) != folders(&self.files.entries) { self.wilt() }
         self.trouble = None;
+        // Something that assistants may not see could have come in while a picture is taken.
+        self.remote.moved_on();
         self.files.replace(entries);
         self.keep_reviewing();
     }
@@ -254,7 +258,7 @@ impl Bridge {
     /// Shows or hides hidden files, here and in the tree, and remembers which.
     pub fn show_hidden(&mut self, on: bool) {
         self.look.hidden_files = on;
-        self.tree.clear();
+        self.replant();
         self.load();
         let file = hidden_files(&self.config);
         let saved = if on { std::fs::create_dir_all(&self.config).and_then(|_| fsutil::replace(&file, b"")) } else { fsutil::remove_if_there(&file) };

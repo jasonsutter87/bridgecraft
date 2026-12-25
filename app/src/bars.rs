@@ -242,7 +242,7 @@ impl Bridge {
         let mut parts: Vec<Place> = p.into_iter().flat_map(Path::ancestors).take_while(|a| root.as_ref().is_none_or(|r| a.starts_with(r))).map(|a| Place::Folder(a.into())).collect();
         parts.push(Place::Computer);
         parts.reverse();
-        // The name of a drive stays out: an assistant that may see this folder needn't know it.
+        // Without the name of the drive's volume, which the heading below has.
         let name = |a: &Place| match a { Place::Folder(p) => file_name(p), other => place_name(other) };
         let font = egui::TextStyle::Button.resolve(ui.style());
         let width = |a: &Place| ui.painter().layout_no_wrap(name(a), font.clone(), color::TEXT).size().x + ARROW + 6.0;
