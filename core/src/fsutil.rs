@@ -1,7 +1,7 @@
 //! Safe file replacement: a reader sees the old bytes or the new ones, never half.
-use crate::{attributes, files};
+use crate::{attributes, disk as fs, files};
 use crate::entry::{stamp, Stamp};
-use std::fs::{self, File, OpenOptions};
+use crate::disk::{File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -13,8 +13,14 @@ pub use attributes::close_to_others;
 /// An unused hidden name beside `path`, on the same volume so rename is atomic.
 pub fn temp_beside(path: &Path) -> PathBuf {
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    path.with_file_name(format!(".bridgecraft-{}-{n}.tmp", std::process::id()))
+    path.with_file_name(format!(".bridgecraft-{}-{n}.tmp", program()))
 }
+/// Two copies of BridgeCraft never use the same name.
+#[cfg(not(target_arch = "wasm32"))]
+fn program() -> u32 { std::process::id() }
+/// In a page there is only one.
+#[cfg(target_arch = "wasm32")]
+fn program() -> u32 { 0 }
 /// Whether a name is one of those.
 pub fn is_temporary(name: &str) -> bool { name.starts_with(".bridgecraft-") && name.ends_with(".tmp") }
 
@@ -23,7 +29,7 @@ pub fn remove_if_there(file: &Path) -> io::Result<()> {
 }
 
 /// Whether something has this name, if only a link that leads nowhere.
-pub fn is_taken(path: &Path) -> bool { path.symlink_metadata().is_ok() }
+pub fn is_taken(path: &Path) -> bool { fs::symlink_metadata(path).is_ok() }
 
 /// Gives a file a new name and never replaces anything.
 pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
@@ -38,7 +44,7 @@ pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
 /// a link, all we can do is look right before.
 fn rename_carefully(from: &Path, to: &Path) -> io::Result<()> {
     if is_taken(to) { return Err(io::ErrorKind::AlreadyExists.into()) }
-    if from.symlink_metadata()?.is_file() {
+    if fs::symlink_metadata(from)?.is_file() {
         match fs::hard_link(from, to) {
             Ok(()) => return fs::remove_file(from).inspect_err(|_| { let _ = fs::remove_file(to); }),
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => return Err(e),
@@ -52,7 +58,7 @@ pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> { save(path, bytes, 
 
 /// The same, for a file that other users of this computer shouldn't read.
 pub fn replace_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    if path.is_file() { attributes::close_to_others(path) }
+    if fs::is_file(path) { attributes::close_to_others(path) }
     save(path, bytes, true, attributes::swap)
 }
 
@@ -73,11 +79,11 @@ pub fn replace_unchanged(path: &Path, bytes: &[u8], was: Option<Stamp>) -> io::R
 
 /// Writes the new file beside the old one, then `finish` puts it in place.
 fn save(path: &Path, bytes: &[u8], private: bool, finish: impl FnOnce(&Path, &Path) -> io::Result<()>) -> io::Result<()> {
-    if path.is_symlink() && !path.exists() {
+    if fs::is_symlink(path) && !fs::there_is(path) {
         return Err(io::Error::new(io::ErrorKind::NotFound, "it is a link, and what it leads to isn't there"));
     }
     // Follow symlinks, so the link survives and its target is updated.
-    let target = if path.exists() { fs::canonicalize(path)? } else { path.to_path_buf() };
+    let target = if fs::there_is(path) { fs::canonicalize(path)? } else { path.to_path_buf() };
     if files::is_online_only(&target) { return Err(io::Error::other(files::ONLINE_ONLY)) }
     let old = fs::metadata(&target).ok();
     if old.as_ref().is_some_and(|m| m.permissions().readonly()) {

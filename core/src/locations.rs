@@ -1,9 +1,9 @@
 //! Whether AI assistants may know where photos were taken. The person chooses it
 //! in the app, and only the app writes it. Every answer reads it again, so a
 //! change counts at once.
-use crate::{files, fsutil};
+use crate::{disk as fs, files, fsutil};
 use std::path::{Path, PathBuf};
-use std::{fs, io};
+use std::io;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Locations { #[default] Private, Full }

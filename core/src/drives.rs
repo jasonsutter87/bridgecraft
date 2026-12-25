@@ -2,15 +2,15 @@
 //! list is asked for at once. Everything else is asked on a thread for each drive,
 //! and nothing here ever waits for an answer. No drive is looked into.
 use crate::entry::{Entry, Kind};
-use crate::fsutil;
+use crate::{background::{self, Next}, clock::Instant, fsutil};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// What the place that holds the drives is called.
-pub const COMPUTER: &str = if cfg!(windows) { "This PC" } else { "Computer" };
+pub const COMPUTER: &str = if cfg!(windows) { "This PC" } else if cfg!(target_arch = "wasm32") { "This page" } else { "Computer" };
 /// How long a drive has to answer before it is shown as slow.
 pub const LIMIT: Duration = Duration::from_secs(3);
 
@@ -50,7 +50,7 @@ impl Drive {
     /// The same without what the volume is called: "Drive (D:)", or the name of its folder.
     pub fn plain_label(&self) -> String {
         if let Some(l) = letter(&self.path) { return format!("Drive ({l}:)") }
-        self.path.file_name().map_or_else(|| "System disk".into(), |n| tidy(&n.to_string_lossy()))
+        self.path.file_name().map_or_else(|| if cfg!(target_arch = "wasm32") { "Memory" } else { "System disk" }.into(), |n| tidy(&n.to_string_lossy()))
     }
     /// What it is, or why it can't be used now.
     pub fn says(&self) -> &'static str {
@@ -143,19 +143,18 @@ impl Drives {
         let version = Arc::new(AtomicU64::new(1));
         let mut keeper = Keeper { source: source.clone(), notes: notes.clone(), watched: false, asked: HashMap::new(), answered: HashMap::new(), limit };
         let (shared, count) = (list.clone(), version.clone());
-        std::thread::spawn(move || {
-            let mut now = shared.lock().unwrap().clone();
-            loop {
-                let first = inbox.recv_timeout(keeper.rest());
-                if !first.into_iter().chain(inbox.try_iter()).all(|n| keeper.note(n, &mut now)) { return }
-                keeper.look(&mut now);
-                let mut list = shared.lock().unwrap();
-                if *list == now { continue }
-                list.clone_from(&now);
-                drop(list);
-                count.fetch_add(1, Ordering::SeqCst);
-                changed();
-            }
+        let mut now = shared.lock().unwrap().clone();
+        background::keep(move || {
+            let first = background::wait(&inbox, keeper.rest());
+            if !first.into_iter().chain(inbox.try_iter()).all(|n| keeper.note(n, &mut now)) { return Next::Stop }
+            keeper.look(&mut now);
+            let mut list = shared.lock().unwrap();
+            if *list == now { return Next::Rest }
+            list.clone_from(&now);
+            drop(list);
+            count.fetch_add(1, Ordering::SeqCst);
+            changed();
+            Next::Rest
         });
         Drives { source, list, version, notes, watched: false }
     }
@@ -231,11 +230,11 @@ impl Keeper {
 
     fn ask(&mut self, root: &Path) {
         let (source, notes, at) = (self.source.clone(), self.notes.clone(), root.to_path_buf());
-        let started = std::thread::Builder::new().name("drive".into()).spawn(move || {
+        let started = background::once("drive", move || {
             let about = source.about(&at);
             let _ = notes.send(Note::Answer(at, about));
         });
-        if started.is_ok() { self.asked.insert(root.into(), Instant::now()); }
+        if started { self.asked.insert(root.into(), Instant::now()); }
     }
 }
 
@@ -283,7 +282,7 @@ impl Source for System {
         mounted(&table())
     }
     fn about(&self, root: &Path) -> Option<About> {
-        if !std::fs::metadata(root).ok()?.is_dir() { return None }
+        if !crate::disk::is_dir(root) { return None }
         Some(About { name: root.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned()), kind: "Drive" })
     }
 }

@@ -2,9 +2,9 @@
 //! ends or a pipe that never answers, and a file can be larger than memory. It can
 //! also be online only: listed here, with its contents still in the cloud. Reading
 //! one would download it, so nothing here does, except `fetch`.
-use crate::attributes;
+use crate::{attributes, disk as fs};
 pub use crate::attributes::room;
-use std::fs::{self, File, Metadata};
+use crate::disk::{File, Metadata};
 use std::io::{self, Read};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -55,7 +55,7 @@ fn mark(path: &Path) -> std::path::PathBuf {
     path.with_file_name(name)
 }
 #[cfg(debug_assertions)]
-fn pretended(path: &Path) -> bool { mark(path).exists() }
+fn pretended(path: &Path) -> bool { fs::there_is(&mark(path)) }
 #[cfg(not(debug_assertions))]
 fn pretended(_: &Path) -> bool { false }
 
