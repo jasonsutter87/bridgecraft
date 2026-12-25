@@ -78,6 +78,8 @@ pub const CHAIN: Case = (&["1.cr3", "1.xmp", "2.cr3", "2.xmp", "3.cr3", "3.xmp"]
 /// Two photos that share a sidecar and part ways, one of them to the name of a third.
 const PARTING: Case = (&["1.cr3", "1.dng", "1.xmp", "2.dng", "2.xmp"], &[("1.dng", "2.dng"), ("2.dng", "3.dng")]);
 const TWO_CIRCLES: Case = (&["a.png", "b.png", "c.png", "d.png"], &[("a.png", "b.png"), ("b.png", "a.png"), ("c.png", "d.png"), ("d.png", "c.png")]);
+/// The RAW photos of two shots, each to a name of its own.
+const PAIRS: Case = (&["a.cr3", "a.dng", "a.xmp", "b.cr3", "b.dng", "b.xmp"], &[("a.cr3", "1.cr3"), ("a.dng", "2.dng"), ("b.cr3", "3.cr3"), ("b.dng", "4.dng")]);
 const CAPITALS: Case = (&["a.png", "b.png"], &[("a.png", "A.png"), ("b.png", "x.png")]);
 
 /// Stops a rename after every part.
@@ -275,6 +277,29 @@ fn a_photo_that_was_replaced_is_not_parted_from_its_tags() {
         });
     }
     assert!(parted.get() > 0);
+}
+
+/// Whatever happens to a file after a rename was cut off, the names are put back, that comes to an end, and then renaming goes on.
+#[test]
+fn putting_back_comes_to_an_end_whatever_happened_to_a_file() {
+    type Way = (&'static str, fn(&Place, &str));
+    let ways: [Way; 3] = [("deleted", |p, n| p.remove(n)), ("replaced", |p, n| { p.remove(n); p.write(n, "new") }), ("rewritten", |p, n| p.write(n, "new"))];
+    for ((names, pairs), (way, change)) in [PAIRS, PARTING, CHAIN, SWAP].into_iter().flat_map(|c| ways.map(|w| (c, w))) {
+        // Each file in turn, and up to two hidden copies.
+        for file in 0..names.len() + 2 { stop_everywhere((names, pairs), |p, parts, _| {
+            let Some(name) = p.files().into_keys().nth(file) else { return };
+            change(p, &name);
+            let case = format!("{name} was {way} after {parts} parts of {pairs:?}");
+            while let Some(found) = p.look() {
+                assert_eq!(p.back(), Ok(()), "{case}");
+                let next = p.look();
+                assert!(next.as_ref().is_none_or(|n| !n.changes.is_empty() && *n != found), "{case}: {found:?} and then {next:?}");
+            }
+            assert_eq!(p.ours(), [""; 0], "{case}");
+            let any = p.files().into_keys().find(|n| !n.ends_with(".xmp")).unwrap();
+            assert_eq!(p.apply(&[(&any, &format!("next {any}"))]), Ok(()), "{case}");
+        }) }
+    }
 }
 
 /// In a ring, only the looks of the tag files tell whether they have moved. Once all are new ones, nothing does.

@@ -5,7 +5,7 @@
 //! goes back, and then the number that all of its names get, if one of them is taken.
 use super::back::{Change, CutOff};
 use super::notes::{Noted, Page};
-use super::seen::{after, is_side, name_key, reached, side_of, Listing};
+use super::seen::{after, is_in_place, is_side, name_key, reached, side_of, Listing};
 use super::{is_sidecar, order, How, Move};
 use crate::entry::natural;
 use crate::files;
@@ -29,7 +29,9 @@ pub(super) fn offer(list: &Listing, path: &Path, page: &Page) -> Option<CutOff> 
     let unclear: HashSet<String> = files.iter().filter(|f| tied.contains(&f.was)).map(group_of).collect();
     let mut found = plan(list, files, &tied);
     // What stays with them is done with as well, or it would be offered again on its own.
-    found.page.files.retain(|f| is_temporary(&f.now) || !unclear.contains(&group_of(f)));
+    // So are files that are gone, were replaced or keep another name: nobody will see them in their old places.
+    let moving: HashSet<&String> = found.changes.iter().map(|c| &c.0).collect();
+    found.page.files.retain(|f| moving.contains(&f.now) || f.now == f.was && !unclear.contains(&group_of(f)) && is_in_place(list, std::slice::from_ref(f)));
     found.notes = Some(path.into());
     // On the way back, a person already read which ones are parted.
     (!tied.is_empty() || !found.changes.is_empty() || !page.back && !found.parted.is_empty()).then_some(found)

@@ -13,7 +13,9 @@
 //!   can't be, the person hears which photos won't be beside their tags.
 //! - Nothing stays hidden for long: a hidden file gets its name back even if the photos that
 //!   it belongs to keep theirs.
-//! - The notes stay until every file was seen in its place.
+//! - The notes stay until every file that goes back was seen in its place. Those that are gone,
+//!   or keep the names they have, are done with once a person said "Put back".
+//! - What is hidden and has no way back in the notes is shown again like one without notes.
 //!
 //! `seen` finds out how far the rename came, `plan_back` which file gets which name, and
 //! `order` in what order. This file carries it out. Hidden files without notes are for `hidden`.
@@ -60,8 +62,10 @@ pub fn cut_off(dir: &Path, ours: &[String], home: &Path) -> Option<CutOff> {
     let all = notes::all(home, dir).ok()?;
     if all.is_empty() && ours.is_empty() { return None }
     let list = Listing::of(dir).ok()?;
-    let noted: HashSet<&String> = all.iter().flat_map(|(_, p)| p.ops.iter().map(|op| &op.to)).collect();
-    all.iter().find_map(|(path, page)| offer(&list, path, page)).or_else(|| hidden::found(&list, ours.iter().filter(|n| !noted.contains(n)).cloned().collect()))
+    if let Some(found) = all.iter().find_map(|(path, page)| offer(&list, path, page)) { return Some(found) }
+    // The next rename removes what one that came to its end has left to delete.
+    let spare: HashSet<&String> = all.iter().filter(|(_, p)| !p.spare.is_empty() && is_settled(&list, p)).flat_map(|(_, p)| &p.spare).collect();
+    hidden::found(&list, ours.iter().filter(|n| !spare.contains(n)).cloned().collect())
 }
 
 /// Whether a rename would be refused because of an earlier one.
