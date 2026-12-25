@@ -131,7 +131,55 @@ fn what_isnt_right_is_never_kept_or_offered() {
     assert!(k.look().contains("0.3.0 is ready"));
     k.hub.publish("good", "good", "0.2.0");
     assert!(k.look().contains("older"));
-    assert_eq!(k.b.updates.stage(), Stage::Ready(v("0.3.0")), "what was ready stays");
+    let gone = |k: &Desk| k.b.updates.stage() == Stage::Quiet && !k.home.join("config/updates/package").exists();
+    assert!(gone(&k), "0.3.0 was withdrawn, and 0.2.0 is no way back");
+    k.again();
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(gone(&k) && k.is_old(), "also after a restart");
+    k.hub.publish("broken", "broken", "0.3.0");
+    assert!(k.look().contains("0.3.0 is ready"), "if it comes back it counts again");
+}
+
+#[test]
+fn what_is_ready_stays_while_github_cant_be_reached() {
+    let mut k = desk();
+    k.hub.publish("good", "good", "0.2.0");
+    k.look();
+    k.hub.files.lock().unwrap().clear();
+    assert!(k.look().contains("can't be reached"));
+    assert_eq!(k.b.updates.stage(), Stage::Ready(v("0.2.0")));
+}
+
+#[test]
+fn a_package_that_didnt_come_is_tried_again_soon() {
+    let mut k = desk();
+    k.hub.publish("good", "good", "0.2.0");
+    k.hub.files.lock().unwrap().retain(|at, _| at.starts_with("latest"));
+    k.look();
+    k.hub.publish("good", "good", "0.2.0");
+    k.source.first = Duration::ZERO;
+    k.now.fetch_add(3600, SeqCst);
+    k.again();
+    k.wait("the package", |b| b.updates.stage() == Stage::Ready(v("0.2.0")));
+}
+
+/// It is turned off while each of the three answers is on its way.
+#[test]
+fn turning_it_off_stops_a_look_under_way() {
+    for n in 1..=3 {
+        let mut k = desk();
+        k.hub.publish("good", "good", "0.2.0");
+        let (real, off, asked) = (k.source.fetch.clone(), k.home.join("config/updates-off"), Arc::new(AtomicU64::new(0)));
+        let (o, a) = (off.clone(), asked.clone());
+        k.source.fetch = Arc::new(move |url, most| { if a.fetch_add(1, SeqCst) + 1 == n { fs::write(&o, "").unwrap() } real(url, most) });
+        k.source.first = Duration::ZERO;
+        k.again();
+        k.wait("the end", |_| off.exists());
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(asked.load(SeqCst), n);
+        assert!(n == 3 || k.b.updates.stage() == Stage::Quiet && k.b.message.is_empty());
+        if n < 3 { assert!(k.look().contains("is ready"), "unless someone asks") }
+    }
 }
 
 #[test]
@@ -213,6 +261,7 @@ fn a_new_version_replaces_this_one_only_if_it_starts() {
     k.s.click_text(&mut k.b, "Restart to update");
     k.wait("the new one", |b| b.updates.stage() == Stage::Replaced);
     assert!(!k.is_old());
+    assert!(!k.home.join("config/updates/package").exists(), "it isn't needed any more");
 }
 
 #[test]

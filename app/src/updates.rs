@@ -121,6 +121,15 @@ impl Updates {
     fn send(&self, a: Ask) { if let Some(s) = &self.ask { let _ = s.send(a); } }
 }
 
+/// Why a look found nothing.
+enum Failed {
+    /// The newest release is older than one that was here: that one was withdrawn, or someone holds it back.
+    Older(String),
+    Other(String),
+}
+impl From<String> for Failed { fn from(e: String) -> Failed { Failed::Other(e) } }
+impl From<&str> for Failed { fn from(e: &str) -> Failed { Failed::Other(e.into()) } }
+
 struct Worker { source: Source, keys: Keys, config: PathBuf, board: Arc<Mutex<Board>>, ctx: egui::Context, ready: Option<Offer> }
 
 impl Worker {
@@ -175,42 +184,57 @@ impl Worker {
     fn look(&mut self, asked: bool) {
         let before = self.board.lock().unwrap().stage.clone();
         if asked { self.show(Stage::Looking, None) }
-        let (stage, text) = match self.find() {
+        let found = self.find(asked);
+        // What was ready stays, unless something else is the newest version now.
+        if !matches!(found, Ok(News::Offer(_)) | Err(Failed::Other(_))) { self.forget() }
+        let (stage, text) = match found {
             Ok(News::None) => (Stage::Quiet, format!("BridgeCraft {} is the newest version", self.source.now)),
             Ok(News::ByHand(v)) => {
                 let how = self.source.place.clone().err().unwrap_or_else(|| "Download the new version and install it like the first time".into());
                 (Stage::ByHand(v, how), format!("BridgeCraft {v} is out"))
             }
             Ok(News::Offer(o)) => { let v = o.version; self.ready = Some(o); (Stage::Ready(v), format!("BridgeCraft {v} is ready to install")) }
-            // What was ready before still is.
-            Err(e) => (if matches!(before, Stage::Ready(_) | Stage::ByHand(..)) { before } else { Stage::Quiet }, format!("Couldn't look for updates: {e}")),
+            Err(Failed::Older(e)) => (Stage::Quiet, format!("Couldn't look for updates: {e}")),
+            Err(Failed::Other(e)) => (if matches!(before, Stage::Ready(_) | Stage::ByHand(..)) { before } else { Stage::Quiet }, format!("Couldn't look for updates: {e}")),
         };
         self.show(stage, asked.then_some(text));
     }
 
+    /// Nothing is ready any more.
+    fn forget(&mut self) {
+        self.ready = None;
+        if let Some(_turn) = turn(&self.config) { self.discard() }
+    }
+    /// Only during our turn.
+    fn discard(&self) { for name in [MANIFEST, MANIFEST_SIGNATURE, PACKAGE] { let _ = fsutil::remove_if_there(&self.file(name)); } }
+
     /// Asks GitHub, and fetches the package if there is something newer.
-    fn find(&self) -> Result<News, String> {
+    fn find(&self, asked: bool) -> Result<News, Failed> {
         let _turn = turn(&self.config).ok_or("another window is doing that now")?;
-        let get = |name: &str| (self.source.fetch)(&format!("{RELEASES}/latest/download/{name}"), MOST_MANIFEST);
-        let (manifest, signature) = (get(MANIFEST)?, get(MANIFEST_SIGNATURE)?);
+        // Turning it off counts from the next request on.
+        let get = |at: String, most| if asked || !refusal(&self.config).exists() { (self.source.fetch)(&format!("{RELEASES}/{at}"), most) } else { Err("it was turned off".into()) };
+        let latest = |name: &str| get(format!("latest/download/{name}"), MOST_MANIFEST);
+        let (manifest, signature) = (latest(MANIFEST)?, latest(MANIFEST_SIGNATURE)?);
         let signed = Signed::open(&manifest, &signature, &self.keys)?;
         let mut seen = Seen::read(&self.file("seen"));
-        seen.take(&signed, &self.keys)?;
+        if let Err(e) = seen.take(&signed, &self.keys) { self.note_look()?; return Err(Failed::Older(e)) }
         seen.save(&self.file("seen")).map_err(|e| e.to_string())?;
-        fsutil::replace_private(&self.file("looked"), (self.source.clock)().to_string().as_bytes()).map_err(|e| e.to_string())?;
         // A copy that can't replace itself has no use for a package.
         let news = signed.news(self.source.now, self.source.platform.filter(|_| self.source.place.is_ok()))?;
-        let News::Offer(o) = &news else { return Ok(news) };
-        if self.kept(o).is_err() {
+        let missing = match &news { News::Offer(o) => self.kept(o).is_err().then_some(o), _ => None };
+        if let Some(o) = missing {
             self.show(Stage::Fetching(o.version), None);
-            let package = (self.source.fetch)(&format!("{RELEASES}/download/v{}/{}", o.version, o.package.name), o.package.size)?;
+            let package = get(format!("download/v{}/{}", o.version, o.package.name), o.package.size)?;
             o.check(&package, &self.keys)?;
             for (name, bytes) in [(PACKAGE, &package), (MANIFEST, &manifest), (MANIFEST_SIGNATURE, &signature)] {
                 fsutil::replace_private(&self.file(name), bytes).map_err(|e| format!("it can't be kept: {e}"))?;
             }
         }
+        // Last, so that whatever failed is tried again in an hour and not tomorrow.
+        self.note_look()?;
         Ok(news)
     }
+    fn note_look(&self) -> Result<(), String> { fsutil::replace_private(&self.file("looked"), (self.source.clock)().to_string().as_bytes()).map_err(|e| e.to_string()) }
 
     /// The package that was fetched before, checked anew each time.
     fn kept(&self, o: &Offer) -> Result<Vec<u8>, String> {
@@ -226,7 +250,7 @@ impl Worker {
         let news = Signed::open(&manifest, &signature, &self.keys).and_then(|s| { Seen::read(&self.file("seen")).take(&s, &self.keys)?; s.news(self.source.now, self.source.platform.filter(|_| self.source.place.is_ok())) });
         match news {
             Ok(News::Offer(o)) if self.kept(&o).is_ok() => { self.show(Stage::Ready(o.version), None); self.ready = Some(o) }
-            _ => for name in [MANIFEST, MANIFEST_SIGNATURE, PACKAGE] { let _ = fsutil::remove_if_there(&self.file(name)); }
+            _ => self.discard(),
         }
     }
 
@@ -243,7 +267,7 @@ impl Worker {
         });
         match done {
             // The turns end when this program does, so that nothing is cleared away before.
-            Ok(turns) => { std::mem::forget(turns); self.show(Stage::Replaced, None) }
+            Ok(turns) => { std::mem::forget(turns); self.discard(); self.show(Stage::Replaced, None) }
             Err(e) => self.show(Stage::ByHand(o.version, e.clone()), Some(format!("Couldn't update: {e}"))),
         }
     }
