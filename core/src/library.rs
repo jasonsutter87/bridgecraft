@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Room for about a million files.
-const LARGEST: u64 = 256 * 1024 * 1024;
+pub(crate) const LARGEST: u64 = 256 * 1024 * 1024;
 /// How long to wait for another copy of BridgeCraft.
 pub const PATIENCE: Duration = Duration::from_secs(3);
 

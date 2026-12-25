@@ -1,7 +1,7 @@
 //! Tools that change something. One runs at a time, each file is checked again
 //! right before it is touched, and renames and the Trash need a preview first.
 use crate::opening;
-use crate::plans::{Plans, What};
+use crate::plans::{Plans, What, CHANGED};
 use crate::reading::{at_most, here, tags_json, Clock, Paths};
 use crate::server::State;
 use crate::text::{self, check, clean};
@@ -165,7 +165,7 @@ impl State {
         let What::Rename { files, pattern, start, steps } = changes.plans.take(&a.plan)? else { return Err("that plan is for the Trash".into()) };
         for f in &files { self.folders.again(f)? }
         // The folder may have changed in ways the files don't show.
-        if rename::plan(&files, &pattern, start)? != steps { return Err("files changed since the preview, so nothing was done. Make a new one".into()) }
+        if rename::plan(&files, &pattern, start)? != steps { return Err(CHANGED.into()) }
         let v = self.rename(&steps)?;
         changes.last_rename = Some(steps);
         Ok(v)
@@ -267,7 +267,7 @@ impl State {
         let What::Trash(going) = changes.plans.take(&a.plan)? else { return Err("that plan is for a rename".into()) };
         let files: Vec<PathBuf> = going.iter().map(|g| g.0.clone()).collect();
         for f in &files { self.folders.again(f)? }
-        if discard::with_sidecars(&files) != going { return Err("files changed since the preview, so nothing was done. Make a new one".into()) }
+        if discard::with_sidecars(&files) != going { return Err(CHANGED.into()) }
         let failed = discard::to_trash(&files).err();
         let (left, gone): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| f.symlink_metadata().is_ok());
         let mut v = json!({ "in_trash": gone, "not_moved": left });

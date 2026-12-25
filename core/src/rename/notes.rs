@@ -5,14 +5,12 @@
 //! was seen in its place.
 use super::order::Op;
 use crate::disk::{self as fs, File, OpenOptions, TryLockError};
-use crate::{attributes, background, library};
+use crate::library::{self, LARGEST};
+use crate::{attributes, background};
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-
-/// Room for about a million files.
-const LARGEST: u64 = 256 * 1024 * 1024;
 
 /// What tells a file from another one that has its name later. Not every disk or system knows all of it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

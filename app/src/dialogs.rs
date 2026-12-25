@@ -2,8 +2,8 @@
 use crate::about::about_box;
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
-use crate::cut_off;
 use crate::commands::{Command, DIGITS};
+use crate::cut_off;
 use crate::fetch::{plan_text, KEEP_FREE};
 use crate::text::{count, file_name, keys_text};
 use crate::theme::color;
@@ -60,7 +60,7 @@ impl Bridge {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             if ui.button(format!("Move to {}", discard::NAME)).clicked() { acts.push(Act::Bin) }
-            if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+            cancel(ui, acts);
         });
     }
 
@@ -73,7 +73,7 @@ impl Bridge {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             if ui.add_enabled(p.fits(), egui::Button::new("Download")).clicked() { acts.push(Act::Download) }
-            if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+            cancel(ui, acts);
         });
     }
 
@@ -89,11 +89,12 @@ impl Bridge {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             if ui.add_enabled(fits, egui::Button::new(if self.forms.risky { "Open anyway" } else { "Download and open" })).clicked() { acts.push(Act::OpenAnyway) }
-            if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+            cancel(ui, acts);
         });
     }
 }
 
+fn cancel(ui: &mut Ui, acts: &mut Vec<Act>) { if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) } }
 fn too_large(ui: &mut Ui) { ui.colored_label(color::REJECTED, format!("That doesn't fit. BridgeCraft leaves at least {} free. Select fewer files.", size_text(KEEP_FREE))); }
 
 fn streets_box(ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -101,7 +102,7 @@ fn streets_box(ui: &mut Ui, acts: &mut Vec<Act>) {
     ui.add_space(6.0);
     ui.horizontal(|ui| {
         if ui.button("Turn on").clicked() { acts.push(Act::Streets(true)) }
-        if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+        cancel(ui, acts);
     });
 }
 

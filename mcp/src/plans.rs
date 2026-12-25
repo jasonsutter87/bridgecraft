@@ -9,6 +9,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 const LASTS: Duration = Duration::from_secs(10 * 60);
 const MOST: usize = 20;
+pub const CHANGED: &str = "files changed since the preview, so nothing was done. Make a new one";
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum What {
@@ -64,7 +65,7 @@ impl Plans {
         let i = self.0.iter().position(|p| p.id == id).ok_or("no such plan. Each works once: make a new preview")?;
         let p = self.0.remove(i);
         if now.duration_since(p.made) > LASTS { return Err("this plan is too old. Make a new preview".into()) }
-        if p.looks.iter().any(|(path, was)| look(path) != *was) { return Err("files changed since the preview, so nothing was done. Make a new one".into()) }
+        if p.looks.iter().any(|(path, was)| look(path) != *was) { return Err(CHANGED.into()) }
         Ok(p.what)
     }
 }
