@@ -236,7 +236,6 @@ fn the_way_back_stays_until_the_window_was_there() {
     let mut k = desk();
     let beside = k.folder.join(".BridgeCraft-update");
     fs::create_dir_all(beside.join("old")).unwrap();
-    fs::write(beside.join("unproven"), "0.1.0 0").unwrap();
     k.look();
     assert!(beside.exists(), "nobody has seen this version yet");
     let start = Instant::now();

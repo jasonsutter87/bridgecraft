@@ -241,16 +241,14 @@ pub fn swap(new: &Path, old: &Path) -> io::Result<()> {
     std::fs::rename(new, old)
 }
 
-/// Holds a folder until the file that is returned is closed, or fails if someone has it.
-#[cfg(not(windows))]
-pub fn hold_folder(folder: &Path, _: &str) -> io::Result<File> { let f = File::open(folder)?; f.try_lock()?; Ok(f) }
-/// Windows can't hold a folder. A file named `lock` in it is ours alone while it is open, and goes when it is closed.
-#[cfg(windows)]
-pub fn hold_folder(folder: &Path, lock: &str) -> io::Result<File> {
-    use std::os::windows::fs::OpenOptionsExt;
-    const HIDDEN: u32 = 0x2;
-    const DELETE_ON_CLOSE: u32 = 0x0400_0000;
-    OpenOptions::new().write(true).create(true).truncate(true).share_mode(0).attributes(HIDDEN).custom_flags(DELETE_ON_CLOSE).open(folder.join(lock))
+/// Whether something is a folder that only this person can look into. On Windows the folder around it sees to that.
+pub fn is_only_ours(m: &Metadata) -> bool {
+    #[cfg(unix)]
+    // SAFETY: this only asks who we are.
+    let ours = { use std::os::unix::fs::MetadataExt; m.uid() == unsafe { libc::geteuid() } && m.mode() & 0o077 == 0 };
+    #[cfg(not(unix))]
+    let ours = true;
+    m.is_dir() && ours
 }
 
 /// Puts `new` in the place of `at`, whose file then has the name `kept`. A second name first,
@@ -277,9 +275,14 @@ pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
     #[cfg(target_os = "linux")]
     let done = unsafe { libc::syscall(libc::SYS_renameat2, libc::AT_FDCWD, from.as_ptr(), libc::AT_FDCWD, to.as_ptr(), libc::RENAME_NOREPLACE) };
     if done == 0 { return Ok(()) }
+    Err(last_error())
+}
+/// `Unsupported` if this disk or system can't do it at all.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn last_error() -> io::Error {
     let e = io::Error::last_os_error();
     let cannot = e.raw_os_error().is_some_and(|n| n == libc::EINVAL || n == libc::ENOTSUP || n == libc::ENOSYS);
-    Err(if cannot { io::ErrorKind::Unsupported.into() } else { e })
+    if cannot { io::ErrorKind::Unsupported.into() } else { e }
 }
 /// Swaps two folders or files in one step, so that both names always lead to something.
 #[cfg(target_os = "macos")]
@@ -288,8 +291,10 @@ pub fn exchange(a: &Path, b: &Path) -> io::Result<()> {
     let text = |p: &Path| std::ffi::CString::new(p.as_os_str().as_bytes());
     let (a, b) = (text(a)?, text(b)?);
     // SAFETY: both names are live, zero-ended strings.
-    if unsafe { libc::renamex_np(a.as_ptr(), b.as_ptr(), libc::RENAME_SWAP) } == 0 { Ok(()) } else { Err(io::Error::last_os_error()) }
+    if unsafe { libc::renamex_np(a.as_ptr(), b.as_ptr(), libc::RENAME_SWAP) } == 0 { Ok(()) } else { Err(last_error()) }
 }
+#[cfg(not(target_os = "macos"))]
+pub fn exchange(_: &Path, _: &Path) -> io::Result<()> { Err(io::ErrorKind::Unsupported.into()) }
 /// The plain form of a path has a length limit; the one Rust gives for a folder doesn't.
 #[cfg(windows)]
 fn long(p: &Path) -> io::Result<windows::core::HSTRING> {

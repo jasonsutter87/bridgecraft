@@ -5,6 +5,7 @@ use crate::act::Act;
 use crate::app::Bridge;
 use crate::commands::Command;
 use crate::widgets::outlined;
+use bridgecraft_core::entry::Stamp;
 use bridgecraft_core::update::place::{started, turn, Place};
 use bridgecraft_core::update::{Keys, News, Offer, Seen, Signed, Version, MANIFEST, MANIFEST_SIGNATURE, MOST_MANIFEST, PLATFORM};
 use bridgecraft_core::{files, fsutil};
@@ -103,7 +104,8 @@ impl Updates {
         let (unsaid, updated) = (Some((Instant::now(), 0)), source.updated);
         let Some(keys) = source.keys.clone() else { return Updates { board, ask: None, config, unsaid, updated } };
         let (ask, asked) = mpsc::channel();
-        let worker = Worker { keys, source, config: config.clone(), board: board.clone(), ctx: ctx.clone(), ready: None };
+        let opened = source.place.as_ref().ok().and_then(Place::opened);
+        let worker = Worker { opened, keys, source, config: config.clone(), board: board.clone(), ctx: ctx.clone(), ready: None };
         let running = std::thread::Builder::new().name("updates".into()).spawn(move || worker.run(&asked));
         Updates { board, ask: running.is_ok().then_some(ask), config, unsaid, updated }
     }
@@ -130,7 +132,7 @@ enum Failed {
 impl From<String> for Failed { fn from(e: String) -> Failed { Failed::Other(e) } }
 impl From<&str> for Failed { fn from(e: &str) -> Failed { Failed::Other(e.into()) } }
 
-struct Worker { source: Source, keys: Keys, config: PathBuf, board: Arc<Mutex<Board>>, ctx: egui::Context, ready: Option<Offer> }
+struct Worker { source: Source, keys: Keys, config: PathBuf, board: Arc<Mutex<Board>>, ctx: egui::Context, ready: Option<Offer>, /** The app that this copy was started from. */ opened: Option<Stamp> }
 
 impl Worker {
     /// Until the window closes.
@@ -175,9 +177,8 @@ impl Worker {
 
     /// Clears away what the last update left, once no other window needs it.
     fn tidy(&self) {
-        let Ok(place) = &self.source.place else { return };
         let shown = self.board.lock().unwrap().shown;
-        if let Ok(turn) = place.turn() { place.tidy(&turn, shown.then_some(self.source.now)) }
+        if let (true, Ok(place)) = (shown, &self.source.place) { place.tidy(self.opened) }
     }
 
     /// `asked` if the person wants to know. Otherwise only good news is told.
@@ -224,13 +225,13 @@ impl Worker {
         let missing = match &news { News::Offer(o) => self.kept(o).is_err().then_some(o), _ => None };
         if let Some(o) = missing {
             self.show(Stage::Fetching(o.version), None);
-            let package = get(format!("download/v{}/{}", o.version, o.package.name), o.package.size)?;
-            o.check(&package, &self.keys)?;
+            let package = get(format!("download/v{}/{}", o.version, o.package.name), o.package.size);
+            let package = package.and_then(|p| o.check(&p, &self.keys).map(|_| p))?;
             for (name, bytes) in [(PACKAGE, &package), (MANIFEST, &manifest), (MANIFEST_SIGNATURE, &signature)] {
                 fsutil::replace_private(&self.file(name), bytes).map_err(|e| format!("it can't be kept: {e}"))?;
             }
         }
-        // Last, so that whatever failed is tried again in an hour and not tomorrow.
+        // Last, so that whatever failed is tried again in an hour.
         self.note_look()?;
         Ok(news)
     }
@@ -259,9 +260,9 @@ impl Worker {
         let (Some(o), Ok(place)) = (self.ready.take(), self.source.place.clone()) else { return };
         self.show(Stage::Installing(o.version), None);
         let done = turn(&self.config).ok_or_else(|| "another window is doing that now".to_owned()).and_then(|turn| {
-            self.tidy();
-            let here = place.turn()?;
-            place.install(&here, &o, &self.kept(&o)?, &self.keys)?;
+            let package = self.kept(&o)?;
+            let here = place.turn(self.opened)?;
+            place.install(&here, &o, &package, &self.keys)?;
             place.start(&here, o.version, open, &self.config, self.source.patience)?;
             Ok((turn, here))
         });
