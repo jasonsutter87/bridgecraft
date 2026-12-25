@@ -186,7 +186,7 @@ impl Running {
         let first = |op: &&order::Op| !made.contains(&op.from) || !is_temporary(&op.from);
         let mut seen = HashSet::new();
         let files = part.ops.iter().filter(first).filter(|op| seen.insert(&op.from))
-            .map(|op| Noted { was: op.from.clone(), now: op.from.clone(), look: Look::at(&dir.join(&op.from)), copy: false }).collect();
+            .map(|op| Ok(Noted { was: op.from.clone(), now: op.from.clone(), look: Some(Look::at(&dir.join(&op.from)).ok_or_else(|| format!("{} isn't there any more", op.from))?), copy: false })).collect::<Result<_, String>>()?;
         let page = Page { files, ops: part.ops, spare: part.spare, back: false };
         let notes = back::begin(home, &dir, &page)?;
         Ok(Running { dir, page, notes })

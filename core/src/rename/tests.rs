@@ -213,7 +213,9 @@ fn a_rename_that_is_refused_says_just_what_is_true() {
     assert_eq!(p.apply(CHAIN.1), Err("Nothing was renamed: 4.cr3 already exists".into()));
     meanwhile(|_| ());
     p.remove("4.cr3");
-    assert_eq!((p.files(), p.notes()), (before, vec![]));
+    assert_eq!((p.files(), p.notes()), (before.clone(), vec![]));
+    assert_eq!(p.apply(&[("1.cr3", "8.cr3"), ("gone.cr3", "9.cr3")]), Err("Nothing was renamed: gone.cr3 isn't there any more".into()));
+    assert_eq!(p.files(), before);
 }
 
 #[test]
