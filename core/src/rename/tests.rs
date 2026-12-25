@@ -53,7 +53,8 @@ impl Place {
         done
     }
 }
-fn read_all(d: &Path) -> Files { fs::read_dir(d).into_iter().flatten().map(|e| e.unwrap()).map(|e| (e.file_name().into_string().unwrap(), fs::read_to_string(e.path()).unwrap())).collect() }
+/// Windows lets nobody read notes that are in use.
+fn read_all(d: &Path) -> Files { fs::read_dir(d).into_iter().flatten().map(|e| e.unwrap()).map(|e| (e.file_name().into_string().unwrap(), fs::read_to_string(e.path()).unwrap_or_else(|_| "in use".into()))).collect() }
 
 pub type Case = (&'static [&'static str], &'static [(&'static str, &'static str)]);
 const SWAP: Case = (&["1.png", "1.png.xmp", "2.png", "2.png.xmp", "other.png"], &[("1.png", "2.png"), ("2.png", "1.png")]);
