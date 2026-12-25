@@ -55,15 +55,21 @@ For now the downloads aren't signed with Apple or Microsoft, which costs money e
 
 Only do this with a file from this project's releases page. Updates that BridgeCraft installs itself don't bring the warning back. After an update, a Mac may ask again whether BridgeCraft may see your Desktop, Documents or Downloads.
 
-To check a download yourself, compare it with `SHA256SUMS` on the same page. That list is signed with the same key as the updates, so with [minisign](https://jedisct1.github.io/minisign/) and [main.pub](../core/keys/main.pub) you can check both:
+### Checking a download yourself
+
+This is the check to use if you want to be sure. Compare the file with `SHA256SUMS` on the same page. That list is signed with the same key as the updates, in `SHA256SUMS.minisig`, and the private half of that key isn't on GitHub. With [minisign](https://jedisct1.github.io/minisign/) and [main.pub](../core/keys/main.pub) you can check both:
 
 ```
 minisign -V -p main.pub -m SHA256SUMS
 shasum -a 256 --ignore-missing -c SHA256SUMS
 ```
 
-Or ask GitHub whether the file was built from this source:
+Keep your `main.pub`, and use the one you have the next time. Someone who got into this project on GitHub could change the one that is here as well, but not make a signature that fits yours.
+
+You can also ask GitHub about a file:
 
 ```
-gh attestation verify BridgeCraft-0.1.0-mac-universal.dmg --repo jasonsutter87/bridgecraft
+gh attestation verify BridgeCraft-1.2.3-mac-universal.dmg --repo jasonsutter87/bridgecraft
 ```
+
+That proves that GitHub built the file in this project. It doesn't prove that it was built from the right code, or that the owner wanted it: whoever gets into the project's account can have GitHub build something else, and that passes too. So take it as an extra, and the signature as the answer.

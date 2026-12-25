@@ -4,11 +4,11 @@
   release.py version              the version, from Cargo.toml
   release.py pack FOLDER FILE     an update package of what is in FOLDER
   release.py keys FOLDER          fails unless main.pub and spare.pub are two real keys
-  release.py workflow             fails if release.yml uses a cache an action that isn't pinned, or the key for updates
+  release.py workflow             fails if release.yml uses a cache, or the key for updates, or an action that isn't pinned
   release.py match FOLDER [all]   fails unless the files in FOLDER have the SHA-256 in $SUMS
   release.py notes                what CHANGELOG.md says about this version
   release.py private PROGRAM…     fails if a program names the home folder of who built it
-  release.py switch               fails if SIGNING is on, in $SWITCH: see below
+  release.py switch               fails if SIGNING, which is in $SWITCH, is on
   release.py signing              fails unless everything for Apple and Microsoft is set
   release.py manifest FOLDER      writes update.json from the packages and their signatures
 """

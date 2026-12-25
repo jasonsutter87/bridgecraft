@@ -2,6 +2,8 @@
 
 BridgeCraft updates itself, and it only believes an update that one of your two keys signed. This page is how you make those keys and where each one goes. You do it once, and it takes about ten minutes. [RELEASING.md](RELEASING.md) is about using them.
 
+**For 0.1.0 the keys are made already**, are in the app, and parts 2 to 4 are done. Start at [The first release](RELEASING.md#the-first-release-010), which takes you through the rest.
+
 There are two, so that one accident isn't the end:
 
 - **main** signs every release, on your own Mac. GitHub never has it.
@@ -13,31 +15,55 @@ GitHub builds the app, but it can't sign an update. So getting into your GitHub 
 
 Nobody else needs your private keys or passwords: no helper, no AI assistant, no form. If someone asks for them, say no.
 
-## 1. Make the two keys
+## 1. Keep the signing scripts on your Mac
 
-Do this on your own computer, in the BridgeCraft folder, on the branch that is to be released.
+The script that signs also checks the release, and another one sees the password when you make a key. If they came with each release, someone who changed the release could change them as well. So you keep a copy outside the project.
 
-1. Install the tool that makes them, and GitHub's own, if they aren't there yet:
+1. Install the tool that makes keys, and GitHub's own, if they aren't there yet:
    ```
    brew install minisign gh
    ```
-2. Think of two different, long passwords and save both in your password manager first. An update can't be signed without them, and nobody can reset them.
-3. Make the main key. It asks for its password twice, and shows nothing while you type:
+2. In the project's folder, see which commit you have:
    ```
-   packaging/make-key.sh main
+   cd path/to/bridgecraft
+   git rev-parse HEAD
    ```
-4. Make the spare, with the other password:
+   Compare the number with the commit that was reviewed. If it was merged after that, the number is another one: then `git diff REVIEWED HEAD` has to print nothing, with the reviewed number in the place of `REVIEWED`. Go on only if one of these is so. This is the one time that you have to trust what is in the folder.
+3. Make the copy:
    ```
-   packaging/make-key.sh spare
+   packaging/sign-at-home.py install
    ```
-5. Check that both are there:
+   It goes to `BridgeCraft-signing` in your home folder. The command prints the commit again, and how to sign. From then on only that copy signs and makes keys, and it runs nothing from the project.
+
+If the project has newer scripts one day, your copy says so when you sign, shows every line that differs, and goes on as it was. To take the new ones, run this in the project's folder. It shows the differences and asks first:
+
+```
+~/BridgeCraft-signing/sign-at-home.py install
+```
+
+If you don't know why a script changed, say no, and find out who changed it.
+
+## 2. Make the two keys
+
+Do this in the project's folder, on a new branch.
+
+1. Think of two different, long passwords and save both in your password manager first. An update can't be signed without them, and nobody can reset them.
+2. Make the main key. It asks for its password twice, and shows nothing while you type:
+   ```
+   ~/BridgeCraft-signing/make-key.sh main
+   ```
+3. Make the spare, with the other password:
+   ```
+   ~/BridgeCraft-signing/make-key.sh spare
+   ```
+4. Check that both are there:
    ```
    python3 packaging/release.py keys core/keys && echo Good
    ```
 
 The private halves are now in `BridgeCraft-keys` in your home folder. The public halves are in the project, in `core/keys/`.
 
-## 2. Back them up
+## 3. Back them up
 
 1. Copy the whole `BridgeCraft-keys` folder to a USB stick and put it somewhere safe, away from your computer.
 2. Attach `main.key` and `spare.key` to their entries in your password manager, if it can hold files. That is a second copy.
@@ -47,9 +73,9 @@ The private halves are now in `BridgeCraft-keys` in your home folder. The public
 
 Don't put the folder in Dropbox, iCloud or an email, and never in the project or on GitHub.
 
-## 3. Put the public halves in the app
+## 4. Put the public halves in the app
 
-On a branch, and then through a pull request, like every change:
+On that branch, and then through a pull request, like every change:
 
 ```
 git add core/keys/main.pub core/keys/spare.pub
@@ -60,24 +86,6 @@ git push -u origin HEAD
 `git status` must not show any `.key` file. Until both public keys are in, the app never looks for updates and a release stops with a message that says so.
 
 The first public version must already have both. A copy without them can't update itself, and people would have to download the next one by hand.
-
-## 4. Keep the signing script on your Mac
-
-The script that signs also checks the release. If it came with each release, someone who changed the release could change the check as well. So you keep a copy outside the project. Do this once, when you know that what is on your computer is good:
-
-```
-packaging/sign-at-home.py install
-```
-
-The copy goes to `BridgeCraft-signing` in your home folder, and the command prints how to run it. From then on only that copy signs, and it runs nothing from the project.
-
-If the project has a newer script one day, your copy says so when you sign, shows every line that differs, and goes on as it was. To take the new one, run this in the project's folder. It shows the differences and asks first:
-
-```
-~/BridgeCraft-signing/sign-at-home.py install
-```
-
-If you don't know why the script changed, say no, and find out who changed it.
 
 ## 5. Settings on GitHub
 
@@ -143,18 +151,18 @@ With the switch on, GitHub asks you during each release, before it signs the app
 
 **The main key or its password is lost.** Nobody else has it, so there is no hurry.
 
-1. Delete `main.key` and `main.pub` from `~/BridgeCraft-keys`, and make a new one as in step 1.3.
+1. Delete `main.key` and `main.pub` from `~/BridgeCraft-keys`, and make a new one as in step 2.2, with your own copy of the script.
 2. Copy `spare.key` from your backup to `~/BridgeCraft-keys`.
 3. Release a new version with the new `main.pub`, as in [RELEASING.md](RELEASING.md). Only sign it with the spare:
    ```
-   ~/BridgeCraft-signing/sign-at-home.py v0.1.1 --key ~/BridgeCraft-keys/spare.key
+   ~/BridgeCraft-signing/sign-at-home.py v1.2.3 --key ~/BridgeCraft-keys/spare.key
    ```
    Copies everywhere accept it, because they know the spare.
 4. Delete `spare.key` from your computer again. Releases after that are signed with the new main key.
 
 A copy that is still older than that release doesn't know the new key. Those people download the newest version by hand.
 
-**The main key is stolen, or may be.** Do the same, today. Change your GitHub password as well, look at who has access to the repository, and delete releases you didn't make. The thief can't lock the spare out: whatever version they signed with the old key, copies still accept what the spare signs. Until people have the new version, though, their copies believe the stolen key too.
+**The main key is stolen, or may be.** Do the same, today. The project may have been changed too, so use only the scripts in `~/BridgeCraft-signing`, and say no to newer ones until you know what happened. Change your GitHub password as well, look at who has access to the repository, and delete releases you didn't make. The thief can't lock the spare out: whatever version they signed with the old key, copies still accept what the spare signs. Until people have the new version, though, their copies believe the stolen key too.
 
 **The spare is lost.** Make a new one, and release a version with the new `spare.pub`, signed with the main key as usual.
 

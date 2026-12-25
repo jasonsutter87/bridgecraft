@@ -3,8 +3,8 @@
 leaves this computer.
 
   packaging/sign-at-home.py install                   once: keeps a copy of this in ~/BridgeCraft-signing
-  ~/BridgeCraft-signing/sign-at-home.py v0.1.1        signs, from the project's folder
-  ~/BridgeCraft-signing/sign-at-home.py v0.1.1 --key ANOTHER-KEY     with the spare, if the main key is lost
+  ~/BridgeCraft-signing/sign-at-home.py v1.2.3        signs, from the project's folder
+  ~/BridgeCraft-signing/sign-at-home.py v1.2.3 --key ANOTHER-KEY     with the spare, if the main key is lost
   ~/BridgeCraft-signing/sign-at-home.py install       shows what the project changed in it, and then takes that
 
 Only the copy signs, and it runs nothing from the project: what comes with a release can't judge
@@ -19,30 +19,38 @@ if not sys.flags.isolated: os.execv(sys.executable, [sys.executable, "-I", *sys.
 import argparse, difflib, hashlib, pathlib, re, shlex, shutil, subprocess, tempfile, types
 
 REPO = "jasonsutter87/bridgecraft"
+GITHUB = f"https://github.com/{REPO}.git"
 WORKFLOW = f"{REPO}/.github/workflows/release.yml"
 HERE = pathlib.Path(__file__).resolve().parent
-KEPT = (pathlib.Path.home() / "BridgeCraft-signing").resolve()
-SCRIPTS = ["sign-at-home.py", "release.py", "sign-release.sh"]
+KEPT = pathlib.Path.home().resolve() / "BridgeCraft-signing"
+# The one that is run comes last, so that it is only there when the others are.
+SCRIPTS = ["make-key.sh", "release.py", "sign-release.sh", "sign-at-home.py"]
 ADDED = {"update.json", "update.json.minisig", "SHA256SUMS", "SHA256SUMS.minisig"}
 # What decides how a release is built, signed and updated.
 SENSITIVE = [".github", "packaging", "core/keys", ":(glob)**/Cargo.toml", "Cargo.lock", ":(glob)**/.cargo/**", ":(glob)**/build.rs", ":(glob)**/.gitattributes",
-             ":(glob)rust-toolchain*", "core/src/update*", "core/src/attributes.rs", "app/src/updates.rs", "app/src/net.rs"]
+             ":(glob)rust-toolchain*", "core/src/update*", "app/src/updates.rs", "app/src/net.rs",
+             # What the updater uses. try-sign-at-home.py fails if one is missing.
+             "core/src/attributes.rs", "core/src/background.rs", "core/src/disk*", "core/src/entry.rs", "core/src/files.rs", "core/src/fsutil.rs", "core/src/lib.rs", "core/src/library.rs",
+             "app/src/act.rs", "app/src/app.rs", "app/src/commands.rs", "app/src/main.rs", "app/src/widgets.rs"]
 # All of a file, also if it or .gitattributes says that it can't be shown.
-DIFF = ["diff", "--text", "--no-ext-diff", "--no-textconv", "--no-renames"]
+DIFF = ["diff", "--text", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames"]
 SCREEN = 40
+CHANGED = "The draft isn't what you signed. Someone may have changed it. Don't publish it, and delete the draft."
 
 
 def clean(text): return "".join(c if c.isprintable() or c == "\n" else "?" for c in text.replace("\t", "    "))
 def show(text): print(clean(text), flush=True)
-def stop(why): sys.exit(clean(f"\nSTOPPED. {why}\nNothing was published."))
+def stop(why): sys.exit(clean(f"\nSTOPPED. {why}\nThis script has published nothing."))
 
 
 def show_all(text):
     """Page by page, if it is more than a screen."""
-    pager = shlex.split(os.environ.get("PAGER", "")) or ["less"]
+    try: pager = shlex.split(os.environ.get("PAGER", "")) or ["less"]
+    except ValueError: pager = ["less"]
     if text.count("\n") < SCREEN or not shutil.which(pager[0]): return show(text)
     input(f"{len(text.splitlines())} lines follow. Space shows more of them, and q ends it. Press Enter: ")
-    subprocess.run(pager, input=clean(text), text=True)
+    # One that fails may have shown nothing.
+    if subprocess.run(pager, input=clean(text), text=True).returncode: show(text)
 
 
 def run(*command):
@@ -70,12 +78,24 @@ def differences(old, new):
     return "\n".join(line for n in SCRIPTS for line in difflib.unified_diff(lines(old[n]), lines(new[n]), f"yours/{n}", f"the project's/{n}", lineterm=""))
 
 
+# A Mac finds a folder in upper and lower case.
+def is_same(a, b): return a.exists() and b.exists() and a.samefile(b)
+def is_kept(): return is_same(HERE, KEPT)
+
+
+def look_at_kept():
+    """Only this person may have been in there."""
+    if KEPT.is_symlink() or KEPT.exists() and not KEPT.is_dir(): stop(f"{KEPT} should be a folder of its own, and is a link or a file. Move it away, and then run in the project's folder: packaging/sign-at-home.py install")
+    if KEPT.exists() and (KEPT.stat().st_mode & 0o077 or KEPT.stat().st_uid != os.getuid()): stop(f"{KEPT} is open to others, so someone may have changed what is in it. Delete it, and then run in the project's folder: packaging/sign-at-home.py install")
+
+
 def install(project):
     """The first time from the project. After that the kept copy does it, so that it can't be lied to about what changed."""
-    if HERE != KEPT and KEPT.exists(): stop(f"You keep a copy already, and only that one may change itself. Run: {KEPT}/sign-at-home.py install")
-    new = bytes_of(project / "packaging" if HERE == KEPT else HERE)
+    if not is_kept() and not is_same(HERE, project / "packaging"): stop("Run this in the project's folder.")
+    if not is_kept() and (KEPT / "sign-at-home.py").exists(): stop(f"You keep a copy already, and only that one may change itself. Run: {KEPT}/sign-at-home.py install")
+    new = bytes_of(project / "packaging" if is_kept() else HERE)
     if not all(new.values()): stop("This isn't the project's folder.")
-    if HERE == KEPT:
+    if is_kept():
         old = bytes_of(KEPT)
         if new == old: return show("Your copy is the same as the project's.")
         show_all(differences(old, new))
@@ -86,7 +106,9 @@ def install(project):
         part.write_bytes(held)
         part.chmod(0o700)
         part.replace(KEPT / name)
-    show(f"Kept in {KEPT}. To sign a release, in the project's folder:\n  {KEPT}/sign-at-home.py v0.1.1")
+    commit = ask(["git", "rev-parse", "HEAD"], "The project has no commit yet.")
+    changed = ask(["git", "status", "--porcelain", "--", "packaging"], "This isn't the project's folder.")
+    show(f"Kept in {KEPT}, from this commit{', WITH CHANGES that are not in it' if changed else ''}:\n  {commit}\nIt should be the number from step 5 of the guide, which `git rev-parse HEAD` gave you. To sign a release, in the project's folder, with its version:\n  {KEPT}/sign-at-home.py v1.2.3")
 
 
 def is_mine(project):
@@ -124,10 +146,19 @@ def files_will_stay():
 
 def the_draft(tag):
     """Its number and page. With two, one could be signed and the other published."""
-    pages = [about for kind, t, *about in releases() if kind == "draft" and t == tag]
+    found = [(kind, about) for kind, t, *about in releases() if t == tag]
+    if any(kind == "out" for kind, _ in found): stop(f"{tag} is published already, and not by this script. If that wasn't you, someone else is in your GitHub account.")
+    pages = [about for _, about in found]
     if not pages: stop(f"There is no draft for {tag}. Is the Release workflow done?")
     if len(pages) > 1: stop(f"There are {len(pages)} drafts for {tag}. Delete them all, and run the workflow's job `draft` again:\n" + "\n".join(p for _, p in pages))
     return pages[0]
+
+
+def on_github(tag, commit):
+    """Fails unless GitHub's tag is this commit. Gives main's."""
+    refs = dict(reversed(line.split("\t")) for line in ask(["git", "ls-remote", GITHUB, f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}", "refs/heads/main"], "GitHub can't be reached.").splitlines())
+    if refs.get(f"refs/tags/{tag}^{{}}", refs.get(f"refs/tags/{tag}")) != commit: stop(f"GitHub's {tag} isn't the commit that you tagged. Someone may have changed it. Don't sign or publish this.")
+    return refs.get("refs/heads/main", "")
 
 
 def right_commit(tag):
@@ -135,11 +166,9 @@ def right_commit(tag):
     if ask(["git", "status", "--porcelain"], "This isn't the project's folder."): stop("Some files in this folder aren't as they were committed. `git status` lists them.")
     commit = ask(["git", "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}"], f"There is no tag {tag} on this computer. Use the one where you made it.")
     if ask(["git", "rev-parse", "HEAD"], "") != commit: stop(f"This folder isn't at {tag}. Run: git switch --detach {tag}")
-    url = f"https://github.com/{REPO}.git"
-    refs = dict(reversed(line.split("\t")) for line in ask(["git", "ls-remote", url, f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}", "refs/heads/main"], "GitHub can't be reached.").splitlines())
-    if refs.get(f"refs/tags/{tag}^{{}}", refs.get(f"refs/tags/{tag}")) != commit: stop(f"GitHub's {tag} isn't the commit that you tagged. Someone may have changed it. Don't sign this.")
-    ask(["git", "fetch", "--quiet", "--no-tags", url, "refs/heads/main"], "GitHub's main can't be fetched.")
-    if run("git", "merge-base", "--is-ancestor", commit, refs.get("refs/heads/main", "")).returncode: stop(f"{tag} isn't on main.")
+    main = on_github(tag, commit)
+    ask(["git", "fetch", "--quiet", "--no-tags", GITHUB, "refs/heads/main"], "GitHub's main can't be fetched.")
+    if run("git", "merge-base", "--is-ancestor", commit, main).returncode: stop(f"{tag} isn't on main.")
     ready = [f for f in ask(["git", "ls-files", "-z"], "The files can't be listed.").split("\0") if "__pycache__" in f.split("/") or f.endswith((".pyc", ".pyo"))]
     if ready: stop(f"The project has programs that a list of changes doesn't show. They don't belong there:\n" + "\n".join(ready))
     return commit
@@ -153,17 +182,20 @@ def higher(tag, last):
     if input("Type its number to go on: ").strip() != version: stop("That isn't the number.")
 
 
-def have_read(tag, last):
+def have_read(tag, last, commit):
     """Whether the changes are good, only a person can say."""
     if last: ask(["git", "rev-parse", "--verify", f"refs/tags/{last}^{{commit}}"], f"The tag {last} isn't on this computer. Run: git fetch origin tag {last}")
-    log = ask(["git", "log", "--no-decorate", "--format=%h %as %an: %s", f"{last}..{tag}" if last else tag], "The changes can't be listed.")
+    log = ask(["git", "log", "--no-color", "--no-decorate", "--format=%h %as %an: %s", f"{last}..{tag}" if last else tag], "The changes can't be listed.")
     show_all(log)
     show(f"{len(log.splitlines())} changes since {last or 'the start of the project'}.")
     if last:
-        show_all("\nOf these, in how releases are built, signed and updated:\n" + (ask(["git", *DIFF, "--stat=120", last, tag, "--", *SENSITIVE], "The changes can't be listed.") or "none"))
-        show(f"\nTo read them: git {' '.join(DIFF)} {last} {tag} -- {' '.join(map(shlex.quote, SENSITIVE))}")
-    else: show("This is the first release, so all of it is new.")
-    if input("Do you know all of these changes, and are they yours? Type yes: ").strip().lower() != "yes": stop("Read them first, then start again.")
+        show("\nIn how releases are built, signed and updated, line by line:")
+        show_all(ask(["git", *DIFF, "--stat=120", "--patch", last, tag, "--", *SENSITIVE], "The changes can't be listed.") or "Nothing changed.")
+        question = "Do you know all of these changes, and are they yours?"
+    else:
+        show(f"This is the first release, so all of it is new. Nobody can read that here. Instead, compare this commit with the number from step 5 of the guide, which `git rev-parse HEAD` gave you:\n  {commit}")
+        question = "Is it the same one?"
+    if input(f"{question} Type yes: ").strip().lower() != "yes": stop("Look into that first, then start again.")
 
 
 def fetch(tag, into, wanted):
@@ -189,6 +221,17 @@ def built_by_us(tag, commit, files):
         show(f"  {f.name}")
 
 
+def last_look(tag, commit, number, signed):
+    """Until the very end. GitHub knows the SHA-256 of what it holds, so nothing is downloaded a third time."""
+    on_github(tag, commit)
+    held = ask(["gh", "api", f"repos/{REPO}/releases/{number}", "--jq", ".assets[] | [.name, .digest] | @tsv"], "The draft is gone.")
+    # The last line has no tab if its SHA-256 is empty.
+    held = dict((line.split("\t") + [""])[:2] for line in held.splitlines())
+    if the_draft(tag)[0] != number or held.keys() != signed.keys(): stop(CHANGED)
+    if not all(held.values()): stop(f"GitHub has no SHA-256 of some files yet, so the last look can't be finished. Nothing looks wrong. Wait a few minutes, delete {', '.join(sorted(ADDED))} from the draft, and try again.")
+    if held != {n: f"sha256:{s}" for n, s in signed.items()}: stop(CHANGED)
+
+
 def sign(project, files, checked, key):
     show("minisign asks for the key's password, twice: for the updates, and for the lists of them.\nNothing shows while you type.")
     about = {**os.environ, "SUMS": "".join(f"{s}  {n}\n" for n, s in checked.items())}
@@ -200,8 +243,9 @@ def sign(project, files, checked, key):
 
 
 def sign_release(project, tag, key):
-    if HERE != KEPT: stop(f"This is the project's script, and only the copy that you keep outside it signs.\nThe first time, make that copy: packaging/sign-at-home.py install\nThen run: {KEPT}/sign-at-home.py {tag}")
-    if not is_version(tag): stop("Say which release, such as v0.1.1.")
+    if not is_kept(): stop(f"This is the project's script, and only the copy that you keep outside it signs.\nThe first time, make that copy: packaging/sign-at-home.py install\nThen run: {KEPT}/sign-at-home.py {tag}")
+    if not is_version(tag): stop("Say which release, such as v1.2.3.")
+    if not all(bytes_of(KEPT).values()): stop(f"Your copy isn't complete, perhaps because installing it was cut off. Run: {KEPT}/sign-at-home.py install")
     for tool, how in (("gh", "brew install gh"), ("minisign", "brew install minisign")):
         if not shutil.which(tool): stop(f"{tool} isn't installed. Run: {how}")
     if not key.is_file(): stop(f"There is no key at {key}. docs/SIGNING.md says where it goes.")
@@ -215,7 +259,7 @@ def sign_release(project, tag, key):
     higher(tag, last)
     files_will_stay()
     step(3, "what changed")
-    have_read(tag, last)
+    have_read(tag, last, commit)
     with tempfile.TemporaryDirectory(prefix="bridgecraft-") as work:
         files, again = pathlib.Path(work) / "files", pathlib.Path(work) / "again"
         step(4, "downloading the draft")
@@ -226,11 +270,13 @@ def sign_release(project, tag, key):
         step(6, "signing, on this computer")
         signed = sign(project, files, checked, key)
         step(7, "adding the signatures to the draft")
+        on_github(tag, commit)
         ask(["gh", "release", "upload", tag, "--repo", REPO, *(files / n for n in sorted(ADDED))], "They can't be added.")
         step(8, "downloading the draft again, and comparing")
-        if the_draft(tag)[0] != number or fetch(tag, again, set(signed)) != signed: stop("The draft isn't what you signed. Someone may have changed it. Don't publish it, and delete the draft.")
+        if the_draft(tag)[0] != number or fetch(tag, again, set(signed)) != signed: stop(CHANGED)
         ask(["gh", "release", "edit", tag, "--repo", REPO, "--title", f"BridgeCraft {tag[1:]}"], "It is signed, but its title still says that it isn't. Change that on its page.")
-    step(9, "done")
+    step(9, "a last look at the tag and the draft")
+    last_look(tag, commit, number, signed)
     show(f"{tag} is signed, and is still a draft. Try the file for your own computer, then choose Publish:\n{the_draft(tag)[1]}")
 
 
@@ -240,17 +286,21 @@ def main():
     say.add_argument("what", metavar="install or v0.1.1")
     say.add_argument("--key", type=pathlib.Path, default=pathlib.Path.home() / "BridgeCraft-keys/main.key")
     told = say.parse_args()
-    project = pathlib.Path(ask(["git", "rev-parse", "--show-toplevel"], "Run this in the project's folder."))
+    # These would send `gh` to another place.
+    for name in ("GH_HOST", "GH_REPO"): os.environ.pop(name, None)
+    look_at_kept()
+    project = pathlib.Path(ask(["git", "rev-parse", "--show-toplevel"], "Run this in the project's folder.")).resolve()
     key = told.key.absolute()
     os.chdir(project)
     if told.what == "install": return install(project)
     os.environ["BRIDGECRAFT_PROJECT"] = str(project)
     # From its text: `import` would prefer a compiled one that lies beside it.
     release = types.ModuleType("release")
-    exec(compile((HERE / "release.py").read_bytes(), "release.py", "exec"), release.__dict__)
+    if (HERE / "release.py").exists(): exec(compile((HERE / "release.py").read_bytes(), "release.py", "exec"), release.__dict__)
     sign_release(project, told.what, key)
 
 
 if __name__ == "__main__":
     try: main()
     except (KeyboardInterrupt, EOFError): stop("You ended it.")
+    except OSError as e: stop(f"A file or program can't be used: {e}")

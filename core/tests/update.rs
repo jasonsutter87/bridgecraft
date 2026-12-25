@@ -257,7 +257,10 @@ fn there_is_always_a_whole_program() {
         c.unpacked();
         let mut swaps = std::process::Command::new(std::env::current_exe().unwrap()).args(["--exact", "there_is_always_a_whole_program"]).env(SWAP, &c.folder)
             .stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().unwrap();
-        std::thread::sleep(std::time::Duration::from_micros(40_000 + n * 337));
+        // On a busy computer it takes a while to begin.
+        let start = std::time::Instant::now();
+        while !c.beside().join("old").exists() { assert!(start.elapsed().as_secs() < 60, "no swap was begun"); std::thread::sleep(std::time::Duration::from_millis(1)) }
+        std::thread::sleep(std::time::Duration::from_micros(n * 337));
         swaps.kill().unwrap();
         swaps.wait().unwrap();
         for f in PROGRAMS { let t = fs::read_to_string(c.folder.join(f)); assert!(t.as_ref().is_ok_and(|t| t == "new" || t.starts_with("old")), "{f} after {n}: {t:?}") }
