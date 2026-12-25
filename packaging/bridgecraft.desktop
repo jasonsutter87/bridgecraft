@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=BridgeCraft
+GenericName=Photo and file browser
+Comment=Browse, tag and sort photos and design files
+Exec=bridgecraft
+Icon=bridgecraft
+Categories=Graphics;Photography;Viewer;
+StartupWMClass=BridgeCraft

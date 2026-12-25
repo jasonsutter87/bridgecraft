@@ -5,13 +5,15 @@
   release.py pack FOLDER FILE     an update package of what is in FOLDER
   release.py keys FOLDER          fails unless main.pub and spare.pub are two real keys
   release.py check FOLDER KEYS    fails unless FOLDER has exactly the files of a release
+  release.py notes                what CHANGELOG.md says about this version
+  release.py signing              fails unless everything for Apple and Microsoft is set
   release.py manifest FOLDER      writes update.json from the packages and their signatures
 """
-import base64, gzip, json, pathlib, re, sys, tarfile
+import base64, gzip, json, os, pathlib, re, sys, tarfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# Copies older than this can't go to the new version by themselves.
-OLDEST = "0.1.0"
+# Copies older than this can't go to the new version by themselves. So far, all can.
+OLDEST = "0.0.0"
 # The first bytes of each kind of file.
 KINDS = {".gz": b"\x1f\x8b", ".zip": b"PK\3\4", ".exe": b"MZ", ".AppImage": b"\x7fELF", ".deb": b"!<arch>\n", ".rpm": b"\xed\xab\xee\xdb"}
 # Compiled in for tests only, by the feature `test-updates`.
@@ -75,6 +77,20 @@ def check(folder, key_folder):
         if any(line.encode() not in app for line in key_lines(key_folder)): sys.exit(f"{name} doesn't hold the public keys")
 
 
+def signing():
+    """Both or neither, so that Mac and Windows get it together. docs/SIGNING.md has the list."""
+    names = [f"APPLE_{n}" for n in ("CERTIFICATE", "CERTIFICATE_PASSWORD", "SIGNING_IDENTITY", "ID", "PASSWORD", "TEAM_ID")]
+    names += [f"AZURE_{n}" for n in ("TENANT_ID", "CLIENT_ID", "CLIENT_SECRET", "SIGNING_ENDPOINT", "SIGNING_ACCOUNT", "SIGNING_PROFILE")]
+    missing = [n for n in names if not os.environ.get(n, "").strip()]
+    if missing: sys.exit(f"SIGNING is on, but these are missing: {', '.join(missing)}")
+
+
+def notes():
+    said = re.search(rf"^## {re.escape(version())}\n(.*?)(?=^## |\Z)", (ROOT / "CHANGELOG.md").read_text("utf-8"), re.M | re.S)
+    if not said: sys.exit(f"CHANGELOG.md has no section for {version()}")
+    print(said[1].strip())
+
+
 def manifest(folder):
     v, folder = version(), pathlib.Path(folder)
     package = lambda name: {"name": name, "size": (folder / name).stat().st_size, "signature": (folder / f"{name}.minisig").read_text("utf-8")}
@@ -82,7 +98,7 @@ def manifest(folder):
     (folder / "update.json").write_text(json.dumps(says, indent=1) + "\n", "utf-8")
 
 
-DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "check": check, "manifest": manifest}
+DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "check": check, "notes": notes, "signing": signing, "manifest": manifest}
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in DO: sys.exit(__doc__)
     DO[sys.argv[1]](*sys.argv[2:])

@@ -26,5 +26,9 @@ ureq = { version = "3.5", default-features = false, features = ["rustls-no-provi
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSMenu", "NSMenuItem", "NSResponder"] }
 
+# Only to build on Windows: gives the .exe its icon and version.
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1.34", default-features = false }
+
 [dev-dependencies]
 tempfile = "3"

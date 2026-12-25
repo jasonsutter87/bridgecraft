@@ -1,0 +1,350 @@
+# Builds the downloads and tries each of them. For a tag it then waits for the owner,
+# signs, and makes a draft release that only the owner can publish. Otherwise it is a
+# trial: the same with throwaway keys, and nothing is published. docs/RELEASING.md
+# is the guide, docs/SIGNING.md has the names of the secrets.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/release.yml", "packaging/**", "core/keys/**", "core/src/update*", "core/src/update/**", "app/src/net.rs", "app/src/updates.rs", "app/build.rs", "Cargo.*"]
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  RUSTUP_TOOLCHAIN: "1.99.1"
+  # The one switch for Apple's and Microsoft's signing together. Only for tags.
+  SIGNING: ${{ github.ref_type == 'tag' && vars.SIGNING == 'on' && 'on' || 'off' }}
+# Actions are pinned to a commit, because a tag can be moved. Nothing is cached here, so
+# that nothing from another run ends up in a release.
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      trial: ${{ github.ref_type != 'tag' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: version
+        run: v=$(python3 packaging/release.py version) && echo "version=$v" >> "$GITHUB_OUTPUT"
+      - if: github.ref_type == 'tag'
+        name: The tag is this version, on main, with real keys and something said about it
+        run: |
+          [ "$GITHUB_REF_NAME" = "v${{ steps.version.outputs.version }}" ] || { echo "The tag should be v${{ steps.version.outputs.version }}, as in Cargo.toml"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "This commit isn't on main"; exit 1; }
+          python3 packaging/release.py keys core/keys
+          python3 packaging/release.py notes
+      - if: github.ref_type != 'tag'
+        name: Keys for this trial only
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq minisign
+          mkdir keys
+          for k in main spare; do printf 'trial\ntrial\n' | minisign -G -p "keys/$k.pub" -s "keys/$k.key" > /dev/null; done
+          python3 packaging/release.py keys keys
+      - if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: trial-keys, path: keys, retention-days: 1 }
+
+  build-mac:
+    needs: plan
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      # The whole history, because Help > About thanks everyone in it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - if: needs.plan.outputs.trial == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: trial-keys, path: trial-keys }
+      - if: needs.plan.outputs.trial == 'true'
+        run: cp trial-keys/*.pub core/keys/
+      - run: rustup toolchain install 1.99.1 --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin
+      - run: brew install --quiet librsvg
+      - run: |
+          UNIVERSAL=1 packaging/mac.sh
+          tar -C target -cf mac-app.tar BridgeCraft.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: mac-app, path: mac-app.tar, if-no-files-found: error }
+      - if: needs.plan.outputs.trial == 'true'
+        name: An older version, to rehearse the update from
+        run: |
+          sed -i '' 's/^version = ".*"/version = "0.0.1"/' Cargo.toml && cargo update --workspace
+          packaging/mac.sh --features bridgecraft/test-updates
+          tar -C target -cf mac-old.tar BridgeCraft.app
+      - if: needs.plan.outputs.trial == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: mac-old, path: mac-old.tar, if-no-files-found: error, retention-days: 1 }
+
+  build-windows:
+    needs: plan
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - if: needs.plan.outputs.trial == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: trial-keys, path: trial-keys }
+      - if: needs.plan.outputs.trial == 'true'
+        run: cp trial-keys/*.pub core/keys/
+      - run: rustup toolchain install 1.99.1 --profile minimal
+      - run: packaging/windows.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: windows-app, path: target/BridgeCraft, if-no-files-found: error }
+      - if: needs.plan.outputs.trial == 'true'
+        name: An older version, to rehearse the update from
+        run: |
+          sed -i 's/^version = ".*"/version = "0.0.1"/' Cargo.toml && cargo update --workspace
+          packaging/windows.sh --features bridgecraft/test-updates
+      - if: needs.plan.outputs.trial == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: windows-old, path: target/BridgeCraft, if-no-files-found: error, retention-days: 1 }
+
+  linux:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest that GitHub has, because the app needs its C library or a newer one.
+        include: [{ cpu: x64, os: ubuntu-22.04 }, { cpu: arm64, os: ubuntu-22.04-arm }]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: rustup toolchain install 1.99.1 --profile minimal
+      - run: sudo apt-get update -q && sudo apt-get install -yq squashfs-tools
+      - run: packaging/linux.sh files
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "files-linux-${{ matrix.cpu }}", path: files, if-no-files-found: error }
+
+  # The two jobs that pack also sign for Apple and Microsoft if the switch is on. Only then
+  # do they use the environment `release`, which waits for the owner. They compile nothing.
+  mac:
+    needs: [plan, build-mac]
+    runs-on: macos-latest
+    timeout-minutes: 90
+    environment: ${{ github.ref_type == 'tag' && vars.SIGNING == 'on' && 'release' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: mac-app }
+      - run: mkdir target && tar -C target -xf mac-app.tar
+      - if: env.SIGNING == 'on'
+        name: Both kinds of signing are ready, or neither is used
+        env: &names
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          AZURE_SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
+        run: python3 packaging/release.py signing
+      - if: env.SIGNING == 'on'
+        env: &apple
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: packaging/sign-mac.sh app target/BridgeCraft.app
+      - run: packaging/pack-mac.sh files
+      - if: env.SIGNING == 'on'
+        env: *apple
+        run: packaging/sign-mac.sh dmg files/*.dmg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: files-mac, path: files, if-no-files-found: error }
+
+  windows:
+    needs: [plan, build-windows]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    environment: ${{ github.ref_type == 'tag' && vars.SIGNING == 'on' && 'release' || '' }}
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: windows-app, path: target/BridgeCraft }
+      - if: env.SIGNING == 'on'
+        name: Both kinds of signing are ready, or neither is used
+        env: *names
+        run: python packaging/release.py signing
+      - if: env.SIGNING == 'on'
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: |
+            ${{ github.workspace }}\target\BridgeCraft\BridgeCraft.exe
+            ${{ github.workspace }}\target\BridgeCraft\bridgecraft-mcp.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - run: packaging/pack-windows.sh files
+      - name: The setup program
+        run: |
+          curl -fsSL --retry 3 https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip -o nsis.zip
+          echo "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8  nsis.zip" | sha256sum -c -
+          7z x -bso0 -o"$RUNNER_TEMP/nsis" nsis.zip
+          "$(find "$RUNNER_TEMP/nsis" -name makensis.exe | head -1)" -V2 -WX "-DVERSION=${{ needs.plan.outputs.version }}" -DOUT=files packaging/windows.nsi
+      - if: env.SIGNING == 'on'
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\files\BridgeCraft-${{ needs.plan.outputs.version }}-windows-x64-setup.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - if: env.SIGNING == 'on'
+        name: Windows believes the signatures
+        shell: pwsh
+        run: |
+          foreach ($f in (Get-ChildItem target\BridgeCraft\*.exe, files\*-setup.exe)) {
+            if ((Get-AuthenticodeSignature $f).Status -ne 'Valid') { throw "$f isn't signed" }
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: files-windows, path: files, if-no-files-found: error }
+
+  try-mac:
+    needs: [plan, mac]
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-latest, macos-15-intel] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: files-mac, path: files }
+      - run: packaging/try-mac.sh files "${{ needs.plan.outputs.version }}"
+
+  try-windows:
+    needs: [plan, windows]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: files-windows, path: files }
+      - run: packaging/mesa.sh mesa
+        shell: bash
+      - run: packaging/try-windows.ps1 files "${{ needs.plan.outputs.version }}" mesa
+
+  try-linux:
+    needs: [plan, linux]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        system: ["ubuntu:22.04", "debian:13", "fedora:43", "opensuse/tumbleweed"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: "files-linux-${{ endsWith(matrix.os, 'arm') && 'arm64' || 'x64' }}", path: files }
+      - run: docker run --rm -v "$PWD:/here:ro" "${{ matrix.system }}" /here/packaging/try-linux.sh /here/files "${{ needs.plan.outputs.version }}"
+
+  # A trial: the script that signs a release, with the throwaway keys.
+  sign-trial:
+    if: needs.plan.outputs.trial == 'true'
+    needs: [plan, mac, windows, linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: files-*, merge-multiple: true, path: files }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: trial-keys, path: keys }
+      - run: sudo apt-get update -q && sudo apt-get install -yq minisign
+      - env: { UPDATE_KEY_PASSWORD: trial }
+        run: |
+          packaging/sign-release.sh files keys keys/main.key
+          packaging/broken-update.sh files broken keys/spare.key
+          rm keys/*.key
+          mkdir signed && mv files broken keys signed/ && ls -l signed/*; cat signed/files/SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: signed-trial, path: signed, if-no-files-found: error, retention-days: 7 }
+
+  rehearse:
+    needs: [plan, sign-trial]
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ os: macos-latest, old: mac-old }, { os: windows-latest, old: windows-old }]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: "${{ matrix.old }}", path: old/BridgeCraft }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: signed-trial, path: signed }
+      - if: runner.os == 'macOS'
+        run: tar -C old -xf old/BridgeCraft/mac-old.tar && packaging/rehearse.sh old/BridgeCraft.app signed/files signed/broken signed/keys "${{ needs.plan.outputs.version }}"
+      - if: runner.os == 'Windows'
+        run: packaging/mesa.sh old/BridgeCraft && packaging/rehearse.sh old/BridgeCraft signed/files signed/broken signed/keys "${{ needs.plan.outputs.version }}"
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [plan, try-mac, try-windows, try-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: write
+      id-token: write # these two are for the attestations
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: files-*, merge-multiple: true, path: files }
+      - run: sudo apt-get update -q && sudo apt-get install -yq minisign
+      - name: Sign the updates, and check them with the public keys in the app
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+          UPDATE_KEY_PASSWORD: ${{ secrets.UPDATE_KEY_PASSWORD }}
+        run: |
+          [ -n "$UPDATE_KEY" ] && [ -n "$UPDATE_KEY_PASSWORD" ] || { echo "UPDATE_KEY or UPDATE_KEY_PASSWORD is missing. See docs/SIGNING.md"; exit 1; }
+          trap 'rm -f /dev/shm/update.key' EXIT
+          (umask 077; printf '%s\n' "$UPDATE_KEY" > /dev/shm/update.key)
+          packaging/sign-release.sh files core/keys /dev/shm/update.key
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with: { subject-path: files/* }
+      - name: A draft, for the owner to publish
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          python3 packaging/release.py notes > notes.md
+          gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --title "BridgeCraft ${GITHUB_REF_NAME#v}" --notes-file notes.md

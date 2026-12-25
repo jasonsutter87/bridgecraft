@@ -125,7 +125,7 @@ impl Worker {
             match asked.recv_timeout(wait) {
                 Ok(Ask::Look) => self.look(true),
                 Ok(Ask::Install(open)) => self.install(&open),
-                Err(RecvTimeoutError::Timeout) => { self.tidy(); if self.is_due() { self.look(false) } }
+                Err(RecvTimeoutError::Timeout) => { self.tidy(); if self.is_due() { self.look(self.source.at_once) } }
                 Err(RecvTimeoutError::Disconnected) => return,
             }
             wait = NAP;
@@ -135,11 +135,19 @@ impl Worker {
 
     fn file(&self, name: &str) -> PathBuf { self.config.join("updates").join(name) }
     fn show(&self, stage: Stage, message: Option<String>) {
+        #[cfg(feature = "test-updates")]
+        self.tell_trial(&stage, message.as_deref());
         let mut b = self.board.lock().unwrap();
         b.stage = stage;
         if message.is_some() { b.message = message }
         drop(b);
         self.ctx.request_repaint();
+    }
+
+    /// For packaging/rehearse.sh, which can't see the window.
+    #[cfg(feature = "test-updates")]
+    fn tell_trial(&self, stage: &Stage, message: Option<&str>) {
+        if let Some(d) = std::env::var_os("BRIDGECRAFT_TEST_UPDATES") { let _ = std::fs::write(Path::new(&d).join("said"), format!("{stage:?} {}", message.unwrap_or_default())); }
     }
 
     fn is_due(&self) -> bool {
