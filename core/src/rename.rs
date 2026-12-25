@@ -6,11 +6,11 @@ use crate::drives::is_drive;
 use crate::entry::ext_of;
 use crate::{disk as fs, files};
 use crate::fsutil::{carried, is_taken, name_of};
-use crate::meta::{by_sidecar, sidecar};
+use crate::meta::{all_in, by_sidecar_of, sidecar};
 use notes::{carry_out, Notes};
 pub use notes::{cut_off, put_back, CutOff, Left};
 use order::Part;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -42,7 +42,9 @@ pub fn new_folder(parent: &Path, name: &str) -> Result<PathBuf, String> {
 
 /// Pattern tokens: `{name}` is the old name, `{n}` a counter, `{n:4}` a padded one.
 /// The extension is always kept.
-pub fn plan(files: &[PathBuf], pattern: &str, start: usize) -> Result<Vec<Step>, String> {
+pub fn plan(files: &[PathBuf], pattern: &str, start: usize) -> Result<Vec<Step>, String> { plan_with(files, pattern, start, all_in) }
+
+fn plan_with(files: &[PathBuf], pattern: &str, start: usize, read: impl FnMut(&Path) -> Vec<PathBuf>) -> Result<Vec<Step>, String> {
     let mut steps = Vec::new();
     for (i, from) in files.iter().enumerate() {
         let stem = from.file_stem().and_then(|s| s.to_str()).ok_or("a file name is not readable text")?;
@@ -51,8 +53,15 @@ pub fn plan(files: &[PathBuf], pattern: &str, start: usize) -> Result<Vec<Step>,
         if let Some(e) = from.extension() { name = format!("{name}.{}", e.to_string_lossy()) }
         steps.push(Step { from: from.clone(), to: from.with_file_name(name) });
     }
-    check(&steps)?;
+    no_drives(&steps)?;
+    check(&steps, &folders(&steps, read))?;
     Ok(steps)
+}
+
+/// Everything in each folder of a rename. Each is read once.
+type Folders = BTreeMap<PathBuf, Vec<PathBuf>>;
+fn folders(steps: &[Step], mut read: impl FnMut(&Path) -> Vec<PathBuf>) -> Folders {
+    steps.iter().filter_map(|s| s.from.parent()).collect::<BTreeSet<_>>().into_iter().map(|d| (d.into(), read(d))).collect()
 }
 
 fn no_drives(steps: &[Step]) -> Result<(), String> {
@@ -61,9 +70,8 @@ fn no_drives(steps: &[Step]) -> Result<(), String> {
 
 /// Refuses a rename that would replace something, join two files, or hand a
 /// file someone else's tags.
-fn check(steps: &[Step]) -> Result<(), String> {
-    no_drives(steps)?;
-    let moves = moves(steps);
+fn check(steps: &[Step], folders: &Folders) -> Result<(), String> {
+    let moves = moves(steps, folders);
     let leaving: HashSet<_> = moves.iter().filter(|m| m.how != How::Copy).map(|m| key(&m.from)).collect();
     let mut seen = HashSet::new();
     for m in moves.iter().filter(|m| m.how != How::Drop) {
@@ -74,20 +82,21 @@ fn check(steps: &[Step]) -> Result<(), String> {
         let there = sidecar(&s.to);
         if is_taken(&there) && !is_taken(&sidecar(&s.from)) && !leaving.contains(&key(&there)) { return Err(format!("{} already exists and would give {} its tags", name_of(&there), name_of(&s.to))) }
     }
-    check_sharing(steps, &moves)
+    check_sharing(steps, &moves, folders)
 }
 
 /// RAW photos with one name share a sidecar. A rename may keep such a group
 /// together, but must not give a photo's tags to one that didn't have them.
-fn check_sharing(steps: &[Step], moves: &[Move]) -> Result<(), String> {
+fn check_sharing(steps: &[Step], moves: &[Move], folders: &Folders) -> Result<(), String> {
     let side_key = |p: &Path| key(&sidecar(p));
     let going: HashSet<&PathBuf> = steps.iter().map(|s| &s.from).collect();
+    // Which files will use each sidecar: those that stay, and those that get a new name.
+    let mut users: HashMap<String, Vec<&PathBuf>> = HashMap::new();
+    for p in folders.values().flatten().filter(|p| !going.contains(p) && !is_sidecar(p)) { users.entry(side_key(p)).or_default().push(p) }
+    for s in steps { users.entry(side_key(&s.to)).or_default().push(&s.from) }
     for m in moves.iter().filter(|m| m.how != How::Drop && is_sidecar(&m.to)) {
-        let staying = m.to.parent().and_then(|d| fs::read_dir(d).ok()).into_iter().flatten().flatten().map(|e| e.path())
-            .filter(|p| !going.contains(p) && !is_sidecar(p) && side_key(p) == key(&m.to));
-        let arriving = steps.iter().filter(|s| side_key(&s.to) == key(&m.to)).map(|s| s.from.clone());
-        if let Some(other) = staying.chain(arriving).find(|p| side_key(p) != key(&m.from)) {
-            return Err(format!("{} would share its tags with {}: RAW photos with the same name use one tag file", name_of(&m.to.with_extension("")), name_of(&other)));
+        if let Some(other) = users.get(&key(&m.to)).into_iter().flatten().find(|p| side_key(p) != key(&m.from)) {
+            return Err(format!("{} would share its tags with {}: RAW photos with the same name use one tag file", name_of(&m.to.with_extension("")), name_of(other)));
         }
     }
     Ok(())
@@ -130,12 +139,12 @@ enum How {
 struct Move { from: PathBuf, to: PathBuf, how: How }
 
 /// Everything a rename does on disk: the files, then the sidecars that go along.
-fn moves(steps: &[Step]) -> Vec<Move> {
+fn moves(steps: &[Step], folders: &Folders) -> Vec<Move> {
     let mut all: Vec<Move> = steps.iter().filter(|s| s.from != s.to).map(|s| Move { from: s.from.clone(), to: s.to.clone(), how: How::Move }).collect();
     let step_of: HashMap<&PathBuf, &Step> = steps.iter().map(|s| (&s.from, s)).collect();
     let mut sides = vec![];
-    for dir in steps.iter().filter_map(|s| s.from.parent()).collect::<BTreeSet<_>>() {
-        let mut users: Vec<_> = by_sidecar(dir).into_iter().collect();
+    for all in folders.values() {
+        let mut users: Vec<_> = by_sidecar_of(all).into_iter().collect();
         users.sort();
         for (side, files) in users {
             let going: Vec<&Step> = files.iter().filter_map(|f| step_of.get(f).copied()).collect();
@@ -199,7 +208,7 @@ impl Running {
 pub fn apply(steps: &[Step]) -> Result<(), String> {
     no_drives(steps)?;
     let mut all = vec![];
-    let done = order::parts(moves(steps))?.into_iter().try_for_each(|(dir, part)| Running::start(dir, part).map(|r| all.push(r)))
+    let done = order::parts(moves(steps, &folders(steps, all_in)))?.into_iter().try_for_each(|(dir, part)| Running::start(dir, part).map(|r| all.push(r)))
         .and_then(|_| all.iter_mut().try_for_each(|r| { while r.step()? {} Ok(()) }));
     let Err(e) = done else { finish(all); return Ok(()) };
     let mut left = Left::default();
@@ -222,7 +231,6 @@ fn is_sidecar(p: &Path) -> bool { ext_of(p) == "xmp" }
 mod tests {
     use super::*;
     use crate::fsutil;
-    use std::collections::BTreeMap;
 
     type Files = BTreeMap<String, String>;
     fn there(d: &Path) -> Files { fs::read_dir(d).unwrap().map(|e| e.unwrap()).map(|e| (e.file_name().into_string().unwrap(), fs::read_to_string(e.path()).unwrap())).collect() }
@@ -235,7 +243,7 @@ mod tests {
     }
     fn steps(d: &Path, pairs: &[(&str, &str)]) -> Vec<Step> { pairs.iter().map(|(a, b)| Step { from: d.join(a), to: d.join(b) }).collect() }
     fn begin(d: &Path, steps: &[Step]) -> Running {
-        let (dir, part) = order::parts(moves(steps)).unwrap().pop_first().unwrap();
+        let (dir, part) = order::parts(moves(steps, &folders(steps, all_in))).unwrap().pop_first().unwrap();
         assert_eq!(dir, d);
         Running::start(dir, part).unwrap()
     }
@@ -348,6 +356,16 @@ mod tests {
             assert_eq!(cut_off(d.path(), &notes::ours(d.path())), None, "{text}");
             assert!(put_back(d.path()).text().is_empty() && there(d.path()) == before, "{text}");
         }
+    }
+
+    #[test]
+    fn a_plan_reads_each_folder_once() {
+        let names: Vec<String> = (0..40).flat_map(|n| [format!("{n}.cr3"), format!("{n}.xmp")]).collect();
+        let (d, _) = folder(&names.iter().map(|n| &**n).collect::<Vec<_>>());
+        let files: Vec<PathBuf> = (0..40).map(|n| d.path().join(format!("{n}.cr3"))).collect();
+        let mut read = vec![];
+        let steps = plan_with(&files, "new {n}", 1, |d| { read.push(d.to_path_buf()); all_in(d) }).unwrap();
+        assert_eq!((steps.len(), read), (40, vec![d.path().into()]));
     }
 
     #[test]
