@@ -226,7 +226,7 @@ impl Worker {
         if let Some(o) = missing {
             self.show(Stage::Fetching(o.version), None);
             let package = get(format!("download/v{}/{}", o.version, o.package.name), o.package.size);
-            let package = package.and_then(|p| o.check(&p, &self.keys).map(|_| p))?;
+            let package = package.and_then(|p| o.check(&p, &self.keys).map(|_| p)).map_err(|e| self.note_failure(o.version).err().unwrap_or(e))?;
             for (name, bytes) in [(PACKAGE, &package), (MANIFEST, &manifest), (MANIFEST_SIGNATURE, &signature)] {
                 fsutil::replace_private(&self.file(name), bytes).map_err(|e| format!("it can't be kept: {e}"))?;
             }
@@ -234,6 +234,12 @@ impl Worker {
         // Last, so that whatever failed is tried again in an hour.
         self.note_look()?;
         Ok(news)
+    }
+    /// The second time that a version's package doesn't come or isn't right, the next try is tomorrow.
+    fn note_failure(&self, v: Version) -> Result<(), String> {
+        let (file, v) = (self.file("failed"), v.to_string());
+        if files::read(&file, 100).is_ok_and(|f| f == v.as_bytes()) { return self.note_look() }
+        fsutil::replace_private(&file, v.as_bytes()).map_err(|e| e.to_string())
     }
     fn note_look(&self) -> Result<(), String> { fsutil::replace_private(&self.file("looked"), (self.source.clock)().to_string().as_bytes()).map_err(|e| e.to_string()) }
 
