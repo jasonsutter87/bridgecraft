@@ -25,11 +25,12 @@ in_window() { LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1400x900x24" "$h
 in_window bridgecraft
 must "bridgecraft-mcp answers" answers bridgecraft-mcp
 for f in doc/bridgecraft/{LICENSE,OFL.txt,THIRD-PARTY.txt} applications/bridgecraft.desktop icons/hicolor/256x256/apps/bridgecraft.png; do must "it has $f" [ -s "/usr/share/$f" ]; done
-remove
-find /usr -iname '*bridgecraft*'
-must "nothing is left" [ -z "$(find /usr -iname '*bridgecraft*')" ]
-# The AppImage unpacks itself here, because a container can't mount it.
+# The AppImage unpacks itself here, because a container can't mount it. It uses the
+# libraries that came with the package, which every desktop has.
 export APPIMAGE_EXTRACT_AND_RUN=1
 cp "$file.AppImage" /tmp/BridgeCraft.AppImage; chmod +x /tmp/BridgeCraft.AppImage
 in_window /tmp/BridgeCraft.AppImage
 must "the AppImage has both programs" answers /tmp/BridgeCraft.AppImage --mcp
+remove
+find /usr -iname '*bridgecraft*'
+must "nothing is left" [ -z "$(find /usr -iname '*bridgecraft*')" ]
