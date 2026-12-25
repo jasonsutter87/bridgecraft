@@ -224,7 +224,15 @@ fn run(cmd: &mut Command) -> Result<(), String> {
 
 /// Starts a program and leaves it running. It gets no input or output of ours:
 /// for the assistant's server, those carry the conversation.
-fn start(cmd: &mut Command) -> Result<(), String> { cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map(drop).map_err(|e| e.to_string()) }
+fn start(cmd: &mut Command) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        // Our choice that Windows asks no questions about empty drives is for this app alone.
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(windows::Win32::System::Threading::CREATE_DEFAULT_ERROR_MODE.0);
+    }
+    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map(drop).map_err(|e| e.to_string())
+}
 
 #[cfg(test)]
 mod tests {

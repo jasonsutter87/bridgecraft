@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use std::sync::{Arc, Condvar, Mutex};
 
 #[derive(Default)]
-struct Made { drives: Mutex<Vec<(PathBuf, Option<&'static str>)>>, stuck: Mutex<HashSet<PathBuf>>, freed: Condvar }
+struct Made { waited: Mutex<usize>, drives: Mutex<Vec<(PathBuf, Option<&'static str>)>>, stuck: Mutex<HashSet<PathBuf>>, freed: Condvar }
 impl Made {
     fn free(&self) { self.stuck.lock().unwrap().clear(); self.freed.notify_all() }
 }
@@ -14,6 +14,7 @@ impl Source for Made {
     fn roots(&self) -> Vec<PathBuf> { self.drives.lock().unwrap().iter().map(|d| d.0.clone()).collect() }
     fn about(&self, root: &Path) -> Option<About> {
         let mut stuck = self.stuck.lock().unwrap();
+        if stuck.contains(root) { *self.waited.lock().unwrap() += 1 }
         while stuck.contains(root) { stuck = self.freed.wait(stuck).unwrap() }
         drop(stuck);
         let name = self.drives.lock().unwrap().iter().find(|d| d.0 == root)?.1?;
@@ -117,6 +118,7 @@ fn a_drive_that_hangs_or_is_empty_never_stops_the_window() {
     // When it answers after all, what it says goes only where it belongs.
     k.go("slow");
     k.go("one");
+    until(&mut k.b, "the open drive", |b| names(b) == ["sub", "a.jpg"]);
     k.made.free();
     throughout(&mut k.b, "a late answer", |b| names(b) == ["sub", "a.jpg"]);
     k.go("slow");
@@ -178,4 +180,46 @@ fn an_assistant_learns_nothing_about_the_drives() {
     assert_eq!((&s.place, s.files.len(), s.shown, s.selected.len(), s.current), (&Place::Computer, 0, 0, 0, None));
     assert!(ask(Request::Picture).unwrap_err().contains("drives"));
     assert!(ask(Request::Show(Box::new(Show { place: Some(Place::Computer), ..Default::default() }))).is_err());
+}
+
+#[test]
+fn switching_hidden_files_asks_a_stuck_drive_only_once() {
+    let mut k = desk();
+    let slow = k.d.join("slow");
+    fs::create_dir(slow.join(".secret")).unwrap();
+    k.b.look.left_top = 1;
+    k.b.branch(&slow);
+    k.s.rest(&mut k.b);
+    let before = *k.made.waited.lock().unwrap();
+    for n in 0..60 { k.b.act(Act::Hidden(n % 2 == 0)); k.b.branch(&slow); }
+    let more = *k.made.waited.lock().unwrap() - before;
+    assert!(more <= 1, "{more} more questions");
+    // What was asked with the other setting isn't shown under this one.
+    for on in [true, false] {
+        k.b.act(Act::Hidden(on));
+        k.b.branch(&slow);
+        k.made.free();
+        let mut first = vec![];
+        until(&mut k.b, "its branch", |b| { first.clone_from(&b.branch(&slow).folders); !first.is_empty() });
+        assert_eq!(first.iter().any(|f| f.ends_with(".secret")), on);
+        k.made.stuck.lock().unwrap().insert(slow.clone());
+    }
+    k.made.free();
+}
+
+#[test]
+fn pictures_dont_say_what_a_drive_is_called() {
+    let mut k = desk();
+    let one = k.d.join("one");
+    k.b.act(Act::Favorite(one));
+    let named = |k: &mut Desk| k.s.rest(&mut k.b).iter().filter(|t| t.text.contains("Work Drive")).count();
+    k.b.look.left_top = 1;
+    k.s.rest(&mut k.b);
+    until(&mut k.b, "its name", |b| b.drives.list().iter().any(|d| d.label() == "Work Drive"));
+    k.b.look.left_top = 0;
+    assert_eq!(named(&mut k), 2, "the heading and Favorites");
+    let picture = k.b.remote.pose();
+    assert_eq!(named(&mut k), 0);
+    drop(picture);
+    assert_eq!(named(&mut k), 2);
 }

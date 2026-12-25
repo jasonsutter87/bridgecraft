@@ -122,7 +122,7 @@ impl Screen {
 }
 
 /// Lets the background work arrive until `ok`, as frames would. Never refreshes.
-fn until(b: &mut Bridge, what: &str, ok: impl Fn(&mut Bridge) -> bool) {
+fn until(b: &mut Bridge, what: &str, mut ok: impl FnMut(&mut Bridge) -> bool) {
     let start = Instant::now();
     loop {
         b.thumbs.update(&egui::Context::default());

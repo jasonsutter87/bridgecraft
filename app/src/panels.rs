@@ -141,7 +141,7 @@ impl Bridge {
         let r = if let Some(d) = self.drives.get(p) {
             // The system isn't asked for an icon, because it might have to wait for the drive.
             let (note, tint) = if d.is_away() { (d.says(), color::MUTED) } else { ("", color::TEXT) };
-            tinted_row(ui, (Icon::Drive, None), &d.label(), note, here, tint)
+            tinted_row(ui, (Icon::Drive, None), &self.name_of(&Place::Folder(p.into())), note, here, tint)
         } else {
             let system = self.thumbs.icon(p, Kind::Folder);
             wide_row(ui, (icon, system), &file_name(p), "", here)
