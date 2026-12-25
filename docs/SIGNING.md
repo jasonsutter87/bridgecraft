@@ -59,14 +59,40 @@ git push
 
 The first public version must already have both. A copy without them can't update itself, and people would have to download the next one by hand.
 
-## 4. If GitHub had the key before
+## 4. Keep the signing script on your Mac
 
-An earlier plan was to keep the main key in GitHub. If you put it there, take it out. This removes it there at once, and doesn't touch the key on your Mac:
+The script that signs also checks the release. If it came with each release, someone who changed the release could change the check as well. So you keep a copy outside the project. Do this once, when you know that what is on your computer is good:
 
 ```
-gh secret delete UPDATE_KEY --env release --repo jasonsutter87/bridgecraft
-gh secret delete UPDATE_KEY_PASSWORD --env release --repo jasonsutter87/bridgecraft
+packaging/sign-at-home.py install
 ```
+
+The copy goes to `BridgeCraft-signing` in your home folder, and the command prints how to run it. From then on only that copy signs, and it runs nothing from the project.
+
+If the project has a newer script one day, your copy says so when you sign, shows every line that differs, and goes on as it was. To take the new one, run this in the project's folder. It shows the differences and asks first:
+
+```
+~/BridgeCraft-signing/sign-at-home.py install
+```
+
+If you don't know why the script changed, say no, and find out who changed it.
+
+## 5. Settings on GitHub
+
+Once, before the first release, on the [settings page](https://github.com/jasonsutter87/bridgecraft/settings):
+
+1. **No key on GitHub.** An earlier plan was to keep the main key there. If you put it there, take it out. As long as it is there, someone with your GitHub login could sign an update. This removes it there at once, and doesn't touch the key on your Mac:
+   ```
+   gh secret delete UPDATE_KEY --env release --repo jasonsutter87/bridgecraft
+   gh secret delete UPDATE_KEY_PASSWORD --env release --repo jasonsutter87/bridgecraft
+   ```
+2. **Immutable releases**, under General > Releases: on. The files and the tag of a published release can't be changed any more. It only counts for releases that you publish afterwards.
+3. **Protect `main`**, under Branches: require a pull request, and tick **Do not allow bypassing the above settings**. Without that tick the rule doesn't hold for you.
+4. **A rule for tags** that start with `v`, under Rules: nobody but you makes, moves or deletes them.
+5. **Private vulnerability reporting**, under Advanced Security: on. People can then tell you about a security fault without telling everyone.
+6. **Your own account**: sign in with two steps, and delete [tokens](https://github.com/settings/tokens) that you don't need. The `gh` command on your Mac has one that can do nearly everything, so lock your Mac.
+
+Settings 2 to 4 are against accidents and helpers. Someone who has your login can change them back. What holds then is that the key and the script are only with you.
 
 ## Apple and Microsoft signing (off for 0.1.0)
 
@@ -114,7 +140,7 @@ With the switch on, GitHub asks you during each release, before it signs the app
 2. Copy `spare.key` from your backup to `~/BridgeCraft-keys`.
 3. Release a new version with the new `main.pub`, as in [RELEASING.md](RELEASING.md). Only sign it with the spare:
    ```
-   packaging/sign-at-home.py v0.1.1 --key ~/BridgeCraft-keys/spare.key
+   ~/BridgeCraft-signing/sign-at-home.py v0.1.1 --key ~/BridgeCraft-keys/spare.key
    ```
    Copies everywhere accept it, because they know the spare.
 4. Delete `spare.key` from your computer again. Releases after that are signed with the new main key.

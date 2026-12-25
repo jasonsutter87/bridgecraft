@@ -2,7 +2,11 @@
 
 GitHub builds and tries everything. You sign it, on your own Mac. Nobody sees anything before you choose **Publish**.
 
-The first time, do [SIGNING.md](SIGNING.md) first: both keys must be in place.
+Before the first release, do [SIGNING.md](SIGNING.md). It takes you through each of these, once:
+
+- both keys are made, backed up and in the app
+- your own copy of the signing script is in `~/BridgeCraft-signing`
+- on GitHub: no `UPDATE_KEY` secrets, immutable releases on, `main` and the `v` tags protected, private vulnerability reporting on, and signing in with two steps
 
 ## A release
 
@@ -14,29 +18,29 @@ The first time, do [SIGNING.md](SIGNING.md) first: both keys must be in place.
    git switch main && git pull
    git tag v0.1.1 && git push origin v0.1.1
    ```
-5. Wait for the **Release** run on the [Actions page](https://github.com/jasonsutter87/bridgecraft/actions/workflows/release.yml), about half an hour. It ends with a draft that isn't signed yet.
+5. Wait for the **Release** run on the [Actions page](https://github.com/jasonsutter87/bridgecraft/actions/workflows/release.yml), about half an hour. It ends with a draft whose title says **not signed yet**. Don't publish that one: no copy could update to it, and with immutable releases its signatures can't be added later.
 6. Sign it, in the same folder:
    ```
    git switch --detach v0.1.1
-   packaging/sign-at-home.py v0.1.1
+   ~/BridgeCraft-signing/sign-at-home.py v0.1.1
    git switch main
    ```
-   It asks you to type the version, whether you know all the changes, and twice for the password of your main key. See [below](#what-the-signing-checks). When it is done, open the draft on the [releases page](https://github.com/jasonsutter87/bridgecraft/releases), download the file for your own computer and try it.
+   It asks you to type the version, whether you know all the changes, and twice for the password of your main key. See [below](#what-the-signing-checks). When it is done, the title no longer says that it isn't signed. Open the draft with the link that it prints, download the file for your own computer and try it.
 7. Choose **Edit**, keep **Set as the latest release** ticked, and **Publish release**. From now on people get it.
 8. In the website's folder: `node scripts/sync.mjs`.
 
 ## What the signing checks
 
-One command does all of it, and stops at the first thing that isn't right. Then nothing is published, and it says what to do.
+One command does all of it, and stops at the first thing that isn't right. Then nothing is published, and it says what to do. It is your own copy, and runs nothing from the project. If the project's script is another one, it says so and shows the difference. [SIGNING.md](SIGNING.md#4-keep-the-signing-script-on-your-mac) says how to take that.
 
-1. The commit that you tagged, the tag on GitHub and your folder are the same, and it is on `main`.
-2. The version is the one you type, and higher than the last release.
-3. You know what changed. It lists the changes since the last release, and which of them are about building and signing. **Read those.** They are what stops someone who got into your GitHub account: the command you run came from there as well.
-4. The draft has the eleven files of a release, and nothing else.
+1. The commit that you tagged, the tag on GitHub and your folder are the same, it is on `main`, and no ready-made programs are hidden in it.
+2. The version is the one you type, and higher than the last release. If your computer has a tag of a later one than GitHub, it stops: a release may have been deleted there.
+3. You know what changed. It lists every change since the last release, however many, says which of them are about building, signing and updating, and gives you the command to read those. **Do read them.** Whether a change is yours is the one thing that it can't know.
+4. There is one draft, with the eleven files of a release and nothing else.
 5. GitHub confirms that it built each file from that very commit.
 6. It signs them, on your Mac. minisign itself asks for the password.
 7. It adds four small files to the draft: the signatures, and the lists that they are for.
-8. It downloads the draft again. Every file must be the one that you signed.
+8. It downloads the draft again. Every file must be the one that you signed. Then it takes "not signed yet" out of the title.
 9. It leaves the last click to you.
 
 It opens and runs none of the downloads. If it was cut off after step 7, delete `update.json`, `SHA256SUMS` and their `.minisig` files from the draft, and start again.
@@ -49,7 +53,7 @@ To try it all without releasing: Actions > Release > **Run workflow**, on any br
 
 ## When something is wrong
 
-**Before you published it.** Delete the draft and the tag (`git push --delete origin v0.1.1`), fix it, and tag again.
+**Before you published it.** Delete the draft and the tag, on GitHub and here (`git push --delete origin v0.1.1 && git tag -d v0.1.1`), fix it, and tag again.
 
 **After.** Withdraw it first: edit the release before it, tick **Set as the latest release**, and save. Copies that haven't installed the bad one then drop it the next time they look, which is within a day, even if they had already downloaded it, and wait for a higher one. If someone looks by hand, theirs says that the newest release is older than one that was here before.
 
