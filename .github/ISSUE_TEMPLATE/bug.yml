@@ -1,0 +1,49 @@
+name: Something doesn't work
+description: Tell us what went wrong in BridgeCraft.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. Everything here is public, so please leave out private photos, names and folder names.
+        Found a way to misuse BridgeCraft? Please [report it privately](https://github.com/jasonsutter87/bridgecraft/security) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you get?
+      placeholder: I opened a folder of RAW photos, gave one five stars, and…
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen too?
+      placeholder: |
+        1. Open a folder with…
+        2. Click…
+  - type: input
+    id: version
+    attributes:
+      label: Which version?
+      description: "On a Mac: BridgeCraft › About BridgeCraft. On Windows and Linux: Help › About BridgeCraft."
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Which computer?
+      options:
+        - Mac
+        - Windows 11
+        - Windows 10
+        - Linux
+        - The browser version
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Kind of file (such as CR3 or PSD), the other app you used, or a screenshot. Please check the screenshot for anything private.
