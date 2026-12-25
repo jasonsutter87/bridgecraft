@@ -286,3 +286,25 @@ fn the_window_goes_on_while_the_library_is_saved() {
     drop(b);
     assert_eq!(saved(&home).len(), 2, "closing waits for it");
 }
+
+#[test]
+fn the_keywords_and_details_of_a_photo_with_countless_keywords_stay_short() {
+    let (d, home) = (scratch(), scratch());
+    picture(&d.join("a.png"));
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    b.act(Act::Pick(0));
+    b.files.tags.get_mut(&d.join("a.png")).unwrap().keywords = (0..3_000).map(|i| format!("k{i:04}")).collect();
+    // Texts as they were asked for, also where they are cut off.
+    let texts = |b: &mut Bridge, add: fn(&mut Bridge, &mut egui::Ui)| {
+        let mut out = s.ctx.run_ui(egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 100_000.0))), ..Default::default() }, |ui| add(b, ui));
+        out.textures_delta.clear();
+        out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.job.text.clone()) } else { None }).collect::<Vec<_>>()
+    };
+    let shown = texts(&mut b, |b, ui| b.keywords(ui, &mut vec![]));
+    assert_eq!(shown.iter().filter(|t| t.starts_with('k')).count(), 300);
+    assert!(shown.iter().any(|t| t == "and 2700 more"), "{shown:?}");
+    let shown = texts(&mut b, |b, ui| b.metadata(ui, &mut vec![], false));
+    assert!(shown.iter().any(|t| t.starts_with("k0000, k0001")) && shown.iter().all(|t| t.len() < 3_000));
+}

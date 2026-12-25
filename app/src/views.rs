@@ -4,6 +4,7 @@ use crate::app::{Bridge, View};
 use crate::bars::sort_name;
 use crate::commands::Command;
 use crate::draw::{self, Icon};
+use crate::text::keyword_line;
 use crate::theme::{color, label_color};
 use crate::thumbs::Pic;
 use crate::widgets::{small_icon, WHOLE};
@@ -212,7 +213,7 @@ impl Bridge {
 
     fn item(&mut self, ui: &mut Ui, at: usize, size: Vec2, acts: &mut Vec<Act>) {
         let e = self.files.entries[self.files.shown[at]].clone();
-        let t = self.files.tags_of(&e.path);
+        let t = self.files.tags_to_show(&e.path);
         let on = self.files.selected.contains(&e.path);
         let (r, resp) = ui.allocate_exact_size(size, Sense::click());
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, told(&e)));
@@ -263,7 +264,7 @@ impl Bridge {
         if e.online_only { facts.insert(0, "Online only".into()) }
         if e.kind != Kind::Folder { facts.push(size_text(e.size)) }
         facts.extend(e.modified.and_then(day));
-        facts.extend((!t.keywords.is_empty()).then(|| t.keywords.join(", ")));
+        facts.extend((!t.keywords.is_empty()).then(|| keyword_line(&t.keywords)));
         p.galley(pos2(left, y), cut(ui, &facts.join("   "), SMALL, color::MUTED, wide, 1), color::MUTED);
         rating_row(ui, e, t, on, Rect::from_min_size(pos2(left, y + 17.0), vec2(wide, RATING_ROW)), acts);
     }

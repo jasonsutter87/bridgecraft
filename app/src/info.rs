@@ -2,6 +2,8 @@
 use crate::act::{Act, label, rate};
 use crate::app::Bridge;
 use crate::commands::Command;
+use crate::filters::MOST_ROWS;
+use crate::text::{keyword_line, short};
 use crate::theme::{color, LABELS};
 use crate::thumbs::PREVIEW;
 use crate::views::rating_buttons;
@@ -31,7 +33,7 @@ impl Bridge {
         let Some(e) = self.files.current().cloned() else { ui.weak("Nothing selected"); return };
         let t = self.files.tags_of(&e.path);
         if e.online_only || e.sidecar_online_only { self.online_box(ui, e.online_only, acts) }
-        else if e.kind != Kind::Folder { self.tag_controls(ui, &t, acts) }
+        else if e.kind != Kind::Folder { self.tag_controls(ui, t, acts) }
         if let Some(why) = self.files.problems.get(&e.path) { ui.colored_label(color::REJECTED, format!("Its tags can't be read: {why}")); }
         let unread = Facts::default();
         let f = self.files.facts.get(&e.path).unwrap_or(&unread);
@@ -75,9 +77,11 @@ impl Bridge {
                 acts.push(Act::Tag(Edit::AddKeyword(std::mem::take(&mut self.forms.new_keyword).trim().into())));
             }
         });
-        ui.horizontal_wrapped(|ui| for k in self.files.tags_of(&e.path).keywords {
-            if ui.add(Button::new(format!("{k}  ×")).truncate()).on_hover_text(format!("Remove {k}")).clicked() { acts.push(Act::Tag(Edit::RemoveKeyword(k))) }
+        let all = &self.files.tags_of(&e.path).keywords;
+        ui.horizontal_wrapped(|ui| for k in all.iter().take(MOST_ROWS) {
+            if ui.add(Button::new(format!("{}  ×", short(k))).truncate()).on_hover_text(format!("Remove {k}")).clicked() { acts.push(Act::Tag(Edit::RemoveKeyword(k.clone()))) }
         });
+        if all.len() > MOST_ROWS { ui.weak(format!("and {} more", all.len() - MOST_ROWS)); }
         applies_to_all(ui, self.files.selected.len());
     }
 }
@@ -164,7 +168,7 @@ fn groups(ui: &mut Ui, e: &Entry, f: &Facts, keywords: &[String]) {
     ]);
     let copy = |list: &[(&'static str, String)]| list.iter().map(|(n, v)| (*n, Some(v.clone()))).collect::<Vec<_>>();
     let mut credits = copy(&f.credits);
-    credits.push(("Keywords", (!keywords.is_empty()).then(|| keywords.join(", "))));
+    credits.push(("Keywords", (!keywords.is_empty()).then(|| keyword_line(keywords))));
     group(ui, "Title and credits", &credits);
     group(ui, "Camera", &copy(&f.camera));
 }
