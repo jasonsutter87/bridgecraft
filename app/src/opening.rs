@@ -14,13 +14,13 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
 use std::sync::Arc;
 use std::time::Duration;
 
-/// How long the window itself waits for a folder's files, and for a branch of the tree.
-pub struct Patience { pub files: Duration, pub branch: Duration }
+/// How long the window itself waits for a folder's files, for a branch of the tree, and for the library to be saved.
+pub struct Patience { pub files: Duration, pub branch: Duration, pub library: Duration }
 impl Default for Patience {
     fn default() -> Patience {
         // Tests look at what is there right after opening a folder.
-        if cfg!(test) { return Patience { files: Duration::from_secs(10), branch: Duration::from_secs(10) } }
-        Patience { files: Duration::from_millis(400), branch: Duration::from_millis(20) }
+        if cfg!(test) { return Patience { files: Duration::from_secs(10), branch: Duration::from_secs(10), library: Duration::from_secs(10) } }
+        Patience { files: Duration::from_millis(400), branch: Duration::from_millis(20), library: Duration::ZERO }
     }
 }
 

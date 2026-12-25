@@ -266,3 +266,23 @@ fn the_rename_window_plans_again_only_when_something_changed() {
     assert_eq!(b.message, "trip 1.png already exists");
     assert!(d.join("a.png").exists() && made(&mut b) == 1, "the window says so too");
 }
+
+/// Another program can use the library for seconds, and a large one takes long to write.
+#[test]
+fn the_window_goes_on_while_the_library_is_saved() {
+    let (d, home) = (scratch(), scratch());
+    picture(&d.join("a.png"));
+    let ctx = egui::Context::default();
+    let mut b = open(&ctx, &d, &home);
+    b.patience.library = Duration::ZERO;
+    let saved = |home: &Path| bridgecraft_core::library::Library::load(&home.join("config/library.json")).unwrap().collections;
+    let lock = fs::File::options().write(true).create(true).truncate(false).open(home.join("config/library.lock")).unwrap();
+    lock.lock().unwrap();
+    b.act(Act::SelectAll);
+    b.act(Act::NewCollection("First".into()));
+    b.act(Act::NewCollection("Second".into()));
+    assert_eq!((b.library.collections.len(), saved(&home).len()), (2, 0), "here already, and not saved yet");
+    drop(lock);
+    drop(b);
+    assert_eq!(saved(&home).len(), 2, "closing waits for it");
+}

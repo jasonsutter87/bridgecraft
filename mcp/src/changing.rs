@@ -210,10 +210,8 @@ impl State {
         let files = self.files(&a.paths, MOST_FILES)?;
         self.change_library(|l| {
             let name = match self.collection(l, &a.name) { Ok(n) => n, Err(_) => check("the name", &a.name, LONGEST_NAME)?.trim().to_owned() };
-            let all = l.collections.entry(name).or_default();
-            let before = all.len();
-            for f in files { if !all.contains(&f) { all.push(f) } }
-            Ok(json!({ "added": all.len() - before, "files": all.len() }))
+            let added = l.add(&name, &files);
+            Ok(json!({ "added": added, "files": l.collections[&name].len() }))
         })
     }
 

@@ -200,36 +200,34 @@ impl Bridge {
         self.files.follow(&steps);
         self.files.selected = steps.iter().map(|s| s.to.clone()).collect();
         self.message = format!("{} {}", if undoing { "Restored" } else { "Renamed" }, count(steps.len(), "file"));
-        self.change_library(|l| l.follow(&steps));
         self.undo = if undoing { vec![] } else { rename::undo(&steps) };
+        self.change_library(move |l| l.follow(&steps));
         self.forms.dialog = Dialog::None;
         self.load();
     }
 
     fn toggle_favorite(&mut self, p: PathBuf) {
         let had = self.library.favorites.contains(&p);
-        self.change_library(|l| { l.favorites.retain(|f| *f != p); if !had { l.favorites.push(p.clone()) } });
+        self.change_library(move |l| { l.favorites.retain(|f| *f != p); if !had { l.favorites.push(p.clone()) } });
     }
 
     /// Makes the collection if there is none by that name.
     fn add_to(&mut self, name: &str) {
         let files = self.files.selected_files();
-        self.change_library(|l| {
-            let c = l.collections.entry(name.into()).or_default();
-            for f in &files { if !c.contains(f) { c.push(f.clone()) } }
-        });
+        let name = name.to_owned();
+        self.change_library(move |l| { l.add(&name, &files); });
     }
 
     fn take_out(&mut self) {
         let Place::Collection(n) = self.history.place.clone() else { return };
         let going = self.files.selected.clone();
-        self.change_library(|l| if let Some(c) = l.collections.get_mut(&n) { c.retain(|p| !going.contains(p)) });
+        self.change_library(move |l| if let Some(c) = l.collections.get_mut(&n) { c.retain(|p| !going.contains(p)) });
         self.load();
     }
 
     fn delete_collection(&mut self, name: String) {
-        self.change_library(|l| { l.collections.remove(&name); });
-        let gone = Place::Collection(name);
+        let gone = Place::Collection(name.clone());
+        self.change_library(move |l| { l.collections.remove(&name); });
         self.history.forget(&gone);
         if self.history.place == gone { self.history.place = Place::Folder(self.home.clone()); self.enter() }
     }

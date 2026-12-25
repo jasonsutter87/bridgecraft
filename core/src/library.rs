@@ -4,7 +4,7 @@ use crate::clock::Instant;
 use crate::disk::{self as fs, File, TryLockError};
 use crate::{attributes, background, files, fsutil, rename::{self, CutOff, Step}};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -49,9 +49,20 @@ impl Library {
     }
     /// Keeps collections and favorites pointing at files after a rename.
     pub fn follow(&mut self, steps: &[Step]) {
+        let new: HashMap<&PathBuf, &PathBuf> = steps.iter().map(|s| (&s.from, &s.to)).collect();
         for p in self.favorites.iter_mut().chain(self.collections.values_mut().flatten()) {
-            if let Some(s) = steps.iter().find(|s| s.from == *p) { *p = s.to.clone() }
+            if let Some(to) = new.get(p) { *p = to.to_path_buf() }
         }
+    }
+    /// Adds the files a collection doesn't have yet, and says how many. Makes the
+    /// collection if there is none by that name.
+    pub fn add(&mut self, name: &str, files: &[PathBuf]) -> usize {
+        let all = self.collections.entry(name.into()).or_default();
+        let mut known: HashSet<&PathBuf> = all.iter().collect();
+        let new: Vec<PathBuf> = files.iter().filter(|f| known.insert(f)).cloned().collect();
+        let added = new.len();
+        all.extend(new);
+        added
     }
 }
 
@@ -134,5 +145,15 @@ mod tests {
         let mut l = Library { favorites: vec!["a".into(), "b".into()], ..Default::default() };
         l.follow(&[step("a", "b"), step("b", "a")]);
         assert_eq!(l.favorites, [PathBuf::from("b"), PathBuf::from("a")]);
+    }
+    /// Would take minutes if each file were looked for in a list of the others.
+    #[test]
+    fn a_collection_can_be_very_large() {
+        let files: Vec<PathBuf> = (0..100_000).map(|n| format!("/photos/{n}").into()).collect();
+        let mut l = Library::default();
+        assert_eq!((l.add("All", &files), l.add("All", &files[5..]), l.collections["All"].len()), (100_000, 0, 100_000));
+        assert_eq!(l.add("Twice", &["a".into(), "a".into()]), 1);
+        l.follow(&files.iter().map(|f| Step { from: f.clone(), to: f.with_extension("jpg") }).collect::<Vec<_>>());
+        assert_eq!(l.collections["All"][99_999], Path::new("/photos/99999.jpg"));
     }
 }

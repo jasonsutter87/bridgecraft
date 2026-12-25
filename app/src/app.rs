@@ -7,6 +7,7 @@ use crate::listing::Listing;
 use crate::map::MapView;
 use crate::remote::Remote;
 use crate::renaming::RenameBox;
+use crate::saver::Saver;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::streets::internet;
 use crate::streets::{Streets, Web};
@@ -121,7 +122,7 @@ pub struct Bridge {
     pub cut_off: Option<rename::CutOff>,
     pub library: Library,
     /// None when the saved library can't be read, so that it is never written over.
-    library_file: Option<PathBuf>,
+    saver: Option<Saver>,
     config: PathBuf,
     pub home: PathBuf,
     /// Desktop, Documents and the like.
@@ -162,8 +163,8 @@ impl Bridge {
         let repaint = ctx.clone();
         let drives = Drives::new(drives, drives::LIMIT, move || repaint.request_repaint());
         let file = config.join("library.json");
-        let (library, library_file, message) = match Library::load(&file) {
-            Ok(l) => (l, Some(file), String::new()),
+        let (library, saver, message) = match Library::load(&file) {
+            Ok(l) => (l, Some(Saver::new(ctx, file)), String::new()),
             Err(e) => (Library::default(), None, format!("Favorites and collections won't be saved: {e}")),
         };
         let start = start.filter(|p| disk::is_dir(p)).unwrap_or_else(|| {
@@ -174,7 +175,7 @@ impl Bridge {
         let mut b = Bridge {
             ctx: ctx.clone(),
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), forms: Forms::default(),
-            review: false, message, undo: vec![], cut_off: None, library, library_file,
+            review: false, message, undo: vec![], cut_off: None, library, saver,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
             streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None,
@@ -192,20 +193,27 @@ impl Bridge {
         let Place::Folder(p) = &self.history.place else { return };
         if self.library.recent.first() == Some(p) { return }
         let p = p.clone();
-        self.change_library(|l| {
+        self.change_library(move |l| {
             l.recent.retain(|r| *r != p);
             l.recent.insert(0, p.clone());
             l.recent.truncate(RECENT);
         });
     }
 
-    /// Changes the saved library, and takes in what other copies of the app saved.
-    pub fn change_library(&mut self, change: impl Fn(&mut Library)) {
-        let saved = self.library_file.as_ref().map(|f| Library::update(f, &change));
-        match saved {
-            Some(Ok(l)) => self.library = l,
-            Some(Err(e)) => { change(&mut self.library); self.message = format!("Couldn't save collections: {e}") }
-            None => change(&mut self.library),
+    /// Changes the library here at once, and the saved one as soon as that can be done.
+    pub fn change_library(&mut self, change: impl Fn(&mut Library) + Send + 'static) {
+        change(&mut self.library);
+        if let Some(s) = &mut self.saver { s.save(Box::new(change)) }
+        self.collect_library(self.patience.library);
+    }
+
+    /// Takes in the saved library, with what other copies of the app changed in it.
+    pub fn collect_library(&mut self, wait: Duration) {
+        while let Some(saved) = self.saver.as_mut().and_then(|s| s.saved(wait)) {
+            match saved {
+                Ok(l) => self.library = l,
+                Err(e) => self.message = format!("Couldn't save collections: {e}"),
+            }
         }
     }
 
@@ -247,6 +255,7 @@ impl Bridge {
     /// Takes in what other apps did to the open place. Only what changed is touched.
     pub fn collect_news(&mut self) {
         self.collect_drives();
+        self.collect_library(Duration::ZERO);
         self.take_opened(Duration::ZERO);
         let mut listing = None;
         while let Ok(n) = self.watcher.news.try_recv() {

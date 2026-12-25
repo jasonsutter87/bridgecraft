@@ -29,6 +29,7 @@ mod renaming;
 mod review;
 #[cfg(debug_assertions)]
 mod shot;
+mod saver;
 mod squares;
 #[cfg_attr(target_arch = "wasm32", path = "web/streets.rs")]
 mod streets;
