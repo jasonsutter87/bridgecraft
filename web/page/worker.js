@@ -4,7 +4,11 @@ import init, { check, picture } from './bridgecraft.js';
 
 let ready;
 onmessage = async ({ data }) => {
-  if (data.module) { ready = init({ module_or_path: data.module }); return; }
+  if (data.module) {
+    ready = init({ module_or_path: data.module });
+    ready.then(() => postMessage({ ready: true }), () => postMessage({ broken: true }));
+    return;
+  }
   try {
     await ready;
     if (data.what === 'check') { postMessage({ why: check(data.name, data.bytes) }); return; }

@@ -14,7 +14,14 @@ const [root = 'target/page', kind = 'chromium'] = process.argv.slice(2);
 const playwright = (await import(process.env.PLAYWRIGHT ?? 'playwright-core')).default;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.wasm': 'application/wasm' };
 
+/** For the page whose worker never starts: how often it asked for one. */
+const NO_WORKER = '/no-worker';
+let workersAsked = 0;
 const server = createServer(async (ask, answer) => {
+  if (ask.url.startsWith(NO_WORKER)) {
+    if (ask.url.endsWith('worker.js')) { workersAsked += 1; answer.writeHead(404).end(); return; }
+    ask.url = ask.url.slice(NO_WORKER.length);
+  }
   const path = normalize(decodeURIComponent(new URL(ask.url, 'http://x').pathname)).replace(/\/$/, '/index.html');
   try {
     const body = await readFile(join(root, path));
@@ -135,6 +142,16 @@ try {
     for (const event of ['dragenter', 'dragover', 'drop']) await page.dispatchEvent('#app', event, { dataTransfer: data });
     await until('the dropped picture', /^Your pictures.*Added 1 picture.* 3 items/);
   });
+  await step('goes on after a file that goes wrong', async () => {
+    await page.evaluate(() => {
+      const { replace } = String.prototype;
+      String.prototype.replace = function (...how) { if (String(this) === 'odd.png') throw new Error('on purpose'); return replace.apply(this, how); };
+    });
+    await page.setInputFiles('#files', [file('odd.png', png(8, 8)), file('fine.png', png(8, 8))]);
+    await until('the other file', /Added 1 picture\. Not added: odd\.png: something went wrong \(on purpose\).* 4 items/);
+    await page.setInputFiles('#files', [file('later.png', png(8, 8))]);
+    await until('a later file', /Added 1 picture\. 5 items/);
+  });
   await step('downloads a copy', async () => {
     await click(400, 250);
     await press('5');
@@ -159,6 +176,17 @@ try {
     await until('the samples', /^World trip, Thumbnails\. 9 items/);
     await click(400, 250);
     await until('as they were', /5 stars, Green/);
+  });
+  await step('says so if files can not be opened', async () => {
+    const other = await browser.newPage();
+    await other.goto(`${origin}${NO_WORKER}/`);
+    await other.locator('#cover').waitFor({ state: 'hidden', timeout: 60_000 });
+    await other.waitForTimeout(6000);
+    assert.equal(workersAsked, 3, 'tried a few times and no more');
+    await other.setInputFiles('#files', [file('mine.png', png(8, 8))]);
+    await other.locator('#drop', { hasText: 'Added 0 pictures. Not added: mine.png: the part of BridgeCraft that opens files didn\'t start' }).waitFor({ timeout: 5000 });
+    assert.equal(workersAsked, 3);
+    await other.close();
   });
   assert.deepEqual(outside, [], 'asks only its own server');
   assert.deepEqual(complaints, [], 'nothing went wrong on the way');
