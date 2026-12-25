@@ -18,6 +18,7 @@ program() { # name, and its name in the app
 }
 program bridgecraft BridgeCraft
 program bridgecraft-mcp bridgecraft-mcp
+python3 packaging/release.py private "$app"/Contents/MacOS/*
 cp app/assets/OFL.txt LICENSE "$app/Contents/Resources/"
 python3 packaging/notices.py "$app/Contents/Resources/THIRD-PARTY.txt"
 

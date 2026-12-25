@@ -24,6 +24,7 @@ cargo build --release --locked -p bridgecraft -p bridgecraft-mcp
 rm -rf target/linux; mkdir -p target/linux
 cp target/release/bridgecraft target/release/bridgecraft-mcp target/linux/
 strip target/linux/bridgecraft target/linux/bridgecraft-mcp
+python3 packaging/release.py private target/linux/bridgecraft target/linux/bridgecraft-mcp
 python3 packaging/notices.py target/linux/THIRD-PARTY.txt
 
 fetch "$nfpm" "$tools/nfpm.tar.gz" "$nfpm_sum"

@@ -6,6 +6,7 @@
   release.py keys FOLDER          fails unless main.pub and spare.pub are two real keys
   release.py check FOLDER KEYS    fails unless FOLDER has exactly the files of a release
   release.py notes                what CHANGELOG.md says about this version
+  release.py private PROGRAM…     fails if a program names the home folder of who built it
   release.py signing              fails unless everything for Apple and Microsoft is set
   release.py manifest FOLDER      writes update.json from the packages and their signatures
 """
@@ -77,6 +78,14 @@ def check(folder, key_folder):
         if any(line.encode() not in app for line in key_lines(key_folder)): sys.exit(f"{name} doesn't hold the public keys")
 
 
+def private(*programs):
+    home = os.path.expanduser("~")
+    for program in programs:
+        held = pathlib.Path(program).read_bytes()
+        found = [re.search(rb"[ -~]*" + re.escape(h.encode(how)) + rb"[ -~]*", held) for h in (home, home.replace("\\", "/")) for how in ("utf-8", "utf-16-le")]
+        if any(found): sys.exit(f"{program} names a home folder: {next(f for f in found if f)[0][:300]}")
+
+
 def signing():
     """Both or neither, so that Mac and Windows get it together. docs/SIGNING.md has the list."""
     names = [f"APPLE_{n}" for n in ("CERTIFICATE", "CERTIFICATE_PASSWORD", "SIGNING_IDENTITY", "ID", "PASSWORD", "TEAM_ID")]
@@ -98,7 +107,7 @@ def manifest(folder):
     (folder / "update.json").write_text(json.dumps(says, indent=1) + "\n", "utf-8")
 
 
-DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "check": check, "notes": notes, "signing": signing, "manifest": manifest}
+DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "check": check, "notes": notes, "signing": signing, "private": private, "manifest": manifest}
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in DO: sys.exit(__doc__)
     DO[sys.argv[1]](*sys.argv[2:])

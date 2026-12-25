@@ -10,5 +10,6 @@ out=target/BridgeCraft
 rm -rf "${out:?}"; mkdir -p "$out"
 cp target/$target/release/bridgecraft.exe "$out/BridgeCraft.exe"
 cp target/$target/release/bridgecraft-mcp.exe "$out/"
+python packaging/release.py private "$out"/*.exe
 cp LICENSE "$out/LICENSE.txt"; cp app/assets/OFL.txt "$out/"
 python packaging/notices.py "$out/THIRD-PARTY.txt"
