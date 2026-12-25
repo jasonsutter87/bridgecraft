@@ -6,7 +6,7 @@
 # `test-updates`. Everything happens in a scratch folder.
 set -euo pipefail
 old=$1 files=$2 broken=$3 keys=$4 version=$5
-work=$(mktemp -d); port=8123; trial="$work/trial"; www="$work/www"
+work=$(cd "$(mktemp -d)" && pwd -P); port=8123; trial="$work/trial"; www="$work/www"
 must() { local what=$1; shift; "$@" || { echo "not so: $what. It said: $(cat "$trial/said" 2> /dev/null)"; exit 1; }; echo "ok: $what"; }
 if [ "$(uname)" = Darwin ]; then
   name="My photos/BridgeCraft.app"; program=Contents/MacOS/BridgeCraft; beside="$work/My photos/.BridgeCraft-update"
