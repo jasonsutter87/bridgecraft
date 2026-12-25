@@ -25,6 +25,7 @@ mod opening;
 mod panels;
 #[cfg_attr(target_arch = "wasm32", path = "web/remote.rs")]
 mod remote;
+mod renaming;
 mod review;
 #[cfg(debug_assertions)]
 mod shot;

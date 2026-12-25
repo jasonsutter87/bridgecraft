@@ -90,10 +90,7 @@ impl Bridge {
             Act::AddTo(n) => self.add_to(&n),
             Act::TakeOut => self.take_out(),
             Act::DeleteCollection(n) => self.delete_collection(n),
-            Act::Rename => match self.rename_plan() {
-                Ok(s) => self.run_rename(s, false),
-                Err(e) => self.message = e,
-            },
+            Act::Rename => self.rename_selected(),
             Act::PutBack => self.put_names_back(),
             Act::UndoRename => if !self.undo.is_empty() { self.run_rename(self.undo.clone(), true) },
         }
@@ -116,9 +113,6 @@ impl Bridge {
     pub fn in_folder(&self) -> bool { matches!(self.history.place, Place::Folder(_)) }
     /// Not in one that doesn't answer.
     pub fn can_add_folder(&self) -> bool { self.in_folder() && self.opening.is_none() && self.trouble.is_none() }
-    pub fn rename_plan(&self) -> Result<Vec<rename::Step>, String> {
-        rename::plan(&self.files.selected_files(), &self.forms.rename.pattern, self.forms.rename.start)
-    }
 
     /// Files that are online only stay as they are: they may have tags we can't see.
     fn tag(&mut self, edit: Edit) {
@@ -200,7 +194,7 @@ impl Bridge {
         self.keep_reviewing();
     }
 
-    fn run_rename(&mut self, steps: Vec<rename::Step>, undoing: bool) {
+    pub fn run_rename(&mut self, steps: Vec<rename::Step>, undoing: bool) {
         if self.still_saving() { return }
         if let Err(e) = rename::apply(&steps) { self.message = format!("Nothing was renamed: {e}"); self.load(); return }
         self.files.follow(&steps);

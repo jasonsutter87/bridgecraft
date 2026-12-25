@@ -6,6 +6,7 @@ use crate::history::History;
 use crate::listing::Listing;
 use crate::map::MapView;
 use crate::remote::Remote;
+use crate::renaming::RenameBox;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::streets::internet;
 use crate::streets::{Streets, Web};
@@ -81,8 +82,6 @@ impl Default for Look {
     }
 }
 
-pub struct RenameBox { pub pattern: String, pub start: usize }
-
 /// The open dialog, and what has been typed but not used yet.
 pub struct Forms {
     pub dialog: Dialog,
@@ -104,8 +103,7 @@ pub struct Forms {
 
 impl Default for Forms {
     fn default() -> Forms {
-        let rename = RenameBox { pattern: "{name}_{n:3}".into(), start: 1 };
-        Forms { dialog: Dialog::None, find: false, to_open: vec![], risky: false, to_app: None, download: Plan::default(), rename, new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
+        Forms { dialog: Dialog::None, find: false, to_open: vec![], risky: false, to_app: None, download: Plan::default(), rename: RenameBox::default(), new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
     }
 }
 

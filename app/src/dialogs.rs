@@ -42,22 +42,6 @@ impl Bridge {
         if !open { acts.push(Act::Ask(Dialog::None)) }
     }
 
-    fn rename_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        ui.horizontal(|ui| { ui.label("New name"); ui.text_edit_singleline(&mut self.forms.rename.pattern); });
-        ui.horizontal(|ui| { ui.label("Start at"); ui.add(egui::DragValue::new(&mut self.forms.rename.start).range(0..=999_999)); });
-        ui.weak("{name} is the current name, {n} counts up, {n:3} counts 001, 002…");
-        ui.separator();
-        match self.rename_plan() {
-            Err(e) => { ui.colored_label(color::REJECTED, e); }
-            Ok(s) if s.is_empty() => { ui.weak("Select some files first."); }
-            Ok(s) => {
-                first_few(ui, s.iter().map(|x| format!("{}  to  {}", file_name(&x.from), file_name(&x.to)).into()));
-                ui.add_space(6.0);
-                if ui.button(format!("Rename {}", count(s.len(), "file"))).clicked() { acts.push(Act::Rename) }
-            }
-        }
-    }
-
     fn new_folder_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         ui.horizontal(|ui| {
             let (line, ready) = typed(ui, &mut self.forms.new_folder, "Folder name", "Create", 330.0);

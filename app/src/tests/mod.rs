@@ -4,6 +4,7 @@ use crate::app::{Bridge, Dialog, Setup, View};
 use crate::tagger::Done;
 use bridgecraft_core::meta::{self, Edit};
 use crate::commands::{Command, DIGITS};
+use crate::renaming::tests::PLANS;
 use crate::theme::color;
 use crate::thumbs::{Pic, Thumbs, THUMB};
 use bridgecraft_core::entry::Kind;

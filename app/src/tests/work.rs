@@ -243,3 +243,26 @@ fn a_folder_with_a_rename_that_was_cut_off_offers_the_old_names() {
     assert_eq!((b.files.entries.len(), b.message.as_str()), (2, "The old names are back"));
     assert!(d.join("a.png").exists() && s.rest(&mut b).iter().all(|t| t.text != OFFER));
 }
+
+#[test]
+fn the_rename_window_plans_again_only_when_something_changed() {
+    let (d, home) = (scratch(), scratch());
+    for n in ["a.png", "b.png"] { picture(&d.join(n)) }
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    b.act(Act::SelectAll);
+    b.act(Act::Ask(Dialog::Rename));
+    let made = |b: &mut Bridge| { let before = PLANS.get(); s.rest(b); PLANS.get() - before };
+    assert_eq!((made(&mut b), made(&mut b)), (1, 0));
+    b.forms.rename.pattern = "trip {n}".into();
+    assert_eq!((made(&mut b), made(&mut b)), (1, 0));
+    b.act(Act::Pick(0));
+    assert_eq!((made(&mut b), made(&mut b)), (1, 0));
+    // Something appeared at the new name, and nothing told the window.
+    fs::write(d.join("trip 1.png"), "someone else's").unwrap();
+    assert_eq!(made(&mut b), 0);
+    b.act(Act::Rename);
+    assert_eq!(b.message, "trip 1.png already exists");
+    assert!(d.join("a.png").exists() && made(&mut b) == 1, "the window says so too");
+}
