@@ -88,11 +88,11 @@ pub enum Stage {
 }
 
 #[derive(Default)]
-struct Board { stage: Stage, message: Option<String> }
+struct Board { stage: Stage, message: Option<String>, /** The window of this copy has been there for a moment. */ shown: bool }
 
 enum Ask { Look, Install(PathBuf) }
 
-pub struct Updates { board: Arc<Mutex<Board>>, ask: Option<mpsc::Sender<Ask>>, config: PathBuf, /** Since when, and for how many frames, a copy runs that hasn't said so yet. */ unsaid: Option<(Instant, u32)> }
+pub struct Updates { board: Arc<Mutex<Board>>, ask: Option<mpsc::Sender<Ask>>, config: PathBuf, /** Since when, and for how many frames, this copy runs without having said so. */ unsaid: Option<(Instant, u32)>, /** An update started it, and waits to hear. */ updated: bool }
 
 /// There when the person said that BridgeCraft shouldn't look by itself. It holds nothing.
 fn refusal(config: &Path) -> PathBuf { config.join("updates-off") }
@@ -100,12 +100,12 @@ fn refusal(config: &Path) -> PathBuf { config.join("updates-off") }
 impl Updates {
     pub fn new(ctx: &egui::Context, config: PathBuf, source: Source) -> Updates {
         let board = Arc::new(Mutex::new(Board::default()));
-        let unsaid = source.updated.then(|| (Instant::now(), 0));
-        let Some(keys) = source.keys.clone() else { return Updates { board, ask: None, config, unsaid } };
+        let (unsaid, updated) = (Some((Instant::now(), 0)), source.updated);
+        let Some(keys) = source.keys.clone() else { return Updates { board, ask: None, config, unsaid, updated } };
         let (ask, asked) = mpsc::channel();
         let worker = Worker { keys, source, config: config.clone(), board: board.clone(), ctx: ctx.clone(), ready: None };
         let running = std::thread::Builder::new().name("updates".into()).spawn(move || worker.run(&asked));
-        Updates { board, ask: running.is_ok().then_some(ask), config, unsaid }
+        Updates { board, ask: running.is_ok().then_some(ask), config, unsaid, updated }
     }
 
     /// Whether this copy can look for updates at all.
@@ -130,7 +130,7 @@ impl Worker {
         let mut wait = self.source.first;
         loop {
             match asked.recv_timeout(wait) {
-                Ok(Ask::Look) => self.look(true),
+                Ok(Ask::Look) => { self.tidy(); self.look(true) }
                 Ok(Ask::Install(open)) => self.install(&open),
                 Err(RecvTimeoutError::Timeout) => { self.tidy(); if self.is_due() { self.look(self.source.at_once) } }
                 Err(RecvTimeoutError::Disconnected) => return,
@@ -166,8 +166,9 @@ impl Worker {
 
     /// Clears away what the last update left, once no other window needs it.
     fn tidy(&self) {
-        let (Ok(place), Some(_turn)) = (&self.source.place, turn(&self.config)) else { return };
-        place.tidy();
+        let Ok(place) = &self.source.place else { return };
+        let shown = self.board.lock().unwrap().shown;
+        if let Ok(turn) = place.turn() { place.tidy(&turn, shown.then_some(self.source.now)) }
     }
 
     /// `asked` if the person wants to know. Otherwise only good news is told.
@@ -234,13 +235,15 @@ impl Worker {
         let (Some(o), Ok(place)) = (self.ready.take(), self.source.place.clone()) else { return };
         self.show(Stage::Installing(o.version), None);
         let done = turn(&self.config).ok_or_else(|| "another window is doing that now".to_owned()).and_then(|turn| {
-            place.install(&o, &self.kept(&o)?, &self.keys)?;
-            place.start(o.version, open, &self.config, self.source.patience)?;
-            Ok(turn)
+            self.tidy();
+            let here = place.turn()?;
+            place.install(&here, &o, &self.kept(&o)?, &self.keys)?;
+            place.start(&here, o.version, open, &self.config, self.source.patience)?;
+            Ok((turn, here))
         });
         match done {
-            // The turn ends when this program does, so that nothing is cleared away before.
-            Ok(turn) => { std::mem::forget(turn); self.show(Stage::Replaced, None) }
+            // The turns end when this program does, so that nothing is cleared away before.
+            Ok(turns) => { std::mem::forget(turns); self.show(Stage::Replaced, None) }
             Err(e) => self.show(Stage::ByHand(o.version, e.clone()), Some(format!("Couldn't update: {e}"))),
         }
     }
@@ -277,7 +280,7 @@ impl Bridge {
         if self.updates.stage() == Stage::Replaced && !self.is_busy() { self.ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
     }
 
-    /// Says that this version runs, a few frames after it was started by an update.
+    /// Notes that this version runs, a few frames after it started, and tells the one that updated to it.
     pub fn report_start(&mut self) {
         const FRAMES: u32 = 10;
         const LEAST: Duration = Duration::from_secs(1);
@@ -286,6 +289,8 @@ impl Bridge {
         self.ctx.request_repaint();
         if *frames < FRAMES || since.elapsed() < LEAST { return }
         self.updates.unsaid = None;
+        self.updates.board.lock().unwrap().shown = true;
+        if !self.updates.updated { return }
         let _ = fsutil::replace_private(&started(&self.updates.config), Version::of_this_app().to_string().as_bytes());
     }
 

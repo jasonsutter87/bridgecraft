@@ -183,6 +183,20 @@ fn only_one_window_installs_and_nothing_is_interrupted() {
     drop(other);
 }
 
+#[test]
+fn the_way_back_stays_until_the_window_was_there() {
+    let mut k = desk();
+    let beside = k.folder.join(".BridgeCraft-update");
+    fs::create_dir_all(beside.join("old")).unwrap();
+    fs::write(beside.join("unproven"), "0.1.0 0").unwrap();
+    k.look();
+    assert!(beside.exists(), "nobody has seen this version yet");
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_millis(1500) { k.b.report_start(); std::thread::sleep(Duration::from_millis(20)) }
+    k.look();
+    assert!(!beside.exists());
+}
+
 /// The app of an update is a script here, so this needs a system that runs one.
 #[cfg(unix)]
 #[test]

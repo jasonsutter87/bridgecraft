@@ -241,6 +241,25 @@ pub fn swap(new: &Path, old: &Path) -> io::Result<()> {
     std::fs::rename(new, old)
 }
 
+/// Holds a folder until the file that is returned is closed, or fails if someone has it.
+#[cfg(not(windows))]
+pub fn hold_folder(folder: &Path, _: &str) -> io::Result<File> { let f = File::open(folder)?; f.try_lock()?; Ok(f) }
+/// Windows can't hold a folder. A file named `lock` in it is ours alone while it is open, and goes when it is closed.
+#[cfg(windows)]
+pub fn hold_folder(folder: &Path, lock: &str) -> io::Result<File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const HIDDEN: u32 = 0x2;
+    const DELETE_ON_CLOSE: u32 = 0x0400_0000;
+    OpenOptions::new().write(true).create(true).truncate(true).share_mode(0).attributes(HIDDEN).custom_flags(DELETE_ON_CLOSE).open(folder.join(lock))
+}
+
+/// Puts `new` in the place of `at`, whose file then has the name `kept`. A second name first,
+/// so that `at` always leads to one of the two, however this ends.
+pub fn swap_and_keep(new: &Path, at: &Path, kept: &Path) -> io::Result<()> {
+    std::fs::hard_link(at, kept)?;
+    std::fs::rename(new, at).inspect_err(|_| { let _ = std::fs::remove_file(kept); })
+}
+
 /// Gives a file or folder a new name, and fails if anything already has it: a
 /// link that leads nowhere too, and a file that appeared a moment ago.
 /// `Unsupported` if this disk or system has no way to promise that.

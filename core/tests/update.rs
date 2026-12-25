@@ -161,8 +161,9 @@ fn copy() -> Copy {
     Copy { _keep: d, home, place: Place::Folder(folder.clone()), folder }
 }
 impl Copy {
+    fn tidy(&self, running: Option<&str>) { self.place.tidy(&self.place.turn().unwrap(), running.map(v)) }
     fn beside(&self) -> PathBuf { self.folder.join(".BridgeCraft-update") }
-    fn install(&self, name: &str) -> Result<(), String> { self.place.install(&offer(name, "windows-x64"), &file(&format!("{name}-windows.tar.gz")), &keys()) }
+    fn install(&self, name: &str) -> Result<(), String> { self.place.install(&self.place.turn()?, &offer(name, "windows-x64"), &file(&format!("{name}-windows.tar.gz")), &keys()) }
     fn now(&self) -> Vec<(String, String)> {
         let mut all: Vec<_> = fs::read_dir(&self.folder).unwrap().flatten().filter(|f| f.path().is_file()).map(|f| (f.file_name().into_string().unwrap(), fs::read_to_string(f.path()).unwrap())).collect();
         all.sort();
@@ -177,21 +178,21 @@ fn a_new_version_goes_in_and_the_old_one_can_come_back() {
     c.install("good").unwrap();
     let texts: Vec<_> = c.now().into_iter().map(|f| f.1).collect();
     assert!(texts[0].contains("--updated") && texts[1..] == ["licences 0.2.0\n", "server 0.2.0\n", "mine"], "{texts:?}");
-    c.place.exchange().unwrap();
+    c.place.swap_back().unwrap();
     assert!(c.is_old());
-    c.place.tidy();
+    c.tidy(None);
     assert!(!c.beside().exists() && c.is_old());
 }
 
 #[test]
 fn whatever_goes_wrong_the_old_version_stays() {
     let c = copy();
-    assert!(c.place.install(&offer("good", "windows-x64"), &file("broken-windows.tar.gz"), &keys()).is_err() && c.is_old());
+    assert!(c.place.install(&c.place.turn().unwrap(), &offer("good", "windows-x64"), &file("broken-windows.tar.gz"), &keys()).is_err() && c.is_old());
     // Rightly signed, but for a Mac: nothing in it belongs here.
-    assert!(c.place.install(&offer("good", "mac-universal"), &file("good-mac.tar.gz"), &keys()).is_err());
+    assert!(c.place.install(&c.place.turn().unwrap(), &offer("good", "mac-universal"), &file("good-mac.tar.gz"), &keys()).is_err());
     assert!(c.is_old() && !c.beside().exists());
     // Left by an update that was cut short.
-    fs::create_dir_all(c.beside().join("BridgeCraft.exe")).unwrap();
+    fs::create_dir_all(c.beside().join("new/BridgeCraft.exe")).unwrap();
     c.install("good").unwrap();
     assert!(!c.is_old());
 }
@@ -210,17 +211,71 @@ fn a_folder_that_cant_be_changed_is_explained() {
     if !can { assert!(done.unwrap_err().contains("can't change the folder") && c.is_old()) }
 }
 
-/// The name that a step needs is taken, at each of the steps.
+const PROGRAMS: [&str; 3] = ["BridgeCraft.exe", "bridgecraft-mcp.exe", "THIRD-PARTY.txt"];
+/// Something is in the way of each of the steps.
 #[test]
 fn a_swap_that_stops_half_way_is_undone() {
-    for n in ["BridgeCraft.exe.aside", "bridgecraft-mcp.exe.aside", "THIRD-PARTY.txt.aside"] {
+    for n in PROGRAMS {
         let c = copy();
-        fs::create_dir(c.beside()).unwrap();
-        for f in ["BridgeCraft.exe", "bridgecraft-mcp.exe", "THIRD-PARTY.txt"] { fs::write(c.beside().join(f), "new").unwrap() }
-        fs::create_dir(c.beside().join(n)).unwrap();
-        assert!(c.place.exchange().is_err());
+        fs::create_dir_all(c.beside().join("new")).unwrap();
+        for f in PROGRAMS { fs::write(c.beside().join("new").join(f), "new").unwrap() }
+        fs::create_dir_all(c.beside().join("old").join(n).join("x")).unwrap();
+        assert!(c.place.swap_in(v("0.2.0")).is_err());
+        fs::remove_dir_all(c.beside().join("old").join(n)).unwrap();
+        c.place.swap_back().unwrap();
         assert!(c.is_old(), "{n}: {:?}", c.now());
     }
+}
+
+/// The program is killed in the middle of swaps, as when the power goes.
+#[test]
+fn there_is_always_a_whole_program() {
+    const SWAP: &str = "BRIDGECRAFT_TEST_SWAP";
+    if let Some(p) = std::env::var_os(SWAP) { let place = Place::Folder(p.into()); loop { place.swap_in(v("0.2.0")).unwrap(); place.swap_back().unwrap() } }
+    for n in 0..60 {
+        let c = copy();
+        fs::create_dir_all(c.beside().join("new")).unwrap();
+        for f in PROGRAMS { fs::write(c.beside().join("new").join(f), "new").unwrap() }
+        let mut swaps = std::process::Command::new(std::env::current_exe().unwrap()).args(["--exact", "there_is_always_a_whole_program"]).env(SWAP, &c.folder)
+            .stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().unwrap();
+        std::thread::sleep(std::time::Duration::from_micros(40_000 + n * 337));
+        swaps.kill().unwrap();
+        swaps.wait().unwrap();
+        for f in PROGRAMS { let t = fs::read_to_string(c.folder.join(f)); assert!(t.as_ref().is_ok_and(|t| t == "new" || t.starts_with("old")), "{f} after {n}: {t:?}") }
+        c.place.swap_back().unwrap();
+        assert!(c.is_old(), "after {n}: {:?}", c.now());
+    }
+}
+
+#[test]
+fn one_copy_at_a_time_whatever_its_library() {
+    let c = copy();
+    let first = c.place.turn();
+    assert!(first.is_ok() && c.place.turn().is_err_and(|e| e.contains("another copy")));
+    drop(first);
+    c.tidy(None);
+    assert_eq!(fs::read_dir(&c.folder).unwrap().count(), 4, "and nothing is left of it");
+}
+
+#[test]
+fn the_way_back_stays_until_the_new_version_runs() {
+    let c = copy();
+    c.install("broken").unwrap();
+    // Whoever installed it is gone. Another window of the old version doesn't throw the way back away.
+    for running in [None, Some("0.1.0")] { c.tidy(running); assert!(c.beside().exists()) }
+    // The next update starts from the version that worked.
+    c.install("good").unwrap();
+    c.place.swap_back().unwrap();
+    assert!(c.is_old());
+    c.install("good").unwrap();
+    c.tidy(Some("0.2.0"));
+    assert!(!c.beside().exists() && !c.is_old());
+    // Someone who then installed a newer one by hand keeps that.
+    c.install("good").unwrap();
+    c.tidy(Some("0.4.0"));
+    assert!(!c.beside().exists());
+    c.place.swap_back().unwrap();
+    assert!(!c.is_old());
 }
 
 #[cfg(unix)]
@@ -233,16 +288,16 @@ fn a_version_that_doesnt_start_goes_away_again() {
     let open = c.folder.as_path();
     c.install("good").unwrap();
     // It says that it is 0.2.0, so it can't pass for another version. It isn't waited for any longer.
-    assert!(c.place.start(v("0.2.1"), open, &c.home, Duration::from_millis(400)).unwrap_err().contains("didn't start"));
+    assert!(c.place.start(&c.place.turn().unwrap(), v("0.2.1"), open, &c.home, Duration::from_millis(400)).unwrap_err().contains("didn't start"));
     assert!(c.is_old() && !c.beside().exists());
     c.install("good").unwrap();
-    c.place.start(v("0.2.0"), open, &c.home, LONG).unwrap();
+    c.place.start(&c.place.turn().unwrap(), v("0.2.0"), open, &c.home, LONG).unwrap();
     assert!(!c.is_old());
     // A mark from before doesn't count.
     let c = copy();
     c.install("broken").unwrap();
     fs::write(started(&c.home), "0.3.0").unwrap();
-    assert!(c.place.start(v("0.3.0"), &c.folder, &c.home, LONG).is_err());
+    assert!(c.place.start(&c.place.turn().unwrap(), v("0.3.0"), &c.folder, &c.home, LONG).is_err());
     assert!(c.is_old() && !c.beside().exists());
 }
 
@@ -255,12 +310,21 @@ fn a_mac_app_is_swapped_as_a_whole() {
     for n in ["BridgeCraft", "old"] { fs::write(app.join("Contents/MacOS").join(n), "old").unwrap() }
     let place = Place::of(&app.join("Contents/MacOS/BridgeCraft")).unwrap();
     assert_eq!(place, Place::App(app.clone()));
-    place.install(&offer("good", "mac-universal"), &file("good-mac.tar.gz"), &keys()).unwrap();
+    turn(&home).unwrap();
+    let turn = place.turn().unwrap();
+    place.install(&turn, &offer("good", "mac-universal"), &file("good-mac.tar.gz"), &keys()).unwrap();
     assert_eq!(fs::read_to_string(app.join("Contents/Info.plist")).unwrap(), "plist 0.2.0\n");
     assert!(!app.join("Contents/MacOS/old").exists());
-    turn(&home).unwrap();
-    place.start(v("0.2.0"), d.path(), &home, std::time::Duration::from_secs(20)).unwrap();
-    place.exchange().unwrap();
+    place.start(&turn, v("0.2.0"), d.path(), &home, std::time::Duration::from_secs(20)).unwrap();
+    // It runs, so there is no way back any more. Before that there is, whoever asks.
+    place.swap_back().unwrap();
+    assert!(app.join("Contents/Info.plist").exists());
+    place.tidy(&turn, None);
+    fs::remove_dir_all(&app).unwrap();
+    fs::create_dir_all(app.join("Contents/MacOS")).unwrap();
+    fs::write(app.join("Contents/MacOS/old"), "old").unwrap();
+    place.install(&turn, &offer("good", "mac-universal"), &file("good-mac.tar.gz"), &keys()).unwrap();
+    for _ in 0..2 { place.swap_back().unwrap() }
     assert!(app.join("Contents/MacOS/old").exists() && !app.join("Contents/Info.plist").exists());
     for odd in ["/private/var/folders/x/AppTranslocation/1/d/BridgeCraft.app/Contents/MacOS/BridgeCraft", "/work/target/debug/bridgecraft"] { assert!(Place::of(Path::new(odd)).is_err()) }
 }
