@@ -172,7 +172,8 @@ impl Bridge {
     fn collections(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         for (n, files) in &self.library.collections {
             let here = self.history.place == Place::Collection(n.clone());
-            let r = wide_row(ui, (Icon::Collection, None), n, &files.len().to_string(), here).on_hover_text(n);
+            // Its menu belongs to its name, not to its place in the list, which can change.
+            let r = ui.scope_builder(egui::UiBuilder::new().scope_id(ui.scope_id().with(n)), |ui| wide_row(ui, (Icon::Collection, None), n, &files.len().to_string(), here)).inner.on_hover_text(n);
             if r.clicked() { acts.push(Act::Go(Place::Collection(n.clone()))) }
             r.context_menu(|ui| {
                 // It can't be undone, so it takes a second click.

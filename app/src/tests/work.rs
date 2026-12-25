@@ -322,3 +322,23 @@ fn a_long_name_leaves_the_reason_in_sight() {
     settle(&mut b);
     assert!(b.message.starts_with("Couldn't tag xxx") && b.message.chars().count() < 200, "{}", b.message);
 }
+
+/// Two windows can change the collections. A menu stays with its collection when others go.
+#[test]
+fn the_menu_of_a_collection_belongs_to_its_name() {
+    let (d, home) = (scratch(), scratch());
+    picture(&d.join("a.png"));
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    for n in ["aaa", "bbb", "ccc"] { b.act(Act::NewCollection(n.into())) }
+    b.look.left_bottom = 0;
+    let at = s.rest(&mut b).iter().find(|t| t.text == "bbb").expect("on screen").at.center();
+    let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed, modifiers: Default::default() };
+    s.frame(&mut b, vec![egui::Event::PointerMoved(at)]);
+    s.frame(&mut b, vec![button(true)]);
+    s.frame(&mut b, vec![button(false)]);
+    s.click_text(&mut b, "Delete collection");
+    b.library.collections.remove("aaa");
+    s.click_text(&mut b, "Delete it, and leave the files");
+    assert_eq!(b.library.collections.keys().collect::<Vec<_>>(), ["aaa", "ccc"], "as saved, without the one whose menu it was");
+}
