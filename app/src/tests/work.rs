@@ -230,10 +230,10 @@ fn the_window_lists_every_change_before_the_old_names_come_back() {
     let names = ["a.png", "a.png.xmp", "b.png", "b.png.xmp", "c.png"];
     for n in names { if n.ends_with(".png") { picture(&d.join(n)) } else { fs::write(d.join(n), n).unwrap() } }
     let step = |a: &str, b: &str| bridgecraft_core::rename::Step { from: d.join(a), to: d.join(b) };
-    let swap = [step("a.png", "b.png"), step("b.png", "a.png")];
+    let steps = [step("a.png", "b.png"), step("b.png", "a.png"), step("c.png", "d.png")];
     let config = home.join("config");
     for keeps in [false, true] {
-        bridgecraft_core::rename::stop_after(6, &swap, &config).unwrap();
+        bridgecraft_core::rename::stop_after(6, &steps, &config).unwrap();
         let s = Screen::new(vec2(1360.0, 860.0));
         let mut b = open(&s.ctx, &d, &home);
         b.act(Act::Pick(2));
@@ -283,6 +283,7 @@ fn a_folder_with_a_rename_that_was_cut_off_offers_the_old_names() {
     assert!(s.rest(&mut b).iter().all(|t| t.text != OFFER));
 
     fs::rename(d.join("a.png"), d.join(".bridgecraft-1-1.a.png.tmp")).unwrap();
+    bridgecraft_core::rename::QUIET.store(0, std::sync::atomic::Ordering::Relaxed);
     b.act(Act::Refresh);
     assert_eq!(b.files.entries.len(), 1);
     s.click_text(&mut b, OFFER);

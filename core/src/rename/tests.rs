@@ -1,9 +1,19 @@
 //! Renames that stop halfway, and how the names come back.
-use super::back::{self, carry_out};
-use super::notes::{self, Notes};
+use super::notes::Notes;
+use super::order::Op;
 use super::*;
-use crate::fsutil;
-use std::collections::BTreeSet;
+use crate::fsutil::{self, carried};
+use std::cell::{Cell, RefCell};
+use std::sync::atomic::Ordering::Relaxed;
+
+type Meanwhile = Box<dyn FnMut(&Op)>;
+thread_local! {
+    /// What happens on the disk right before a file gets its new name.
+    pub static MEANWHILE: RefCell<Meanwhile> = RefCell::new(Box::new(|_| ()));
+    /// How many names were tried for hidden files.
+    pub static TRIES: Cell<usize> = const { Cell::new(0) };
+}
+fn meanwhile(f: impl FnMut(&Op) + 'static) { MEANWHILE.set(Box::new(f)) }
 
 type Files = BTreeMap<String, String>;
 /// A folder of photos, and BridgeCraft's own folder.
@@ -29,13 +39,18 @@ impl Place {
         let (dir, part) = order::parts(moves(&steps, &folders(&steps, all_in))).unwrap().pop_first().unwrap();
         Running::start(dir, part, &self.home()).unwrap()
     }
-    /// The one page of notes there is.
-    fn notes(&self) -> PathBuf { fs::read_dir(self.home().join("renames")).unwrap().map(|e| e.unwrap().path()).find(|p| p.extension().is_none()).unwrap() }
-
-    fn has_no_ticks(&self) -> bool { !fs::read_to_string(self.notes()).unwrap().contains('+') }
+    /// Stops a rename after so many parts, as if the computer went off right there. False if it has fewer.
+    fn stop(&self, pairs: &[(&str, &str)], parts: usize) -> bool {
+        let r = self.begin(pairs);
+        r.page.ops.iter().take(parts).for_each(|op| back::one(&self.dir(), op).unwrap());
+        parts <= r.page.ops.len()
+    }
+    /// All of the notes there are.
+    fn notes(&self) -> Vec<PathBuf> { fs::read_dir(self.home().join("renames")).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_none()).collect() }
 
     /// Looking changes nothing, not even the notes.
     fn look(&self) -> Option<CutOff> {
+        QUIET.store(0, Relaxed);
         let all = || (self.files(), read_all(&self.home().join("renames")));
         let before = all();
         let found = cut_off(&self.dir(), &self.ours(), &self.home());
@@ -64,23 +79,21 @@ const PARTING: Case = (&["1.cr3", "1.dng", "1.xmp", "2.dng", "2.xmp"], &[("1.dng
 const TWO_CIRCLES: Case = (&["a.png", "b.png", "c.png", "d.png"], &[("a.png", "b.png"), ("b.png", "a.png"), ("c.png", "d.png"), ("d.png", "c.png")]);
 const CAPITALS: Case = (&["a.png", "b.png"], &[("a.png", "A.png"), ("b.png", "x.png")]);
 
-/// Stops a rename after every part, as if the computer went off right there: before or
-/// after that part was ticked off, or with no tick on the disk yet.
+/// Stops a rename after every part.
 fn stop_everywhere((names, pairs): Case, check: impl Fn(&Place, usize, &Files)) {
     for parts in 0.. {
-        for ticks in ["all", "one behind", "lost"] {
-            let p = Place::new(names);
-            let before = p.files();
-            let mut r = p.begin(pairs);
-            if parts > r.page.ops.len() { return }
-            for i in 0..parts { if ticks != "one behind" || i + 1 < parts { assert!(r.step().unwrap()) } else { carry_out(&p.dir(), &r.page.ops[i]).unwrap() } }
-            drop(r);
-            if ticks == "lost" {
-                let text = fs::read_to_string(p.notes()).unwrap();
-                fs::write(p.notes(), text.trim_end_matches('+')).unwrap();
-            }
-            check(&p, parts, &before);
-        }
+        let p = Place::new(names);
+        let before = p.files();
+        if !p.stop(pairs, parts) { return }
+        check(&p, parts, &before);
+    }
+}
+/// Every photo has the tags it had: both hold the name the photo had at first.
+fn assert_own_tags(p: &Place, before: &Files) {
+    let after = p.files();
+    for (n, text) in after.iter().filter(|(_, t)| *t != "new" && !t.contains("xmp")) {
+        let (old, tags) = (sidecar(Path::new(text.trim_end_matches('*'))), sidecar(Path::new(n)));
+        if before.contains_key(old.to_str().unwrap()) { assert!(after.get(tags.to_str().unwrap()).is_some_and(|t| t.starts_with(old.to_str().unwrap())), "{n} has its own tags: {before:?} {after:?}") }
     }
 }
 
@@ -88,14 +101,14 @@ fn stop_everywhere((names, pairs): Case, check: impl Fn(&Place, usize, &Files)) 
 fn a_rename_that_stops_anywhere_can_be_put_back() {
     for case in [SWAP, CHAIN, PARTING, TWO_CIRCLES, CAPITALS] {
         stop_everywhere(case, |p, parts, before| {
-            // Where a disk sees one name in "a" and "A", only the ticks tell those apart.
-            if case.1 == CAPITALS.1 && p.has_no_ticks() { return }
             let changed = p.files() != *before;
             assert!(p.ours().iter().all(|n| carried(n).is_some()), "nothing but photos and tags is beside the photos");
-            assert_eq!(p.look().is_some(), changed, "{:?} after {parts}", case.1);
+            // Once all of it is done there is nothing to put back.
+            if p.look().is_none() { assert!(!changed || p.ours().is_empty()); return }
+            assert!(changed, "{:?} after {parts}", case.1);
             assert_eq!(p.back(), Ok(()));
             assert_eq!(p.files(), *before, "{:?} after {parts}", case.1);
-            assert_eq!(p.look(), None);
+            assert_eq!((p.look(), p.notes()), (None, vec![]));
         });
     }
 }
@@ -105,10 +118,11 @@ fn a_stop_while_putting_back_is_no_harm_either() {
     for case in [SWAP, CHAIN, PARTING, TWO_CIRCLES] {
         stop_everywhere(case, |p, parts, before| {
             for back in 0.. {
-                let Some((mut n, text)) = Notes::hold(&p.home(), &p.dir()).ok().flatten() else { return };
-                let Ok(page) = back::find(&p.dir(), &text, &p.ours()).page(&p.dir(), Some(&mut n)) else { panic!() };
-                if back > page.ops.len() { return }
-                for op in &page.ops[..back] { carry_out(&p.dir(), op).unwrap() }
+                let Some(found) = p.look() else { return };
+                if back > found.page.ops.len() { return }
+                let Ok(Some((mut n, _))) = Notes::hold(found.notes.as_ref().unwrap()) else { panic!() };
+                n.add(&found.page).unwrap();
+                for op in &found.page.ops[..back] { back::one(&p.dir(), op).unwrap() }
                 drop(n);
                 assert_eq!(p.back(), Ok(()));
                 assert_eq!(p.files(), *before, "{:?} after {parts} and {back}", case.1);
@@ -119,87 +133,160 @@ fn a_stop_while_putting_back_is_no_harm_either() {
 
 #[test]
 fn putting_names_back_replaces_nothing() {
-    for case in [SWAP, CHAIN, TWO_CIRCLES] {
+    for case in [SWAP, CHAIN, PARTING, TWO_CIRCLES] {
         stop_everywhere(case, |p, _, before| {
+            if p.look().is_none() { return }
             // Another program saved a file under each name that was free.
             let new: Vec<&str> = case.0.iter().copied().filter(|n| !p.files().contains_key(*n)).collect();
             for n in &new { p.write(n, "new") }
-            let staying = p.look().map_or(0, |c| c.staying);
-            let said = p.back();
-            assert!(staying == 0 || said.is_err() || p.files().len() == before.len() + new.len());
+            assert_eq!(p.back(), Ok(()));
             let after = p.files();
             assert!(p.ours().is_empty(), "{after:?}");
             for n in new { assert_eq!(after[n], "new") }
             let contents = |f: &Files| f.values().filter(|c| *c != "new").cloned().collect::<BTreeSet<_>>();
             assert_eq!(contents(&after), contents(before), "every file is there");
-            for (n, text) in after.iter().filter(|(_, t)| *t != "new" && !t.contains("xmp")) {
-                let (old, tags) = (sidecar(Path::new(text.trim_end_matches('*'))), sidecar(Path::new(n)));
-                if before.contains_key(old.to_str().unwrap()) { assert!(after.get(tags.to_str().unwrap()).unwrap_or_else(|| panic!("{n}: {before:?} {after:?}")).starts_with(old.to_str().unwrap()), "{n} has its own tags: {after:?}") }
-            }
+            assert_own_tags(p, before);
         });
     }
+}
+
+/// What an unplugged disk looks like: no folder at all, or an empty one where it was.
+#[test]
+fn a_folder_that_goes_away_during_a_rename_can_be_put_back_later() {
+    for parts in 0_usize..6 {
+        for empty in [false, true] {
+            let p = Place::new(CHAIN.0);
+            let (before, dir, away) = (p.files(), p.dir(), p.dir().with_extension("away"));
+            let (from, to, mut left) = (dir.clone(), away.clone(), parts);
+            meanwhile(move |_| { if left == 0 { fs::rename(&from, &to).unwrap(); if empty { fs::create_dir(&from).unwrap() } } left = left.wrapping_sub(1); });
+            let said = p.apply(CHAIN.1).unwrap_err();
+            meanwhile(|_| ());
+            assert!(said.contains("may have a new name") && !said.contains("Nothing was renamed"), "{said}");
+            assert_eq!((p.look(), p.notes().len()), (None, 1));
+            if empty { fs::remove_dir(&dir).unwrap() }
+            fs::rename(&away, &dir).unwrap();
+            assert_eq!(p.look().is_some(), parts > 0);
+            assert_eq!((p.back(), p.files()), (Ok(()), before));
+        }
+    }
+}
+
+/// Two cards from cameras often have the same names, and turn up at the same path.
+#[test]
+fn a_rename_on_another_disk_at_the_same_path_leaves_the_notes_of_the_first() {
+    let p = Place::new(CHAIN.0);
+    let (before, away) = (p.files(), p.dir().with_extension("away"));
+    p.stop(CHAIN.1, 3);
+    fs::rename(p.dir(), &away).unwrap();
+    fs::create_dir(p.dir()).unwrap();
+    for n in CHAIN.0 { p.write(n, &format!("a photo of the other card, {n}")) }
+    assert_eq!((p.look(), p.apply(CHAIN.1)), (None, Ok(())));
+    assert!(p.files()["4.cr3"].ends_with("3.cr3"));
+    fs::rename(p.dir(), p.dir().with_extension("other")).unwrap();
+    fs::rename(&away, p.dir()).unwrap();
+    assert!(p.look().is_some());
+    assert_eq!((p.back(), p.files(), p.notes()), (Ok(()), before, vec![]));
+}
+
+#[test]
+fn a_rename_that_is_refused_says_just_what_is_true() {
+    for taken_back in [true, false] {
+        let p = Place::new(CHAIN.0);
+        let (before, dir) = (p.files(), p.dir());
+        meanwhile(move |op| {
+            if op.to == "2.cr3" && op.from == "1.cr3" { fs::write(dir.join("2.cr3"), "new").unwrap() }
+            if op.to == "3.cr3" && op.from == "4.cr3" && !taken_back { fs::write(dir.join("3.cr3"), "new").unwrap() }
+        });
+        let said = p.apply(CHAIN.1).unwrap_err();
+        meanwhile(|_| ());
+        let after = p.files();
+        assert_own_tags(&p, &before);
+        assert!(said.starts_with("The rename stopped halfway: 2.cr3 already exists") && said.contains("another name than before"), "{said}: {after:?}");
+        assert!(after["1.cr3"] == before["1.cr3"] && after["2 2.cr3"] == before["2.cr3"], "{after:?}");
+        // What the way back couldn't do either is offered.
+        assert_eq!(p.look().is_none(), taken_back);
+        assert_eq!((p.back(), p.look(), p.notes()), (Ok(()), None, vec![]));
+    }
+    let p = Place::new(CHAIN.0);
+    let (before, dir) = (p.files(), p.dir());
+    meanwhile(move |op| if op.to == "4.cr3" { fs::write(dir.join("4.cr3"), "new").unwrap() });
+    assert_eq!(p.apply(CHAIN.1), Err("Nothing was renamed: 4.cr3 already exists".into()));
+    meanwhile(|_| ());
+    p.remove("4.cr3");
+    assert_eq!((p.files(), p.notes()), (before, vec![]));
 }
 
 #[test]
 fn another_photo_that_has_the_name_now_is_left_alone() {
     let p = Place::new(CHAIN.0);
-    let mut r = p.begin(CHAIN.1);
-    for _ in 0..4 { r.step().unwrap(); }
-    drop(r);
+    p.stop(CHAIN.1, 4);
     // What was 3.cr3 is thrown away, and a new photo came from the camera.
     for n in ["4.cr3", "4.xmp"] { p.remove(n) }
     // Some disks count time in steps of a few milliseconds.
     crate::background::pause(std::time::Duration::from_millis(30));
     p.write("4.cr3", "another photo");
-    assert_eq!(p.look().unwrap().changes, [("3.cr3".into(), Some("2.cr3".into())), ("3.xmp".into(), Some("2.xmp".into()))]);
+    let found = p.look().unwrap();
+    assert_eq!(found.changes, [("3.cr3".into(), Some("2.cr3".into())), ("3.xmp".into(), Some("2.xmp".into()))]);
     assert_eq!(p.back(), Ok(()));
-    assert_eq!(p.files()["4.cr3"], "another photo");
+    assert_eq!((&*p.files()["4.cr3"], p.look()), ("another photo", None));
 }
 
 #[test]
 fn tags_that_changed_since_go_along() {
     for new in [false, true] {
-        let p = Place::new(if new { &["1.cr3", "2.cr3"] } else { &["1.cr3", "1.xmp", "2.cr3", "2.xmp"] });
-        let mut r = p.begin(&[("1.cr3", "2.cr3"), ("2.cr3", "3.cr3")]);
-        while r.step().unwrap() {}
-        drop(r);
+        let p = Place::new(if new { &["1.cr3", "2.cr3", "9.cr3"] } else { &["1.cr3", "1.xmp", "2.cr3", "2.xmp", "9.cr3"] });
+        p.stop(&[("1.cr3", "2.cr3"), ("2.cr3", "3.cr3"), ("9.cr3", "8.cr3")], if new { 2 } else { 4 });
         for (n, text) in [("2.xmp", "tags of the first"), ("3.xmp", "tags of the second")] { p.write(n, text) }
         assert_eq!(p.back(), Ok(()));
         let after = p.files();
-        assert_eq!((after.len(), &*after["1.xmp"], &*after["2.xmp"]), (4, "tags of the first", "tags of the second"));
+        assert_eq!((after.len(), &*after["1.xmp"], &*after["2.xmp"]), (5, "tags of the first", "tags of the second"));
     }
 }
 
 #[test]
 fn nothing_else_is_renamed_until_the_names_are_back_or_kept() {
     for keeps in [false, true] {
-        let p = Place::new(SWAP.0);
-        let mut r = p.begin(SWAP.1);
-        while !p.files().contains_key("2.png.xmp") || r.done < 3 { r.step().unwrap(); }
+        let p = Place::new(CHAIN.0);
+        let r = p.begin(CHAIN.1);
+        for op in &r.page.ops[..2] { back::one(&p.dir(), op).unwrap() }
         // Still going on: nobody else may touch it.
         assert_eq!(p.look(), None);
-        assert!(p.apply(&[("other.png", "x.png")]).unwrap_err().contains("still going on") && keep(&p.dir(), &p.home()).is_err());
+        let other = [("1.cr3", "x.cr3")];
+        assert!(p.apply(&other).unwrap_err().contains("still going on"));
         drop(r);
-        let other = p.steps(&[("other.png", "x.png")]);
-        for refused in [in_the_way(&other, &p.home()), apply(&other, &p.home())] { assert!(refused.unwrap_err().contains("cut off")) }
+        let steps = p.steps(&other);
+        for refused in [in_the_way(&steps, &p.home()), apply(&steps, &p.home())] { assert!(refused.unwrap_err().contains("cut off")) }
         if keeps {
             let before = p.files();
-            keep(&p.dir(), &p.home()).unwrap();
+            keep(&p.look().unwrap(), &p.home()).unwrap();
             assert_eq!(p.files(), before);
         } else { p.back().unwrap() }
-        assert_eq!(in_the_way(&other, &p.home()), Ok(()));
-        apply(&other, &p.home()).unwrap();
-        p.back().unwrap();
-        assert!(p.files().len() == SWAP.0.len() && p.ours().is_empty());
+        assert_eq!((in_the_way(&steps, &p.home()), p.apply(&other), p.look()), (Ok(()), Ok(()), None));
     }
+}
+
+#[test]
+fn names_can_stay_only_if_each_photo_has_its_tags() {
+    let can = Cell::new([0, 0]);
+    for case in [SWAP, CHAIN, PARTING, (&["a.cr2", "a.xmp", "b.cr2", "b.xmp"], &[("a.cr2", "b.cr2"), ("b.cr2", "a.cr2")])] {
+        stop_everywhere(case, |p, _, before| {
+            let Some(found) = p.look() else { return };
+            let (done, now) = (keep(&found, &p.home()), p.files());
+            assert_eq!(done.is_ok(), found.can_keep);
+            let mut n = can.get();
+            n[usize::from(found.can_keep)] += 1;
+            can.set(n);
+            if found.can_keep { assert_own_tags(p, before); assert!(p.ours().is_empty() && p.look().is_none()) }
+            assert_eq!(p.files(), now);
+        });
+    }
+    assert!(can.get().iter().all(|n| *n > 0), "{can:?}");
 }
 
 #[test]
 fn what_was_shown_is_done_or_nothing_is() {
     let p = Place::new(SWAP.0);
-    let mut r = p.begin(SWAP.1);
-    for _ in 0..2 { r.step().unwrap(); }
-    drop(r);
+    p.stop(SWAP.1, 2);
     let shown = p.look().unwrap();
     let missing = SWAP.0.iter().find(|n| !p.files().contains_key(**n)).unwrap();
     p.write(missing, "new");
@@ -208,65 +295,71 @@ fn what_was_shown_is_done_or_nothing_is() {
     assert_eq!(p.files(), before);
 }
 
-/// A name that this disk can't have stands in for any reason to refuse.
 #[test]
 fn a_file_that_is_refused_doesnt_hold_up_the_others() {
-    let p = Place::new(&["1.cr3", "2.cr3", "3.cr3", "z.cr3"]);
-    let mut r = p.begin(&[("1.cr3", "2.cr3"), ("2.cr3", "3.cr3"), ("3.cr3", "4.cr3"), ("z.cr3", "5.cr3")]);
-    while r.step().unwrap() {}
-    drop(r);
-    let impossible = "x".repeat(300) + ".cr3";
-    let text = fs::read_to_string(p.notes()).unwrap().replacen("\"was\":\"2.cr3\"", &format!("\"was\":\"{impossible}\""), 1);
-    fs::write(p.notes(), text).unwrap();
-    let said = put_back(&p.look().unwrap(), &p.home()).unwrap_err();
-    assert!(said.contains("not all old names are back"), "{said}");
-    let after = p.files();
-    assert!(after["1.cr3"].starts_with("1.cr3") && after["3.cr3"].starts_with("2.cr3") && after["4.cr3"].starts_with("3.cr3") && after["z.cr3"].starts_with("z.cr3"), "{after:?}");
-    keep(&p.dir(), &p.home()).unwrap();
-    p.apply(&[("1.cr3", "6.cr3")]).unwrap();
+    let p = Place::new(&["1.cr3", "2.cr3", "3.cr3", "y.cr3", "z.cr3"]);
+    let before = p.files();
+    p.stop(&[("1.cr3", "2.cr3"), ("2.cr3", "3.cr3"), ("3.cr3", "4.cr3"), ("z.cr3", "5.cr3"), ("y.cr3", "6.cr3")], 4);
+    // The disk refuses just one of them, as long as something else has its name.
+    let (dir, shown) = (p.dir(), p.look().unwrap());
+    let other = dir.join("z.cr3");
+    meanwhile(move |op| if op.to == "z.cr3" { fs::write(&other, "new").unwrap() });
+    let said = put_back(&shown, &p.home()).unwrap_err();
+    meanwhile(|_| ());
+    assert!(said.contains("Not all names are back yet"), "{said}");
+    for n in ["1.cr3", "2.cr3", "3.cr3", "y.cr3"] { assert_eq!(p.files()[n], before[n]) }
+    p.remove("z.cr3");
+    assert_eq!((p.back(), p.files()), (Ok(()), before));
+}
+
+/// Windows lets nobody give a file the date of another, and on Linux nobody can set the day it was made.
+#[cfg(target_os = "macos")]
+#[test]
+fn files_that_cant_be_told_apart_are_left_alone() {
+    let p = Place::new(TWO_CIRCLES.0);
+    for n in ["a.png", "b.png"] {
+        p.write(n, "same");
+        fs::OpenOptions::new().write(true).open(p.dir().join(n)).unwrap().set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000)).unwrap();
+    }
+    // The first two swapped names, or didn't. The other two didn't yet.
+    p.stop(TWO_CIRCLES.1, 3);
+    let found = p.look().unwrap();
+    assert_eq!((found.left, found.changes.len(), found.can_keep), (2, 0, true));
+    keep(&found, &p.home()).unwrap();
+    // What came after them tells that they did.
+    p.stop(TWO_CIRCLES.1, 4);
+    assert_eq!((p.look().unwrap().left, p.look().unwrap().changes.len(), p.back()), (0, 3, Ok(())));
+    // Others can still go back.
+    p.stop(&[("c.png", "x.png"), ("a.png", "b.png"), ("b.png", "a.png")], 1);
+    let found = p.look().unwrap();
+    assert_eq!((found.left, &*found.changes), (2, &[("x.png".into(), Some("c.png".into()))][..]));
+    assert_eq!((p.back(), p.look()), (Ok(()), None));
 }
 
 #[test]
 fn a_rename_that_came_to_its_end_is_never_called_cut_off() {
     let p = Place::new(SWAP.0);
-    let mut r = p.begin(SWAP.1);
-    while r.step().unwrap() {}
-    // Another copy of BridgeCraft has the turn, so the notes have to stay for now.
-    let turn = notes::turn(&p.home()).unwrap();
-    r.finish(&p.home());
-    assert!(p.notes().exists());
-    assert_eq!((p.look(), p.back()), (None, Ok(())));
-    drop(turn);
+    assert!(p.stop(SWAP.1, 6) && p.files()["1.png"].starts_with("2.png"));
+    // The program ended before it could remove its notes.
+    assert_eq!((p.notes().len(), p.look(), p.back()), (1, None, Ok(())));
+    p.write("1.png.xmp", "tagged since");
     p.apply(&[("other.png", "x.png")]).unwrap();
-    assert!(fs::read_dir(p.home().join("renames")).unwrap().all(|e| e.unwrap().path().extension().is_some_and(|e| e == "lock")), "no old notes are left");
+    assert_eq!(p.notes(), Vec::<PathBuf>::new());
 }
 
 #[test]
 fn a_spare_tag_file_goes_away_even_if_the_program_stops_right_then() {
-    for looks in [true, false] {
-        let p = Place::new(&["1.cr3", "1.dng", "2.dng", "2.xmp"]);
-        p.write("1.xmp", "same");
-        p.write("2.xmp", "same");
-        // Both photos come to share one tag file.
-        let mut r = p.begin(&[("1.cr3", "9.cr3"), ("1.dng", "8.dng"), ("2.dng", "9.dng")]);
-        while r.step().unwrap() {}
-        let spare = r.page.spare.clone();
-        assert_eq!(spare.len(), 1);
-        r.notes.as_mut().unwrap().end();
-        drop(r);
-        assert_eq!(p.look(), None);
-        if !looks {
-            p.apply(&[("8.dng", "7.dng")]).unwrap();
-            assert!(p.ours().is_empty());
-            continue;
-        }
-        // Another hidden file is found here at the same time.
-        p.write(".bridgecraft-7-1.lost.jpg.tmp", "lost");
-        let found = p.look().unwrap();
-        assert_eq!(found.changes, [(".bridgecraft-7-1.lost.jpg.tmp".into(), Some("lost.jpg".into()))]);
-        put_back(&found, &p.home()).unwrap();
-        assert!(p.ours().is_empty() && !p.files().contains_key("2.xmp"), "{:?}", p.files());
-    }
+    let p = Place::new(&["1.cr3", "1.dng", "2.dng", "2.xmp"]);
+    p.write("1.xmp", "same");
+    p.write("2.xmp", "same");
+    // Both photos come to share one tag file.
+    let r = p.begin(&[("1.cr3", "9.cr3"), ("1.dng", "8.dng"), ("2.dng", "9.dng")]);
+    for op in &r.page.ops { back::one(&p.dir(), op).unwrap() }
+    assert_eq!(r.page.spare.len(), 1);
+    drop(r);
+    assert_eq!((p.look(), p.ours().len()), (None, 1));
+    p.apply(&[("8.dng", "7.dng")]).unwrap();
+    assert!(p.ours().is_empty() && !p.files().contains_key("2.xmp"), "{:?}", p.files());
 }
 
 #[test]
@@ -287,17 +380,44 @@ fn a_hidden_file_without_notes_gets_a_name_that_can_be_seen() {
     for (_, n) in odd { assert!(given.contains(n), "{n}: {after:?}") }
 }
 
+/// The list and what happens are one, which `back` checks.
+#[test]
+fn a_hidden_photo_finds_its_tags_again() {
+    for (there, hidden, then) in [
+        (&["p.xmp"][..], &["p.cr2"][..], &["p.cr2", "p.xmp"][..]),
+        (&[], &["p.cr2", "p.xmp"], &["p.cr2", "p.xmp"]),
+        // This photo is another one, so the hidden tags aren't for it.
+        (&["p.cr2"], &["p.xmp"], &["p 2.xmp", "p.cr2"]),
+    ] {
+        let p = Place::new(there);
+        for (i, n) in hidden.iter().enumerate() { p.write(&format!(".bridgecraft-7-{i}.{n}.tmp"), n) }
+        assert_eq!(p.back(), Ok(()));
+        assert_eq!(p.files().into_keys().collect::<Vec<_>>(), then);
+    }
+}
+
+#[test]
+fn many_hidden_files_of_one_name_are_numbered_in_one_go() {
+    const MANY: usize = 300;
+    let p = Place::new(&[]);
+    for i in 0..MANY { p.write(&format!(".bridgecraft-7-{i}.a.jpg.tmp"), "") }
+    TRIES.set(0);
+    assert_eq!((p.look().unwrap().changes.len(), TRIES.get()), (MANY, MANY));
+}
+
 #[test]
 fn damaged_notes_say_nothing() {
     let p = Place::new(SWAP.0);
-    let r = p.begin(SWAP.1);
-    let (before, notes) = (p.files(), p.notes());
-    drop(r);
-    for text in ["", "\n", "nonsense\n+++", "\n{}\n+++", "\n{\"files\":[\n"] {
+    p.stop(SWAP.1, 2);
+    let (before, notes) = (p.files(), p.notes().remove(0));
+    let good = fs::read_to_string(&notes).unwrap();
+    for text in ["", "\n", "nonsense\n+++", "\n{}\n", "\n{\"files\":[\n", &good.replace("1.png\"", "../1.png\"")] {
         fs::write(&notes, text).unwrap();
-        assert_eq!((p.look(), p.files()), (None, before.clone()), "{text}");
+        assert!(p.look().is_none_or(|c| !c.is_known) && p.files() == before, "{text}");
     }
-    p.apply(SWAP.1).unwrap();
+    // A page that wasn't written to its end leaves the one before it.
+    fs::write(&notes, good + "\n{\"files\":[").unwrap();
+    assert!(p.look().unwrap().is_known);
 }
 
 #[cfg(unix)]
@@ -307,5 +427,5 @@ fn the_notes_are_nobody_elses_business() {
     let p = Place::new(SWAP.0);
     let _r = p.begin(SWAP.1);
     let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
-    assert_eq!([mode(&p.home()), mode(&p.home().join("renames")), mode(&p.notes())], [0o700, 0o700, 0o600]);
+    assert_eq!([mode(&p.home()), mode(&p.home().join("renames")), mode(&p.notes()[0])], [0o700, 0o700, 0o600]);
 }

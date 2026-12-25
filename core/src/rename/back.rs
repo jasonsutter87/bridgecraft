@@ -1,40 +1,49 @@
-//! Puts the old names back after a rename that was cut off or refused. All of it is worked
-//! out first, from the notes and from what is on the disk now, so that a person can see
-//! every change before it is made. Nothing here ever replaces a file.
-use super::notes::{self, Look, Noted, Notes, Page};
+//! The way back from a rename that didn't come to its end, whether it was refused just now
+//! or cut off last week. All of it is worked out first, from the notes and from what is on
+//! the disk, and a person sees every change before it is made. Nothing here replaces a file.
+use super::notes::{self, Busy, Look, Noted, Notes, Page};
 use super::order::{self, Op};
 use super::{check_name, is_sidecar, key, How, Move, Step};
 use crate::entry::{ext_of, natural};
-use crate::fsutil::{carried, copy_new, is_taken, is_temporary, rename_new, unseen, with_number};
+use crate::fsutil::{carried, copy_new, is_temporary, rename_new, unseen, with_number};
 use crate::meta::sidecar;
-use crate::{disk as fs, files};
+use crate::{clock, disk as fs, files};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::time::{Duration, SystemTime};
 
 const IN_THE_WAY: &str = "an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose \"Put the old names back\" first";
+const CHANGED: &str = "The folder changed meanwhile, so nothing was done. Look at the list again";
 const GOING_ON: &str = "another rename is still going on in this folder";
+impl From<Busy> for String { fn from(_: Busy) -> String { GOING_ON.into() } }
 
-/// A rename that was cut off in a folder.
-#[derive(Clone, Debug, PartialEq)]
+/// A rename that was cut off in a folder, and just what putting it back will do.
+#[derive(Clone, Debug)]
 pub struct CutOff {
     pub dir: PathBuf,
-    /// Each file by its name now, with the name it will get. A copy that the rename made gets none: it goes away.
+    /// Each file by its name now, with the name it will get. A copy of tags that the rename made gets none: it goes away.
     pub changes: Vec<(String, Option<String>)>,
-    /// Files that keep their new name, since something else has the old one.
-    pub staying: usize,
-    /// Whether it is known what the rename was about. If not, hidden files only get a name that can be seen.
+    /// Files that keep the names they have: moved or replaced since, or not to be told from another one.
+    pub left: usize,
+    /// Whether the names can stay: no file is hidden, and none is apart from its tags.
+    pub can_keep: bool,
+    /// Whether there are notes. If not, hidden files only get a name that can be seen.
     pub is_known: bool,
+    pub(super) notes: Option<PathBuf>,
+    pub(super) page: Page,
 }
+/// Two are the same if a person would see the same.
+impl PartialEq for CutOff { fn eq(&self, o: &CutOff) -> bool { (&self.dir, &self.changes, self.left, self.can_keep, &self.notes) == (&o.dir, &o.changes, o.left, o.can_keep, &o.notes) } }
 
 /// Looks for a rename that was cut off, and changes nothing. `ours` are the names in the folder that BridgeCraft made.
 pub fn cut_off(dir: &Path, ours: &[String], home: &Path) -> Option<CutOff> {
-    let text = Notes::look(home, dir).ok()?;
-    let plan = find(dir, &text, ours);
-    // It may have come to its end meanwhile, or another one may have begun.
-    if Notes::look(home, dir).ok()? != text { return None }
-    let found = plan.shown(dir);
-    (!found.changes.is_empty()).then_some(found)
+    let all = notes::all(home, dir).ok()?;
+    if all.is_empty() && ours.is_empty() { return None }
+    let list = Listing::of(dir).ok()?;
+    let noted: HashSet<&String> = all.iter().flat_map(|(_, p)| p.ops.iter().map(|op| &op.to)).collect();
+    all.iter().find_map(|(path, page)| offer(&list, path, page)).or_else(|| hidden(&list, ours.iter().filter(|n| !noted.contains(n)).cloned().collect()))
 }
 
 /// Whether a rename would be refused because of an earlier one.
@@ -45,105 +54,110 @@ pub fn in_the_way(steps: &[Step], home: &Path) -> Result<(), String> {
 
 /// Makes the changes that were shown, if they are still right.
 pub fn put_back(shown: &CutOff, home: &Path) -> Result<(), String> {
-    let dir = &shown.dir;
+    let (dir, nothing) = (&shown.dir, |e: io::Error| format!("Nothing was done: {e}"));
     let turn = notes::turn(home)?;
-    let held = Notes::hold(home, dir).map_err(|_| GOING_ON)?;
+    if cut_off(dir, &ours(dir), home).as_ref() != Some(shown) { return Err(CHANGED.into()) }
+    let mut notes = match &shown.notes {
+        Some(p) => { let mut n = Notes::hold(p)?.ok_or(CHANGED)?.0; n.add(&shown.page).map_err(nothing)?; n }
+        None => Notes::start(home, dir, &shown.page).map_err(nothing)?,
+    };
     drop(turn);
-    let (mut notes, text) = held.map_or((None, vec![]), |(n, t)| (Some(n), t));
-    let spare = spare(&text);
-    let hidden: Vec<String> = ours(dir).into_iter().filter(|n| !spare.contains(n)).collect();
-    let plan = find(dir, &text, &hidden);
-    if plan.shown(dir) != *shown { return Err("the folder changed meanwhile, so nothing was done. Look at the list again".into()) }
-    let left = restore(dir, plan.files, &hidden, &mut notes);
-    if left.is_all() { end(notes, dir, &spare, home) }
-    let said = left.text();
-    if said.is_empty() { Ok(()) } else { Err(said) }
+    let (page, done) = carry_out(dir, shown.page.clone(), &mut notes);
+    settle(dir, &page, notes, home);
+    done.map_err(|e| format!("Not all names are back yet: {e}. Open this folder again to see what is left"))
 }
 
-/// Leaves the names as they are now. Files that are still hidden can be shown again afterwards.
-pub fn keep(dir: &Path, home: &Path) -> Result<(), String> {
+/// Leaves the names as they are now, and forgets the old ones.
+pub fn keep(shown: &CutOff, home: &Path) -> Result<(), String> {
     let _turn = notes::turn(home)?;
-    if let Some((n, _)) = Notes::hold(home, dir).map_err(|_| GOING_ON)? { n.remove() }
+    if !shown.can_keep || cut_off(&shown.dir, &ours(&shown.dir), home).as_ref() != Some(shown) { return Err(CHANGED.into()) }
+    if let Some((n, _)) = shown.notes.as_deref().map(Notes::hold).transpose()?.flatten() { n.remove() }
     Ok(())
 }
 
-/// Notes for a rename that is about to begin, once those of an earlier one are out of the way.
-pub(super) fn begin(home: &Path, dir: &Path, page: &Page) -> Result<Option<Notes>, String> {
+/// Notes for a rename that is about to begin, if no earlier one is in the way.
+pub(super) fn begin(home: &Path, dir: &Path, page: &Page) -> Result<Notes, String> {
     let _turn = notes::turn(home)?;
-    if let Some((old, text)) = Notes::hold(home, dir).map_err(|_| GOING_ON)? {
-        if !find(dir, &text, &[]).is_empty() { return Err(IN_THE_WAY.into()) }
-        remove_all(dir, &spare(&text));
-        old.remove();
+    let list = Listing::of(dir).map_err(|e| e.to_string())?;
+    for (path, page) in notes::all(home, dir)? {
+        if offer(&list, &path, &page).is_some() { return Err(IN_THE_WAY.into()) }
+        // It came to its end, and only the notes are left. Any others may be about another disk.
+        if is_settled(&list, &page) { clear(dir, &page); let _ = fs::remove_file(&path); }
     }
-    // A single change happens or it doesn't.
-    if page.ops.len() < 2 { return Ok(None) }
-    Notes::start(home, dir, page).map(Some).map_err(|e| format!("couldn't note the old names first: {e}"))
-}
-/// Nothing is left to put back. The spare files were kept until now in case there would be.
-pub(super) fn end(notes: Option<Notes>, dir: &Path, spare: &[String], home: &Path) {
-    let mut notes = notes;
-    if let Some(n) = &mut notes { n.end() }
-    remove_all(dir, spare);
-    // If it isn't our turn, the next rename removes them.
-    if let (Some(n), Ok(_turn)) = (notes, notes::turn(home)) { n.remove() }
-}
-/// What a rename that came to its end had yet to throw away.
-fn spare(text: &[u8]) -> Vec<String> { notes::read(text).filter(|n| n.2).map_or(vec![], |n| n.0.spare) }
-fn remove_all(dir: &Path, names: &[String]) { for p in names.iter().map(|n| dir.join(n)) { let _ = fs::remove_file(&p); } }
-
-/// The names in a folder that BridgeCraft made.
-fn ours(dir: &Path) -> Vec<String> {
-    fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| is_temporary(n)).collect()
+    Notes::start(home, dir, page).map_err(|e| format!("couldn't note the old names first: {e}"))
 }
 
-pub(super) fn carry_out(dir: &Path, op: &Op) -> io::Result<()> {
-    let (from, to) = (dir.join(&op.from), dir.join(&op.to));
-    if op.copy { copy_new(&from, &to) } else { rename_new(&from, &to) }
-}
-
-/// What couldn't be put back.
-#[derive(Debug, Default)]
-pub(super) struct Left { /** Something else has the old name. */ other: usize, /** Still to do. */ stuck: usize, why: String }
-
-impl Left {
-    /// Empty if all is as it was.
-    pub fn text(&self) -> String {
-        let files = |n: usize| if n == 1 { "1 file".into() } else { format!("{n} files") };
-        let other = (self.other > 0).then(|| format!("{} couldn't have the old name back, because something else has it now", files(self.other)));
-        let stuck = (self.stuck > 0).then(|| format!("not all old names are back yet ({}). Open this folder again to put them back", self.why));
-        [other, stuck].into_iter().flatten().collect::<Vec<_>>().join("; ")
-    }
-    pub fn is_all(&self) -> bool { self.stuck == 0 }
-    pub fn add(&mut self, new: Left) {
-        self.other += new.other;
-        self.stuck += new.stuck;
-        if self.why.is_empty() { self.why = new.why }
-    }
-}
-
-/// Goes back as far as it can. What the disk refuses stays as it is, and the others go on.
-pub(super) fn restore(dir: &Path, mut files: Vec<Noted>, hidden: &[String], notes: &mut Option<Notes>) -> Left {
+/// Does what is on a page. If the disk refuses something, it goes back as far as it can
+/// and says why. The page it ended with is in the notes, so they always know how far it came.
+pub(super) fn carry_out(dir: &Path, mut page: Page, notes: &mut Notes) -> (Page, Result<(), String>) {
     /// A disk that refuses this many refuses all.
     const REFUSALS: usize = 5;
-    let (mut stuck, mut why) = (HashSet::new(), String::new());
-    while stuck.len() < REFUSALS {
-        let plan = work_out(dir, files, hidden, &stuck);
-        let other = plan.staying + plan.numbered;
-        let Err(e) = plan.carry_out(dir, notes) else { return Left { other, stuck: stuck.len(), why } };
-        if why.is_empty() { why = e.why }
-        // Can't be: a file that was refused is left alone after that.
-        if !stuck.insert(e.was) { break }
-        files = e.files;
+    let (mut refused, mut first) = (HashSet::new(), Ok(()));
+    for _ in 0..REFUSALS {
+        let Err((done, why)) = run(dir, &page) else { break };
+        first = first.and(Err(why));
+        let files = after(&page, done);
+        // What was refused on the way back is left alone, and the others go on.
+        if page.back { refused.extend(files.iter().find(|f| f.now == page.ops[done].from).map(|f| f.was.clone())); }
+        let Some(p) = way_back(dir, files, &refused, notes) else { break };
+        page = p;
     }
-    Left { other: 0, stuck: stuck.len(), why }
+    (page, first)
+}
+/// Notes the way back for these files. Nothing if the notes can't be written, or none of the
+/// files can be seen: then the disk is gone, and the notes stay just as they are.
+pub(super) fn way_back(dir: &Path, files: Vec<Noted>, refused: &HashSet<String>, notes: &mut Notes) -> Option<Page> {
+    let list = Listing::of(dir).ok()?;
+    if !files.iter().any(|f| list.look(&f.now).is_some()) { return None }
+    let page = plan(&list, files, refused).page;
+    notes.add(&page).ok().map(|_| page)
+}
+/// How many parts were done, and why it stopped there.
+fn run(dir: &Path, page: &Page) -> Result<(), (usize, String)> {
+    page.ops.iter().enumerate().try_for_each(|(i, op)| {
+        #[cfg(test)]
+        super::tests::MEANWHILE.with_borrow_mut(|f| f(op));
+        one(dir, op).map_err(|e| (i, e))
+    })
 }
 
-/// What the notes and the disk say together.
-pub(super) fn find(dir: &Path, text: &[u8], ours: &[String]) -> Plan {
-    let files = notes::read(text).filter(|n| !n.2).map_or(vec![], |(page, ticks, _)| after(&page, reached(dir, &page, ticks)));
-    let spare = spare(text);
-    let hidden: Vec<String> = ours.iter().filter(|n| !spare.contains(n)).cloned().collect();
-    work_out(dir, files, &hidden, &HashSet::new())
+pub(super) fn one(dir: &Path, op: &Op) -> Result<(), String> {
+    let (from, to) = (dir.join(&op.from), dir.join(&op.to));
+    let done = if op.copy { copy_new(&from, &to) } else { rename_new(&from, &to) };
+    done.map_err(|e| {
+        let to = crate::fsutil::name_of(Path::new(carried(&op.to).unwrap_or(&op.to)));
+        if e.kind() != io::ErrorKind::AlreadyExists { return format!("{to}: {e}") }
+        format!("{to} already exists{}", if is_sidecar(Path::new(&to)) { " with other tags" } else { "" })
+    })
+}
+
+/// Removes the notes if every file was seen where it belongs. In doubt they stay. True if so.
+pub(super) fn settle(dir: &Path, page: &Page, notes: Notes, home: &Path) -> bool {
+    let is_done = Listing::of(dir).is_ok_and(|l| is_settled(&l, page));
+    if is_done { clear(dir, page); if let Ok(_turn) = notes::turn(home) { notes.remove() } }
+    is_done
+}
+fn is_settled(list: &Listing, page: &Page) -> bool {
+    let end: Vec<Noted> = after(page, page.ops.len()).into_iter().filter(|f| !page.spare.contains(&f.now)).collect();
+    if page.back { end.iter().all(|f| f.now == f.was) && is_in_place(list, &end) } else { is_in_place(list, &end) || is_in_place(list, &page.files) }
+}
+/// Whether each of these files is seen where it is thought to be. Tags may have changed since.
+fn is_in_place(list: &Listing, files: &[Noted]) -> bool { files.iter().all(|f| list.look(&f.now).is_some_and(|l| is_side(f) || f.look.as_ref().is_none_or(|was| was.distance(&l) < 2))) }
+/// How many of them can't be seen there. Nothing if the folder can't be read.
+pub(super) fn misnamed(dir: &Path, files: &[Noted]) -> Option<usize> { Listing::of(dir).ok().map(|l| files.iter().filter(|f| !is_in_place(&l, std::slice::from_ref(f))).count()) }
+fn clear(dir: &Path, page: &Page) { for p in page.spare.iter().map(|n| dir.join(n)) { let _ = fs::remove_file(&p); } }
+
+/// The names in a folder, as they are written there.
+pub(super) struct Listing { dir: PathBuf, names: HashSet<String>, loosely: HashSet<String> }
+impl Listing {
+    pub fn of(dir: &Path) -> io::Result<Listing> {
+        let names = fs::read_dir(dir)?.map(|e| e.map(|e| e.file_name().to_string_lossy().into_owned())).collect::<io::Result<HashSet<_>>>()?;
+        // It had files a moment ago. This is what an unplugged disk leaves behind.
+        if names.is_empty() { return Err(io::ErrorKind::NotFound.into()) }
+        Ok(Listing { dir: dir.into(), loosely: names.iter().map(|n| name_key(n)).collect(), names })
+    }
+    /// Some disks write accents their own way, so what isn't listed at all is asked for.
+    fn look(&self, name: &str) -> Option<Look> { if self.names.contains(name) || !self.loosely.contains(&name_key(name)) { Look::at(&self.dir.join(name)) } else { None } }
 }
 
 /// Where each file is after this many parts.
@@ -158,25 +172,23 @@ pub(super) fn after(page: &Page, parts: usize) -> Vec<Noted> {
     files
 }
 
-/// How many parts were done: the number after which the files would be just where they
-/// are. Hidden names tell that best, then the size and dates behind the others, which
-/// someone may have used since. The ticks can be behind after a power cut, so they
-/// only decide between equals.
-fn reached(dir: &Path, page: &Page, ticks: usize) -> usize {
+/// How many parts were done: the number after which the files would be just where they are.
+/// Hidden names tell that best, then the size and dates behind the others. Files that
+/// can't be told apart leave more than one answer, so this is the first and the last.
+fn reached(list: &Listing, page: &Page) -> (usize, usize) {
     /// What should be behind a name: nothing, a copy, or this file.
     #[derive(Clone, Copy)]
     enum Behind<'a> { Nothing, Copy, File(&'a Look) }
     let mut behind: HashMap<&str, Behind> = page.ops.iter().flat_map(|op| [&*op.from, &op.to]).map(|n| (n, Behind::Nothing)).collect();
     for f in &page.files { behind.insert(&f.now, f.look.as_ref().map_or(Behind::Copy, Behind::File)); }
-    let there: HashMap<&str, Look> = behind.keys().filter_map(|n| Some((*n, Look::at(&dir.join(n))?))).collect();
+    let there: HashMap<&str, Look> = behind.keys().filter_map(|n| Some((*n, list.look(n)?))).collect();
     // How much is wrong with a name: first for hidden ones, then for others.
     let wrong = |name: &str, b: Behind| {
-        let is_right = match (b, there.get(name)) { (Behind::Nothing, None) | (Behind::Copy, Some(_)) => true, (Behind::File(a), Some(b)) => a == b, _ => false };
-        if is_right { (0, 0) } else if is_temporary(name) { (1, 0) } else { (0, 1) }
+        let n = match (b, there.get(name)) { (Behind::Nothing, None) | (Behind::Copy, Some(_)) => 0, (Behind::File(a), Some(b)) => a.distance(b), _ => 2 };
+        if is_temporary(name) { (n, 0) } else { (0, n) }
     };
     let mut sum = behind.iter().map(|(n, b)| wrong(n, *b)).fold((0_i64, 0_i64), |a, b| (a.0 + b.0, a.1 + b.1));
-    let distance = |i: usize| (2 * i).abs_diff(2 * ticks + 1);
-    let mut best = (sum, distance(0), 0);
+    let mut best = (sum, 0, 0);
     for (i, op) in page.ops.iter().enumerate() {
         let moved = behind.get(&*op.from).copied().unwrap_or(Behind::Nothing);
         for (name, new) in [(&*op.from, if op.copy { moved } else { Behind::Nothing }), (&*op.to, if op.copy { Behind::Copy } else { moved })] {
@@ -184,133 +196,104 @@ fn reached(dir: &Path, page: &Page, ticks: usize) -> usize {
             let (a, b) = (wrong(name, old), wrong(name, new));
             sum = (sum.0 + b.0 - a.0, sum.1 + b.1 - a.1);
         }
-        best = best.min((sum, distance(i + 1), i + 1));
+        if sum < best.0 { best = (sum, i + 1, i + 1) } else if sum == best.0 { best.2 = i + 1 }
     }
-    best.2
+    (best.1, best.2)
 }
 
-/// All that is to be done in a folder.
-#[derive(Default)]
-pub(super) struct Plan { files: Vec<Noted>, /** From one name to another. */ moves: Vec<(String, String)>, /** To throw away. */ copies: Vec<String>, staying: usize, numbered: usize, /** Whether the notes had a part in it. */ is_known: bool }
-
-/// Why it stopped, which file that was about, and where all of them are.
-pub(super) struct Refused { why: String, was: String, files: Vec<Noted> }
-
-impl Plan {
-    fn is_empty(&self) -> bool { self.moves.is_empty() && self.copies.is_empty() }
-
-    fn shown(&self, dir: &Path) -> CutOff {
-        let mut changes: Vec<_> = self.copies.iter().map(|c| (c.clone(), None)).chain(self.moves.iter().map(|(a, b)| (a.clone(), Some(b.clone())))).collect();
-        changes.sort_by(|a, b| natural(a.1.as_ref().unwrap_or(&a.0), b.1.as_ref().unwrap_or(&b.0)).then_with(|| a.cmp(b)));
-        CutOff { dir: dir.into(), changes, staying: self.staying, is_known: self.is_known }
-    }
-
-    /// Throws away the copies, and notes the moves that are about to be made.
-    pub fn page(mut self, dir: &Path, notes: Option<&mut Notes>) -> Result<Page, Refused> {
-        for c in &self.copies {
-            let Some(i) = self.files.iter().position(|f| f.now == *c) else { continue };
-            let copy = dir.join(c);
-            if let Err(e) = fs::remove_file(&copy) { return Err(Refused { why: e.to_string(), was: self.files[i].was.clone(), files: self.files }) }
-            self.files.swap_remove(i);
-        }
-        let moves = self.moves.iter().map(|(a, b)| Move { from: dir.join(a), to: dir.join(b), how: How::Move }).collect();
-        // Can't fail: all these names are text.
-        let ops = order::parts(moves).unwrap_or_default().into_values().next().unwrap_or_default().ops;
-        let page = Page { files: self.files, ops, spare: vec![] };
-        // Without this page, the one before still tells most of it.
-        if let Some(n) = notes { let _ = n.add(&page); }
-        Ok(page)
-    }
-
-    fn carry_out(self, dir: &Path, notes: &mut Option<Notes>) -> Result<(), Refused> {
-        let page = self.page(dir, notes.as_mut())?;
-        for (i, op) in page.ops.iter().enumerate() {
-            if let Err(e) = carry_out(dir, op) {
-                let files = after(&page, i);
-                let was = files.iter().find(|f| f.now == op.from).map_or(op.from.clone(), |f| f.was.clone());
-                return Err(Refused { why: e.to_string(), was, files });
-            }
-            if let Some(n) = notes { n.tick() }
-        }
-        Ok(())
-    }
+/// What these notes have to offer, if their rename was cut off here.
+fn offer(list: &Listing, path: &Path, page: &Page) -> Option<CutOff> {
+    let (first, last) = reached(list, page);
+    let mut files = after(page, first);
+    let is_there = |f: &Noted| list.look(&f.now).is_some();
+    let tied: HashSet<String> = files.iter().zip(after(page, last)).filter(|(a, b)| a.now != b.now && is_there(a) && is_there(b)).map(|(a, _)| a.was.clone()).collect();
+    if tied.is_empty() && (last == page.ops.len() && !page.back || first == 0 && !page.back) { return None }
+    files.retain(|f| !f.copy || is_there(f));
+    let mut found = plan(list, files, &tied);
+    found.page.files.retain(|f| !tied.contains(&f.was));
+    found.notes = Some(path.into());
+    (!tied.is_empty() || !found.changes.is_empty()).then_some(found)
 }
-
-/// Files that stay together: a photo and its tag file, or the RAW photos of one shot and theirs.
-type Group = Vec<Noted>;
 
 fn name_key(name: &str) -> String { key(Path::new(name)) }
 fn is_side(f: &Noted) -> bool { is_sidecar(Path::new(&f.was)) }
 fn side_of(name: &str) -> String { sidecar(Path::new(name)).to_string_lossy().into_owned() }
 
-fn work_out(dir: &Path, mut files: Vec<Noted>, hidden: &[String], stuck: &HashSet<String>) -> Plan {
-    let there = |n: &str| is_taken(&dir.join(n));
-    new_sidecars(&mut files, there);
-    let (groups, mut lost) = groups(dir, &files);
-    let is_blocked = blocked(&groups, stuck, there);
-    let mut plan = Plan::default();
-    for (g, _) in groups.iter().zip(&is_blocked).filter(|g| !g.1) {
-        for f in g { if f.copy { plan.copies.push(f.now.clone()) } else if f.was != f.now { plan.moves.push((f.now.clone(), f.was.clone())) } }
+/// The way back for these files, except those to leave alone. A photo and its tag file go
+/// together. If something else has an old name now, they get a number after it.
+fn plan(list: &Listing, mut files: Vec<Noted>, leave: &HashSet<String>) -> CutOff {
+    new_sidecars(list, &mut files);
+    let groups = groups(list, &files, leave);
+    let is_apart = |g: &Vec<usize>| {
+        let sides: Vec<String> = g.iter().filter(|i| is_side(&files[**i])).map(|i| name_key(&files[*i].now)).collect();
+        !sides.is_empty() && g.iter().any(|i| !is_side(&files[*i]) && !sides.contains(&name_key(&side_of(&files[*i].now))))
+    };
+    let can_keep = !groups.iter().any(|g| is_apart(g) || g.iter().any(|i| is_temporary(&files[*i].now)));
+
+    let going: HashSet<usize> = groups.iter().flatten().copied().collect();
+    let left = files.iter().enumerate().filter(|(i, f)| !going.contains(i) && !f.copy && (f.now != f.was || leave.contains(&f.was))).count();
+    let vacated: HashSet<String> = going.iter().map(|i| &files[*i]).filter(|f| f.copy || f.now != f.was).map(|f| name_key(&f.now)).collect();
+    let mut taken: HashSet<String> = list.loosely.difference(&vacated).cloned().collect();
+    let old: HashSet<String> = files.iter().map(|f| name_key(&f.was)).collect();
+    let mut moves = vec![];
+    for g in &groups {
+        let own: HashSet<String> = g.iter().map(|i| &files[*i]).filter(|f| f.now == f.was).map(|f| name_key(&f.now)).collect();
+        let is_free = |n: usize, name: &String| { let k = name_key(name); if n == 1 { !taken.contains(&k) || own.contains(&k) } else { !taken.contains(&k) && !old.contains(&k) } };
+        let photo = g.iter().map(|i| &files[*i]).find(|f| !is_side(f)).map(|f| f.was.clone());
+        let new_name = |f: &Noted, n: usize| match &photo { Some(p) if n > 1 && is_side(f) => side_of(&with_number(p, n)), _ => with_number(&f.was, n) };
+        let fits = |n: &usize| g.iter().map(|i| new_name(&files[*i], *n)).chain(photo.iter().map(|p| side_of(&with_number(p, *n)))).all(|name| is_free(*n, &name));
+        let n = (1..).find(fits).unwrap_or(1);
+        // Of photos that shared one tag file, those in place stay, and one with a number takes the copy.
+        let is_shared = n > 1 && g.iter().any(|i| files[*i].copy);
+        let mut takes_copy = is_shared && g.iter().any(|i| is_side(&files[*i]) && !files[*i].copy && files[*i].now == files[*i].was);
+        for i in g {
+            let f = &mut files[*i];
+            let to = new_name(f, n);
+            if f.copy && !std::mem::take(&mut takes_copy) { moves.push((f.now.clone(), None)); continue }
+            if is_shared && !f.copy && f.now == f.was { continue }
+            f.copy = false;
+            taken.insert(name_key(&to));
+            if f.now != to { moves.push((f.now.clone(), Some(to.clone()))) }
+            f.was = to;
+        }
     }
-    let mut given: HashSet<String> = plan.moves.iter().map(|m| name_key(&m.1)).collect();
-    let is_free = |given: &HashSet<String>, n: &str| !there(n) && !given.contains(&name_key(n));
-    for (g, _) in groups.iter().zip(&is_blocked).filter(|g| *g.1) {
-        let photos = g.iter().filter(|f| !is_side(f) && f.was != f.now).count();
-        if g.iter().any(|f| stuck.contains(&f.was)) { continue }
-        if !g.iter().any(|f| is_temporary(&f.now)) && !is_apart(g) { plan.staying += photos; continue }
-        // A hidden file has to be seen again, and a photo keeps its tags, if not under the old name.
-        plan.numbered += photos.max(1);
-        plan.copies.extend(g.iter().filter(|f| f.copy && is_temporary(&f.now)).map(|f| f.now.clone()));
-        let Some(names) = (2..).map(|n| numbered(g, n)).find(|names| names.iter().all(|n| is_free(&given, &n.1))) else { continue };
-        given.extend(names.iter().map(|n| name_key(&n.1)));
-        plan.moves.extend(names);
-    }
-    plan.is_known = !plan.is_empty() || !lost.is_empty();
-    // Without notes, a file still carries its old name.
-    let known: HashSet<&str> = files.iter().map(|f| &*f.now).collect();
-    lost.extend(hidden.iter().filter(|n| !known.contains(&***n) && there(n)).cloned());
-    lost.sort();
-    for now in lost {
-        let Some(name) = carried(&now).map(visible) else { continue };
-        let Some(was) = (1..).map(|n| with_number(&name, n)).find(|n| is_free(&given, n)) else { continue };
-        given.insert(name_key(&was));
-        plan.moves.push((now.clone(), was.clone()));
-        files.retain(|f| f.now != now);
-        files.push(Noted { was, now, look: None, copy: false });
-    }
-    plan.files = files;
-    plan
+    CutOff { left, can_keep: can_keep || moves.is_empty(), ..written(&list.dir, files, moves) }
+}
+
+/// A list of changes, and the page that makes them.
+fn written(dir: &Path, files: Vec<Noted>, moves: Vec<(String, Option<String>)>) -> CutOff {
+    let all = moves.iter().map(|(a, b)| Move { from: dir.join(a), to: dir.join(b.as_ref().unwrap_or(a)), how: if b.is_some() { How::Move } else { How::Drop } }).collect();
+    // Can't fail: all these names are text.
+    let part = order::parts(all).unwrap_or_default().into_values().next().unwrap_or_default();
+    let mut changes = moves;
+    changes.sort_by(|a, b| natural(a.1.as_ref().unwrap_or(&a.0), b.1.as_ref().unwrap_or(&b.0)).then_with(|| a.cmp(b)));
+    CutOff { dir: dir.into(), changes, left: 0, can_keep: false, is_known: true, notes: None, page: Page { files, ops: part.ops, spare: part.spare, back: true } }
 }
 
 /// A photo that was tagged since may have a tag file that the notes don't know.
-fn new_sidecars(files: &mut Vec<Noted>, there: impl Fn(&str) -> bool) {
+fn new_sidecars(list: &Listing, files: &mut Vec<Noted>) {
     let known: HashSet<String> = files.iter().flat_map(|f| [name_key(&f.now), name_key(&f.was)]).collect();
-    let new: BTreeMap<String, Noted> = files.iter().filter(|f| !is_side(f) && f.was != f.now && !is_temporary(&f.now))
-        .map(|f| Noted { was: side_of(&f.was), now: side_of(&f.now), look: None, copy: false })
-        .filter(|s| !known.contains(&name_key(&s.now)) && !known.contains(&name_key(&s.was)) && there(&s.now)).map(|s| (s.now.clone(), s)).collect();
+    let new: BTreeMap<String, Noted> = files.iter().filter(|f| !is_side(f) && f.was != f.now)
+        .map(|f| Noted { was: side_of(&f.was), now: side_of(&f.now), look: list.look(&side_of(&f.now)), copy: false })
+        .filter(|s| s.look.is_some() && !known.contains(&name_key(&s.now)) && !known.contains(&name_key(&s.was))).map(|s| (s.now.clone(), s)).collect();
     files.extend(new.into_values());
 }
 
-/// The files that are still there and still the same ones. Tag files go where their photo
-/// goes, whatever is in them now. The second part are hidden copies that differ from the first one.
-fn groups(dir: &Path, files: &[Noted]) -> (Vec<Group>, Vec<String>) {
-    let mut all: BTreeMap<String, Group> = BTreeMap::new();
-    let mut lost = vec![];
-    let first: HashMap<&str, &str> = files.iter().filter(|f| !f.copy).map(|f| (&*f.was, &*f.now)).collect();
-    for f in files {
-        let Some(look) = Look::at(&dir.join(&f.now)) else { continue };
-        let is_same = is_temporary(&f.now) || is_side(f) || f.look.as_ref().is_some_and(|l| l.is_same(&look));
-        if !is_same { continue }
-        if f.copy && !first.get(&*f.was).is_some_and(|a| is_copy(&dir.join(a), &dir.join(&f.now))) {
-            if is_temporary(&f.now) { lost.push(f.now.clone()) }
-            continue;
-        }
-        all.entry(if is_side(f) { name_key(&f.was) } else { name_key(&side_of(&f.was)) }).or_default().push(f.clone());
-    }
-    // A tag file whose photo is another one now belongs to that one.
-    let with_photo: HashSet<String> = files.iter().filter(|f| !is_side(f)).map(|f| name_key(&side_of(&f.was))).collect();
-    all.retain(|k, g| !with_photo.contains(k) || g.iter().any(|f| !is_side(f) || is_temporary(&f.now)));
-    (all.into_values().collect(), lost)
+/// What goes back together, if anything: a photo and its tag file, or the RAW photos of one
+/// shot and theirs. Only files that are there and still the same ones; tag files go where
+/// their photo goes, whatever is in them now.
+fn groups(list: &Listing, files: &[Noted], leave: &HashSet<String>) -> Vec<Vec<usize>> {
+    let mut all: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (i, f) in files.iter().enumerate() { all.entry(if is_side(f) { name_key(&f.was) } else { name_key(&side_of(&f.was)) }).or_default().push(i) }
+    let same_as_first = |g: &[usize], copy: &Noted| g.iter().map(|i| &files[*i]).any(|f| is_side(f) && !f.copy && is_copy(&list.dir.join(&f.now), &list.dir.join(&copy.now)));
+    all.into_values().filter_map(|mut g| {
+        // A copy with other tags in it by now would lose them.
+        if g.iter().map(|i| &files[*i]).any(|f| leave.contains(&f.was) || f.copy && !same_as_first(&g, f)) { return None }
+        let is_known = |f: &Noted| list.look(&f.now).is_some_and(|l| is_temporary(&f.now) || f.look.as_ref().is_none_or(|was| was.distance(&l) < 2));
+        let photos: Vec<bool> = g.iter().map(|i| &files[*i]).filter(|f| !is_side(f)).map(is_known).collect();
+        g.retain(|i| { let f = &files[*i]; is_known(f) && (!is_side(f) || photos.is_empty()) || is_side(f) && (photos.contains(&true) || is_temporary(&f.now)) && list.look(&f.now).is_some() });
+        g.iter().any(|i| files[*i].copy || files[*i].now != files[*i].was).then_some(g)
+    }).collect()
 }
 
 /// Whether `new` is a copy of `old`, or as much of one as was made.
@@ -319,41 +302,53 @@ fn is_copy(old: &Path, new: &Path) -> bool {
     read(old).is_ok_and(|a| read(new).is_ok_and(|b| a.starts_with(&b)))
 }
 
-/// The groups that can't have their old names: something else has one of them, or a group that has to stay itself.
-fn blocked(groups: &[Group], stuck: &HashSet<String>, there: impl Fn(&str) -> bool) -> Vec<bool> {
-    let goes = |f: &&Noted| f.copy || f.was != f.now;
-    let leaving: HashSet<String> = groups.iter().flatten().filter(goes).map(|f| name_key(&f.now)).collect();
-    let (mut waiting, mut all, mut next) = (HashMap::<String, Vec<usize>>::new(), vec![false; groups.len()], vec![]);
-    for (i, g) in groups.iter().enumerate() {
-        let own: HashSet<String> = g.iter().map(|f| name_key(&f.now)).collect();
-        // No photo gets the tags of another one either.
-        let wanted = g.iter().filter(|f| !f.copy && goes(f)).flat_map(|f| [Some(f.was.clone()), (!is_side(f)).then(|| side_of(&f.was))]).flatten();
-        for name in wanted {
-            let k = name_key(&name);
-            if own.contains(&k) { continue }
-            if there(&name) && !leaving.contains(&k) { next.push(i) }
-            waiting.entry(k).or_default().push(i);
-        }
-        if g.iter().any(|f| stuck.contains(&f.was)) { next.push(i) }
-    }
-    while let Some(i) = next.pop() {
-        if std::mem::replace(&mut all[i], true) { continue }
-        for f in &groups[i] { next.extend(waiting.get(&name_key(&f.now)).into_iter().flatten()) }
-    }
-    all
+/// The names in a folder that BridgeCraft made.
+fn ours(dir: &Path) -> Vec<String> { Listing::of(dir).map_or(vec![], |l| l.names.into_iter().filter(|n| is_temporary(n)).collect()) }
+
+/// Hidden files without notes, say from another computer. Each gets the name it carries, with
+/// a number if that is taken. They wait until nothing happened here for a while: it may be renaming.
+fn hidden(list: &Listing, mut ours: Vec<String>) -> Option<CutOff> {
+    ours.retain(|n| carried(n).is_some() && list.names.contains(n));
+    if ours.is_empty() || !is_quiet(&list.dir, &ours) { return None }
+    // Tag files come first, and never go to a photo that is there: it may have others.
+    ours.sort_by_key(|n| (!is_sidecar(Path::new(carried(n).unwrap_or(n))), n.clone()));
+    let tags: HashSet<String> = list.names.iter().map(|n| name_key(&side_of(n))).collect();
+    let mut taken = list.loosely.clone();
+    let mut last: HashMap<String, usize> = HashMap::new();
+    let files: Vec<Noted> = ours.into_iter().map(|now| {
+        let name = visible(carried(&now).unwrap_or(&now));
+        let is_free = |n: &usize| {
+            #[cfg(test)]
+            super::tests::TRIES.set(super::tests::TRIES.get() + 1);
+            let k = name_key(&with_number(&name, *n));
+            !taken.contains(&k) && !tags.contains(&k)
+        };
+        let n = (last.get(&name_key(&name)).map_or(1, |n| n + 1)..).find(is_free).unwrap_or(1);
+        last.insert(name_key(&name), n);
+        let was = with_number(&name, n);
+        taken.insert(name_key(&was));
+        Noted { look: list.look(&now), was, now, copy: false }
+    }).collect();
+    let moves = files.iter().map(|f| (f.now.clone(), Some(f.was.clone()))).collect();
+    Some(CutOff { is_known: false, ..written(&list.dir, files, moves) })
 }
 
-/// Whether a photo was cut off from its tag file.
-fn is_apart(g: &Group) -> bool {
-    let sides: HashSet<String> = g.iter().filter(|f| is_side(f)).map(|f| name_key(&f.now)).collect();
-    !sides.is_empty() && g.iter().any(|f| !is_side(f) && !sides.contains(&name_key(&side_of(&f.now))))
-}
+/// For this many seconds. Only tests change it.
+#[doc(hidden)]
+pub static QUIET: AtomicU64 = AtomicU64::new(600);
 
-/// Names for a whole group with a number after them. A tag file that was copied stays where others still need it.
-fn numbered(g: &Group, n: usize) -> Vec<(String, String)> {
-    let (photo, is_shared) = (g.iter().find(|f| !is_side(f)), g.iter().any(|f| f.copy));
-    g.iter().filter(|f| !f.copy && !(is_shared && is_side(f) && f.was == f.now)).map(|f| (f.now.clone(), match photo { Some(p) if is_side(f) => side_of(&with_number(&p.was, n)), _ => with_number(&f.was, n) })).collect()
+/// Whether nothing got another name here for ten minutes.
+fn is_quiet(dir: &Path, names: &[String]) -> bool {
+    let long = Duration::from_secs(QUIET.load(Relaxed));
+    let is_old = |t: SystemTime| clock::now().duration_since(t).is_ok_and(|d| d >= long);
+    fs::metadata(dir).and_then(|m| m.modified()).is_ok_and(is_old) && names.iter().all(|n| { let p = dir.join(n); fs::symlink_metadata(&p) }.is_ok_and(|m| changed(&m).is_none_or(is_old)))
 }
+/// When something about a file changed last, its name included. Windows doesn't say.
+#[cfg(unix)]
+fn changed(m: &fs::Metadata) -> Option<SystemTime> { Some(SystemTime::UNIX_EPOCH + Duration::from_secs(std::os::unix::fs::MetadataExt::ctime(m).try_into().ok()?)) }
+#[cfg(not(unix))]
+fn changed(_: &fs::Metadata) -> Option<SystemTime> { None }
+
 /// The name that a hidden file carries. It comes from the folder, so it may be no name to use, or not show what it is.
 fn visible(name: &str) -> String {
     if check_name(name).is_ok() && !name.contains(unseen) { return name.into() }

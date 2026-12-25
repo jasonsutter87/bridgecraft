@@ -45,17 +45,19 @@ impl Bridge {
     pub fn put_back_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         const TALLEST: f32 = 220.0;
         let Some(c) = self.cut_off_here() else { return acts.push(Act::Ask(Dialog::None)) };
-        ui.label(format!("This changes {}, tag files included:", count(c.changes.len(), "file")));
+        let is_empty = c.changes.is_empty();
+        ui.label(if is_empty { "No name can be put back.".into() } else { format!("This changes {}, tag files included:", count(c.changes.len(), "file")) });
         let row = ui.text_style_height(&TextStyle::Body);
         ScrollArea::vertical().max_height(TALLEST).auto_shrink([false, true]).show_rows(ui, row, c.changes.len(), |ui, range| {
             for change in &c.changes[range] { ui.add(Label::new(change_text(change)).truncate()); }
         });
-        if c.staying > 0 { ui.label(format!("{} their new names, because something else has the old ones.", if c.staying == 1 { "1 file keeps".into() } else { format!("{} files keep", c.staying) })); }
+        if c.left > 0 { ui.label(format!("{} the name now in place, because of a change since, or because BridgeCraft can't tell which is which.", if c.left == 1 { "1 file keeps".into() } else { format!("{} files keep", c.left) })); }
         ui.weak("Tags stay with their files, and nothing is replaced.");
+        if c.can_keep { ui.weak("If you keep these names, the old ones are forgotten."); }
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            if ui.button(if c.is_known { "Put back" } else { "Show again" }).clicked() { acts.push(Act::PutBack) }
-            if c.is_known && ui.button("Keep these names").on_hover_text("Leaves every file as it is now. The old names are forgotten").clicked() { acts.push(Act::KeepNames) }
+            if !is_empty && ui.button(if c.is_known { "Put back" } else { "Show again" }).clicked() { acts.push(Act::PutBack) }
+            if c.can_keep && ui.button("Keep these names").clicked() { acts.push(Act::KeepNames) }
             if ui.button("Later").clicked() { acts.push(Act::Ask(Dialog::None)) }
         });
     }
@@ -64,7 +66,7 @@ impl Bridge {
         let done = if self.cut_off_here().is_none_or(|c| c.is_known) { "The old names are back" } else { "The hidden files are here again" };
         self.end_cut_off(move |c, home| rename::put_back(c, home).map(|_| done));
     }
-    pub fn keep_names(&mut self) { self.end_cut_off(|c, home| rename::keep(&c.dir, home).map(|_| "The names stay as they are")) }
+    pub fn keep_names(&mut self) { self.end_cut_off(|c, home| rename::keep(c, home).map(|_| "The names stay as they are")) }
 
     fn end_cut_off(&mut self, work: impl FnOnce(&CutOff, &Path) -> Result<&'static str, String> + Send + 'static) {
         self.forms.dialog = Dialog::None;

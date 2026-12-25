@@ -6,14 +6,12 @@ mod order;
 use crate::drives::is_drive;
 use crate::entry::ext_of;
 use crate::{disk as fs, files};
-use crate::fsutil::{carried, is_taken, is_temporary, name_of};
+use crate::fsutil::{is_taken, is_temporary, name_of};
 use crate::meta::{all_in, by_sidecar_of, sidecar};
-use back::{carry_out, Left};
-pub use back::{cut_off, in_the_way, keep, put_back, CutOff};
+pub use back::{cut_off, in_the_way, keep, put_back, CutOff, QUIET};
 use notes::{Look, Noted, Notes, Page};
 use order::Part;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::io;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -180,7 +178,7 @@ fn drop_doubles(files: &[Move], sides: &mut Vec<Move>) {
 }
 
 /// A rename under way in one folder.
-struct Running { dir: PathBuf, page: Page, done: usize, notes: Option<Notes> }
+struct Running { dir: PathBuf, page: Page, notes: Notes }
 
 impl Running {
     fn start(dir: PathBuf, part: Part, home: &Path) -> Result<Running, String> {
@@ -189,56 +187,52 @@ impl Running {
         let mut seen = HashSet::new();
         let files = part.ops.iter().filter(first).filter(|op| seen.insert(&op.from))
             .map(|op| Noted { was: op.from.clone(), now: op.from.clone(), look: Look::at(&dir.join(&op.from)), copy: false }).collect();
-        let page = Page { files, ops: part.ops, spare: part.spare };
+        let page = Page { files, ops: part.ops, spare: part.spare, back: false };
         let notes = back::begin(home, &dir, &page)?;
-        Ok(Running { dir, page, done: 0, notes })
+        Ok(Running { dir, page, notes })
     }
-    /// One change on the disk. False when there is none left.
-    fn step(&mut self) -> Result<bool, String> {
-        let Some(op) = self.page.ops.get(self.done) else { return Ok(false) };
-        carry_out(&self.dir, op).map_err(|e| {
-            let to = Path::new(plain_name(&op.to));
-            if e.kind() != io::ErrorKind::AlreadyExists { return format!("{}: {e}", name_of(to)) }
-            format!("{} {}", name_of(to), if is_sidecar(to) { "already exists with other tags" } else { "already exists" })
-        })?;
-        self.done += 1;
-        if let Some(n) = &mut self.notes { n.tick() }
-        Ok(true)
+    fn go(&mut self) -> Result<(), String> {
+        let (page, done) = back::carry_out(&self.dir, self.page.clone(), &mut self.notes);
+        self.page = page;
+        done
     }
-    /// An identical sidecar is in place, so the spare ones aren't needed.
-    fn finish(self, home: &Path) { back::end(self.notes, &self.dir, &self.page.spare, home) }
-    fn take_back(mut self, home: &Path) -> Left {
-        let left = back::restore(&self.dir, back::after(&self.page, self.done), &[], &mut self.notes);
-        if left.is_all() { back::end(self.notes, &self.dir, &[], home) }
-        left
+    /// The same way back as for a rename that was cut off, once everything was done.
+    fn undo(&mut self) {
+        let files = back::after(&self.page, self.page.ops.len());
+        if let Some(p) = back::way_back(&self.dir, files, &HashSet::new(), &mut self.notes) { self.page = p; let _ = self.go(); }
     }
 }
 
-/// Swaps work too. Any failure puts everything back.
+fn parts(steps: &[Step]) -> Result<BTreeMap<PathBuf, Part>, String> { order::parts(moves(steps, &folders(steps, all_in))) }
+
+/// Swaps work too. If the disk refuses something, the names go back as far as they can.
 /// Applying `undo` of the steps takes it back. `home` is BridgeCraft's own folder.
 pub fn apply(steps: &[Step], home: &Path) -> Result<(), String> {
-    no_drives(steps)?;
     let mut all = vec![];
-    let done = order::parts(moves(steps, &folders(steps, all_in)))?.into_iter().try_for_each(|(dir, part)| Running::start(dir, part, home).map(|r| all.push(r)))
-        .and_then(|_| all.iter_mut().try_for_each(|r| { while r.step()? {} Ok(()) }));
-    let Err(e) = done else { for r in all { r.finish(home) } return Ok(()) };
-    let mut left = Left::default();
-    for r in all.into_iter().rev() { left.add(r.take_back(home)) }
-    Err([e, left.text()].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("; "))
+    let ready = no_drives(steps).and_then(|_| parts(steps)).and_then(|p| p.into_iter().try_for_each(|(dir, part)| Running::start(dir, part, home).map(|r| all.push(r))));
+    let old: Vec<(PathBuf, Vec<Noted>)> = all.iter().map(|r| (r.dir.clone(), r.page.files.clone())).collect();
+    let mut gone = 0;
+    let done = ready.and_then(|_| all.iter_mut().try_for_each(|r| { r.go()?; gone += 1; Ok(()) }));
+    if done.is_err() { for r in all[..gone].iter_mut().rev() { r.undo() } }
+    for r in all { back::settle(&r.dir, &r.page, r.notes, home); }
+    done.map_err(|e| refused(&e, &old))
+}
+
+/// Why a rename was refused, and what is true about the names now, as far as it can be seen.
+fn refused(why: &str, old: &[(PathBuf, Vec<Noted>)]) -> String {
+    let is_or_are = |n| if n == 1 { "1 file has".to_owned() } else { format!("{n} files have") };
+    match old.iter().map(|(d, f)| back::misnamed(d, f)).sum::<Option<usize>>() {
+        Some(0) => format!("Nothing was renamed: {why}"),
+        Some(n) => format!("The rename stopped halfway: {why}. {} another name than before. Open this folder again to see what can be put back", is_or_are(n)),
+        None => format!("The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back"),
+    }
 }
 
 /// Leaves a rename as it is when the program ends after this many parts. For the tests of other crates.
-#[cfg(debug_assertions)]
-pub fn stop_after(parts: usize, steps: &[Step], home: &Path) -> Result<(), String> {
-    for (dir, part) in order::parts(moves(steps, &folders(steps, all_in)))? {
-        let mut r = Running::start(dir, part, home)?;
-        for _ in 0..parts { r.step()?; }
-    }
-    Ok(())
+#[doc(hidden)]
+pub fn stop_after(done: usize, steps: &[Step], home: &Path) -> Result<(), String> {
+    parts(steps)?.into_iter().map(|(dir, part)| Running::start(dir, part, home)).collect::<Result<Vec<_>, _>>()?.iter().try_for_each(|r| r.page.ops.iter().take(done).try_for_each(|op| back::one(&r.dir, op)))
 }
-
-/// The name of a file as a person knows it, also while it is hidden halfway a rename.
-fn plain_name(name: &str) -> &str { carried(name).unwrap_or(name) }
 
 fn is_sidecar(p: &Path) -> bool { ext_of(p) == "xmp" }
 

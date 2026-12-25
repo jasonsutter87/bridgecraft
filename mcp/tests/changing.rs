@@ -131,7 +131,7 @@ fn a_rename_that_was_cut_off_is_in_the_way_and_uses_up_no_plan() {
     let mut c = p.start(OLD);
     let v = c.ok("rename_preview", json!({ "paths": [files[2]], "pattern": "trip" }));
     let swap = [(&files[0], "b.jpg"), (&files[1], "a.jpg")].map(|(f, to)| rename::Step { from: f.clone(), to: f.with_file_name(to) });
-    rename::stop_after(3, &swap, &p.home).unwrap();
+    rename::stop_after(2, &swap, &p.home).unwrap();
     for (tool, about) in [("rename_preview", json!({ "paths": [files[2]], "pattern": "x" })), ("rename_apply", json!({ "plan": v["plan"] }))] { assert!(c.refused(tool, about).contains("cut off"), "{tool}") }
     rename::put_back(&rename::cut_off(&p.inside, &[], &p.home).unwrap(), &p.home).unwrap();
     assert_eq!(c.ok("rename_apply", json!({ "plan": v["plan"] }))["renamed"], v["renames"]);
