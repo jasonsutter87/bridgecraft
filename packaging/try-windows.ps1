@@ -35,6 +35,7 @@ Must 'the Start menu has it' ((New-Object -ComObject WScript.Shell).CreateShortc
 Must 'Windows lists it' ((Get-ItemProperty "HKCU:\$listed").DisplayName -eq 'BridgeCraft')
 Must 'for this person only' (-not (Test-Path "HKLM:\$listed"))
 Copy-Item "$Mesa\*.dll" $folder; Copy-Item "$Mesa\*.dll" "$scratch\BridgeCraft"
+$p = Start-Process $app "`"$pictures`"" -PassThru; Start-Sleep 8; $p.Refresh(); if ($p.HasExited) { '{0:X}' -f $p.ExitCode; Get-WinEvent -LogName Application -MaxEvents 5 | Format-List Message } else { 'still runs'; $p.Kill() }
 Starts $app
 Starts "$scratch\BridgeCraft\BridgeCraft.exe"
 

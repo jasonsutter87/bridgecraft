@@ -4,7 +4,7 @@
 use flate2::read::GzDecoder;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Read};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 const BLOCK: usize = 512;
 const MOST_FILES: usize = 200;
@@ -46,12 +46,13 @@ impl Entry {
         if octal(&head[SUM])? != sum { return Err(odd("a file's name is wrong")) }
         let folder = match head[156] { b'0' => false, b'5' => true, _ => return Err(odd("it has a link or something else that isn't a file")) };
         let (start, name) = (text(&head[345..500])?, text(&head[..100])?);
-        let path = PathBuf::from(if start.is_empty() { name.into() } else { format!("{start}/{name}") });
-        if !path.components().all(|c| matches!(c, Component::Normal(n) if n.to_str().is_some_and(is_plain))) || path.as_os_str().is_empty() { return Err(odd("a file has an odd name")) }
-        Ok(Entry { path, size: octal(&head[124..136])?, folder, program: octal(&head[100..108])? & 0o100 != 0 })
+        let path = if start.is_empty() { name.into() } else { format!("{start}/{name}") };
+        let path = if folder { path.trim_end_matches('/') } else { &path };
+        if !path.split('/').all(is_plain) { return Err(odd("a file has an odd name")) }
+        Ok(Entry { path: path.into(), size: octal(&head[124..136])?, folder, program: octal(&head[100..108])? & 0o100 != 0 })
     }
 }
 
-fn is_plain(name: &str) -> bool { !name.starts_with('.') && !name.ends_with('.') && name.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)) }
+fn is_plain(name: &str) -> bool { !name.is_empty() && !name.starts_with('.') && !name.ends_with('.') && name.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)) }
 fn text(b: &[u8]) -> io::Result<&str> { std::str::from_utf8(b.split(|b| *b == 0).next().unwrap_or_default()).map_err(|_| odd("a file has an odd name")) }
 fn octal(b: &[u8]) -> io::Result<u64> { u64::from_str_radix(text(b)?.trim(), 8).map_err(|_| odd("a number is wrong")) }
