@@ -135,12 +135,15 @@ pub fn mount_points() -> Vec<std::path::PathBuf> {
     }).collect()
 }
 
+/// A path the way that the system's own functions take it.
+#[cfg(unix)]
+fn c_name(p: &Path) -> io::Result<std::ffi::CString> { Ok(std::ffi::CString::new(std::os::unix::ffi::OsStrExt::as_bytes(p.as_os_str()))?) }
+
 /// How many bytes the disk of this folder still has room for.
 #[cfg(unix)]
 #[allow(clippy::unnecessary_cast)] // the types differ between systems
 pub fn room(folder: &Path) -> Option<u64> {
-    use std::os::unix::ffi::OsStrExt;
-    let name = std::ffi::CString::new(folder.as_os_str().as_bytes()).ok()?;
+    let name = c_name(folder).ok()?;
     let mut about = std::mem::MaybeUninit::<libc::statvfs>::zeroed();
     // SAFETY: the name is live and zero-ended, and all zeros is a valid record, should the call fail.
     let about = unsafe { if libc::statvfs(name.as_ptr(), about.as_mut_ptr()) != 0 { return None } about.assume_init() };
@@ -190,6 +193,13 @@ pub fn as_private(new: &mut OpenOptions, old: &Metadata) {
     use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
     new.mode(old.permissions().mode());
 }
+/// Windows keeps marks such as Hidden in the file itself.
+#[cfg(windows)]
+pub fn as_private(new: &mut OpenOptions, old: &Metadata) {
+    use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+    const HIDDEN_SYSTEM_ARCHIVE: u32 = 0x2 | 0x4 | 0x20;
+    new.attributes(old.file_attributes() & HIDDEN_SYSTEM_ARCHIVE);
+}
 /// For what only this user should read. On Windows the user's own folder sees to that.
 pub fn for_us_only(new: &mut OpenOptions) {
     #[cfg(unix)]
@@ -205,14 +215,6 @@ pub fn close_to_others(path: &Path) {
       let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)); }
     #[cfg(windows)]
     { let _ = path; }
-}
-
-/// Windows keeps marks such as Hidden in the file itself.
-#[cfg(windows)]
-pub fn as_private(new: &mut OpenOptions, old: &Metadata) {
-    use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
-    const HIDDEN_SYSTEM_ARCHIVE: u32 = 0x2 | 0x4 | 0x20;
-    new.attributes(old.file_attributes() & HIDDEN_SYSTEM_ARCHIVE);
 }
 
 /// Copies them to the new file before it takes the old one's place. Not every
@@ -278,38 +280,32 @@ pub fn swap_and_keep(new: &Path, at: &Path, kept: &Path) -> io::Result<()> {
 /// Gives a file or folder a new name, and fails if anything already has it: a
 /// link that leads nowhere too, and a file that appeared a moment ago.
 /// `Unsupported` if this disk or system has no way to promise that.
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
-    use std::os::unix::ffi::OsStrExt;
-    let text = |p: &Path| std::ffi::CString::new(p.as_os_str().as_bytes());
-    let (from, to) = (text(from)?, text(to)?);
-    // SAFETY: both names are live, zero-ended strings.
-    #[cfg(target_os = "macos")]
-    let done = unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_EXCL) };
-    // SAFETY: the same, and the names are taken as they are.
-    #[cfg(target_os = "linux")]
-    let done = unsafe { libc::syscall(libc::SYS_renameat2, libc::AT_FDCWD, from.as_ptr(), libc::AT_FDCWD, to.as_ptr(), libc::RENAME_NOREPLACE) };
-    if done == 0 { return Ok(()) }
-    Err(last_error())
-}
-/// `Unsupported` if this disk or system can't do it at all.
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-fn last_error() -> io::Error {
-    let e = io::Error::last_os_error();
-    let cannot = e.raw_os_error().is_some_and(|n| n == libc::EINVAL || n == libc::ENOTSUP || n == libc::ENOSYS);
-    if cannot { io::ErrorKind::Unsupported.into() } else { e }
-}
+#[cfg(target_os = "macos")]
+pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> { rename_as(from, to, libc::RENAME_EXCL) }
+#[cfg(target_os = "linux")]
+pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> { rename_as(from, to, libc::RENAME_NOREPLACE) }
+
 /// Swaps two folders or files in one step, so that both names always lead to something.
 #[cfg(target_os = "macos")]
-pub fn exchange(a: &Path, b: &Path) -> io::Result<()> {
-    use std::os::unix::ffi::OsStrExt;
-    let text = |p: &Path| std::ffi::CString::new(p.as_os_str().as_bytes());
-    let (a, b) = (text(a)?, text(b)?);
-    // SAFETY: both names are live, zero-ended strings.
-    if unsafe { libc::renamex_np(a.as_ptr(), b.as_ptr(), libc::RENAME_SWAP) } == 0 { Ok(()) } else { Err(last_error()) }
-}
+pub fn exchange(a: &Path, b: &Path) -> io::Result<()> { rename_as(a, b, libc::RENAME_SWAP) }
 #[cfg(not(target_os = "macos"))]
 pub fn exchange(_: &Path, _: &Path) -> io::Result<()> { Err(io::ErrorKind::Unsupported.into()) }
+
+/// The system's own rename, told how. `Unsupported` if this disk or system can't do it that way.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn rename_as(from: &Path, to: &Path, how: libc::c_uint) -> io::Result<()> {
+    let (from, to) = (c_name(from)?, c_name(to)?);
+    // SAFETY: both names are live, zero-ended strings.
+    #[cfg(target_os = "macos")]
+    let done = unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), how) };
+    // SAFETY: the same, and the names are taken as they are.
+    #[cfg(target_os = "linux")]
+    let done = unsafe { libc::syscall(libc::SYS_renameat2, libc::AT_FDCWD, from.as_ptr(), libc::AT_FDCWD, to.as_ptr(), how) };
+    if done == 0 { return Ok(()) }
+    let e = io::Error::last_os_error();
+    let cannot = e.raw_os_error().is_some_and(|n| n == libc::EINVAL || n == libc::ENOTSUP || n == libc::ENOSYS);
+    Err(if cannot { io::ErrorKind::Unsupported.into() } else { e })
+}
 /// The plain form of a path has a length limit; the one Rust gives for a folder doesn't.
 #[cfg(windows)]
 fn long(p: &Path) -> io::Result<windows::core::HSTRING> {
