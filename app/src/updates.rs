@@ -1,0 +1,272 @@
+//! Looks for a new version, fetches it, and puts it in place when the person says so.
+//! It all happens on a thread of its own. What may be trusted is decided in the core;
+//! docs/UPDATES.md says what is asked for and when.
+use crate::app::Bridge;
+use bridgecraft_core::update::place::{started, turn, Place};
+use bridgecraft_core::update::{Keys, News, Offer, Seen, Signed, Version, MANIFEST, MANIFEST_SIGNATURE, MOST_MANIFEST, PLATFORM};
+use bridgecraft_core::{files, fsutil};
+use eframe::egui;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+const RELEASES: &str = "https://github.com/jasonsutter87/bridgecraft/releases";
+const DAY: u64 = 24 * 60 * 60;
+/// How often it is looked whether a day has gone by. If GitHub couldn't be reached, this is when it is tried again.
+const NAP: Duration = Duration::from_secs(60 * 60);
+const PACKAGE: &str = "package";
+
+/// Gets a file of at most so many bytes. Tests bring their own.
+pub type Fetch = Arc<dyn Fn(&str, u64) -> Result<Vec<u8>, String> + Send + Sync>;
+
+/// What updates depend on.
+#[derive(Clone)]
+pub struct Source {
+    pub fetch: Fetch,
+    /// Without keys nothing is ever asked for.
+    pub keys: Option<Keys>,
+    pub now: Version,
+    /// Where this copy is, or why it can't replace itself.
+    pub place: Result<Place, String>,
+    pub platform: Option<&'static str>,
+    /// Seconds since 1970.
+    pub clock: Arc<dyn Fn() -> u64 + Send + Sync>,
+    /// How long after the start the first look is.
+    pub first: Duration,
+    /// How long a new version has to start.
+    pub patience: Duration,
+    /// Installs without waiting for a click, to try updates out.
+    pub at_once: bool,
+}
+
+impl Source {
+    pub fn real() -> Source {
+        // Not every copy at the same moment, and not while the window is just opening.
+        let first = Duration::from_secs(10 + u64::from(std::process::id()) % 50);
+        let place = std::env::current_exe().map_err(|e| e.to_string()).and_then(|p| Place::of(&if cfg!(windows) { p } else { p.canonicalize().unwrap_or(p) }));
+        let real = Source {
+            fetch: Arc::new(crate::net::from_github), keys: Keys::built_in(), now: Version::of_this_app(), place, platform: PLATFORM,
+            clock: Arc::new(|| SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()), first, patience: Duration::from_secs(40), at_once: false,
+        };
+        #[cfg(feature = "test-updates")]
+        if let Some(d) = std::env::var_os("BRIDGECRAFT_TEST_UPDATES") { return real.for_a_trial(Path::new(&d)) }
+        real
+    }
+
+    /// With the keys and the server that a folder names. Never part of a release.
+    #[cfg(feature = "test-updates")]
+    fn for_a_trial(self, folder: &Path) -> Source {
+        let text = |n: &str| String::from_utf8_lossy(&files::read(&folder.join(n), MOST_MANIFEST).unwrap_or_default()).into_owned();
+        let server = text("server").trim().to_owned();
+        let fetch: Fetch = Arc::new(move |url, most| crate::net::from_github(&url.replace(RELEASES, &server), most));
+        Source { fetch, keys: Keys::read(&text("main.pub"), &text("spare.pub")), first: Duration::from_secs(1), at_once: true, ..self }
+    }
+}
+
+/// How far it is. The window only reads this.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum Stage {
+    #[default]
+    Quiet,
+    Looking,
+    Fetching(Version),
+    /// It can be installed.
+    Ready(Version),
+    /// It is there, and this is how to get it.
+    ByHand(Version, String),
+    Installing(Version),
+    /// The new version runs, so this one can close.
+    Replaced,
+}
+
+#[derive(Default)]
+struct Board { stage: Stage, message: Option<String> }
+
+enum Ask { Look, Install(PathBuf) }
+
+pub struct Updates { board: Arc<Mutex<Board>>, ask: Option<mpsc::Sender<Ask>>, config: PathBuf }
+
+/// There when the person said that BridgeCraft shouldn't look by itself. It holds nothing.
+fn refusal(config: &Path) -> PathBuf { config.join("updates-off") }
+
+impl Updates {
+    pub fn new(ctx: &egui::Context, config: PathBuf, source: Source) -> Updates {
+        let board = Arc::new(Mutex::new(Board::default()));
+        let Some(keys) = source.keys.clone() else { return Updates { board, ask: None, config } };
+        let (ask, asked) = mpsc::channel();
+        let worker = Worker { keys, source, config: config.clone(), board: board.clone(), ctx: ctx.clone(), ready: None };
+        let running = std::thread::Builder::new().name("updates".into()).spawn(move || worker.run(&asked));
+        Updates { board, ask: running.is_ok().then_some(ask), config }
+    }
+
+    /// Whether this copy can look for updates at all.
+    pub fn can(&self) -> bool { self.ask.is_some() }
+    pub fn stage(&self) -> Stage { self.board.lock().unwrap().stage.clone() }
+    pub fn by_itself(&self) -> bool { !refusal(&self.config).exists() }
+    pub fn set_by_itself(&self, on: bool) -> io::Result<()> {
+        let file = refusal(&self.config);
+        if on { return fsutil::remove_if_there(&file) }
+        std::fs::create_dir_all(&self.config)?;
+        fsutil::replace(&file, b"")
+    }
+    fn send(&self, a: Ask) { if let Some(s) = &self.ask { let _ = s.send(a); } }
+}
+
+struct Worker { source: Source, keys: Keys, config: PathBuf, board: Arc<Mutex<Board>>, ctx: egui::Context, ready: Option<Offer> }
+
+impl Worker {
+    /// Until the window closes.
+    fn run(mut self, asked: &mpsc::Receiver<Ask>) {
+        self.take_up();
+        let mut wait = self.source.first;
+        loop {
+            match asked.recv_timeout(wait) {
+                Ok(Ask::Look) => self.look(true),
+                Ok(Ask::Install(open)) => self.install(&open),
+                Err(RecvTimeoutError::Timeout) => { self.tidy(); if self.is_due() { self.look(false) } }
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+            wait = NAP;
+            if self.source.at_once && self.ready.is_some() { self.install(&self.config.clone()) }
+        }
+    }
+
+    fn file(&self, name: &str) -> PathBuf { self.config.join("updates").join(name) }
+    fn show(&self, stage: Stage, message: Option<String>) {
+        let mut b = self.board.lock().unwrap();
+        b.stage = stage;
+        if message.is_some() { b.message = message }
+        drop(b);
+        self.ctx.request_repaint();
+    }
+
+    fn is_due(&self) -> bool {
+        if refusal(&self.config).exists() { return false }
+        let (last, now) = (files::read(&self.file("looked"), 100).ok().and_then(|b| String::from_utf8(b).ok()?.parse::<u64>().ok()), (self.source.clock)());
+        // A clock that was set back doesn't keep us from looking for years.
+        last.is_none_or(|l| now < l || now - l >= DAY)
+    }
+
+    /// Clears away what the last update left, once no other window needs it.
+    fn tidy(&self) {
+        let (Ok(place), Some(_turn)) = (&self.source.place, turn(&self.config)) else { return };
+        place.tidy();
+    }
+
+    /// `asked` if the person wants to know. Otherwise only good news is told.
+    fn look(&mut self, asked: bool) {
+        let before = self.board.lock().unwrap().stage.clone();
+        if asked { self.show(Stage::Looking, None) }
+        let (stage, text) = match self.find() {
+            Ok(News::None) => (Stage::Quiet, format!("BridgeCraft {} is the newest version", self.source.now)),
+            Ok(News::ByHand(v)) => {
+                let how = self.source.place.clone().err().unwrap_or_else(|| "Download the new version and install it like the first time".into());
+                (Stage::ByHand(v, how), format!("BridgeCraft {v} is out"))
+            }
+            Ok(News::Offer(o)) => { let v = o.version; self.ready = Some(o); (Stage::Ready(v), format!("BridgeCraft {v} is ready to install")) }
+            // What was ready before still is.
+            Err(e) => (if matches!(before, Stage::Ready(_) | Stage::ByHand(..)) { before } else { Stage::Quiet }, format!("Couldn't look for updates: {e}")),
+        };
+        self.show(stage, asked.then_some(text));
+    }
+
+    /// Asks GitHub, and fetches the package if there is something newer.
+    fn find(&self) -> Result<News, String> {
+        let _turn = turn(&self.config).ok_or("another window is doing that now")?;
+        let get = |name: &str| (self.source.fetch)(&format!("{RELEASES}/latest/download/{name}"), MOST_MANIFEST);
+        let (manifest, signature) = (get(MANIFEST)?, get(MANIFEST_SIGNATURE)?);
+        let signed = Signed::open(&manifest, &signature, &self.keys)?;
+        let mut seen = Seen::read(&self.file("seen"));
+        seen.take(&signed)?;
+        seen.save(&self.file("seen")).map_err(|e| e.to_string())?;
+        fsutil::replace_private(&self.file("looked"), (self.source.clock)().to_string().as_bytes()).map_err(|e| e.to_string())?;
+        // A copy that can't replace itself has no use for a package.
+        let news = signed.news(self.source.now, self.source.platform.filter(|_| self.source.place.is_ok()))?;
+        let News::Offer(o) = &news else { return Ok(news) };
+        if self.kept(o).is_err() {
+            self.show(Stage::Fetching(o.version), None);
+            let package = (self.source.fetch)(&format!("{RELEASES}/download/v{}/{}", o.version, o.package.name), o.package.size)?;
+            o.check(&package, &self.keys)?;
+            for (name, bytes) in [(PACKAGE, &package), (MANIFEST, &manifest), (MANIFEST_SIGNATURE, &signature)] {
+                fsutil::replace_private(&self.file(name), bytes).map_err(|e| format!("it can't be kept: {e}"))?;
+            }
+        }
+        Ok(news)
+    }
+
+    /// The package that was fetched before, checked anew each time.
+    fn kept(&self, o: &Offer) -> Result<Vec<u8>, String> {
+        let package = files::read(&self.file(PACKAGE), o.package.size).map_err(|e| e.to_string())?;
+        o.check(&package, &self.keys).map(|_| package)
+    }
+
+    /// Goes on with what another window or an earlier start has fetched. This asks for nothing.
+    fn take_up(&mut self) {
+        let Some(_turn) = turn(&self.config) else { return };
+        let read = |name| files::read(&self.file(name), MOST_MANIFEST).ok();
+        let Some((manifest, signature)) = read(MANIFEST).zip(read(MANIFEST_SIGNATURE)) else { return };
+        let news = Signed::open(&manifest, &signature, &self.keys).and_then(|s| { Seen::read(&self.file("seen")).take(&s)?; s.news(self.source.now, self.source.platform.filter(|_| self.source.place.is_ok())) });
+        match news {
+            Ok(News::Offer(o)) if self.kept(&o).is_ok() => { self.show(Stage::Ready(o.version), None); self.ready = Some(o) }
+            _ => for name in [MANIFEST, MANIFEST_SIGNATURE, PACKAGE] { let _ = fsutil::remove_if_there(&self.file(name)); }
+        }
+    }
+
+    /// Puts the new version in place and starts it on the folder that is open.
+    fn install(&mut self, open: &Path) {
+        let (Some(o), Ok(place)) = (self.ready.take(), self.source.place.clone()) else { return };
+        self.show(Stage::Installing(o.version), None);
+        let done = turn(&self.config).ok_or_else(|| "another window is doing that now".to_owned()).and_then(|turn| {
+            place.install(&o, &self.kept(&o)?, &self.keys)?;
+            place.start(o.version, open, &self.config, self.source.patience)?;
+            Ok(turn)
+        });
+        match done {
+            // The turn ends when this program does, so that nothing is cleared away before.
+            Ok(turn) => { std::mem::forget(turn); self.show(Stage::Replaced, None) }
+            Err(e) => self.show(Stage::ByHand(o.version, e.clone()), Some(format!("Couldn't update: {e}"))),
+        }
+    }
+}
+
+impl Bridge {
+    /// Looks for updates now, because the person asked.
+    pub fn look_for_updates(&mut self) {
+        if !self.updates.can() { self.message = "This copy of BridgeCraft wasn't built to update itself".into(); return }
+        self.updates.send(Ask::Look);
+    }
+
+    /// Installs what is ready, or leads to the download. Never in the middle of something.
+    pub fn update_now(&mut self) {
+        match self.updates.stage() {
+            Stage::Ready(_) if self.is_busy() => self.message = "Something is still being saved or downloaded. Try again in a moment".into(),
+            Stage::Ready(_) => {
+                let open = if let bridgecraft_core::library::Place::Folder(p) = &self.history.place { p.clone() } else { self.home.clone() };
+                self.updates.send(Ask::Install(open));
+            }
+            Stage::ByHand(..) => self.ctx.open_url(egui::OpenUrl::new_tab(format!("{RELEASES}/latest"))),
+            _ => {}
+        }
+    }
+    fn is_busy(&self) -> bool { self.tagger.pending > 0 || self.fetching.is_some() }
+
+    /// Takes in what the thread has to say. The window closes once the new version runs.
+    pub fn collect_updates(&mut self) {
+        if let Some(m) = self.updates.board.lock().unwrap().message.take() { self.message = m }
+        if self.updates.stage() == Stage::Replaced && !self.is_busy() { self.ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
+    }
+
+    /// Says that this version runs, a few frames after it was started by an update.
+    pub fn report_start(&mut self) {
+        const FRAMES: u32 = 10;
+        const LEAST: Duration = Duration::from_secs(1);
+        let Some((since, frames)) = self.just_updated.as_mut() else { return };
+        *frames += 1;
+        self.ctx.request_repaint();
+        if *frames < FRAMES || since.elapsed() < LEAST { return }
+        self.just_updated = None;
+        let _ = fsutil::replace_private(&started(&self.updates.config), Version::of_this_app().to_string().as_bytes());
+    }
+}

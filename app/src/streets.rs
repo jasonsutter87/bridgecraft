@@ -1,6 +1,5 @@
 //! The street map from the internet. Off until the person turns it on, and nothing
-//! here asks for anything before that. This is the only part of BridgeCraft that
-//! uses the network.
+//! here asks for anything before that.
 //!
 //! It follows OpenStreetMap's rules for its map pictures, at
 //! operations.osmfoundation.org/policies/tiles: we say who we are, keep pictures as
@@ -18,7 +17,6 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use std::{fs, io};
 
 const SERVER: &str = "https://tile.openstreetmap.org";
-const WHO_WE_ARE: &str = concat!("BridgeCraft/", env!("CARGO_PKG_VERSION"), " (+https://github.com/jasonsutter87/bridgecraft)");
 pub const CREDIT: (&str, &str) = ("© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright");
 pub const REPORT: (&str, &str) = ("Report a map issue", "https://www.openstreetmap.org/fixthemap");
 
@@ -48,7 +46,7 @@ pub type Web = Arc<dyn Fn(&Asked) -> Result<Answer, Trouble> + Send + Sync>;
 pub fn internet() -> Web {
     static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
     Arc::new(|a| {
-        let mut q = AGENT.get_or_init(agent).get(&a.url);
+        let mut q = AGENT.get_or_init(|| crate::net::agent("image/png", LONGEST)).get(&a.url);
         for (name, value) in [("If-None-Match", &a.etag), ("If-Modified-Since", &a.modified)] { if !value.is_empty() { q = q.header(name, value) } }
         let mut r = q.call().map_err(|_| Trouble::Failed)?;
         let body = match r.status().as_u16() {
@@ -60,19 +58,6 @@ pub fn internet() -> Web {
         let said = |name: &str| r.headers().get(name).and_then(|v| v.to_str().ok()).unwrap_or_default().to_owned();
         Ok(Answer { body, etag: said("etag"), modified: said("last-modified"), cache_control: said("cache-control"), age: said("age") })
     })
-}
-
-fn agent() -> ureq::Agent {
-    let trusted: Vec<_> = rustls_native_certs::load_native_certs().certs.iter().map(|c| ureq::tls::Certificate::from_der(c).to_owned()).collect();
-    // Set aside by its makers for having no post-quantum keys. That guards secrets for
-    // decades; these are public maps, and the other choice is a large library in C.
-    #[allow(deprecated)]
-    let locks = rustls::crypto::ring::default_provider();
-    let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::new_with_certs(&trusted))
-        .unversioned_rustls_crypto_provider(Arc::new(locks)).build();
-    ureq::Agent::config_builder().tls_config(tls).https_only(true).max_redirects(0).http_status_as_error(false)
-        .timeout_global(Some(LONGEST)).timeout_connect(Some(LONGEST / 2)).user_agent(WHO_WE_ARE).accept("image/png")
-        .max_idle_connections_per_host(WORKERS).build().new_agent()
 }
 
 /// How long an answer may be used without asking again. None if it mustn't be kept.

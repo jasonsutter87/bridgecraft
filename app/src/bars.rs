@@ -7,6 +7,7 @@ use crate::streets::REPORT;
 use crate::text::{count, facet_text, file_name, place_name};
 use crate::theme::{color, LABELS};
 use crate::thumbs::{SHARP, THUMB};
+use crate::updates::Stage;
 use crate::widgets::outlined;
 use bridgecraft_core::drives::COMPUTER;
 use bridgecraft_core::meta::Edit;
@@ -135,6 +136,12 @@ impl Bridge {
 
     fn help_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.row(ui, acts, Command::Keys);
+        ui.separator();
+        self.row(ui, acts, Command::Update);
+        let mut on = self.updates.can() && self.updates.by_itself();
+        let tip = "Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself";
+        let row = ui.add_enabled_ui(self.updates.can(), |ui| outlined(ui, |ui| ui.checkbox(&mut on, "Check once a day"))).inner;
+        if row.on_hover_text(tip).on_disabled_hover_text("This copy of BridgeCraft wasn't built to update itself").changed() { acts.push(Act::AutoUpdates(on)) }
         ui.separator();
         self.row(ui, acts, Command::About);
     }
@@ -284,6 +291,7 @@ impl Bridge {
             ui.add_enabled_ui(!matches!(self.look.view, View::List | View::Map), |ui| self.size_controls(ui));
             ui.add_space(6.0);
             if self.fetching.is_some() && icon_button(ui, Icon::Clear, false, "Stop downloading").clicked() { acts.push(Act::StopDownload) }
+            self.update_button(ui, acts);
             let text = RichText::new(self.status_text()).font(FontId::proportional(13.0));
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| ui.add(egui::Label::new(text).truncate()));
         });
@@ -301,6 +309,17 @@ impl Bridge {
     }
 
     /// What is here, what is selected, and how the last action went.
+    /// There only when there is a new version.
+    fn update_button(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let (name, tip) = match self.updates.stage() {
+            Stage::Ready(v) => ("Restart to update".to_owned(), format!("BridgeCraft {v} is ready. It opens in this folder, and this window closes once it runs")),
+            Stage::ByHand(v, how) => (format!("BridgeCraft {v} is out"), how),
+            _ => return,
+        };
+        if ui.button(name).on_hover_text(tip).clicked() { acts.push(Act::UpdateNow) }
+        ui.add_space(4.0);
+    }
+
     fn status_text(&self) -> String {
         let f = &self.files;
         // First, so that a narrow window doesn't cut it off.
@@ -313,6 +332,12 @@ impl Bridge {
             text += &format!(", {} selected", f.selected.len());
             let size: u64 = f.selection().filter(|e| e.kind != Kind::Folder).map(|e| e.size).sum();
             if size > 0 { text += &format!(" ({})", size_text(size)) }
+        }
+        match self.updates.stage() {
+            Stage::Looking => text += ". Checking for updates…",
+            Stage::Fetching(v) => text += &format!(". Downloading BridgeCraft {v}…"),
+            Stage::Installing(v) => text += &format!(". Starting BridgeCraft {v}…"),
+            _ => {}
         }
         if self.tagger.pending > 0 { text += &format!(". Saving {}…", count(self.tagger.pending, "tag")) }
         if !self.message.is_empty() { text += &format!(". {}", self.message) }

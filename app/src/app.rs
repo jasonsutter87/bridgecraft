@@ -11,6 +11,7 @@ use crate::tagger::Tagger;
 use crate::opening::{Branch, Opening, Patience};
 use crate::theme::{self, color};
 use crate::thumbs::{SHARP, Thumbs};
+use crate::updates::{Source, Updates};
 use crate::watch::{News, Watcher};
 use bridgecraft_core::entry::{Entry, Kind};
 use bridgecraft_core::library::{Library, Place};
@@ -29,15 +30,20 @@ pub use bridgecraft_core::link::View;
 pub enum Dialog { None, Rename, NewFolder, Bin, Run, Download, Streets, Keys, About }
 
 /// What the app is told when it starts. Tests use folders of their own.
-pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, pub web: Web, pub drives: Arc<dyn drives::Source> }
+pub struct Setup {
+    pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, pub web: Web, pub drives: Arc<dyn drives::Source>, pub updates: Source,
+    /// An update has just started this copy.
+    pub updated: bool,
+}
 
 impl Setup {
-    pub fn on_this_computer(start: Option<PathBuf>) -> Setup {
+    pub fn on_this_computer(start: Option<PathBuf>, updated: bool) -> Setup {
         let home = places::home();
-        let config = places::config(&home);
+        #[allow(unused_mut)]
+        let mut drives: Arc<dyn drives::Source> = Arc::new(drives::System::new());
         #[cfg(debug_assertions)]
-        if crate::shot::wants_drives() { return Setup { start, home, config, web: internet(), drives: Arc::new(crate::shot::MadeDrives) } }
-        Setup { start, home, config, web: internet(), drives: Arc::new(drives::System::new()) }
+        if crate::shot::wants_drives() { drives = Arc::new(crate::shot::MadeDrives) }
+        Setup { start, config: places::config(&home), home, web: internet(), drives, updates: Source::real(), updated }
     }
 }
 
@@ -141,6 +147,9 @@ pub struct Bridge {
     pub remote: Remote,
     pub streets: Streets,
     pub fetching: Option<Fetching>,
+    pub updates: Updates,
+    /// Since when, and how many frames ago, an update started this copy, until it has said that it runs.
+    pub just_updated: Option<(Instant, u32)>,
     #[cfg(debug_assertions)]
     pub shot: Option<(PathBuf, Instant)>,
 }
@@ -148,7 +157,7 @@ pub struct Bridge {
 impl Bridge {
     pub fn new(ctx: &egui::Context, setup: Setup) -> Self {
         theme::apply(ctx);
-        let Setup { start, home, config, web, drives } = setup;
+        let Setup { start, home, config, web, drives, updates, updated } = setup;
         let repaint = ctx.clone();
         let drives = Drives::new(drives, drives::LIMIT, move || repaint.request_repaint());
         let file = config.join("library.json");
@@ -167,7 +176,8 @@ impl Bridge {
             review: false, message, undo: vec![], library, library_file,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
-            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), config, fetching: None,
+            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates),
+            just_updated: updated.then(|| (Instant::now(), 0)), config, fetching: None,
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
@@ -295,6 +305,7 @@ impl eframe::App for Bridge {
         #[cfg(target_os = "macos")]
         if crate::mac_menu::about_asked() { self.act(crate::act::Act::Ask(Dialog::About)) }
         self.answer_assistants(ctx);
+        self.report_start();
     }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { bridgecraft_core::pictures::stop_converting() }
@@ -310,6 +321,7 @@ impl Bridge {
         self.collect_news();
         self.collect_tags();
         self.collect_downloads();
+        self.collect_updates();
         self.drives.watch(self.at_computer() || self.look.left_open && self.look.left_top == 1);
         if self.news { ctx.request_repaint_after(self.filtered.1) }
         self.remote.note_use(&ctx);

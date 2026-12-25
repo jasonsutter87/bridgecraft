@@ -21,6 +21,8 @@ pub enum Act {
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     Rename, UndoRename, NewFolder(String), Bin,
     Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
+    /// Look for a new version now, install it, or look by itself from now on.
+    LookForUpdates, UpdateNow, AutoUpdates(bool),
     /// The photos of a hotspot and where it is, and whether they come on top of those picked before.
     PickPlace(Vec<usize>, Flat, bool),
     MapZoom(f64), MapPan([f64; 2]), MapFit, MapTo(Flat),
@@ -67,6 +69,9 @@ impl Bridge {
             Act::View(v) => { (self.look.view, self.look.reveal) = (v, true); self.remote.moved_on() }
             Act::Hidden(on) => self.show_hidden(on),
             Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
+            Act::LookForUpdates => self.look_for_updates(),
+            Act::UpdateNow => self.update_now(),
+            Act::AutoUpdates(on) => if let Err(e) = self.updates.set_by_itself(on) { self.message = format!("Couldn't change that: {e}") },
             Act::Locations(l) => if let Err(e) = self.remote.share_locations(l) { self.message = format!("Couldn't change what assistants see: {e}") },
             Act::Streets(on) => {
                 self.forms.dialog = Dialog::None;

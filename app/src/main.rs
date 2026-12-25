@@ -16,6 +16,7 @@ mod listing;
 #[cfg(target_os = "macos")]
 mod mac_menu;
 mod map;
+mod net;
 mod opening;
 mod panels;
 mod remote;
@@ -28,6 +29,7 @@ mod tagger;
 mod text;
 mod theme;
 mod thumbs;
+mod updates;
 mod views;
 mod watch;
 mod widgets;
@@ -39,8 +41,10 @@ use eframe::egui;
 fn app_icon() -> egui::IconData { eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")).expect("the bundled icon is a valid PNG") }
 
 fn main() -> eframe::Result {
-    let start = std::env::args_os().nth(1).map(std::path::PathBuf::from).and_then(|p| std::path::absolute(p).ok());
-    let setup = app::Setup::on_this_computer(start);
+    let mut args = std::env::args_os().skip(1).peekable();
+    let updated = args.next_if(|a| a == bridgecraft_core::update::place::UPDATED).is_some();
+    let start = args.next().map(std::path::PathBuf::from).and_then(|p| std::path::absolute(p).ok());
+    let setup = app::Setup::on_this_computer(start, updated);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([views::USUAL_WINDOW, 860.0]).with_min_inner_size([820.0, 520.0]).with_icon(app_icon()),
         ..Default::default()
