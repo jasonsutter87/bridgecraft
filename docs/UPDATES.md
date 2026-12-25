@@ -36,7 +36,7 @@ An AI assistant that is using `bridgecraft-mcp` during an update goes on with th
 
 ## Why you can trust an update
 
-Every update is signed by the makers of BridgeCraft, with a private key that only the owner can let GitHub use. Before anything is unpacked, and again just before it is installed, BridgeCraft checks the signature against two keys that are built into it. The signature covers the version, the name and the size, so an update can't be swapped for another one, or for an older one with known faults. Whatever doesn't fit is thrown away, and the version you have stays.
+Every update is signed by the makers of BridgeCraft, with a private key that never leaves the owner's computer. GitHub builds the app, but can't sign it. Before anything is unpacked, and again just before it is installed, BridgeCraft checks the signature against two keys that are built into it. The signature covers the version, the name and the size, so an update can't be swapped for another one, or for an older one with known faults. Whatever doesn't fit is thrown away, and the version you have stays.
 
 [SIGNING.md](SIGNING.md) says how the keys are kept.
 

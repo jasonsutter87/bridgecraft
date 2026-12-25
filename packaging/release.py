@@ -4,7 +4,7 @@
   release.py version              the version, from Cargo.toml
   release.py pack FOLDER FILE     an update package of what is in FOLDER
   release.py keys FOLDER          fails unless main.pub and spare.pub are two real keys
-  release.py workflow             fails if release.yml uses a cache or an action that isn't pinned, or opens downloads beside the key
+  release.py workflow             fails if release.yml uses a cache an action that isn't pinned, or the key for updates
   release.py match FOLDER [all]   fails unless the files in FOLDER have the SHA-256 in $SUMS
   release.py notes                what CHANGELOG.md says about this version
   release.py private PROGRAM…     fails if a program names the home folder of who built it
@@ -78,8 +78,7 @@ def workflow():
         if not uses: continue
         if "cache@" in uses[1] or uses[1].startswith("azure/artifact-signing-action@") and not re.search(r"^ +cache-dependencies: false\b", step, re.M): sys.exit(f"release.yml: this step uses a cache:\n{step}")
         if not re.search(r"@[0-9a-f]{40}$", uses[1]): sys.exit(f"release.yml: {uses[1]} isn't pinned to a commit")
-    for name, job in re.findall(r"^  ([\w-]+):\n(.*?)(?=^  [\w-]+:\n|\Z)", text, re.M | re.S):
-        if "secrets.UPDATE_KEY" in job and re.search(r"check\.py|unsquashfs|bsdtar|tar -x|7z", job): sys.exit(f"release.yml: the job {name} holds the key, and opens downloads")
+    if "secrets.UPDATE" in text: sys.exit("release.yml: the key for updates stays on the owner's computer")
 
 
 def private(*programs):

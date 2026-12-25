@@ -1,7 +1,7 @@
-# Builds the downloads and tries each of them. For a tag it then waits for the owner,
-# signs, and makes a draft release that only the owner can publish. Otherwise it is a
-# trial: the same with throwaway keys, and nothing is published. docs/RELEASING.md
-# is the guide, docs/SIGNING.md has the names of the secrets.
+# Builds the downloads and tries each of them. For a tag it then makes a draft release that
+# only the owner can sign, on their own Mac, and publish: the key for updates isn't here.
+# Otherwise it is a trial: also signed, with throwaway keys, and nothing is published.
+# docs/RELEASING.md is the guide, docs/SIGNING.md is about the keys.
 name: Release
 on:
   push:
@@ -313,7 +313,7 @@ jobs:
         env: { SUMS: "${{ needs.check.outputs.sums }}" }
       - run: docker run --rm -v "$PWD:/here:ro" "${{ matrix.system }}" /here/packaging/try-linux.sh /here/files "${{ needs.plan.outputs.version }}"
 
-  # A trial: the script that signs a release, with the throwaway keys.
+  # A trial: what the owner does at home, with throwaway keys.
   sign-trial:
     if: needs.plan.outputs.trial == 'true'
     needs: [plan, check]
@@ -327,6 +327,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: trial-keys, path: keys }
       - run: sudo apt-get update -q && sudo apt-get install -yq minisign
+      - run: python3 packaging/try-sign-at-home.py
       - env: { UPDATE_KEY_PASSWORD: trial, SUMS: "${{ needs.check.outputs.sums }}" }
         run: |
           packaging/sign-release.sh files keys keys/main.key
@@ -358,12 +359,13 @@ jobs:
       - if: runner.os == 'Windows'
         run: packaging/mesa.sh old/BridgeCraft && packaging/rehearse.sh old/BridgeCraft signed/files signed/broken signed/keys "${{ needs.plan.outputs.version }}"
 
-  publish:
+  # It has no key. The owner signs on their own Mac, with packaging/sign-at-home.py, which
+  # believes only files that are attested here.
+  draft:
     if: github.ref_type == 'tag'
     needs: [plan, check, try-mac, try-windows, try-linux]
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: release
     permissions:
       contents: write
       id-token: write # these two are for the attestations
@@ -373,21 +375,11 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { pattern: files-*, merge-multiple: true, path: files }
-      - run: sudo apt-get update -q && sudo apt-get install -yq minisign
-      # This is all that needs the key. No download is opened here.
-      - name: Sign the updates, and check them with the public keys in the app
-        env:
-          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
-          UPDATE_KEY_PASSWORD: ${{ secrets.UPDATE_KEY_PASSWORD }}
-          SUMS: ${{ needs.check.outputs.sums }}
-        run: |
-          [ -n "$UPDATE_KEY" ] && [ -n "$UPDATE_KEY_PASSWORD" ] || { echo "UPDATE_KEY or UPDATE_KEY_PASSWORD is missing. See docs/SIGNING.md"; exit 1; }
-          trap 'rm -f /dev/shm/update.key' EXIT
-          (umask 077; printf '%s\n' "$UPDATE_KEY" > /dev/shm/update.key)
-          packaging/sign-release.sh files core/keys /dev/shm/update.key
+      - run: python3 packaging/release.py match files all
+        env: { SUMS: "${{ needs.check.outputs.sums }}" }
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with: { subject-path: files/* }
-      - name: A draft, for the owner to publish
+      - name: A draft without signatures, for the owner to sign and publish
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
         run: |
           python3 packaging/release.py notes > notes.md
