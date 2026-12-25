@@ -10,7 +10,7 @@ pub fn keys_text(ctx: &egui::Context, k: KeyboardShortcut) -> String {
 }
 
 /// A place in full, for messages.
-pub fn place_name(place: &Place) -> String { match place { Place::Folder(p) => p.display().to_string(), Place::Collection(n) => n.clone(), Place::Computer => COMPUTER.into() } }
+pub fn place_name(place: &Place) -> String { match place { Place::Folder(p) => short(&p.to_string_lossy()), Place::Collection(n) => n.clone(), Place::Computer => COMPUTER.into() } }
 
 /// "1 file", "2 files".
 pub fn count(n: usize, what: &str) -> String { format!("{n} {what}{}", if n == 1 { "" } else { "s" }) }
@@ -26,4 +26,4 @@ pub fn facet_text(f: Facet, value: &str) -> String {
     }
 }
 
-pub use bridgecraft_core::fsutil::name_of as file_name;
+pub use bridgecraft_core::fsutil::{name_of as file_name, shown as short};

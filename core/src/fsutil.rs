@@ -57,7 +57,15 @@ pub fn free_name(folder: &Path, name: &OsStr) -> PathBuf {
 }
 
 /// What a message calls a file. The whole path would push the reason out of sight.
-pub fn name_of(path: &Path) -> String { path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned()) }
+pub fn name_of(path: &Path) -> String { shown(&path.file_name().map_or_else(|| path.to_string_lossy(), |n| n.to_string_lossy())) }
+/// A name or path on one line of modest length, without characters that can't be seen.
+/// It loses its middle, as the end of a name often tells files apart.
+pub fn shown(name: &str) -> String {
+    const HALF: usize = 32;
+    let all: Vec<char> = name.chars().filter(|c| !unseen(*c)).collect();
+    if all.len() <= 2 * HALF { return all.into_iter().collect() }
+    all[..HALF].iter().chain(&['…']).chain(&all[all.len() - HALF + 1..]).collect()
+}
 
 pub fn remove_if_there(file: &Path) -> io::Result<()> {
     fs::remove_file(file).or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
@@ -179,6 +187,13 @@ pub fn unseen(c: char) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_name_in_a_message_leaves_room_for_the_rest() {
+        assert_eq!(name_of(Path::new("/a/IMG 1.jpg")), "IMG 1.jpg");
+        assert_eq!(name_of(Path::new("a\nb\u{202e}gpj.exe")), "abgpj.exe");
+        let long = name_of(Path::new(&format!("{}_0042.jpg", "é".repeat(240))));
+        assert!(long.chars().count() == 64 && long.ends_with("_0042.jpg"), "{long}");
+    }
     #[test]
     fn a_rename_never_replaces_what_is_there() {
         for rename in [rename_new, rename_carefully] {
