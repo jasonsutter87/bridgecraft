@@ -1,48 +1,120 @@
-<p align="center"><img src="brand/logo/png/mark-256.png" alt="BridgeCraft's golden retriever, carrying a photo" width="180"></p>
+<p align="center"><img src="brand/logo/png/mark-256.png" alt="BridgeCraft's golden retriever, carrying a photo" width="160"></p>
 
-# BridgeCraft
+<h1 align="center">BridgeCraft</h1>
 
-**Good file. Fetch.**
+<p align="center"><b>Good file. Fetch.</b></p>
 
-A free file browser for creative work, and an open alternative to Adobe Bridge.
-More at [trybridgecraft.com](https://trybridgecraft.com/).
-Browse folders directly, with no importing. Rate, label and keyword your files,
-rename them in batches, and open them in the Craft apps or in Adobe's.
+**See all your photos and creative files in one place, for free.** Find the good ones,
+give them stars, put them on a map, and open them in the app you edit in.
 
-**Status:** early, but usable from source on a Mac. There are no installers yet.
+It works on the folders you already have. There's nothing to import, and your files stay
+where they are. Free and open source, with no account and no subscription, on Mac, Windows and Linux.
+[trybridgecraft.com](https://trybridgecraft.com/)
 
-| Part | State |
-| --- | --- |
-| Browse folders, favorites, preview; thumbnail, detail and list views | Working |
-| "This PC" or "Computer": every drive, also ones that are slow or not ready | Tested with stand-ins on Mac, Windows and Linux, not yet used by a person |
-| New folder, move to the Trash or Recycle Bin | Working on Mac; not yet tried by a person on Windows or Linux |
-| Ratings, labels, keywords (XMP) | Working: inside JPEGs and PNGs, sidecars for other files |
-| Review: full-size view with keyboard rating | Working |
-| Filters and collections | Working |
-| Map: photos where they were taken, offline, with streets if you turn them on | Working on Mac; tested on Windows and Linux, not yet used by a person. [How it works](docs/MAP.md) |
-| Cloud folders: files that are online only are marked and never downloaded by themselves | Tested with stand-ins on Mac, Windows and Linux, not yet with a real cloud folder. [How it works](docs/CLOUD.md) |
-| System icons for files; camera, colour and copyright details | Working on Mac; tested on Windows, not yet tried by a person. Linux gets our own cards instead of icons |
-| Batch rename with preview and undo | Working |
-| Open in Craft and Adobe apps | Written for Mac and Windows; not yet tried with the real apps |
-| RAW, layered, HEIC and video previews | Written for Mac (not video) and Windows, using the system's own readers; not yet tried with real files |
-| Windows and Linux | Built and tested on every push; not yet used by a person. "Open in" doesn't cover Linux |
-| AI assistants (MCP): browse, tag, rename, open, and steer the window. Photo locations stay private unless you share them | Working on Mac; tested on Windows and Linux, not yet used by a person. [How to set it up](docs/MCP.md) |
-| PDF previews, stacks, smart collections | Not started |
+![BridgeCraft showing a folder of photos, with stars and colour labels, a large preview and the camera settings](docs/images/window.webp)
 
-## Run it
+## Download
+
+**The first release is almost ready.** It will be on the
+[releases page](https://github.com/jasonsutter87/bridgecraft/releases). To hear about it, click
+**Watch** at the top of this page, then **Custom** and **Releases**.
+
+### Your computer will warn you the first time
+
+BridgeCraft isn't signed by Apple or Microsoft yet. That costs money every year, and we're
+still saving up for it. So the first time you open it, your computer will say that it can't check who made it:
+
+- **Mac:** close the message, open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**.
+- **Windows:** click **More info**, then **Run anyway**.
+
+You should only have to do this once. Only do it for a copy that you downloaded from the releases page
+here or from trybridgecraft.com.
+
+### Help make the warning go away
+
+If you'd like to help, [chip in on GitHub Sponsors](https://github.com/sponsors/jasonsutter87). The money
+pays for signing BridgeCraft and its sister app [SketchCraft](https://github.com/jasonsutter87/sketchcraft),
+and for nothing else. $5 is plenty. BridgeCraft is free either way.
+
+## What you can do with it
+
+**Find the good ones.** Look at your photos full size and go through them from the keyboard: 1 to 5
+gives stars, and the arrow keys go to the next one. Then show only the best.
+
+![One photo, full size, with its stars and label in the bar below](docs/images/review.webp)
+
+**See where you took them.** Photos from phones, and from many cameras, know where they were taken.
+BridgeCraft puts them on a map that works without the internet. Zoom in, and click a spot to see its photos.
+
+<p align="center"><img src="docs/images/map.webp" alt="A world map with small stacks of pictures, each with a count, where the photos were taken" width="760"></p>
+
+**Give a whole folder better names.** Turn `DSC_4101` into `best-2026-001`, for all of them at once.
+You see the new names first, and you can undo it.
+
+![The rename window, listing each old name beside its new one](docs/images/rename.webp)
+
+**Keep things together.** Add keywords and colour labels, and gather files from different folders in a
+collection without moving them.
+
+**Open them where you work.** Send files to Photoshop, Lightroom, After Effects or Premiere Pro, or to
+PhotoCraft, LightCraft, EffectCraft or FilmCraft.
+
+## Coming from Adobe Bridge?
+
+You'll know your way around: folders on the left, thumbnails in the middle, preview and details on the right.
+Your stars, labels and keywords are saved in the same open format, so you can use both. Give a photo
+a star in Bridge and it shows up in BridgeCraft by itself, and the other way round.
+
+## Your photos stay yours
+
+- **Nothing is uploaded.** BridgeCraft has no account and doesn't track you.
+- **The street map is off until you turn it on.** The streets come from OpenStreetMap, so they can then see
+  which area you're looking at, but never your photos. [More about the map](docs/MAP.md)
+- **Nothing is deleted for good.** Files go to the Trash or Recycle Bin, and BridgeCraft asks first.
+- **Files in the cloud stay there** until you ask for them, so looking through a folder shouldn't fill your disk.
+  [More about cloud files](docs/CLOUD.md)
+
+## Questions
+
+**Is it really free?** Yes. It's open source, and there's no paid version.
+
+**Will it change my photos?** Not the picture itself. Stars, labels and keywords are saved inside JPEG and PNG
+files, and in a small file beside other kinds, so that other apps can read them too.
+
+**Is it finished?** No, it's new. People have used it on a Mac and on one Windows PC. Linux is tested by computers only,
+so far. Try it on copies of your photos first.
+[What works today](https://trybridgecraft.com/docs/what-works/)
+
+**Something isn't working, or I have an idea.** [Tell us](https://trybridgecraft.com/contact/), or
+[open an issue here](https://github.com/jasonsutter87/bridgecraft/issues). Issues are public, so leave out anything private.
+
+**How do I use it?** The [help pages](https://trybridgecraft.com/docs/) go step by step.
+
+**Is it made by Adobe?** No. BridgeCraft is an independent project, written from scratch.
+
+---
+
+# For developers
+
+BridgeCraft is written in Rust, with [egui](https://github.com/emilk/egui) for the window. You need Rust 1.95 or later.
 
 ```sh
+git clone https://github.com/jasonsutter87/bridgecraft
+cd bridgecraft
 cargo run --release -p bridgecraft -- ~/Pictures
 ```
 
-On a Mac, `packaging/mac.sh` builds `target/BridgeCraft.app` with its icon. It needs
-`rsvg-convert` (`brew install librsvg`), and the app is signed for your own Mac only.
+- **Tests:** `cargo test`
+- **Mac app:** `packaging/mac.sh` makes `target/BridgeCraft.app`, signed for your own Mac only. It needs `rsvg-convert` (`brew install librsvg`).
+- **Where things are:** `core/` reads and writes files and tags, `app/` is the window, and `mcp/` is for AI assistants.
 
-Run the tests with `cargo test`.
+**AI assistants.** `bridgecraft-mcp` lets an assistant look through, tag, rename and open files, only in the folders
+you name. Photo locations stay private unless you share them. [How to set it up](docs/MCP.md)
 
-BridgeCraft is built clean-room, from public documentation and published
-specifications. It is independent and not affiliated with Adobe or ArtCraft.
+**What changed:** [CHANGELOG.md](CHANGELOG.md) · **Security problems:** [SECURITY.md](SECURITY.md)
 
-## Licence
+## Licence and trademarks
 
-[MIT](LICENSE)
+[MIT](LICENSE). BridgeCraft is built clean-room, from public documentation and published specifications.
+It is independent, and not affiliated with or endorsed by Adobe or ArtCraft. Adobe, Bridge, Photoshop, Lightroom, After Effects and
+Premiere Pro are trademarks of Adobe. The photos in the pictures above are free to use (CC0), from Wikimedia Commons.
