@@ -75,8 +75,10 @@ impl Desk {
 
 #[test]
 fn without_real_keys_nothing_is_ever_asked() {
-    let mut k = desk_with(|s| { s.keys = None; s.first = Duration::ZERO });
+    let mut k = desk_with(|s| s.keys = None);
     k.hub.publish("good", "good", "0.2.0");
+    k.source.first = Duration::ZERO;
+    k.again();
     k.b.act(Act::LookForUpdates);
     assert!(k.b.message.contains("wasn't built to update itself"));
     std::thread::sleep(Duration::from_millis(100));
@@ -85,8 +87,10 @@ fn without_real_keys_nothing_is_ever_asked() {
 
 #[test]
 fn it_asks_once_a_day_and_not_at_all_when_turned_off() {
-    let mut k = desk_with(|s| s.first = Duration::ZERO);
+    let mut k = desk();
     k.hub.publish("good", "good", "0.2.0");
+    k.source.first = Duration::ZERO;
+    k.again();
     k.wait("the first look", |b| b.updates.stage() == Stage::Ready(v("0.2.0")));
     assert!(k.b.message.is_empty() && k.sees("Restart to update") && k.is_old(), "it waits for a click");
     let n = k.hub.times();
@@ -201,6 +205,7 @@ fn a_new_version_replaces_this_one_only_if_it_starts() {
 fn a_version_that_was_just_put_in_says_that_it_runs() {
     let k = desk();
     let mark = started(&k.home.join("config"));
+    let _ = turn(&k.home.join("config"));
     for updated in [false, true] {
         let mut b = Bridge::new(&k.s.ctx, Setup { start: None, home: k.home.to_path_buf(), config: k.home.join("config"), web: no_web(), drives: Arc::new(NoDrives), updates: none(), updated });
         let start = Instant::now();
