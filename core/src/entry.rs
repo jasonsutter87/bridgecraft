@@ -193,20 +193,24 @@ pub fn folders(dir: &Path, with_hidden: bool) -> io::Result<Vec<PathBuf>> {
 }
 
 /// Like `scan`, but in no particular order, and with hidden files if asked for.
-pub fn list(dir: &Path, with_hidden: bool) -> io::Result<Vec<Entry>> {
+pub fn list(dir: &Path, with_hidden: bool) -> io::Result<Vec<Entry>> { list_all(dir, with_hidden).map(|l| l.0) }
+
+/// The same, and the names of BridgeCraft's own hidden files.
+pub fn list_all(dir: &Path, with_hidden: bool) -> io::Result<(Vec<Entry>, Vec<String>)> {
     // Some disks ignore case, so `A.XMP` can belong to `a.dng`.
     let plain = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_lowercase());
-    let (mut out, mut sidecars) = (Vec::new(), HashMap::new());
+    let (mut out, mut ours, mut sidecars) = (Vec::new(), Vec::new(), HashMap::new());
     for item in fs::read_dir(dir)?.flatten() {
         let path = item.path();
         if ext_of(&path) == "xmp" { if let Ok((m, online)) = files::about_item(&item) { sidecars.insert(plain(&path), (stamp_of(&m), online)); } continue }
         let name = item.file_name();
         let hidden = hidden(&name, || item.metadata());
-        if hidden && !with_hidden || is_ours(&name) { continue }
+        if is_ours(&name) { ours.push(name.to_string_lossy().into_owned()); continue }
+        if hidden && !with_hidden { continue }
         out.extend(files::about_item(&item).ok().and_then(|a| describe(&path, a)).map(|e| Entry { hidden, ..e }));
     }
     for e in &mut out { if e.kind != Kind::Folder { e.take_sidecar(sidecars.get(&plain(&sidecar(&e.path))).copied()) } }
-    Ok(out)
+    Ok((out, ours))
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

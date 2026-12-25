@@ -130,12 +130,14 @@ impl File {
 }
 
 /// Files are opened for writing with this. It remembers what matters here: whether
-/// the file must be new, or may be there and is emptied.
-pub struct OpenOptions { new: bool }
+/// the file must be new, or may be there and is emptied or added to.
+pub struct OpenOptions { new: bool, add: bool }
 impl OpenOptions {
     #[allow(clippy::new_without_default)] // as in the standard library
-    pub fn new() -> OpenOptions { OpenOptions { new: false } }
+    pub fn new() -> OpenOptions { OpenOptions { new: false, add: false } }
+    pub fn read(&mut self, _: bool) -> &mut Self { self }
     pub fn write(&mut self, _: bool) -> &mut Self { self }
+    pub fn append(&mut self, on: bool) -> &mut Self { self.add = on; self }
     pub fn create(&mut self, _: bool) -> &mut Self { self }
     pub fn truncate(&mut self, _: bool) -> &mut Self { self }
     pub fn create_new(&mut self, on: bool) -> &mut Self { self.new = on; self }
@@ -144,6 +146,7 @@ impl OpenOptions {
         check_place(&t, p)?;
         if self.new && t.contains_key(p) { return Err(ErrorKind::AlreadyExists.into()) }
         if has_folder(&t, p) { return Err(ErrorKind::IsADirectory.into()) }
+        if let (true, Some(Item::File(c))) = (self.add, t.get(p)) { return Ok(File { contents: c.clone(), at: 0 }) }
         let now = clock::now();
         let contents = Arc::new(Mutex::new(Contents { bytes: vec![], created: now, modified: now }));
         t.insert(p.into(), Item::File(contents.clone()));

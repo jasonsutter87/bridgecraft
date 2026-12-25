@@ -12,7 +12,7 @@ use crate::updates::Source;
 use bridgecraft_core::entry::Kind;
 use bridgecraft_core::filter::Facet;
 use bridgecraft_core::library::Place;
-use bridgecraft_core::web::free_name;
+use bridgecraft_core::fsutil::free_name;
 use bridgecraft_core::{background, disk, drives, files, fsutil, meta};
 use eframe::egui::{self, Ui};
 use std::cell::{OnceCell, RefCell};

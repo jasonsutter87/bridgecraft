@@ -2,7 +2,7 @@
 use crate::entry::{self, Entry};
 use crate::clock::Instant;
 use crate::disk::{self as fs, File, TryLockError};
-use crate::{attributes, background, files, fsutil, rename::Step};
+use crate::{attributes, background, files, fsutil, rename::{self, CutOff, Step}};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io;
@@ -110,6 +110,11 @@ impl Place {
 }
 
 impl Source {
+    /// The same as `list`, and a rename that was cut off if this is a folder with one.
+    pub fn open(&self, with_hidden: bool) -> io::Result<(Vec<Entry>, Option<CutOff>)> {
+        let Source::Folder(p) = self else { return self.list(with_hidden).map(|all| (all, None)) };
+        entry::list_all(p, with_hidden).map(|(all, ours)| (all, rename::cut_off(p, &ours)))
+    }
     /// What is there now, in no particular order, and with hidden files if asked for.
     /// A collection skips files that are gone.
     pub fn list(&self, with_hidden: bool) -> io::Result<Vec<Entry>> {

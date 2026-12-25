@@ -2,6 +2,7 @@
 use crate::{attributes, disk as fs, files};
 use crate::entry::{stamp, Stamp};
 use crate::disk::{File, OpenOptions};
+use std::ffi::OsStr;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -21,8 +22,39 @@ fn program() -> u32 { std::process::id() }
 /// In a page there is only one.
 #[cfg(target_arch = "wasm32")]
 fn program() -> u32 { 0 }
+/// The same for a file that only waits there for its new name. It carries its own, so that nobody has to guess it.
+pub fn temp_carrying(path: &Path) -> PathBuf {
+    /// Most disks allow 255 bytes in all.
+    const LONGEST: usize = 200;
+    let (stem, ending) = (path.file_stem().unwrap_or_default().to_string_lossy(), path.extension().map_or(String::new(), |e| format!(".{}", e.to_string_lossy())));
+    let Some(room) = LONGEST.checked_sub(ending.len()) else { return temp_beside(path) };
+    let kept = (0..=room.min(stem.len())).rev().find(|&n| stem.is_char_boundary(n)).unwrap_or(0);
+    let tmp = temp_beside(path);
+    let start = tmp.file_stem().unwrap_or_default().to_string_lossy();
+    path.with_file_name(format!("{start}.{}{ending}.tmp", &stem[..kept]))
+}
+/// The name inside one of those.
+pub fn carried(name: &str) -> Option<&str> {
+    let (made_by, name) = name.strip_prefix(OURS)?.strip_suffix(".tmp")?.split_once('.')?;
+    let is_number = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    made_by.split_once('-').filter(|(a, b)| is_number(a) && is_number(b) && !name.is_empty()).map(|_| name)
+}
+const OURS: &str = ".bridgecraft-";
+/// Beside files that are being renamed: what their names were.
+pub const NOTES: &str = ".names";
+/// The same, before they are whole.
+pub const UNFINISHED_NOTES: &str = ".unfinished";
 /// Whether a name is one of those.
-pub fn is_temporary(name: &str) -> bool { name.starts_with(".bridgecraft-") && name.ends_with(".tmp") }
+pub fn is_temporary(name: &str) -> bool { name.starts_with(OURS) && [".tmp", NOTES, UNFINISHED_NOTES].iter().any(|e| name.ends_with(e)) }
+
+/// This name in the folder, with a number after it if it is taken.
+pub fn free_name(folder: &Path, name: &OsStr) -> PathBuf {
+    let (first, name) = (folder.join(name), Path::new(name));
+    if !is_taken(&first) { return first }
+    let stem = name.file_stem().unwrap_or_default().to_string_lossy();
+    let ending = name.extension().map_or(String::new(), |e| format!(".{}", e.to_string_lossy()));
+    (2..).map(|n| folder.join(format!("{stem} {n}{ending}"))).find(|p| !is_taken(p)).unwrap_or(first)
+}
 
 /// What a message calls a file. The whole path would push the reason out of sight.
 pub fn name_of(path: &Path) -> String { path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned()) }
