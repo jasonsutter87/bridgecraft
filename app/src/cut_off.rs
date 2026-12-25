@@ -52,7 +52,13 @@ impl Bridge {
             for change in &c.changes[range] { ui.add(Label::new(change_text(change)).truncate()); }
         });
         if c.left > 0 { ui.label(format!("{} the name now in place, because of a change since, or because BridgeCraft can't tell which is which.", if c.left == 1 { "1 file keeps".into() } else { format!("{} files keep", c.left) })); }
-        ui.weak("Tags stay with their files, and nothing is replaced.");
+        if !c.parted.is_empty() {
+            const MOST: usize = 3;
+            let more = c.parted.len().saturating_sub(MOST);
+            let names = c.parted.iter().take(MOST).map(|n| shown(n)).collect::<Vec<_>>().join(", ");
+            ui.label(format!("Not beside their tags: {names}{}. The tag files stay in this folder, under another name.", if more > 0 { format!(" and {more} more") } else { String::new() }));
+        }
+        ui.weak(if c.is_known && c.left == 0 && c.parted.is_empty() { "Tags stay with their files, and nothing is replaced." } else { "Nothing is replaced." });
         if c.can_keep { ui.weak("If you keep these names, the old ones are forgotten."); }
         ui.add_space(6.0);
         ui.horizontal(|ui| {

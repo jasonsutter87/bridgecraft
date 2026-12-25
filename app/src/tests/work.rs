@@ -253,6 +253,27 @@ fn the_window_lists_every_change_before_the_old_names_come_back() {
     }
 }
 
+/// Two RAW photos share a tag file, and another app saves one as a new file after the stop.
+#[test]
+fn the_window_names_the_photos_that_are_not_beside_their_tags() {
+    let (d, home) = (scratch(), scratch());
+    for n in ["a.cr2", "a.dng", "a.xmp", "z.jpg"] { fs::write(d.join(n), n).unwrap() }
+    let steps = [("a.cr2", "b.cr2"), ("a.dng", "b.dng"), ("z.jpg", "y.jpg")].map(|(a, b)| bridgecraft_core::rename::Step { from: d.join(a), to: d.join(b) });
+    bridgecraft_core::rename::stop_after(2, &steps, &home.join("config")).unwrap();
+    // The first photo has its new name, and so do the tags.
+    assert!(d.join("b.cr2").exists() && d.join("b.xmp").exists() && d.join("a.dng").exists());
+    fs::write(d.join("new"), "saved by another app").unwrap();
+    fs::rename(d.join("new"), d.join("b.cr2")).unwrap();
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    s.click_text(&mut b, "Put the old names back…");
+    let texts: Vec<String> = s.rest(&mut b).into_iter().map(|t| t.text).collect();
+    let says = |t: &str| texts.iter().any(|x| x.contains(t));
+    assert!(says("Not beside their tags: a.dng") && says("No name can be put back") && !says("Tags stay with their files"), "{texts:?}");
+    s.click_text(&mut b, "Keep these names");
+    assert!(b.cut_off.is_none() && d.join("a.dng").exists() && d.join("b.xmp").exists());
+}
+
 /// Putting names back can take long on a slow disk.
 #[test]
 fn files_wait_while_the_names_are_put_back() {
