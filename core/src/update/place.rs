@@ -105,7 +105,7 @@ impl Place {
         if back.is_ok() { self.tidy() }
         Err(match back {
             Ok(()) => format!("Version {version} didn't start, so the one you have stays"),
-            Err(e) => format!("Version {version} didn't start, and the one before it is still in {}: {e}", self.beside().display()),
+            Err(e) => format!("Version {version} didn't start, and the one before it couldn't be put back from {}: {e}", fsutil::name_of(&self.beside())),
         })
     }
 }

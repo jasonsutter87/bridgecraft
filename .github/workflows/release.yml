@@ -130,7 +130,8 @@ jobs:
   # do they use the environment `release`, which waits for the owner. They compile nothing.
   mac:
     needs: [plan, build-mac]
-    runs-on: macos-latest
+    # Any Mac can pack for all, and GitHub has these free more often.
+    runs-on: macos-15-intel
     timeout-minutes: 90
     environment: ${{ github.ref_type == 'tag' && vars.SIGNING == 'on' && 'release' || '' }}
     steps:
