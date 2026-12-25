@@ -5,6 +5,7 @@
   release.py pack FOLDER FILE     an update package of what is in FOLDER
   release.py keys FOLDER          fails unless main.pub and spare.pub are two real keys
   release.py check FOLDER KEYS    fails unless FOLDER has exactly the files of a release
+  release.py workflow             fails if release.yml uses a cache, or an action that isn't pinned
   release.py notes                what CHANGELOG.md says about this version
   release.py private PROGRAM…     fails if a program names the home folder of who built it
   release.py signing              fails unless everything for Apple and Microsoft is set
@@ -78,6 +79,16 @@ def check(folder, key_folder):
         if any(line.encode() not in app for line in key_lines(key_folder)): sys.exit(f"{name} doesn't hold the public keys")
 
 
+def workflow():
+    """What another run left in GitHub's cache must not end up in a release. The signing action keeps one unless told."""
+    text = (ROOT / ".github/workflows/release.yml").read_text("utf-8")
+    for step in re.split(r"^ +- ", text, flags=re.M):
+        uses = re.search(r"^(?: *)uses: *(\S+)", step, re.M)
+        if not uses: continue
+        if "cache@" in uses[1] or uses[1].startswith("azure/artifact-signing-action@") and not re.search(r"^ +cache-dependencies: false\b", step, re.M): sys.exit(f"release.yml: this step uses a cache:\n{step}")
+        if not re.search(r"@[0-9a-f]{40}$", uses[1]): sys.exit(f"release.yml: {uses[1]} isn't pinned to a commit")
+
+
 def private(*programs):
     home = os.path.expanduser("~")
     for program in programs:
@@ -107,7 +118,7 @@ def manifest(folder):
     (folder / "update.json").write_text(json.dumps(says, indent=1) + "\n", "utf-8")
 
 
-DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "check": check, "notes": notes, "signing": signing, "private": private, "manifest": manifest}
+DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "check": check, "workflow": workflow, "notes": notes, "signing": signing, "private": private, "manifest": manifest}
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in DO: sys.exit(__doc__)
     DO[sys.argv[1]](*sys.argv[2:])

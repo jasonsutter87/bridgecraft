@@ -32,6 +32,10 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - id: version
         run: v=$(python3 packaging/release.py version) && echo "version=$v" >> "$GITHUB_OUTPUT"
+      - run: python3 packaging/release.py workflow
+      - name: The switch for Apple and Microsoft is on or off
+        env: { SWITCH: "${{ vars.SIGNING }}" }
+        run: case $SWITCH in on|off|'') ;; *) echo "The variable SIGNING is '$SWITCH'. It should be on, or not be there"; exit 1 ;; esac
       - if: github.ref_type == 'tag'
         name: The tag is this version, on main, with real keys and something said about it
         run: |
@@ -196,6 +200,7 @@ jobs:
           endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
           signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
           certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          cache-dependencies: false # nothing from another run
           files: |
             ${{ github.workspace }}\target\BridgeCraft\BridgeCraft.exe
             ${{ github.workspace }}\target\BridgeCraft\bridgecraft-mcp.exe
@@ -218,6 +223,7 @@ jobs:
           endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
           signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
           certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          cache-dependencies: false # nothing from another run
           files: ${{ github.workspace }}\files\BridgeCraft-${{ needs.plan.outputs.version }}-windows-x64-setup.exe
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
