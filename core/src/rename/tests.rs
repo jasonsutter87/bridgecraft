@@ -3,6 +3,7 @@ use super::notes::Notes;
 use super::order::Op;
 use super::*;
 use crate::fsutil::{self, carried};
+use crate::meta;
 use std::cell::{Cell, RefCell};
 use std::sync::atomic::Ordering::Relaxed;
 
@@ -273,6 +274,34 @@ fn a_photo_that_was_replaced_is_not_parted_from_its_tags() {
         });
     }
     assert!(parted.get() > 0);
+}
+
+/// In a ring, only the looks of the tag files tell whether they have moved. Once all are new ones, nothing does.
+#[test]
+fn tags_that_changed_during_a_ring_are_never_mixed_up_without_a_word() {
+    const RING: Case = (&["a.cr2", "b.cr2"], &[("a.cr2", "b.cr2"), ("b.cr2", "a.cr2")]);
+    const PAIRS: Case = (&["a.cr2", "a.dng", "b.cr2", "b.dng"], &[("a.cr2", "b.cr2"), ("a.dng", "b.dng"), ("b.cr2", "a.cr2"), ("b.dng", "a.dng")]);
+    let keyword = |at: &Path, k: &str| meta::edit(at, &[meta::Edit::AddKeyword(k.into())]).unwrap();
+    for (names, pairs) in [RING, PAIRS] {
+        for by_us in [false, true] {
+            for parts in 0.. {
+                let p = Place::new(names);
+                for n in ["a", "b"] { keyword(&p.dir().join(n).with_extension("cr2"), n); }
+                if !p.stop(pairs, parts) { break }
+                for n in p.files().keys().filter(|n| !is_temporary(n)) {
+                    let at = p.dir().join(n);
+                    // Either tagged here, which keeps what it can of the file, or saved by another program.
+                    if by_us { if !n.ends_with(".xmp") { keyword(&at, "since"); } }
+                    else if n.ends_with(".xmp") { fs::write(p.dir().join("new"), fs::read(&at).unwrap()).unwrap(); fs::rename(p.dir().join("new"), &at).unwrap() }
+                }
+                let found = p.look();
+                if let Some(c) = &found { put_back(c, &p.home()).unwrap() }
+                let has_own = |(n, text): (&String, &String)| meta::read(&p.dir().join(n)).unwrap().keywords.iter().any(|k| *k == text[..1]);
+                let is_right = p.files().iter().filter(|(n, _)| !n.ends_with(".xmp")).all(has_own);
+                assert!(is_right || found.as_ref().is_some_and(|c| c.left > 0 || !c.parted.is_empty()), "{names:?} by us {by_us}, after {parts}: {found:?}");
+            }
+        }
+    }
 }
 
 #[test]

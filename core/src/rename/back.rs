@@ -210,7 +210,10 @@ fn reached(list: &Listing, page: &Page) -> (usize, usize) {
 fn offer(list: &Listing, path: &Path, page: &Page) -> Option<CutOff> {
     let (first, last) = reached(list, page);
     let mut files = after(page, first);
-    let tied: HashSet<String> = files.iter().zip(after(page, last)).filter(|(a, b)| a.now != b.now && list.is(a, &a.now) && list.is(a, &b.now)).map(|(a, _)| a.was.clone()).collect();
+    // Tags may have changed since, so those of a photo that is here count too.
+    let here: HashSet<String> = files.iter().filter(|f| !is_side(f) && list.is(f, &f.now)).map(group_of).collect();
+    let is_ours = |f: &Noted, name: &str| list.is(f, name) || is_side(f) && here.contains(&group_of(f)) && list.look(name).is_some();
+    let tied: HashSet<String> = files.iter().zip(after(page, last)).filter(|(a, b)| a.now != b.now && is_ours(a, &a.now) && is_ours(a, &b.now)).map(|(a, _)| a.was.clone()).collect();
     if tied.is_empty() && (last == page.ops.len() && !page.back || first == 0 && !page.back) { return None }
     files.retain(|f| !f.copy || list.has(f));
     let mut found = plan(list, files, &tied);
