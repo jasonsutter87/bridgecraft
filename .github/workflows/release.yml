@@ -33,9 +33,11 @@ jobs:
       - id: version
         run: v=$(python3 packaging/release.py version) && echo "version=$v" >> "$GITHUB_OUTPUT"
       - run: python3 packaging/release.py workflow
-      - name: The switch for Apple and Microsoft is on or off
+      - name: The switch for Apple and Microsoft is off, until check.py can compare what they sign
         env: { SWITCH: "${{ vars.SIGNING }}" }
-        run: case $SWITCH in on|off|'') ;; *) echo "The variable SIGNING is '$SWITCH'. It should be on, or not be there"; exit 1 ;; esac
+        run: |
+          python3 packaging/release.py switch
+          for wrong in on On; do if SWITCH=$wrong python3 packaging/release.py switch; then echo "the switch was taken as $wrong"; exit 1; fi; done
       - if: github.ref_type == 'tag'
         name: The tag is this version, on main, with real keys and something said about it
         run: |
@@ -254,7 +256,7 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -yq squashfs-tools libarchive-tools
       - id: sums
         env:
-          HOW: ${{ needs.plan.outputs.trial == 'true' && 'try-check.py jobs trial-keys built' || env.SIGNING == 'on' && 'check.py release jobs core/keys' || 'check.py release jobs core/keys built' }}
+          HOW: ${{ needs.plan.outputs.trial == 'true' && 'try-check.py jobs trial-keys built' || 'check.py release jobs core/keys built' }}
         run: |
           python3 packaging/$HOW > sums
           cat sums

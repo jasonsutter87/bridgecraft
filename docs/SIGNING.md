@@ -86,6 +86,8 @@ If you didn't start a release and get asked, choose **Reject**.
 
 This is something else: it takes away the warning when someone first opens the app. One switch turns on both, so that Mac and Windows get it together. If it is on and any of these is missing, the release stops.
 
+**Leave it off for now.** Before anything is signed, the release compares every download with what was built. It can't do that yet for programs that Apple or Microsoft signed, because signing changes them. So a release stops at once if the switch is on. First `packaging/check.py` has to compare the programs without their signature, and every other file as it is.
+
 Put the secrets in the `release` environment the same way as above (`gh secret set NAME --env release …`):
 
 | Secret | What it is |
@@ -106,7 +108,7 @@ And these, which aren't secret, as variables of the same environment (`gh variab
 | `AZURE_SIGNING_ACCOUNT` | The name of the Artifact Signing account |
 | `AZURE_SIGNING_PROFILE` | The name of the certificate profile |
 
-Then turn it on for the whole repository:
+Then, once `check.py` can do that, turn it on for the whole repository:
 
 ```
 gh variable set SIGNING --body on --repo jasonsutter87/bridgecraft
