@@ -2,7 +2,7 @@
 """Tries sign-at-home.py with a pretend GitHub and throwaway keys, in a scratch folder: once when
 all is right, and then each time with one thing that isn't.   try-sign-at-home.py
 Needs git and minisign. It answers as a person would, in a terminal of its own."""
-import hashlib, json, os, pathlib, pty, py_compile, re, shutil, subprocess, sys, tempfile
+import ast, hashlib, json, os, pathlib, pty, py_compile, re, shutil, subprocess, sys, tempfile
 
 import release
 
@@ -27,7 +27,7 @@ if "GH_HOST" in os.environ or "GH_REPO" in os.environ: sys.exit("another GitHub"
 if say[0] == "api" and say[1].endswith("/immutable-releases"):
     print(state["stay"] or sys.exit("gh: Not Found (HTTP 404)"))
 elif say[0] == "api" and say[1].endswith("/releases/0"):
-    for f in draft.iterdir(): print(f.name, "sha256:" + hashlib.sha256(f.read_bytes()).hexdigest(), sep="\\t")
+    for f in draft.iterdir(): print(f.name, "" if state["meddle"] == "missing SHA-256 at the end" else "sha256:" + hashlib.sha256(f.read_bytes()).hexdigest(), sep="\\t")
 elif say[0] == "api":
     if "--paginate" not in say: sys.exit("not all of them")
     for n, tag in enumerate(state["drafts"]): print("draft", tag, n, "https://github.com/draft", sep="\\t")
@@ -190,6 +190,7 @@ MEDDLED = {
     "tag at the end": "isn't the commit that you tagged",
     "file at upload": "isn't what you signed",
     "file at the end": "isn't what you signed",
+    "missing SHA-256 at the end": "and try again",
     "draft at upload": "There are 2 drafts",
     "draft at the end": "There are 2 drafts",
     "publish at the end": "is published already, and not by this script",
@@ -247,6 +248,10 @@ def the_folder(d):
     kept.unlink()
     kept.mkdir(0o700)
     says("Kept in", d.theirs, "install")
+    # As a Mac finds them too.
+    if (d.home / "bridgecraft-SIGNING").exists():
+        d.mine, d.repo = d.home / "bridgecraft-SIGNING/sign-at-home.py", d.work / "BRIDGECRAFT"
+        says("the same as", d.mine, "install")
     if "is still a draft" not in d.sign(): sys.exit("not so: the new copy signs")
     print("ok: a kept folder that is cut off, open to others, a link or empty is explained, and can be put right")
 
@@ -254,15 +259,33 @@ def the_folder(d):
 def a_key(d):
     """Only the kept script makes one."""
     made, public = d.home / "BridgeCraft-keys/main.key", d.repo / "core/keys/main.pub"
-    was = public.read_bytes()
+    was, elsewhere = public.read_bytes(), d.work / "elsewhere"
+    elsewhere.write_bytes(was)
+    public.unlink()
+    public.symlink_to(elsewhere)
     if "only the copy that you keep makes keys" not in d.run(d.repo / "packaging/make-key.sh", "main") or made.exists(): sys.exit("not so: the project's script makes no key")
     said = d.run(d.mine.parent / "make-key.sh", "main")
-    if "The main key is made" not in said or made.stat().st_mode & 0o777 != 0o600 or public.read_bytes() == was or public.read_bytes() != made.with_suffix(".pub").read_bytes(): sys.exit(f"{said}\nnot so: it makes a key")
+    if "The main key is made" not in said or made.stat().st_mode & 0o777 != 0o600 or elsewhere.read_bytes() != was or public.is_symlink() or public.read_bytes() != made.with_suffix(".pub").read_bytes(): sys.exit(f"{said}\nnot so: it makes a key")
     if "It isn't replaced" not in d.run(d.mine.parent / "make-key.sh", "main"): sys.exit("not so: a key stays")
     print("ok: only the kept script makes a key, and puts its public half in the project")
 
 
+def all_is_shown():
+    """The list of what decides how a release is built and updated has every file that the updater uses."""
+    listed = ast.literal_eval(re.search(r"^SENSITIVE = (\[.*?\])", (release.ROOT / "packaging/sign-at-home.py").read_text("utf-8"), re.M | re.S)[1])
+    shown = set(subprocess.run(["git", "ls-files", "--", *listed], cwd=release.ROOT, check=True, stdout=subprocess.PIPE, text=True).stdout.split())
+    used = set()
+    for part, files in (("core", ["update.rs", "update/*.rs"]), ("app", ["updates.rs", "net.rs"])):
+        for file in (f for pattern in files for f in (release.ROOT / part / "src").glob(pattern)):
+            for of, names in re.findall(r"\b(crate|bridgecraft_core)::(\w+|\{[^}]*\})", file.read_text("utf-8")):
+                used |= {f"{part if of == 'crate' else 'core'}/src/{n}.rs" for n in re.findall(r"\w+", names)}
+    missing = {f for f in used if (release.ROOT / f).exists()} - shown
+    if missing or "core/src/fsutil.rs" not in used: sys.exit(f"not so: SENSITIVE in sign-at-home.py has what the updater uses. Missing: {', '.join(sorted(missing))}")
+    print("ok: the changes to look at include every file that the updater uses")
+
+
 def main():
+    all_is_shown()
     with tempfile.TemporaryDirectory() as work:
         work = pathlib.Path(work).resolve()
         keys = work / "keys"
@@ -294,7 +317,7 @@ def main():
             d.git("push", "-q", "origin", f"{d.state['other']}:refs/heads/other")
             said, when = d.sign(), what.split(" at ")[1]
             if words not in said or "is still a draft" in said or bool(d.uploaded()) != (when != "download") or (d.hub / "title").exists() != (when == "the end"): sys.exit(f"{said}\nnot so: it notices a {what}")
-            print(f"ok: it notices another {what}")
+            print(f"ok: it notices this: {what}")
         the_changes(desk("changes"))
         the_copy(desk("copy"))
         the_folder(desk("folder"))

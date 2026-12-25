@@ -28,7 +28,10 @@ SCRIPTS = ["make-key.sh", "release.py", "sign-release.sh", "sign-at-home.py"]
 ADDED = {"update.json", "update.json.minisig", "SHA256SUMS", "SHA256SUMS.minisig"}
 # What decides how a release is built, signed and updated.
 SENSITIVE = [".github", "packaging", "core/keys", ":(glob)**/Cargo.toml", "Cargo.lock", ":(glob)**/.cargo/**", ":(glob)**/build.rs", ":(glob)**/.gitattributes",
-             ":(glob)rust-toolchain*", "core/src/update*", "core/src/attributes.rs", "app/src/updates.rs", "app/src/net.rs"]
+             ":(glob)rust-toolchain*", "core/src/update*", "app/src/updates.rs", "app/src/net.rs",
+             # What the updater uses. try-sign-at-home.py fails if one is missing.
+             "core/src/attributes.rs", "core/src/background.rs", "core/src/disk*", "core/src/entry.rs", "core/src/files.rs", "core/src/fsutil.rs", "core/src/lib.rs", "core/src/library.rs",
+             "app/src/act.rs", "app/src/app.rs", "app/src/commands.rs", "app/src/main.rs", "app/src/widgets.rs"]
 # All of a file, also if it or .gitattributes says that it can't be shown.
 DIFF = ["diff", "--text", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames"]
 SCREEN = 40
@@ -75,6 +78,11 @@ def differences(old, new):
     return "\n".join(line for n in SCRIPTS for line in difflib.unified_diff(lines(old[n]), lines(new[n]), f"yours/{n}", f"the project's/{n}", lineterm=""))
 
 
+# A Mac finds a folder in upper and lower case.
+def is_same(a, b): return a.exists() and b.exists() and a.samefile(b)
+def is_kept(): return is_same(HERE, KEPT)
+
+
 def look_at_kept():
     """Only this person may have been in there."""
     if KEPT.is_symlink() or KEPT.exists() and not KEPT.is_dir(): stop(f"{KEPT} should be a folder of its own, and is a link or a file. Move it away, and then run in the project's folder: packaging/sign-at-home.py install")
@@ -83,11 +91,11 @@ def look_at_kept():
 
 def install(project):
     """The first time from the project. After that the kept copy does it, so that it can't be lied to about what changed."""
-    if HERE not in (KEPT, project / "packaging"): stop("Run this in the project's folder.")
-    if HERE != KEPT and (KEPT / "sign-at-home.py").exists(): stop(f"You keep a copy already, and only that one may change itself. Run: {KEPT}/sign-at-home.py install")
-    new = bytes_of(project / "packaging" if HERE == KEPT else HERE)
+    if not is_kept() and not is_same(HERE, project / "packaging"): stop("Run this in the project's folder.")
+    if not is_kept() and (KEPT / "sign-at-home.py").exists(): stop(f"You keep a copy already, and only that one may change itself. Run: {KEPT}/sign-at-home.py install")
+    new = bytes_of(project / "packaging" if is_kept() else HERE)
     if not all(new.values()): stop("This isn't the project's folder.")
-    if HERE == KEPT:
+    if is_kept():
         old = bytes_of(KEPT)
         if new == old: return show("Your copy is the same as the project's.")
         show_all(differences(old, new))
@@ -100,7 +108,7 @@ def install(project):
         part.replace(KEPT / name)
     commit = ask(["git", "rev-parse", "HEAD"], "The project has no commit yet.")
     changed = ask(["git", "status", "--porcelain", "--", "packaging"], "This isn't the project's folder.")
-    show(f"Kept in {KEPT}, from this commit{', WITH CHANGES that are not in it' if changed else ''}:\n  {commit}\nCompare it with the one that was reviewed. To sign a release, in the project's folder, with its version:\n  {KEPT}/sign-at-home.py v1.2.3")
+    show(f"Kept in {KEPT}, from this commit{', WITH CHANGES that are not in it' if changed else ''}:\n  {commit}\nIt should be the number from step 5 of the guide, which `git rev-parse HEAD` gave you. To sign a release, in the project's folder, with its version:\n  {KEPT}/sign-at-home.py v1.2.3")
 
 
 def is_mine(project):
@@ -185,7 +193,7 @@ def have_read(tag, last, commit):
         show_all(ask(["git", *DIFF, "--stat=120", "--patch", last, tag, "--", *SENSITIVE], "The changes can't be listed.") or "Nothing changed.")
         question = "Do you know all of these changes, and are they yours?"
     else:
-        show(f"This is the first release, so all of it is new. Nobody can read that here. Instead, compare this commit with the one that was reviewed:\n  {commit}")
+        show(f"This is the first release, so all of it is new. Nobody can read that here. Instead, compare this commit with the number from step 5 of the guide, which `git rev-parse HEAD` gave you:\n  {commit}")
         question = "Is it the same one?"
     if input(f"{question} Type yes: ").strip().lower() != "yes": stop("Look into that first, then start again.")
 
@@ -217,7 +225,11 @@ def last_look(tag, commit, number, signed):
     """Until the very end. GitHub knows the SHA-256 of what it holds, so nothing is downloaded a third time."""
     on_github(tag, commit)
     held = ask(["gh", "api", f"repos/{REPO}/releases/{number}", "--jq", ".assets[] | [.name, .digest] | @tsv"], "The draft is gone.")
-    if the_draft(tag)[0] != number or sorted(held.splitlines()) != sorted(f"{n}\tsha256:{s}" for n, s in signed.items()): stop(CHANGED)
+    # The last line has no tab if its SHA-256 is empty.
+    held = dict((line.split("\t") + [""])[:2] for line in held.splitlines())
+    if the_draft(tag)[0] != number or held.keys() != signed.keys(): stop(CHANGED)
+    if not all(held.values()): stop(f"GitHub has no SHA-256 of some files yet, so the last look can't be finished. Nothing looks wrong. Wait a few minutes, delete {', '.join(sorted(ADDED))} from the draft, and try again.")
+    if held != {n: f"sha256:{s}" for n, s in signed.items()}: stop(CHANGED)
 
 
 def sign(project, files, checked, key):
@@ -231,7 +243,7 @@ def sign(project, files, checked, key):
 
 
 def sign_release(project, tag, key):
-    if HERE != KEPT: stop(f"This is the project's script, and only the copy that you keep outside it signs.\nThe first time, make that copy: packaging/sign-at-home.py install\nThen run: {KEPT}/sign-at-home.py {tag}")
+    if not is_kept(): stop(f"This is the project's script, and only the copy that you keep outside it signs.\nThe first time, make that copy: packaging/sign-at-home.py install\nThen run: {KEPT}/sign-at-home.py {tag}")
     if not is_version(tag): stop("Say which release, such as v1.2.3.")
     if not all(bytes_of(KEPT).values()): stop(f"Your copy isn't complete, perhaps because installing it was cut off. Run: {KEPT}/sign-at-home.py install")
     for tool, how in (("gh", "brew install gh"), ("minisign", "brew install minisign")):
