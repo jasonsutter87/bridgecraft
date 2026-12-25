@@ -309,7 +309,7 @@ impl Bridge {
             _ => {}
         }
     }
-    fn is_busy(&self) -> bool { self.tagger.pending > 0 || self.fetching.is_some() }
+    fn is_busy(&self) -> bool { self.tagger.pending > 0 || self.fetching.is_some() || self.putting_back.is_some() }
 
     /// Takes in what the thread has to say. The window closes once the new version runs.
     pub fn collect_updates(&mut self) {

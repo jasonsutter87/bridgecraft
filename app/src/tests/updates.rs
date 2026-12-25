@@ -253,6 +253,12 @@ fn only_one_window_installs_and_nothing_is_interrupted() {
     k.b.act(Act::UpdateNow);
     assert!(k.b.message.contains("still being saved") && k.is_old());
     k.b.tagger.pending = 0;
+    // Names on their way back are waited for as well.
+    k.b.message.clear();
+    k.b.putting_back = Some(std::sync::mpsc::channel().1);
+    k.b.act(Act::UpdateNow);
+    assert!(k.b.message.contains("still being saved") && k.is_old());
+    k.b.putting_back = None;
     let other = turn(&k.home.join("config")).unwrap();
     assert!(k.look().contains("another window"));
     k.b.act(Act::UpdateNow);
