@@ -375,3 +375,19 @@ mod tests {
         assert!(with_mark(&two, hidden).is_some_and(|p| p.ends_with("c.jpg")));
     }
 }
+
+#[cfg(all(test, any(target_os = "macos", target_os = "linux")))]
+mod rename_tests {
+    use super::*;
+
+    /// fsutil has another way for such a disk, so it has to know.
+    #[test]
+    fn a_way_that_the_system_doesnt_know_is_unsupported() {
+        let d = tempfile::tempdir().unwrap();
+        let (a, b) = (d.path().join("a"), d.path().join("b"));
+        std::fs::write(&a, "a").unwrap();
+        assert_eq!(rename_as(&a, &b, libc::c_uint::MAX).unwrap_err().kind(), io::ErrorKind::Unsupported);
+        assert_eq!(rename_as(&b, &a, 0).unwrap_err().kind(), io::ErrorKind::NotFound);
+        assert!(a.exists());
+    }
+}

@@ -151,6 +151,23 @@ fn what_is_ready_stays_while_github_cant_be_reached() {
 }
 
 #[test]
+fn what_is_kept_isnt_taken_up_once_something_newer_was_seen() {
+    let mut k = desk();
+    k.hub.publish("good", "good", "0.2.0");
+    k.look();
+    k.again();
+    k.wait("what was kept", |b| b.updates.stage() == Stage::Ready(v("0.2.0")));
+    k.hub.publish("broken", "broken", "0.3.0");
+    k.hub.files.lock().unwrap().retain(|at, _| at.starts_with("latest"));
+    k.look();
+    let package = k.home.join("config/updates/package");
+    assert!(package.exists());
+    k.again();
+    k.wait("a clean folder", |_| !package.exists());
+    assert_eq!(k.b.updates.stage(), Stage::Quiet);
+}
+
+#[test]
 fn a_package_that_didnt_come_is_tried_again_soon() {
     let mut k = desk();
     k.hub.publish("good", "good", "0.2.0");
