@@ -181,6 +181,9 @@ impl Bridge {
         if s.place == Some(Place::Computer) { return Err("give a folder or a collection".into()) }
         // Whether review opens depends on what is selected, so nothing at all is done.
         if s.review == Some(true) && s.select.is_none() && self.hides_choice() { return Err("review can't be opened now. Photo locations are turned off for assistants".into()) }
+        // Review goes on with a hidden file by itself when the folder changes. That a filter
+        // left one to go on with must not show in what this call does.
+        self.review &= self.files.current().is_some_and(|e| !e.hidden);
         // With the street map on, the map tells its makers where it is. Only the person
         // may take that to other photos.
         let to_map = s.view.unwrap_or(self.look.view) == View::Map;
