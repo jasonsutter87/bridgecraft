@@ -286,9 +286,7 @@ impl Bridge {
         self.look.hidden_files = on;
         self.replant();
         self.load();
-        let file = hidden_files(&self.config);
-        let saved = if on { disk::create_dir_all(&self.config).and_then(|_| fsutil::replace(&file, b"")) } else { fsutil::remove_if_there(&file) };
-        if let Err(e) = saved { self.message = format!("This won't be remembered: {e}") }
+        if let Err(e) = fsutil::remember(&hidden_files(&self.config), on) { self.message = format!("This won't be remembered: {e}") }
     }
 
     /// Shows the place that history now points at.

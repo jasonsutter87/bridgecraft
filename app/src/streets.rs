@@ -144,13 +144,12 @@ impl Shelf {
     /// Keeps nothing from now on, and deletes what there is.
     fn close(&self) -> io::Result<()> {
         *self.open.lock().unwrap() = false;
-        // A save that was cut short leaves a file as well.
-        let unfinished = |n: &str| n.starts_with(".bridgecraft-") && n.ends_with(".tmp");
         // Another window may still add one, until the folder is gone.
         for _ in 0..3 {
             // One that can't even be listed may still hold some.
-            if is_real_folder(&self.folder) { fs::read_dir(&self.folder).map(drop).or_else(missing_is_fine)? }
-            for (_, _, file) in self.ours(unfinished) { fs::remove_file(file).or_else(missing_is_fine)? }
+            if is_real_folder(&self.folder) { fs::read_dir(&self.folder).map(drop).or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) })? }
+            // A save that was cut short leaves a file as well.
+            for (_, _, file) in self.ours(fsutil::is_temporary) { fsutil::remove_if_there(&file)? }
             if !is_real_folder(&self.folder) || fs::remove_dir(&self.folder).is_ok() { break }
         }
         Ok(())
@@ -170,8 +169,6 @@ fn is_square(name: &str) -> bool {
 
 /// What a server calls its picture is sent back to it, so it must fit in one line.
 fn plain(s: &str) -> String { if s.len() <= 200 && s.bytes().all(|b| (0x20..0x7F).contains(&b)) { s.into() } else { String::new() } }
-
-fn missing_is_fine(e: io::Error) -> io::Result<()> { if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) } }
 
 /// Only a PNG of exactly the right size.
 fn decode(png: &[u8]) -> Option<ColorImage> {
@@ -254,14 +251,14 @@ impl Streets {
         let file = consent(&self.config);
         if on {
             if !self.is_on() { self.on = None }
-            fs::create_dir_all(&self.config).and_then(|_| fsutil::replace(&file, b"")).map_err(|e| format!("Couldn't turn the street map on: {e}"))?;
+            fsutil::remember(&file, true).map_err(|e| format!("Couldn't turn the street map on: {e}"))?;
             if self.on.is_none() { self.on = Some(self.start(ctx)) }
             return Ok(());
         }
         // The pictures first: they should go even if the choice can't be saved.
         let shelf = self.on.take().map_or_else(|| Arc::new(Shelf::new(&self.config)), |o| o.shelf);
         let emptied = shelf.close();
-        fs::remove_file(file).or_else(missing_is_fine).map_err(|e| format!("The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {e}"))?;
+        fsutil::remember(&file, false).map_err(|e| format!("The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {e}"))?;
         // Until now, another window could still keep some.
         emptied.and_then(|_| shelf.close()).map_err(|e| format!("The street map is off, but some of its pictures couldn't be deleted: {e}"))
     }
