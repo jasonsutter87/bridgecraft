@@ -19,7 +19,7 @@ pub enum Act {
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
     Sort(SortBy, bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
-    Rename, UndoRename, NewFolder(String), Bin,
+    Rename, UndoRename, PutBack, NewFolder(String), Bin,
     Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
     /// Look for a new version now, install it, or look by itself from now on.
     LookForUpdates, UpdateNow, AutoUpdates(bool),
@@ -94,6 +94,7 @@ impl Bridge {
                 Ok(s) => self.run_rename(s, false),
                 Err(e) => self.message = e,
             },
+            Act::PutBack => self.put_names_back(),
             Act::UndoRename => if !self.undo.is_empty() { self.run_rename(self.undo.clone(), true) },
         }
     }
@@ -128,7 +129,7 @@ impl Bridge {
     }
 
     /// Files mustn't move while their tags are being saved.
-    fn still_saving(&mut self) -> bool {
+    pub fn still_saving(&mut self) -> bool {
         let saving = self.tagger.pending > 0;
         if saving { self.message = "Still saving tags. Try again in a moment.".into() }
         saving

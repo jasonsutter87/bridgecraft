@@ -1,12 +1,13 @@
 //! Listing folders away from the window's thread. A quick folder is there in the
 //! same frame. A slow one, such as on a drive that doesn't answer, leaves the window free.
 use crate::app::Bridge;
-use crate::text::place_name;
+use crate::text::{place_name, short};
 use bridgecraft_core::background;
 use bridgecraft_core::clock::Instant;
 use bridgecraft_core::drives::{self, COMPUTER};
 use bridgecraft_core::entry::{self, Entry, Kind};
 use bridgecraft_core::library::{Place, Source};
+use bridgecraft_core::rename::CutOff;
 use eframe::egui;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
@@ -23,7 +24,7 @@ impl Default for Patience {
     }
 }
 
-type Listed = Result<Vec<Entry>, String>;
+type Listed = Result<(Vec<Entry>, Option<CutOff>), String>;
 /// A folder or collection that is being listed.
 pub struct Opening { source: Source, with_hidden: bool, since: Instant, answer: Receiver<Listed> }
 
@@ -71,7 +72,7 @@ impl Bridge {
         let answer = away(&self.ctx, move || {
             let away = |r: &PathBuf| not_ready(&drives, r);
             if root == place && root.as_ref().is_some_and(away) { return Err(not_ready_text(&name)) }
-            what.list(with_hidden).map_err(|e| if root.as_ref().is_some_and(away) { not_ready_text(&name) } else { format!("Can't open {}: {e}", place.unwrap_or_default().display()) })
+            what.open(with_hidden).map_err(|e| if root.as_ref().is_some_and(away) { not_ready_text(&name) } else { format!("Can't open {}: {e}", short(&place.unwrap_or_default().to_string_lossy())) })
         });
         Opening { source, with_hidden, since: Instant::now(), answer }
     }
@@ -112,7 +113,9 @@ impl Bridge {
         let Some(Opening { source, with_hidden, .. }) = self.opening.take() else { return };
         self.remote.moved_on();
         self.listed = Some(self.history.place.clone());
-        self.files.replace(answer.unwrap_or_else(|why| { self.message.clone_from(&why); self.trouble = Some(why); vec![] }));
+        let (files, cut_off) = answer.unwrap_or_else(|why| { self.message.clone_from(&why); self.trouble = Some(why); Default::default() });
+        self.cut_off = cut_off;
+        self.files.replace(files);
         self.watcher.watch(source, with_hidden, self.files.entries.clone());
         self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect());
     }

@@ -31,7 +31,7 @@ pub use bridgecraft_core::library::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, NewFolder, Bin, Run, Download, Streets, Keys, About }
+pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, Run, Download, Streets, Keys, About }
 
 /// What the app is told when it starts. Tests use folders of their own.
 pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, pub web: Web, pub drives: Arc<dyn drives::Source>, pub updates: Source }
@@ -119,6 +119,8 @@ pub struct Bridge {
     pub review: bool,
     pub message: String,
     pub undo: Vec<rename::Step>,
+    /// A rename that stopped halfway in the folder last opened.
+    pub cut_off: Option<rename::CutOff>,
     pub library: Library,
     /// None when the saved library can't be read, so that it is never written over.
     library_file: Option<PathBuf>,
@@ -174,7 +176,7 @@ impl Bridge {
         let mut b = Bridge {
             ctx: ctx.clone(),
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), forms: Forms::default(),
-            review: false, message, undo: vec![], library, library_file,
+            review: false, message, undo: vec![], cut_off: None, library, library_file,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
             streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None,

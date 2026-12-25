@@ -222,3 +222,24 @@ fn closes_during_a_picture() {
     eframe::App::on_exit(&mut b, None);
     assert!(converters().is_empty());
 }
+
+/// What a rename leaves when it stops after its first part: one file hidden, under a name that carries its own.
+#[test]
+fn a_folder_with_a_rename_that_was_cut_off_offers_the_old_names() {
+    let (d, home) = (scratch(), scratch());
+    for n in ["a.png", "b.png"] { picture(&d.join(n)) }
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    const OFFER: &str = "Put the old names back…";
+    assert!(s.rest(&mut b).iter().all(|t| t.text != OFFER));
+
+    fs::rename(d.join("a.png"), d.join(".bridgecraft-1-1.a.png.tmp")).unwrap();
+    b.act(Act::Refresh);
+    assert_eq!(b.files.entries.len(), 1);
+    s.click_text(&mut b, OFFER);
+    assert!(s.rest(&mut b).iter().any(|t| t.text == "a.png  (hidden now)"));
+    s.click_text(&mut b, "Put back");
+    assert_eq!((b.files.entries.len(), b.message.as_str()), (2, "The old names are back"));
+    assert!(d.join("a.png").exists() && s.rest(&mut b).iter().all(|t| t.text != OFFER));
+}

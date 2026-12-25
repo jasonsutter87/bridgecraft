@@ -8,6 +8,7 @@ mod act;
 mod app;
 mod bars;
 mod commands;
+mod cut_off;
 mod dialogs;
 mod draw;
 mod fetch;

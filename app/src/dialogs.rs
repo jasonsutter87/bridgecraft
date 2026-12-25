@@ -15,6 +15,7 @@ impl Bridge {
         let title = match self.forms.dialog {
             Dialog::None => return,
             Dialog::Rename => "Rename files".into(),
+            Dialog::PutBack => "Put the old names back".into(),
             Dialog::NewFolder => "New folder".into(),
             Dialog::Bin => format!("Move to {}", discard::NAME),
             Dialog::Run => if self.forms.risky { "Could run a program" } else { "Online only" }.into(),
@@ -28,6 +29,7 @@ impl Bridge {
             ui.set_width(430.0);
             match self.forms.dialog {
                 Dialog::Rename => self.rename_box(ui, acts),
+                Dialog::PutBack => self.put_back_box(ui, acts),
                 Dialog::NewFolder => self.new_folder_box(ui, acts),
                 Dialog::Bin => self.bin_box(ui, acts),
                 Dialog::Run => self.run_box(ui, acts),

@@ -82,6 +82,7 @@ impl Bridge {
         Panel::bottom("status").frame(block(Margin::symmetric(8, 3))).show_separator_line(false).exact_size(36.0).show(ui, |ui| self.status(ui, acts));
         egui::CentralPanel::default().frame(block(PAD)).show(ui, |ui| {
             self.header(ui, acts);
+            self.cut_off_line(ui, acts);
             ui.add_space(6.0);
             self.content(ui, acts);
         });
