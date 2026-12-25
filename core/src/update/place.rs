@@ -1,8 +1,11 @@
 //! Where this copy of BridgeCraft is, and putting another version there. The new one
 //! is unpacked beside it first, so that only names have to change. The old one is kept
-//! until the new one has started well, and comes back if it doesn't.
+//! until the new one has shown that it runs, and comes back if it doesn't. Only the copy
+//! that put it there brings it back: nothing that is found beside the app is ever put in.
 use super::{archive, Keys, Offer, Version};
+use crate::entry::{stamp, Stamp};
 use crate::{files, fsutil};
+use std::ffi::{OsStr, OsString};
 use std::fs::{self, DirBuilder};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -10,11 +13,13 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 const APP: &str = "BridgeCraft.app";
-/// Goes last, so that the app is only the new one once everything else is.
 const EXE: &str = "BridgeCraft.exe";
 const SERVER: &str = "bridgecraft-mcp";
-/// Beside the app: first it holds the new version, and after the swap the old one.
+/// Beside the app, and closed to others: what comes in, what went out, and whose turn it is.
 const BESIDE: &str = ".BridgeCraft-update";
+const NEW: &str = "new";
+const OLD: &str = "old";
+const LOCK: &str = "lock";
 /// What the new version is told when it is started. It then says that it runs.
 pub const UPDATED: &str = "--updated";
 
@@ -56,60 +61,135 @@ impl Place {
         match self { Place::App(_) => [programs.join("BridgeCraft"), programs.join(SERVER)], Place::Folder(_) => [EXE.into(), format!("{SERVER}.exe").into()] }
     }
 
+    /// Tells whether the app in place is still the one that a copy was started from.
+    pub fn opened(&self) -> Option<Stamp> { stamp(&self.exe()) }
+
+    /// Only one copy at a time changes what is here, whoever runs it and whatever their library,
+    /// and only the one whose app is in place: `opened` is from when it started. The turn ends
+    /// when this is dropped, or when the program ends for any reason.
+    pub fn turn(&self, opened: Option<Stamp>) -> Result<Turn, String> {
+        let is_in_place = || opened.is_some() && opened == self.opened();
+        if !is_in_place() { return Err(CHANGED.into()) }
+        // A lock that just ended can be there a moment longer: in a program that is only starting.
+        let held = (0..10).find_map(|_| self.hold().inspect_err(|_| std::thread::sleep(Duration::from_millis(20))).ok());
+        let turn = held.map_or_else(|| self.hold(), Ok).map(Turn).map_err(|e| match e.kind() {
+            io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => cant_change(),
+            _ => "another copy of BridgeCraft is doing that now".to_owned(),
+        })?;
+        if is_in_place() { Ok(turn) } else { Err(CHANGED.into()) }
+    }
+
+    /// The lock is inside our own folder, so that nobody else can hold it.
+    fn hold(&self) -> io::Result<fs::File> {
+        let beside = self.beside();
+        if !fs::symlink_metadata(&beside).is_ok_and(|m| crate::attributes::is_only_ours(&m)) {
+            if fsutil::is_taken(&beside) { fs::remove_dir_all(&beside).or_else(|_| fs::remove_file(&beside))? }
+            private_folder().create(&beside)?;
+        }
+        let mut how = fs::OpenOptions::new();
+        crate::attributes::for_us_only(how.write(true).create(true).truncate(false));
+        let lock = how.open(beside.join(LOCK))?;
+        lock.try_lock()?;
+        // Whoever had it before may just have cleared it away.
+        if Some(lock.metadata()?.modified()?) != stamp(&beside.join(LOCK)).and_then(|s| s.1) { return Err(io::ErrorKind::WouldBlock.into()) }
+        Ok(lock)
+    }
+
     /// Unpacks the new version and puts it in place. If that fails, nothing has changed.
-    pub fn install(&self, offer: &Offer, package: &[u8], keys: &Keys) -> Result<(), String> {
+    pub fn install(&self, _: &Turn, offer: &Offer, package: &[u8], keys: &Keys) -> Result<(), String> {
         // These very bytes are what is unpacked, so nothing can change them in between.
         offer.check(package, keys)?;
-        let new = self.beside();
-        let done = self.unpack(&new, package).and_then(|_| self.exchange());
-        if done.is_err() { let _ = fs::remove_dir_all(&new); }
-        done.map_err(|e| match e.kind() {
-            io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => format!("You can't change the folder BridgeCraft is in. {BY_HAND}"),
+        self.unpack(package).inspect_err(|_| self.clear()).and_then(|_| self.swap_in()).map_err(|e| match e.kind() {
+            io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => cant_change(),
             io::ErrorKind::StorageFull => "There isn't enough room on this disk".into(),
+            io::ErrorKind::Unsupported => format!("BridgeCraft can't replace itself on this kind of disk. {BY_HAND}, or move it to your Mac's own disk"),
             _ => format!("The new version couldn't be put in place: {e}"),
         })
     }
 
-    fn unpack(&self, to: &Path, package: &[u8]) -> io::Result<()> {
-        if fsutil::is_taken(to) { fs::remove_dir_all(to)? }
-        private_folder().create(to)?;
-        archive::unpack(package, to, |f| self.belongs(f))?;
-        if self.needed().iter().all(|n| to.join(n).is_file()) { Ok(()) } else { Err(io::Error::other("a program is missing")) }
-    }
-
-    /// Swaps the version in use with the one beside it. Doing it again brings the first one back.
-    pub fn exchange(&self) -> io::Result<()> {
-        match self {
-            Place::App(a) => exchange_apps(&self.beside().join(APP), a),
-            Place::Folder(f) => exchange_files(&self.beside(), f),
+    fn unpack(&self, package: &[u8]) -> io::Result<()> {
+        let new = self.beside().join(NEW);
+        // From an update that was cut short. The copy that asks is in place and runs, so nobody needs it.
+        for left in [&new, &self.beside().join(OLD)] {
+            if fsutil::is_taken(left) { fs::remove_dir_all(left).map_err(|e| io::Error::other(format!("close other windows of BridgeCraft first ({e})")))? }
         }
+        private_folder().create(&new)?;
+        archive::unpack(package, &new, |f| self.belongs(f))?;
+        if self.needed().iter().all(|n| new.join(n).is_file()) { Ok(()) } else { Err(io::Error::other("a program is missing")) }
     }
 
-    /// Clears away what an update left. Only for whoever holds the turn, see `turn`.
-    pub fn tidy(&self) {
-        let old = self.beside();
-        // On Windows an old program that still runs stays. The next start tries again.
-        if fsutil::is_taken(&old) { let _ = fs::remove_dir_all(old); }
+    /// Puts what was unpacked in place, and keeps what was there. At every moment there is
+    /// a whole program under each name, also if this is cut short.
+    pub fn swap_in(&self) -> io::Result<()> {
+        let new = self.beside().join(NEW);
+        let Place::Folder(_) = self else { return self.exchange().inspect_err(|_| self.clear()) };
+        private_folder().recursive(true).create(self.beside().join(OLD))?;
+        let mut done = vec![];
+        for name in names(&new)? {
+            if let Err(e) = self.put(NEW, &name, OLD) {
+                if self.put_back(&done).is_ok() { self.clear() }
+                return Err(e);
+            }
+            done.push(name);
+        }
+        Ok(())
     }
+
+    /// Undoes `swap_in`. Only for who did that, in the same turn.
+    pub fn swap_back(&self) -> io::Result<()> {
+        if let Place::App(_) = self { return self.exchange() }
+        self.put_back(&names(&self.beside().join(OLD))?)
+    }
+    fn put_back(&self, names: &[OsString]) -> io::Result<()> { names.iter().try_for_each(|n| self.put(OLD, n, NEW)) }
+
+    /// Gives a file from one of our folders its place in the app's, and keeps what was there in the other.
+    fn put(&self, from: &str, name: &OsStr, kept: &str) -> io::Result<()> {
+        let (Place::App(app) | Place::Folder(app)) = self;
+        let (new, at, kept) = (self.beside().join(from).join(name), app.join(name), self.beside().join(kept).join(name));
+        if !fsutil::is_taken(&at) { return fsutil::rename_new(&new, &at) }
+        // From a time that was cut short right here.
+        fsutil::remove_if_there(&kept)?;
+        crate::attributes::swap_and_keep(&new, &at, &kept)
+    }
+    fn exchange(&self) -> io::Result<()> {
+        let (Place::App(app) | Place::Folder(app)) = self;
+        crate::attributes::exchange(&self.beside().join(NEW).join(APP), app)
+    }
+
+    /// Clears away what an update left. For the version that is in place, once it has shown its
+    /// window: until then the one before it stays.
+    pub fn tidy(&self, opened: Option<Stamp>) {
+        if !fsutil::is_taken(&self.beside()) { return }
+        let Ok(turn) = self.turn(opened) else { return };
+        self.clear();
+        drop(turn);
+        // Some disks keep a file that is still open, such as the lock.
+        let _ = fs::remove_dir(self.beside());
+    }
+    /// On Windows an old program that still runs stays. The next start tries again.
+    fn clear(&self) { let _ = fs::remove_dir_all(self.beside()); }
 
     /// Starts the version that was put in place and waits until it says that it runs. If it
     /// doesn't, the one before it comes back.
-    pub fn start(&self, version: Version, open: &Path, home: &Path, patience: Duration) -> Result<(), String> {
+    pub fn start(&self, _: &Turn, version: Version, open: &Path, home: &Path, patience: Duration) -> Result<(), String> {
         let mark = started(home);
         let went = fsutil::remove_if_there(&mark).and_then(|_| {
             Command::new(self.exe()).arg(UPDATED).arg(open).env("BRIDGECRAFT_HOME", home).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()
         });
-        let ok = went.is_ok_and(|child| runs_well(child, &mark, version, patience));
-        if ok { return Ok(()) }
-        let back = self.exchange();
-        if back.is_ok() { self.tidy() }
+        if went.is_ok_and(|child| runs_well(child, &mark, version, patience)) { return Ok(()) }
+        let back = self.swap_back().inspect(|_| self.clear());
         Err(match back {
             Ok(()) => format!("Version {version} didn't start, so the one you have stays"),
             Err(e) => format!("Version {version} didn't start, and the one before it couldn't be put back from {}: {e}", fsutil::name_of(&self.beside())),
         })
     }
 }
+const CHANGED: &str = "another version was put in its place since this window opened. Close it and open BridgeCraft again";
 const BY_HAND: &str = "Download the new version and install it like the first time";
+fn cant_change() -> String { format!("You can't change the folder BridgeCraft is in. {BY_HAND}") }
+
+/// See `Place::turn`.
+pub struct Turn(#[allow(dead_code)] fs::File);
 
 /// Where a new version says that it runs.
 pub fn started(home: &Path) -> PathBuf { home.join("updates/started") }
@@ -126,33 +206,12 @@ fn runs_well(mut child: Child, mark: &Path, version: Version, patience: Duration
     false
 }
 
-#[cfg(target_os = "macos")]
-fn exchange_apps(new: &Path, old: &Path) -> io::Result<()> { crate::attributes::exchange(new, old) }
-#[cfg(not(target_os = "macos"))]
-fn exchange_apps(_: &Path, _: &Path) -> io::Result<()> { Err(io::ErrorKind::Unsupported.into()) }
-
-/// Windows can't replace a program that runs, but lets it have another name.
-fn exchange_files(new: &Path, old: &Path) -> io::Result<()> {
-    let mut names = fs::read_dir(new)?.collect::<io::Result<Vec<_>>>()?.into_iter().filter(|f| f.path().is_file()).map(|f| f.file_name()).collect::<Vec<_>>();
-    names.sort_by_key(|n| n == EXE);
-    for (n, name) in names.iter().enumerate() {
-        let Err(e) = exchange_file(&new.join(name), &old.join(name)) else { continue };
-        for name in names[..n].iter().rev() { let _ = exchange_file(&new.join(name), &old.join(name)); }
-        return Err(e);
-    }
-    Ok(())
+/// The files in a folder, with the app last.
+fn names(folder: &Path) -> io::Result<Vec<OsString>> {
+    let mut all: Vec<_> = fs::read_dir(folder)?.collect::<io::Result<Vec<_>>>()?.into_iter().map(|f| f.file_name()).collect();
+    all.sort_by_key(|n| n == EXE);
+    Ok(all)
 }
-/// If only one of the two has the file, it goes to the other.
-fn exchange_file(new: &Path, old: &Path) -> io::Result<()> {
-    if !fsutil::is_taken(old) { return fsutil::rename_new(new, old) }
-    if !fsutil::is_taken(new) { return fsutil::rename_new(old, new) }
-    let aside = { let mut n = new.as_os_str().to_owned(); n.push(".aside"); PathBuf::from(n) };
-    fsutil::rename_new(old, &aside)?;
-    let done = fsutil::rename_new(new, old).and_then(|_| fsutil::rename_new(&aside, new).inspect_err(|_| { let _ = fsutil::rename_new(old, new); }));
-    if done.is_err() { let _ = fsutil::rename_new(&aside, old); }
-    done
-}
-
 /// Only this person may look inside, or put something there.
 fn private_folder() -> DirBuilder {
     #[allow(unused_mut)]
@@ -162,7 +221,7 @@ fn private_folder() -> DirBuilder {
     b
 }
 
-/// Only one window at a time fetches, installs or clears away. The turn ends when this
+/// Only one window of a library at a time looks, fetches or installs. The turn ends when this
 /// is dropped, or when the program ends for any reason.
 pub fn turn(home: &Path) -> Option<fs::File> {
     let folder = home.join("updates");

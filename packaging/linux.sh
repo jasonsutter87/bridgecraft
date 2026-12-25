@@ -39,14 +39,7 @@ cp target/linux/bridgecraft target/linux/bridgecraft-mcp "$dir/usr/bin/"
 cp LICENSE app/assets/OFL.txt target/linux/THIRD-PARTY.txt "$dir/usr/share/doc/bridgecraft/"
 cp packaging/bridgecraft.desktop "$dir/"
 cp app/assets/icon.png "$dir/bridgecraft.png"; cp app/assets/icon.png "$dir/.DirIcon"
-cat > "$dir/AppRun" <<'RUN'
-#!/bin/sh
-# BridgeCraft-….AppImage --mcp --folder DIR runs the part for AI assistants.
-here=$(dirname "$(readlink -f "$0")")/usr/bin
-if [ "$1" = --mcp ]; then shift; exec "$here/bridgecraft-mcp" "$@"; fi
-exec "$here/bridgecraft" "$@"
-RUN
-chmod 755 "$dir/AppRun"
+cp packaging/AppRun "$dir/"; chmod 755 "$dir/AppRun"
 fetch "$runtime" "$tools/runtime" "$runtime_sum"
 mksquashfs "$dir" "$tools/files" -root-owned -noappend -comp zstd -quiet
 cat "$tools/runtime" "$tools/files" > "$name.AppImage"

@@ -40,7 +40,10 @@ clean() { [ ! -e "$beside" ]; }
 
 echo "== a package that was changed on the way"
 publish "$files"
-for f in "$www/download/v$version"/*; do printf X | dd of="$f" bs=1 seek=5000 conv=notrunc 2> /dev/null; done
+for f in "$www/download/v$version"/*; do
+  printf 'other than before' | dd of="$f" bs=1 seek=5000 conv=notrunc 2> /dev/null
+  must "$(basename "$f") was changed" eval '! cmp -s "$f" "$files/$(basename "$f")"'
+done
 start_old
 must "it is refused" wait_for said "isn't signed"
 must "the old version still runs, unchanged" eval 'runs && same && clean'

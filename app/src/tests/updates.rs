@@ -131,7 +131,68 @@ fn what_isnt_right_is_never_kept_or_offered() {
     assert!(k.look().contains("0.3.0 is ready"));
     k.hub.publish("good", "good", "0.2.0");
     assert!(k.look().contains("older"));
-    assert_eq!(k.b.updates.stage(), Stage::Ready(v("0.3.0")), "what was ready stays");
+    let gone = |k: &Desk| k.b.updates.stage() == Stage::Quiet && !k.home.join("config/updates/package").exists();
+    assert!(gone(&k), "0.3.0 was withdrawn, and 0.2.0 is no way back");
+    k.again();
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(gone(&k) && k.is_old(), "also after a restart");
+    k.hub.publish("broken", "broken", "0.3.0");
+    assert!(k.look().contains("0.3.0 is ready"), "if it comes back it counts again");
+}
+
+#[test]
+fn what_is_ready_stays_while_github_cant_be_reached() {
+    let mut k = desk();
+    k.hub.publish("good", "good", "0.2.0");
+    k.look();
+    k.hub.files.lock().unwrap().clear();
+    assert!(k.look().contains("can't be reached"));
+    assert_eq!(k.b.updates.stage(), Stage::Ready(v("0.2.0")));
+}
+
+#[test]
+fn a_package_that_didnt_come_is_tried_again_soon() {
+    let mut k = desk();
+    k.hub.publish("good", "good", "0.2.0");
+    k.hub.files.lock().unwrap().retain(|at, _| at.starts_with("latest"));
+    k.look();
+    k.hub.publish("good", "good", "0.2.0");
+    k.source.first = Duration::ZERO;
+    k.now.fetch_add(3600, SeqCst);
+    k.again();
+    k.wait("the package", |b| b.updates.stage() == Stage::Ready(v("0.2.0")));
+}
+
+#[test]
+fn a_package_that_stays_wrong_isnt_fetched_every_hour() {
+    let mut k = desk();
+    k.hub.publish("good", "broken", "0.2.0");
+    k.look();
+    k.source.first = Duration::ZERO;
+    let packages = |hub: &Hub| hub.asked.lock().unwrap().iter().filter(|a| a.starts_with("download/")).count();
+    let mut after = |hours: u64| { k.now.fetch_add(hours * 3600, SeqCst); k.again(); std::thread::sleep(Duration::from_millis(300)); packages(&k.hub) };
+    assert_eq!([after(1), after(1), after(5), after(20)], [2, 2, 2, 3], "after an hour, and then once a day");
+}
+
+/// It is turned off while each of the three answers is on its way.
+#[test]
+fn turning_it_off_stops_a_look_under_way() {
+    for n in 1..=3 {
+        let mut k = desk();
+        k.hub.publish("good", "good", "0.2.0");
+        let (real, off, asked) = (k.source.fetch.clone(), k.home.join("config/updates-off"), Arc::new(AtomicU64::new(0)));
+        let (o, a) = (off.clone(), asked.clone());
+        k.source.fetch = Arc::new(move |url, most| { if a.fetch_add(1, SeqCst) + 1 == n { fs::write(&o, "").unwrap() } real(url, most) });
+        k.source.first = Duration::ZERO;
+        k.again();
+        k.wait("the end", |_| off.exists());
+        std::thread::sleep(Duration::from_millis(200));
+        k.wait("no more fetching", |b| !matches!(b.updates.stage(), Stage::Fetching(_)));
+        assert_eq!(asked.load(SeqCst), n);
+        assert!(n == 3 || k.b.updates.stage() == Stage::Quiet && k.b.message.is_empty());
+        assert!(!k.home.join("config/updates/failed").exists(), "that isn't a download that failed");
+        if n < 3 { assert!(k.look().contains("is ready"), "unless someone asks") }
+    }
 }
 
 #[test]
@@ -183,6 +244,19 @@ fn only_one_window_installs_and_nothing_is_interrupted() {
     drop(other);
 }
 
+#[test]
+fn the_way_back_stays_until_the_window_was_there() {
+    let mut k = desk();
+    let beside = k.folder.join(".BridgeCraft-update");
+    fs::create_dir_all(beside.join("old")).unwrap();
+    k.look();
+    assert!(beside.exists(), "nobody has seen this version yet");
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_millis(1500) { k.b.report_start(); std::thread::sleep(Duration::from_millis(20)) }
+    k.look();
+    assert!(!beside.exists());
+}
+
 /// The app of an update is a script here, so this needs a system that runs one.
 #[cfg(unix)]
 #[test]
@@ -199,6 +273,7 @@ fn a_new_version_replaces_this_one_only_if_it_starts() {
     k.s.click_text(&mut k.b, "Restart to update");
     k.wait("the new one", |b| b.updates.stage() == Stage::Replaced);
     assert!(!k.is_old());
+    assert!(!k.home.join("config/updates/package").exists(), "it isn't needed any more");
 }
 
 #[test]

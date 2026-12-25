@@ -4,21 +4,20 @@
   release.py version              the version, from Cargo.toml
   release.py pack FOLDER FILE     an update package of what is in FOLDER
   release.py keys FOLDER          fails unless main.pub and spare.pub are two real keys
-  release.py check FOLDER KEYS    fails unless FOLDER has exactly the files of a release
+  release.py workflow             fails if release.yml uses a cache an action that isn't pinned, or the key for updates
+  release.py match FOLDER [all]   fails unless the files in FOLDER have the SHA-256 in $SUMS
   release.py notes                what CHANGELOG.md says about this version
   release.py private PROGRAM…     fails if a program names the home folder of who built it
+  release.py switch               fails if SIGNING is on, in $SWITCH: see below
   release.py signing              fails unless everything for Apple and Microsoft is set
   release.py manifest FOLDER      writes update.json from the packages and their signatures
 """
-import base64, gzip, json, os, pathlib, re, sys, tarfile
+import base64, gzip, hashlib, json, os, pathlib, re, sys, tarfile
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+# The project. The copy that the owner keeps outside it is told where that is.
+ROOT = pathlib.Path(os.environ.get("BRIDGECRAFT_PROJECT") or pathlib.Path(__file__).resolve().parent.parent)
 # Copies older than this can't go to the new version by themselves. So far, all can.
 OLDEST = "0.0.0"
-# The first bytes of each kind of file.
-KINDS = {".gz": b"\x1f\x8b", ".zip": b"PK\3\4", ".exe": b"MZ", ".AppImage": b"\x7fELF", ".deb": b"!<arch>\n", ".rpm": b"\xed\xab\xee\xdb"}
-# Compiled in for tests only, by the feature `test-updates`.
-TEST_MARK = b"BRIDGECRAFT_TEST_UPDATES"
 
 
 def version():
@@ -31,9 +30,20 @@ def updates(v): return {p: f"BridgeCraft-{v}-{p}.update.tar.gz" for p in ("mac-u
 
 
 def expected(v):
-    people = ["mac-universal.dmg", "windows-x64-setup.exe", "windows-x64-portable.zip"]
-    people += [f"linux-{cpu}.{kind}" for cpu in ("x64", "arm64") for kind in ("AppImage", "deb", "rpm")]
-    return sorted([f"BridgeCraft-{v}-{n}" for n in people] + list(updates(v).values()))
+    """The files that each job hands over."""
+    names = {"files-mac": ["mac-universal.dmg", "mac-universal.update.tar.gz"],
+             "files-windows": ["windows-x64-setup.exe", "windows-x64-portable.zip", "windows-x64.update.tar.gz"],
+             **{f"files-linux-{cpu}": [f"linux-{cpu}.{kind}" for kind in ("AppImage", "deb", "rpm")] for cpu in ("x64", "arm64")}}
+    return {job: {f"BridgeCraft-{v}-{n}" for n in files} for job, files in names.items()}
+
+
+def match(folder, whole=None):
+    """Against the lines of SHA256SUMS that check.py gave, in the variable SUMS."""
+    sums = {name: s for s, name in (line.split("  ") for line in os.environ["SUMS"].splitlines() if line)}
+    found = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in pathlib.Path(folder).iterdir() if f.is_file() and not f.is_symlink() or sys.exit(f"{f} isn't a file")}
+    wrong = sorted(n for n in found if found[n] != sums.get(n))
+    if wrong or not found: sys.exit(f"these aren't the files that were checked: {', '.join(wrong) or 'there are none'}")
+    if whole and set(found) != set().union(*expected(version()).values()): sys.exit(f"these aren't all the files of a release: {', '.join(sorted(found))}")
 
 
 def pack(folder, file):
@@ -62,20 +72,15 @@ def keys(folder):
     if lines[0] == lines[1]: sys.exit("the main key and the spare are the same")
 
 
-def check(folder, key_folder):
-    v, folder = version(), pathlib.Path(folder)
-    found = sorted(f.name for f in folder.iterdir())
-    if found != expected(v): sys.exit(f"not the files of a release.\nmissing: {set(expected(v)) - set(found)}\nextra: {set(found) - set(expected(v))}")
-    for f in folder.iterdir():
-        start = KINDS.get(f.suffix, b"")
-        with f.open("rb") as opened:
-            if opened.read(len(start)) != start: sys.exit(f"{f.name} isn't what its name says")
-    # Every copy must be able to check the versions after it.
-    for name in updates(v).values():
-        with tarfile.open(folder / name) as tar:
-            app = next(tar.extractfile(m).read() for m in tar if m.name.split("/")[-1] in ("BridgeCraft", "BridgeCraft.exe"))
-        if TEST_MARK in app: sys.exit(f"{name} was built for tests")
-        if any(line.encode() not in app for line in key_lines(key_folder)): sys.exit(f"{name} doesn't hold the public keys")
+def workflow():
+    """What another run left in GitHub's cache must not end up in a release. The signing action keeps one unless told."""
+    text = (ROOT / ".github/workflows/release.yml").read_text("utf-8")
+    for step in re.split(r"^ +- ", text, flags=re.M):
+        uses = re.search(r"^(?: *)uses: *(\S+)", step, re.M)
+        if not uses: continue
+        if "cache@" in uses[1] or uses[1].startswith("azure/artifact-signing-action@") and not re.search(r"^ +cache-dependencies: false\b", step, re.M): sys.exit(f"release.yml: this step uses a cache:\n{step}")
+        if not re.search(r"@[0-9a-f]{40}$", uses[1]): sys.exit(f"release.yml: {uses[1]} isn't pinned to a commit")
+    if "secrets.UPDATE" in text: sys.exit("release.yml: the key for updates stays on the owner's computer")
 
 
 def private(*programs):
@@ -84,6 +89,13 @@ def private(*programs):
         held = pathlib.Path(program).read_bytes()
         found = [re.search(rb"[ -~]*" + re.escape(h.encode(how)) + rb"[ -~]*", held) for h in (home, home.replace("\\", "/")) for how in ("utf-8", "utf-16-le")]
         if any(found): sys.exit(f"{program} names a home folder: {next(f for f in found if f)[0][:300]}")
+
+
+def switch():
+    """What Apple and Microsoft sign can't be compared with what was built yet, so it stays off until check.py can do that."""
+    said = os.environ.get("SWITCH", "")
+    if said == "on": sys.exit("SIGNING is on, but packaging/check.py can't compare signed programs with what was built yet. docs/SIGNING.md says what is missing. Until then: gh variable delete SIGNING")
+    if said not in ("", "off"): sys.exit(f"The variable SIGNING is '{said}'. It should be off, or not be there")
 
 
 def signing():
@@ -107,7 +119,7 @@ def manifest(folder):
     (folder / "update.json").write_text(json.dumps(says, indent=1) + "\n", "utf-8")
 
 
-DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "check": check, "notes": notes, "signing": signing, "private": private, "manifest": manifest}
+DO = {"version": lambda: print(version()), "pack": pack, "keys": keys, "match": match, "workflow": workflow, "notes": notes, "switch": switch, "signing": signing, "private": private, "manifest": manifest}
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in DO: sys.exit(__doc__)
     DO[sys.argv[1]](*sys.argv[2:])
