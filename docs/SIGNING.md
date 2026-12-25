@@ -49,10 +49,12 @@ Don't put the folder in Dropbox, iCloud or an email, and never in the project or
 
 ## 3. Put the public halves in the app
 
+On a branch, and then through a pull request, like every change:
+
 ```
 git add core/keys/main.pub core/keys/spare.pub
 git commit -m "The public keys for updates"
-git push
+git push -u origin HEAD
 ```
 
 `git status` must not show any `.key` file. Until both public keys are in, the app never looks for updates and a release stops with a message that says so.
@@ -79,20 +81,25 @@ If you don't know why the script changed, say no, and find out who changed it.
 
 ## 5. Settings on GitHub
 
-Once, before the first release, on the [settings page](https://github.com/jasonsutter87/bridgecraft/settings):
+These are on, and should stay on. They are on the [settings page](https://github.com/jasonsutter87/bridgecraft/settings):
 
-1. **No key on GitHub.** An earlier plan was to keep the main key there. If you put it there, take it out. As long as it is there, someone with your GitHub login could sign an update. This removes it there at once, and doesn't touch the key on your Mac:
+- **Immutable releases**, under General > Releases. The files and the tag of a published release can't be changed any more. The signing script looks whether this is on.
+- **`main` is protected**, under Branches. Every change comes in through a pull request, also yours, and nobody can overwrite what is there.
+- **Only you make, move or delete tags** that start with `v`, under Rules.
+- **Private vulnerability reporting**, under Advanced Security. People can tell you about a security fault without telling everyone.
+
+They are against accidents and helpers. Someone who has your login can change them back. What holds then is that the key and the script are only with you. So two things are left for you, once:
+
+1. **No key on GitHub.** An earlier plan was to keep the main key there. As long as it is there, someone with your GitHub login could sign an update. This shows what the `release` environment holds. `UPDATE_KEY` and `UPDATE_KEY_PASSWORD` must not be in the list:
+   ```
+   gh secret list --env release --repo jasonsutter87/bridgecraft
+   ```
+   If they are, this removes them there at once, and doesn't touch the key on your Mac:
    ```
    gh secret delete UPDATE_KEY --env release --repo jasonsutter87/bridgecraft
    gh secret delete UPDATE_KEY_PASSWORD --env release --repo jasonsutter87/bridgecraft
    ```
-2. **Immutable releases**, under General > Releases: on. The files and the tag of a published release can't be changed any more. It only counts for releases that you publish afterwards.
-3. **Protect `main`**, under Branches: require a pull request, and tick **Do not allow bypassing the above settings**. Without that tick the rule doesn't hold for you.
-4. **A rule for tags** that start with `v`, under Rules: nobody but you makes, moves or deletes them.
-5. **Private vulnerability reporting**, under Advanced Security: on. People can then tell you about a security fault without telling everyone.
-6. **Your own account**: sign in with two steps, and delete [tokens](https://github.com/settings/tokens) that you don't need. The `gh` command on your Mac has one that can do nearly everything, so lock your Mac.
-
-Settings 2 to 4 are against accidents and helpers. Someone who has your login can change them back. What holds then is that the key and the script are only with you.
+2. **Your own account.** Sign in with two steps, and delete [tokens](https://github.com/settings/tokens) that you don't need. The `gh` command on your Mac has one that can do nearly everything, so lock your Mac.
 
 ## Apple and Microsoft signing (off for 0.1.0)
 

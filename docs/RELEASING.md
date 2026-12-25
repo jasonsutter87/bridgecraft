@@ -6,19 +6,19 @@ Before the first release, do [SIGNING.md](SIGNING.md). It takes you through each
 
 - both keys are made, backed up and in the app
 - your own copy of the signing script is in `~/BridgeCraft-signing`
-- on GitHub: no `UPDATE_KEY` secrets, immutable releases on, `main` and the `v` tags protected, private vulnerability reporting on, and signing in with two steps
+- on GitHub: the `UPDATE_KEY` secrets are gone, and you sign in with two steps. The other settings are on already: immutable releases, protection of `main` and of the `v` tags, and private vulnerability reporting
 
 ## A release
 
 1. On a branch, put the new version in `Cargo.toml` (the line `version = "0.1.1"`, which is the only place), and run `cargo update --workspace` so that `Cargo.lock` follows.
 2. In `CHANGELOG.md`, add a section `## 0.1.1` that says what changes for people. It becomes the text of the release.
-3. Open a pull request. Besides the usual tests, the **Release** workflow makes a trial of the whole release with throwaway keys. It installs and removes every package, and updates an older version on a Mac and on Windows. Merge when all is green.
-4. On `main`, make the tag:
+3. Push the branch and open a pull request. Nothing can be pushed to `main` directly. Besides the usual tests, the **Release** workflow makes a trial of the whole release with throwaway keys. It installs and removes every package, and updates an older version on a Mac and on Windows. Merge when all is green.
+4. Take the merged `main`, and make the tag. Only the tag is pushed:
    ```
    git switch main && git pull
    git tag v0.1.1 && git push origin v0.1.1
    ```
-5. Wait for the **Release** run on the [Actions page](https://github.com/jasonsutter87/bridgecraft/actions/workflows/release.yml), about half an hour. It ends with a draft whose title says **not signed yet**. Don't publish that one: no copy could update to it, and with immutable releases its signatures can't be added later.
+5. Wait for the **Release** run on the [Actions page](https://github.com/jasonsutter87/bridgecraft/actions/workflows/release.yml), about half an hour. It ends with a draft whose title says **not signed yet**. Don't publish that one: no copy could update to it, and its signatures couldn't be added later.
 6. Sign it, in the same folder:
    ```
    git switch --detach v0.1.1
@@ -34,7 +34,7 @@ Before the first release, do [SIGNING.md](SIGNING.md). It takes you through each
 One command does all of it, and stops at the first thing that isn't right. Then nothing is published, and it says what to do. It is your own copy, and runs nothing from the project. If the project's script is another one, it says so and shows the difference. [SIGNING.md](SIGNING.md#4-keep-the-signing-script-on-your-mac) says how to take that.
 
 1. The commit that you tagged, the tag on GitHub and your folder are the same, it is on `main`, and no ready-made programs are hidden in it.
-2. The version is the one you type, and higher than the last release. If your computer has a tag of a later one than GitHub, it stops: a release may have been deleted there.
+2. The version is the one you type, and higher than the last release. If your computer has a tag of a later one than GitHub, it stops: a release may have been deleted there. It also stops if immutable releases are off.
 3. You know what changed. It lists every change since the last release, however many, says which of them are about building, signing and updating, and gives you the command to read those. **Do read them.** Whether a change is yours is the one thing that it can't know.
 4. There is one draft, with the eleven files of a release and nothing else.
 5. GitHub confirms that it built each file from that very commit.
@@ -53,7 +53,7 @@ To try it all without releasing: Actions > Release > **Run workflow**, on any br
 
 ## When something is wrong
 
-**Before you published it.** Delete the draft and the tag, on GitHub and here (`git push --delete origin v0.1.1 && git tag -d v0.1.1`), fix it, and tag again.
+**Before you published it.** Delete the draft and the tag, on GitHub and here (`git push --delete origin v0.1.1 && git tag -d v0.1.1`), fix it through a pull request, and tag again.
 
 **After.** Withdraw it first: edit the release before it, tick **Set as the latest release**, and save. Copies that haven't installed the bad one then drop it the next time they look, which is within a day, even if they had already downloaded it, and wait for a higher one. If someone looks by hand, theirs says that the newest release is older than one that was here before.
 
