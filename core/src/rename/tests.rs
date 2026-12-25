@@ -188,6 +188,93 @@ fn a_rename_on_another_disk_at_the_same_path_leaves_the_notes_of_the_first() {
     assert_eq!((p.back(), p.files(), p.notes()), (Ok(()), before, vec![]));
 }
 
+/// Whichever of the names are on the other card, the notes don't speak of its photos.
+#[test]
+fn notes_say_nothing_about_other_photos_with_the_same_names() {
+    const NAMES: [&str; 4] = ["1.cr3", "2.cr3", "3.cr3", "4.cr3"];
+    for parts in 1..6 {
+        for some in 1..16_usize {
+            let p = Place::new(CHAIN.0);
+            let (before, away) = (p.files(), p.dir().with_extension("away"));
+            p.stop(CHAIN.1, parts);
+            fs::rename(p.dir(), &away).unwrap();
+            fs::create_dir(p.dir()).unwrap();
+            let there: Vec<&str> = (0..4).filter(|i| some >> i & 1 == 1).map(|i| NAMES[i]).collect();
+            for n in &there { p.write(n, "another photo, by the same name") }
+            assert_eq!((p.look(), p.apply(&[(there[0], "trip.cr3")]), p.look()), (None, Ok(()), None), "{there:?} after {parts}");
+            fs::remove_dir_all(p.dir()).unwrap();
+            fs::rename(&away, p.dir()).unwrap();
+            assert_eq!((p.look().is_some(), p.back(), p.files()), (true, Ok(()), before));
+        }
+    }
+}
+
+#[test]
+fn a_folder_that_was_moved_or_restored_is_known_by_what_is_in_it() {
+    stop_everywhere(CHAIN, |p, _, before| {
+        if p.look().is_none() { return }
+        let (dir, away) = (p.dir(), p.dir().with_extension("away"));
+        fs::rename(&dir, &away).unwrap();
+        // Some systems don't know when a folder was made, and then a moved one can't be found.
+        let itself = fs::metadata(&away).unwrap();
+        if itself.created().is_ok() {
+            let found = cut_off(&away, &[], &p.home()).unwrap();
+            assert!(in_the_way(&[Step { from: away.join("1.cr3"), to: away.join("x.cr3") }], &p.home()).is_err());
+            assert_eq!((put_back(&found, &p.home()), read_all(&away)), (Ok(()), before.clone()));
+            return;
+        }
+        fs::rename(&away, &dir).unwrap();
+    });
+    // From a backup: other files to the disk, with the sizes and dates of those that were noted.
+    stop_everywhere(CHAIN, |p, _, before| {
+        if p.look().is_none() { return }
+        let (dir, away) = (p.dir(), p.dir().with_extension("away"));
+        fs::rename(&dir, &away).unwrap();
+        fs::create_dir(&dir).unwrap();
+        for n in read_all(&away).keys() {
+            fs::write(dir.join(n), fs::read(away.join(n)).unwrap()).unwrap();
+            fs::OpenOptions::new().write(true).open(dir.join(n)).unwrap().set_modified(fs::metadata(away.join(n)).unwrap().modified().unwrap()).unwrap();
+        }
+        assert_eq!((p.back(), p.files()), (Ok(()), before.clone()));
+    });
+}
+
+/// Two RAW photos of one shot share a tag file. Another app saves some photos as new files after the stop.
+#[test]
+fn a_photo_that_was_replaced_is_not_parted_from_its_tags() {
+    const PAIRS: Case = (&["a.cr2", "a.dng", "a.xmp", "b.cr2", "b.dng", "b.xmp"], &[("a.cr2", "b.cr2"), ("a.dng", "b.dng"), ("b.cr2", "c.cr2"), ("b.dng", "c.dng")]);
+    // Here the photo that stays would share the name of the tags that come back.
+    const ONE_EACH: Case = (&["a.dng", "a.xmp", "b.cr2", "b.xmp"], &[("a.dng", "b.dng"), ("b.cr2", "c.cr2")]);
+    // The photos by what is in them, each with its name and whose tags are beside it.
+    let tags = |p: &Place| {
+        let all = p.files();
+        let of = |n: &str| all.get(sidecar(Path::new(n)).to_str().unwrap()).map(|t| t[..1].to_owned());
+        all.iter().filter(|(n, _)| !n.ends_with(".xmp") && !is_temporary(n)).map(|(n, text)| (text[..5].to_owned(), (n.clone(), of(n)))).collect::<BTreeMap<_, _>>()
+    };
+    let parted = Cell::new(0);
+    for (case, replaced) in [PAIRS, ONE_EACH].into_iter().flat_map(|c| (1..64_usize).filter(|r| r.count_ones() < 3).map(move |r| (c, r))) {
+        stop_everywhere(case, |p, parts, _| {
+            for (i, n) in ["a.cr2", "a.dng", "b.cr2", "b.dng", "c.cr2", "c.dng"].iter().enumerate().filter(|(i, n)| replaced >> i & 1 == 1 && p.dir().join(n).exists()) {
+                let text = p.files()[*n].clone() + " edited" + &"+".repeat(i);
+                p.write("new", &text);
+                fs::rename(p.dir().join("new"), p.dir().join(n)).unwrap();
+            }
+            let (at_stop, Some(found)) = (tags(p), p.look()) else { return };
+            assert_eq!(p.back(), Ok(()));
+            assert_eq!((p.ours(), p.look()), (vec![], None));
+            let now = tags(p);
+            for (photo, (name, whose)) in &now {
+                let own = Some(photo[..1].to_owned());
+                if at_stop.get(photo).is_some_and(|t| t.1 == own) { assert_eq!(*whose, own, "{photo} is {name} after {parts}: {:?}", p.files()) }
+                assert!(*whose == own || whose.is_none() || at_stop.get(photo).is_some_and(|t| t.1 == *whose), "{photo} is {name} after {parts}: {:?}", p.files());
+                assert_eq!(found.parted.contains(name), *whose != own, "{photo} is {name} after {parts}: {found:?} {:?}", p.files());
+            }
+            parted.set(parted.get() + found.parted.len());
+        });
+    }
+    assert!(parted.get() > 0);
+}
+
 #[test]
 fn a_rename_that_is_refused_says_just_what_is_true() {
     for taken_back in [true, false] {

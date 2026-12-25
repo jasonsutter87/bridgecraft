@@ -27,6 +27,8 @@ pub struct CutOff {
     pub changes: Vec<(String, Option<String>)>,
     /// Files that keep the names they have: moved or replaced since, or not to be told from another one.
     pub left: usize,
+    /// Photos that won't be beside their tag file, by the name they will have.
+    pub parted: Vec<String>,
     /// Whether the names can stay: no file is hidden, and none is apart from its tags.
     pub can_keep: bool,
     /// Whether there are notes. If not, hidden files only get a name that can be seen.
@@ -35,7 +37,7 @@ pub struct CutOff {
     pub(super) page: Page,
 }
 /// Two are the same if a person would see the same.
-impl PartialEq for CutOff { fn eq(&self, o: &CutOff) -> bool { (&self.dir, &self.changes, self.left, self.can_keep, &self.notes) == (&o.dir, &o.changes, o.left, o.can_keep, &o.notes) } }
+impl PartialEq for CutOff { fn eq(&self, o: &CutOff) -> bool { (&self.dir, &self.changes, self.left, &self.parted, self.can_keep, &self.notes) == (&o.dir, &o.changes, o.left, &o.parted, o.can_keep, &o.notes) } }
 
 /// Looks for a rename that was cut off, and changes nothing. `ours` are the names in the folder that BridgeCraft made.
 pub fn cut_off(dir: &Path, ours: &[String], home: &Path) -> Option<CutOff> {
@@ -158,6 +160,9 @@ impl Listing {
     }
     /// Some disks write accents their own way, so what isn't listed at all is asked for.
     fn look(&self, name: &str) -> Option<Look> { if self.names.contains(name) || !self.loosely.contains(&name_key(name)) { Look::at(&self.dir.join(name)) } else { None } }
+    fn has(&self, f: &Noted) -> bool { self.look(&f.now).is_some() }
+    /// Whether it is the noted file that has this name now, and not one that got it since. A hidden name is given only once.
+    fn is(&self, f: &Noted, name: &str) -> bool { self.look(name).is_some_and(|l| is_temporary(name) || f.look.as_ref().is_none_or(|was| was.distance(&l) < 2)) }
 }
 
 /// Where each file is after this many parts.
@@ -205,14 +210,14 @@ fn reached(list: &Listing, page: &Page) -> (usize, usize) {
 fn offer(list: &Listing, path: &Path, page: &Page) -> Option<CutOff> {
     let (first, last) = reached(list, page);
     let mut files = after(page, first);
-    let is_there = |f: &Noted| list.look(&f.now).is_some();
-    let tied: HashSet<String> = files.iter().zip(after(page, last)).filter(|(a, b)| a.now != b.now && is_there(a) && is_there(b)).map(|(a, _)| a.was.clone()).collect();
+    let tied: HashSet<String> = files.iter().zip(after(page, last)).filter(|(a, b)| a.now != b.now && list.is(a, &a.now) && list.is(a, &b.now)).map(|(a, _)| a.was.clone()).collect();
     if tied.is_empty() && (last == page.ops.len() && !page.back || first == 0 && !page.back) { return None }
-    files.retain(|f| !f.copy || is_there(f));
+    files.retain(|f| !f.copy || list.has(f));
     let mut found = plan(list, files, &tied);
     found.page.files.retain(|f| !tied.contains(&f.was));
     found.notes = Some(path.into());
-    (!tied.is_empty() || !found.changes.is_empty()).then_some(found)
+    // On the way back, a person already read which ones are parted.
+    (!tied.is_empty() || !found.changes.is_empty() || !page.back && !found.parted.is_empty()).then_some(found)
 }
 
 fn name_key(name: &str) -> String { key(Path::new(name)) }
@@ -223,22 +228,30 @@ fn side_of(name: &str) -> String { sidecar(Path::new(name)).to_string_lossy().in
 /// together. If something else has an old name now, they get a number after it.
 fn plan(list: &Listing, mut files: Vec<Noted>, leave: &HashSet<String>) -> CutOff {
     new_sidecars(list, &mut files);
-    let groups = groups(list, &files, leave);
-    let is_apart = |g: &Vec<usize>| {
-        let sides: Vec<String> = g.iter().filter(|i| is_side(&files[**i])).map(|i| name_key(&files[*i].now)).collect();
-        !sides.is_empty() && g.iter().any(|i| !is_side(&files[*i]) && !sides.contains(&name_key(&side_of(&files[*i].now))))
-    };
-    let can_keep = !groups.iter().any(|g| is_apart(g) || g.iter().any(|i| is_temporary(&files[*i].now)));
+    let all = grouped(&files);
+    let groups: Vec<Vec<usize>> = all.values().map(|g| going(list, &files, g, leave)).filter(|g| g.iter().any(|i| files[*i].copy || files[*i].now != files[*i].was)).collect();
+    // Nothing is said about files that only have the names of noted ones.
+    let ours: Vec<Vec<usize>> = all.values().filter(|g| g.iter().any(|i| list.is(&files[*i], &files[*i].now))).map(|g| g.iter().copied().filter(|i| list.has(&files[*i])).collect()).collect();
+    let can_keep = ours.iter().all(|g| g.iter().all(|i| !is_temporary(&files[*i].now)) && apart(g.iter().map(|i| &*files[*i].now)).is_empty());
 
     let going: HashSet<usize> = groups.iter().flatten().copied().collect();
     let left = files.iter().enumerate().filter(|(i, f)| !going.contains(i) && !f.copy && (f.now != f.was || leave.contains(&f.was))).count();
+    // The tag files of photos that stay, and the names that are right already, with the group of each.
+    let stays = |i: &usize| !going.contains(i) && !is_side(&files[*i]) && list.has(&files[*i]);
+    let mut tags_of: HashMap<String, HashSet<String>> = HashMap::new();
+    for f in (0..files.len()).filter(stays).map(|i| &files[i]) { tags_of.entry(name_key(&side_of(&f.now))).or_default().insert(group_of(f)); }
+    let right: HashMap<String, String> = files.iter().filter(|f| f.now == f.was).map(|f| (name_key(&f.now), group_of(f))).collect();
     let vacated: HashSet<String> = going.iter().map(|i| &files[*i]).filter(|f| f.copy || f.now != f.was).map(|f| name_key(&f.now)).collect();
     let mut taken: HashSet<String> = list.loosely.difference(&vacated).cloned().collect();
     let old: HashSet<String> = files.iter().map(|f| name_key(&f.was)).collect();
     let mut moves = vec![];
     for g in &groups {
-        let own: HashSet<String> = g.iter().map(|i| &files[*i]).filter(|f| f.now == f.was).map(|f| name_key(&f.now)).collect();
-        let is_free = |n: usize, name: &String| { let k = name_key(name); if n == 1 { !taken.contains(&k) || own.contains(&k) } else { !taken.contains(&k) && !old.contains(&k) } };
+        let group = group_of(&files[g[0]]);
+        let is_free = |n: usize, name: &String| {
+            let k = name_key(name);
+            let is_theirs = tags_of.get(&k).is_some_and(|all| all.iter().any(|g| *g != group));
+            !is_theirs && if n == 1 { !taken.contains(&k) || right.get(&k) == Some(&group) } else { !taken.contains(&k) && !old.contains(&k) }
+        };
         let photo = g.iter().map(|i| &files[*i]).find(|f| !is_side(f)).map(|f| f.was.clone());
         let new_name = |f: &Noted, n: usize| match &photo { Some(p) if n > 1 && is_side(f) => side_of(&with_number(p, n)), _ => with_number(&f.was, n) };
         let fits = |n: &usize| g.iter().map(|i| new_name(&files[*i], *n)).chain(photo.iter().map(|p| side_of(&with_number(p, *n)))).all(|name| is_free(*n, &name));
@@ -257,7 +270,10 @@ fn plan(list: &Listing, mut files: Vec<Noted>, leave: &HashSet<String>) -> CutOf
             f.was = to;
         }
     }
-    CutOff { left, can_keep: can_keep || moves.is_empty(), ..written(&list.dir, files, moves) }
+    let at_end = |i: &usize| if going.contains(i) { &*files[*i].was } else { &*files[*i].now };
+    let mut parted: Vec<String> = ours.iter().flat_map(|g| apart(g.iter().filter(|i| !files[**i].copy || !going.contains(i)).map(at_end))).collect();
+    parted.sort_by(|a, b| natural(a, b));
+    CutOff { left, parted, can_keep: can_keep || moves.is_empty(), ..written(&list.dir, files, moves) }
 }
 
 /// A list of changes, and the page that makes them.
@@ -267,7 +283,7 @@ fn written(dir: &Path, files: Vec<Noted>, moves: Vec<(String, Option<String>)>) 
     let part = order::parts(all).unwrap_or_default().into_values().next().unwrap_or_default();
     let mut changes = moves;
     changes.sort_by(|a, b| natural(a.1.as_ref().unwrap_or(&a.0), b.1.as_ref().unwrap_or(&b.0)).then_with(|| a.cmp(b)));
-    CutOff { dir: dir.into(), changes, left: 0, can_keep: false, is_known: true, notes: None, page: Page { files, ops: part.ops, spare: part.spare, back: true } }
+    CutOff { dir: dir.into(), changes, left: 0, parted: vec![], can_keep: false, is_known: true, notes: None, page: Page { files, ops: part.ops, spare: part.spare, back: true } }
 }
 
 /// A photo that was tagged since may have a tag file that the notes don't know.
@@ -279,20 +295,33 @@ fn new_sidecars(list: &Listing, files: &mut Vec<Noted>) {
     files.extend(new.into_values());
 }
 
-/// What goes back together, if anything: a photo and its tag file, or the RAW photos of one
-/// shot and theirs. Only files that are there and still the same ones; tag files go where
-/// their photo goes, whatever is in them now.
-fn groups(list: &Listing, files: &[Noted], leave: &HashSet<String>) -> Vec<Vec<usize>> {
+/// What belongs together, by its old name: a photo and its tag file, or the RAW photos of one shot and theirs.
+fn group_of(f: &Noted) -> String { if is_side(f) { name_key(&f.was) } else { name_key(&side_of(&f.was)) } }
+fn grouped(files: &[Noted]) -> BTreeMap<String, Vec<usize>> {
     let mut all: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-    for (i, f) in files.iter().enumerate() { all.entry(if is_side(f) { name_key(&f.was) } else { name_key(&side_of(&f.was)) }).or_default().push(i) }
-    let same_as_first = |g: &[usize], copy: &Noted| g.iter().map(|i| &files[*i]).any(|f| is_side(f) && !f.copy && is_copy(&list.dir.join(&f.now), &list.dir.join(&copy.now)));
-    all.into_values().filter_map(|mut g| {
-        // A copy with other tags in it by now would lose them. But nothing stays hidden.
-        if g.iter().map(|i| &files[*i]).any(|f| leave.contains(&f.was) || f.copy && !same_as_first(&g, f)) { g.retain(|i| is_temporary(&files[*i].now) && !leave.contains(&files[*i].was)) }
-        let is_known = |f: &Noted| list.look(&f.now).is_some_and(|l| is_temporary(&f.now) || f.look.as_ref().is_none_or(|was| was.distance(&l) < 2));
-        let photos: Vec<bool> = g.iter().map(|i| &files[*i]).filter(|f| !is_side(f)).map(is_known).collect();
-        g.retain(|i| { let f = &files[*i]; is_known(f) && (!is_side(f) || photos.is_empty()) || is_side(f) && (photos.contains(&true) || is_temporary(&f.now)) && list.look(&f.now).is_some() });
-        g.iter().any(|i| files[*i].copy || files[*i].now != files[*i].was).then_some(g)
+    for (i, f) in files.iter().enumerate() { all.entry(group_of(f)).or_default().push(i) }
+    all
+}
+/// The photos of a group that aren't beside its tags, if it has any.
+fn apart<'a>(names: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let (sides, photos): (Vec<&str>, Vec<&str>) = names.partition(|n| is_sidecar(Path::new(carried(n).unwrap_or(n))));
+    let sides: HashSet<String> = sides.into_iter().map(name_key).collect();
+    photos.into_iter().filter(|p| !sides.is_empty() && !sides.contains(&name_key(&side_of(p)))).map(str::to_owned).collect()
+}
+
+/// What of a group goes back: files that are there and still the same ones. Tag files go
+/// where their photo goes, whatever is in them now.
+fn going(list: &Listing, files: &[Noted], g: &[usize], leave: &HashSet<String>) -> Vec<usize> {
+    let all = || g.iter().map(|i| &files[*i]);
+    // If a photo was replaced, going without it would part the others from their tags. A copy with other tags in it by now would lose them.
+    let is_changed = |f: &Noted| if f.copy { !all().any(|o| is_side(o) && !o.copy && is_copy(&list.dir.join(&o.now), &list.dir.join(&f.now))) } else { !is_side(f) && list.has(f) && !list.is(f, &f.now) };
+    let stays = all().any(|f| leave.contains(&f.was) || is_changed(f));
+    let (has_photos, has_one_here) = (all().any(|f| !is_side(f)), all().any(|f| !is_side(f) && list.has(f)));
+    g.iter().copied().filter(|i| {
+        let f = &files[*i];
+        // Nothing stays hidden.
+        if is_temporary(&f.now) { return list.has(f) && !leave.contains(&f.was) && !(f.copy && is_changed(f)) }
+        !stays && list.has(f) && if has_photos { has_one_here } else { list.is(f, &f.now) }
     }).collect()
 }
 

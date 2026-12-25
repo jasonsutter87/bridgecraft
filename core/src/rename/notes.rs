@@ -30,14 +30,15 @@ impl Look {
         Some(Look { size: m.len(), modified: nanos(m.modified()), created, id })
     }
     /// How far apart they are: 0 is the same, 1 the same but for something small, and 2 another file.
-    /// One with something else in it still has the day it was made.
+    /// One with something else in it still has the day it was made, and one from a backup its size and date.
     pub fn distance(&self, now: &Look) -> i64 {
         fn may_be<T: PartialEq>(a: &Option<T>, b: &Option<T>) -> bool { a.is_none() || b.is_none() || a == b }
-        let is_alike = (self.size, self.modified) == (now.size, now.modified) && may_be(&self.created, &now.created);
-        if is_alike && may_be(&self.id, &now.id) { 0 } else if is_alike || self.created.is_some() && self.created == now.created { 1 } else { 2 }
+        let is_alike = (self.size, self.modified) == (now.size, now.modified);
+        if is_alike && may_be(&self.created, &now.created) && may_be(&self.id, &now.id) { 0 } else if is_alike || self.created.is_some() && self.created == now.created { 1 } else { 2 }
     }
 }
-fn nanos(t: io::Result<SystemTime>) -> Option<i64> { t.ok()?.duration_since(UNIX_EPOCH).ok()?.as_nanos().try_into().ok() }
+/// Some disks have no date for everything, and say 0.
+fn nanos(t: io::Result<SystemTime>) -> Option<i64> { t.ok()?.duration_since(UNIX_EPOCH).ok()?.as_nanos().try_into().ok().filter(|n| *n > 0) }
 
 /// A file of a rename. A tag file that the rename copied has the old name of the first one, and no look.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -61,11 +62,15 @@ pub(super) struct Notes { path: PathBuf, file: File }
 /// The notes belong to a rename that is still going on.
 pub(super) struct Busy;
 
-/// What the notes of a folder are called. More can follow after a dash: another disk can turn up under the same path.
-fn name(dir: &Path) -> String {
-    let real = fs::canonicalize(dir).unwrap_or_else(|_| dir.into());
+/// What the notes of a folder are called: after its path, and after the folder itself, which may be moved.
+/// Either can lead to notes about another one, so only the files in it tell. A number follows.
+fn names(dir: &Path) -> [String; 2] {
     // FNV-1a: short, and the same in every version of BridgeCraft.
-    format!("{:016x}", real.as_os_str().as_encoded_bytes().iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100_0000_01b3)))
+    let short = |bytes: &[u8]| format!("{:016x}", bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100_0000_01b3)));
+    let real = fs::canonicalize(dir).unwrap_or_else(|_| dir.into());
+    let path = short(real.as_os_str().as_encoded_bytes());
+    let itself = Look::at(&real).and_then(|l| Some([l.id?.to_le_bytes(), nanos(fs::metadata(&real).ok()?.created())?.to_le_bytes()].concat()));
+    [itself.map_or_else(|| path.clone(), |b| short(&b)), path]
 }
 
 /// Notes are made and removed by one copy of BridgeCraft at a time.
@@ -77,9 +82,9 @@ pub(super) fn turn(home: &Path) -> Result<Option<File>, String> {
 
 /// Every page about this folder. Damaged ones say nothing, and stay.
 pub(super) fn all(home: &Path, dir: &Path) -> Result<Vec<(PathBuf, Page)>, Busy> {
-    let name = name(dir);
+    let names = names(dir);
     let mut paths: Vec<PathBuf> = { let p = home.join("renames"); fs::read_dir(&p) }.into_iter().flatten().flatten().map(|e| e.path())
-        .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(&name))).collect();
+        .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().split('-').any(|part| names.iter().any(|n| n == part)))).collect();
     paths.sort();
     paths.into_iter().filter_map(|p| Notes::hold(&p).map(|n| n.map(|n| (p, n.1))).transpose()).collect()
 }
@@ -89,7 +94,7 @@ impl Notes {
     pub fn start(home: &Path, dir: &Path, page: &Page) -> io::Result<Notes> {
         let mut how = OpenOptions::new();
         attributes::for_us_only(how.read(true).append(true).create_new(true));
-        let mut tries = (0..).map(|n| home.join("renames").join(format!("{}-{n}", name(dir)))).map(|path| how.open(&path).map(|file| Notes { path, file }));
+        let mut tries = (0..).map(|n| home.join("renames").join(format!("{}-{n}", names(dir).join("-")))).map(|path| how.open(&path).map(|file| Notes { path, file }));
         let mut notes = tries.find(|n| !n.as_ref().is_err_and(|e| e.kind() == io::ErrorKind::AlreadyExists)).ok_or(io::ErrorKind::AlreadyExists)??;
         // Some network disks have no locks. The notes still help there.
         let _ = notes.file.try_lock();
