@@ -240,19 +240,30 @@ fn a_rename_that_came_to_its_end_is_never_called_cut_off() {
 
 #[test]
 fn a_spare_tag_file_goes_away_even_if_the_program_stops_right_then() {
-    let p = Place::new(&["1.cr3", "1.dng", "2.dng", "2.xmp"]);
-    p.write("1.xmp", "same");
-    p.write("2.xmp", "same");
-    // Both photos come to share one tag file.
-    let mut r = p.begin(&[("1.cr3", "9.cr3"), ("1.dng", "8.dng"), ("2.dng", "9.dng")]);
-    while r.step().unwrap() {}
-    let spare = r.page.spare.clone();
-    assert_eq!(spare.len(), 1);
-    r.notes.as_mut().unwrap().end();
-    drop(r);
-    assert_eq!(p.look(), None);
-    p.apply(&[("8.dng", "7.dng")]).unwrap();
-    assert!(p.ours().is_empty());
+    for looks in [true, false] {
+        let p = Place::new(&["1.cr3", "1.dng", "2.dng", "2.xmp"]);
+        p.write("1.xmp", "same");
+        p.write("2.xmp", "same");
+        // Both photos come to share one tag file.
+        let mut r = p.begin(&[("1.cr3", "9.cr3"), ("1.dng", "8.dng"), ("2.dng", "9.dng")]);
+        while r.step().unwrap() {}
+        let spare = r.page.spare.clone();
+        assert_eq!(spare.len(), 1);
+        r.notes.as_mut().unwrap().end();
+        drop(r);
+        assert_eq!(p.look(), None);
+        if !looks {
+            p.apply(&[("8.dng", "7.dng")]).unwrap();
+            assert!(p.ours().is_empty());
+            continue;
+        }
+        // Another hidden file is found here at the same time.
+        p.write(".bridgecraft-7-1.lost.jpg.tmp", "lost");
+        let found = p.look().unwrap();
+        assert_eq!(found.changes, [(".bridgecraft-7-1.lost.jpg.tmp".into(), Some("lost.jpg".into()))]);
+        put_back(&found, &p.home()).unwrap();
+        assert!(p.ours().is_empty() && !p.files().contains_key("2.xmp"), "{:?}", p.files());
+    }
 }
 
 #[test]

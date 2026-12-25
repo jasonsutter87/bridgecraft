@@ -50,13 +50,14 @@ pub fn put_back(shown: &CutOff, home: &Path) -> Result<(), String> {
     let held = Notes::hold(home, dir).map_err(|_| GOING_ON)?;
     drop(turn);
     let (mut notes, text) = held.map_or((None, vec![]), |(n, t)| (Some(n), t));
-    let hidden = ours(dir);
+    let spare = spare(&text);
+    let hidden: Vec<String> = ours(dir).into_iter().filter(|n| !spare.contains(n)).collect();
     let plan = find(dir, &text, &hidden);
     if plan.shown(dir) != *shown { return Err("the folder changed meanwhile, so nothing was done. Look at the list again".into()) }
     let left = restore(dir, plan.files, &hidden, &mut notes);
-    if left.is_all() { end(notes, dir, &[], home) }
-    let text = left.text();
-    if text.is_empty() { Ok(()) } else { Err(text) }
+    if left.is_all() { end(notes, dir, &spare, home) }
+    let said = left.text();
+    if said.is_empty() { Ok(()) } else { Err(said) }
 }
 
 /// Leaves the names as they are now. Files that are still hidden can be shown again afterwards.
@@ -71,8 +72,7 @@ pub(super) fn begin(home: &Path, dir: &Path, page: &Page) -> Result<Option<Notes
     let _turn = notes::turn(home)?;
     if let Some((old, text)) = Notes::hold(home, dir).map_err(|_| GOING_ON)? {
         if !find(dir, &text, &[]).is_empty() { return Err(IN_THE_WAY.into()) }
-        // What it had yet to throw away.
-        if let Some((page, _, true)) = notes::read(&text) { remove_all(dir, &page.spare) }
+        remove_all(dir, &spare(&text));
         old.remove();
     }
     // A single change happens or it doesn't.
@@ -87,6 +87,8 @@ pub(super) fn end(notes: Option<Notes>, dir: &Path, spare: &[String], home: &Pat
     // If it isn't our turn, the next rename removes them.
     if let (Some(n), Ok(_turn)) = (notes, notes::turn(home)) { n.remove() }
 }
+/// What a rename that came to its end had yet to throw away.
+fn spare(text: &[u8]) -> Vec<String> { notes::read(text).filter(|n| n.2).map_or(vec![], |n| n.0.spare) }
 fn remove_all(dir: &Path, names: &[String]) { for p in names.iter().map(|n| dir.join(n)) { let _ = fs::remove_file(&p); } }
 
 /// The names in a folder that BridgeCraft made.
@@ -138,11 +140,8 @@ pub(super) fn restore(dir: &Path, mut files: Vec<Noted>, hidden: &[String], note
 
 /// What the notes and the disk say together.
 pub(super) fn find(dir: &Path, text: &[u8], ours: &[String]) -> Plan {
-    let (files, spare) = match notes::read(text) {
-        Some((page, _, true)) => (vec![], page.spare),
-        Some((page, ticks, false)) => (after(&page, reached(dir, &page, ticks)), vec![]),
-        None => (vec![], vec![]),
-    };
+    let files = notes::read(text).filter(|n| !n.2).map_or(vec![], |(page, ticks, _)| after(&page, reached(dir, &page, ticks)));
+    let spare = spare(text);
     let hidden: Vec<String> = ours.iter().filter(|n| !spare.contains(n)).cloned().collect();
     work_out(dir, files, &hidden, &HashSet::new())
 }
