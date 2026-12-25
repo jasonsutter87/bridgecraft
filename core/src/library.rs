@@ -11,6 +11,8 @@ use std::time::Duration;
 
 /// Room for about a million files.
 const LARGEST: u64 = 256 * 1024 * 1024;
+/// How long to wait for another copy of BridgeCraft.
+pub const PATIENCE: Duration = Duration::from_secs(3);
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -39,8 +41,10 @@ impl Library {
     /// Makes one change to the saved library and returns all of it. Another copy
     /// of BridgeCraft may have changed it since we last looked, so it is read
     /// again first, and the two take turns.
-    pub fn update(file: &Path, change: impl FnOnce(&mut Library)) -> Result<Library, String> {
-        let _turn = turn(file)?;
+    pub fn update(file: &Path, change: impl FnOnce(&mut Library)) -> Result<Library, String> { Library::update_within(PATIENCE, file, change) }
+    /// The same, with less time to wait for our turn.
+    pub fn update_within(patience: Duration, file: &Path, change: impl FnOnce(&mut Library)) -> Result<Library, String> {
+        let _turn = turn(file, patience)?;
         let mut library = Library::load(file)?;
         let before = library.clone();
         change(&mut library);
@@ -76,8 +80,7 @@ pub(crate) fn make_home(file: &Path) -> Result<(), String> {
 
 /// Waits until no other copy is changing the library. The turn ends when this is
 /// dropped, or when the program ends for any reason.
-pub(crate) fn turn(file: &Path) -> Result<Option<File>, String> {
-    const PATIENCE: Duration = Duration::from_secs(3);
+pub(crate) fn turn(file: &Path, patience: Duration) -> Result<Option<File>, String> {
     let start = Instant::now();
     make_home(file)?;
     let (at, mut how) = (file.with_extension("lock"), File::options());
@@ -87,7 +90,7 @@ pub(crate) fn turn(file: &Path) -> Result<Option<File>, String> {
     loop {
         match lock.try_lock() {
             Ok(()) => return Ok(Some(lock)),
-            Err(TryLockError::WouldBlock) if start.elapsed() < PATIENCE => background::pause(Duration::from_millis(5)),
+            Err(TryLockError::WouldBlock) if start.elapsed() < patience => background::pause(Duration::from_millis(5)),
             Err(TryLockError::WouldBlock) => return Err("another copy of BridgeCraft is using the library".into()),
             // Some network disks have no locks. Reading it again first still helps there.
             Err(TryLockError::Error(_)) => return Ok(None),

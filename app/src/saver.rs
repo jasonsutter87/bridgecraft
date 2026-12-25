@@ -1,46 +1,84 @@
 //! Saves favorites and collections away from the window. A large library takes a while
-//! to write, and another copy of BridgeCraft may be using it.
+//! to write, and another copy of BridgeCraft may be using it. A change that couldn't be
+//! saved is made again together with the next one, and a last time before the app closes.
 use bridgecraft_core::background::{self, Next, Worker};
-use bridgecraft_core::library::Library;
+use bridgecraft_core::clock::Instant;
+use bridgecraft_core::library::{Library, PATIENCE};
+use bridgecraft_core::{disk, fsutil};
 use eframe::egui;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 type Change = Box<dyn Fn(&mut Library) + Send>;
+/// How many changes this is about, and the library with all of them in it.
+type Saved = (usize, Result<Library, String>);
 
-pub struct Saver { changes: Option<Sender<Change>>, worker: Option<Worker<()>>, saved: Receiver<Result<Library, String>>, pending: usize }
+pub struct Saver { changes: Option<Sender<Change>>, worker: Option<Worker<()>>, saved: Receiver<Saved>, pending: usize, /** When the app began to close. */ closing: Arc<OnceLock<Instant>> }
 
 impl Saver {
     pub fn new(ctx: &egui::Context, file: PathBuf) -> Saver {
         let ((changes, inbox), (tell, saved), ctx) = (mpsc::channel::<Change>(), mpsc::channel(), ctx.clone());
+        let closing = Arc::new(OnceLock::new());
+        let (since, mut waiting) = (closing.clone(), vec![]);
         let worker = background::keep(move || {
-            let change = match background::take(&inbox) { Ok(c) => c, Err(next) => return next };
-            let _ = tell.send(Library::update(&file, change));
+            let next = match background::take(&inbox) {
+                Ok(c) => { waiting.push(c); Next::Again }
+                Err(Next::Stop) if !waiting.is_empty() => Next::Stop,
+                Err(next) => return next,
+            };
+            waiting.extend(inbox.try_iter());
+            let saved = Library::update_within(time_left(&since), &file, |l| for c in &waiting { c(l) });
+            // The window is gone by then, so the next one says it.
+            if next == Next::Stop && saved.is_err() { let _ = fsutil::replace_private(&lost(&file), b""); }
+            let _ = tell.send((waiting.len(), saved.clone()));
+            if saved.is_ok() { waiting.clear() }
             ctx.request_repaint();
-            Next::Again
+            next
         });
-        Saver { changes: Some(changes), worker: Some(worker), saved, pending: 0 }
+        Saver { changes: Some(changes), worker: Some(worker), saved, pending: 0, closing }
     }
 
     pub fn save(&mut self, change: Change) { if self.changes.as_ref().is_some_and(|c| c.send(change).is_ok()) { self.pending += 1 } }
 
     /// The library once all changes so far are in it, with those of other copies, or why
-    /// one couldn't be saved.
+    /// they couldn't be saved yet.
     pub fn saved(&mut self, wait: Duration) -> Option<Result<Library, String>> {
         while self.pending > 0 {
-            let library = background::wait(&self.saved, wait).ok()?;
-            self.pending -= 1;
-            if self.pending == 0 || library.is_err() { return Some(library) }
+            let (changes, library) = background::wait(&self.saved, wait).ok()?;
+            if library.is_err() { return Some(library) }
+            self.pending = self.pending.saturating_sub(changes);
+            if self.pending == 0 { return Some(library) }
         }
         None
     }
 }
 
+/// All waiting together is over soon after the app began to close.
+fn time_left(closing: &OnceLock<Instant>) -> Duration { closing.get().map_or(PATIENCE, |since| PATIENCE.saturating_sub(since.elapsed())) }
+
+/// There if the app closed before everything was saved.
+fn lost(library: &Path) -> PathBuf { library.with_extension("lost") }
+/// Whether that happened the last time. Said once.
+pub fn lost_some(library: &Path) -> bool { let f = lost(library); disk::is_file(&f) && fsutil::remove_if_there(&f).is_ok() }
+
 impl Drop for Saver {
     /// Finishes before the app closes.
     fn drop(&mut self) {
+        let _ = self.closing.set(Instant::now());
         self.changes = None;
         if let Some(w) = self.worker.take() { let _ = w.join(); }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn closing_waits_once_however_many_changes_there_are() {
+        let closing = OnceLock::new();
+        assert_eq!(time_left(&closing), PATIENCE);
+        if let Some(earlier) = Instant::now().checked_sub(PATIENCE) { closing.set(earlier).unwrap(); assert_eq!(time_left(&closing), Duration::ZERO) }
     }
 }

@@ -336,6 +336,43 @@ fn the_window_goes_on_while_the_library_is_saved() {
 }
 
 #[test]
+fn a_change_that_cant_be_saved_is_saved_with_the_next_one() {
+    let (d, home) = (scratch(), scratch());
+    for n in ["a.png", "b.png"] { picture(&d.join(n)) }
+    let file = home.join("config/library.json");
+    let mut b = open(&egui::Context::default(), &d, &home);
+    b.act(Act::Pick(0));
+    b.act(Act::NewCollection("First".into()));
+    // Damaged for now, so nothing is written over it.
+    let good = fs::read(&file).unwrap();
+    fs::write(&file, "x").unwrap();
+    b.act(Act::NewCollection("Second".into()));
+    assert!(b.message.contains("Couldn't save"), "{}", b.message);
+    b.forms.rename.pattern = "z".into();
+    b.act(Act::Rename);
+    fs::write(&file, good).unwrap();
+    b.act(Act::NewCollection("Third".into()));
+    let expected = ["First", "Second", "Third"].map(|n| (n.to_owned(), vec![d.join("z.png")]));
+    assert_eq!(b.library.collections, expected.clone().into());
+    assert_eq!(bridgecraft_core::library::Library::load(&file).unwrap().collections, expected.into());
+}
+
+#[test]
+fn changes_that_are_lost_when_closing_are_said_the_next_time() {
+    let (d, home) = (scratch(), scratch());
+    picture(&d.join("a.png"));
+    let (file, ctx) = (home.join("config/library.json"), egui::Context::default());
+    let mut b = open(&ctx, &d, &home);
+    let good = fs::read(&file).unwrap();
+    fs::write(&file, "x").unwrap();
+    b.act(Act::SelectAll);
+    b.act(Act::NewCollection("Lost".into()));
+    drop(b);
+    fs::write(&file, good).unwrap();
+    for said in [true, false] { assert_eq!(open(&ctx, &d, &home).message.contains("couldn't be saved"), said) }
+}
+
+#[test]
 fn the_keywords_and_details_of_a_photo_with_countless_keywords_stay_short() {
     let (d, home) = (scratch(), scratch());
     picture(&d.join("a.png"));

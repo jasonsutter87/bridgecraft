@@ -8,7 +8,7 @@ use crate::map::MapView;
 use crate::remote::Remote;
 use crate::renaming::RenameBox;
 use crate::cut_off::PuttingBack;
-use crate::saver::Saver;
+use crate::saver::{self, Saver};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::streets::internet;
 use crate::streets::{Streets, Web};
@@ -166,7 +166,10 @@ impl Bridge {
         let drives = Drives::new(drives, drives::LIMIT, move || repaint.request_repaint());
         let file = config.join("library.json");
         let (library, saver, message) = match Library::load(&file) {
-            Ok(l) => (l, Some(Saver::new(ctx, file)), String::new()),
+            Ok(l) => {
+                let lost = if saver::lost_some(&file) { "Some changes to favorites or collections couldn't be saved when BridgeCraft last closed" } else { "" };
+                (l, Some(Saver::new(ctx, file)), lost.into())
+            }
             Err(e) => (Library::default(), None, format!("Favorites and collections won't be saved: {e}")),
         };
         let start = start.filter(|p| disk::is_dir(p)).unwrap_or_else(|| {
@@ -209,12 +212,13 @@ impl Bridge {
         self.collect_library(self.patience.library);
     }
 
-    /// Takes in the saved library, with what other copies of the app changed in it.
+    /// Takes in the saved library, with what other copies of the app changed in it. What
+    /// couldn't be saved stays here, and is saved with the next change.
     pub fn collect_library(&mut self, wait: Duration) {
         while let Some(saved) = self.saver.as_mut().and_then(|s| s.saved(wait)) {
             match saved {
                 Ok(l) => self.library = l,
-                Err(e) => self.message = format!("Couldn't save collections: {e}"),
+                Err(e) => return self.message = format!("Couldn't save favorites and collections yet: {e}"),
             }
         }
     }

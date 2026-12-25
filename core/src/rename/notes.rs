@@ -56,7 +56,7 @@ fn place(home: &Path, dir: &Path) -> PathBuf {
 pub(super) fn turn(home: &Path) -> Result<Option<File>, String> {
     // Both folders, so that both are closed to others.
     library::make_home(&home.join("renames"))?;
-    library::turn(&home.join("renames/notes"))
+    library::turn(&home.join("renames/notes"), library::PATIENCE)
 }
 
 impl Notes {
