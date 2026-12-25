@@ -1,4 +1,5 @@
 //! Moving files to the system Trash or Recycle Bin. Nothing here deletes for good.
+use crate::drives::{holds_a_drive, is_drive};
 use crate::meta::by_sidecar;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -18,8 +19,15 @@ pub fn with_sidecars(files: &[PathBuf]) -> Vec<(PathBuf, Option<PathBuf>)> {
     files.iter().map(|f| (f.clone(), side_of.get(f).cloned())).collect()
 }
 
+fn no_drives(files: &[PathBuf]) -> Result<(), String> {
+    if let Some(d) = files.iter().find(|f| is_drive(f)) { return Err(format!("{}: it is a drive", d.display())) }
+    if let Some(d) = files.iter().find(|f| holds_a_drive(f)) { return Err(format!("{}: there is a drive in this folder. Eject it first", d.display())) }
+    Ok(())
+}
+
 /// Stops at the first file that can't be moved and says which one it was.
 pub fn to_trash(files: &[PathBuf]) -> Result<(), String> {
+    no_drives(files)?;
     #[allow(unused_mut)]
     let mut bin = trash::TrashContext::default();
     // The other way drives Finder by script, which needs the user's permission.
@@ -31,4 +39,18 @@ pub fn to_trash(files: &[PathBuf]) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    #[test]
+    fn no_drive_goes_to_the_trash_inside_a_folder() {
+        let d = tempfile::tempdir().unwrap();
+        assert!(no_drives(&[d.path().into()]).is_ok());
+        assert!(no_drives(&[d.path().into(), "/".into()]).unwrap_err().contains("it is a drive"));
+        // Every system has something mounted in a folder of its own.
+        let Some(around) = crate::drives::folder_around_a_mount() else { return };
+        assert!(no_drives(&[around]).unwrap_err().contains("in this folder"));
+    }
 }

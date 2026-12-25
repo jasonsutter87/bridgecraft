@@ -27,6 +27,25 @@ pub fn is_online_only(m: &Metadata) -> bool {
 #[cfg(not(any(windows, target_os = "macos")))]
 pub fn is_online_only(_: &Metadata) -> bool { false }
 
+/// Whether the system or a person marked it as hidden. A name can say so as well:
+/// see `entry::is_hidden`.
+#[cfg(target_os = "macos")]
+pub fn is_marked_hidden(m: &Metadata) -> bool {
+    use std::os::macos::fs::MetadataExt;
+    /// `UF_HIDDEN` in Apple's sys/stat.h.
+    const HIDDEN: u32 = 0x8000;
+    m.st_flags() & HIDDEN != 0
+}
+#[cfg(windows)]
+pub fn is_marked_hidden(m: &Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const HIDDEN_OR_SYSTEM: u32 = 0x2 | 0x4;
+    m.file_attributes() & HIDDEN_OR_SYSTEM != 0
+}
+/// Linux only goes by the name.
+#[cfg(not(any(windows, target_os = "macos")))]
+pub fn is_marked_hidden(_: &Metadata) -> bool { false }
+
 /// Windows has one more mark, for files that opening alone would fetch. It is only
 /// given in the listing of a folder; anywhere else the same number means something
 /// different. So this takes attributes from there and nowhere else.
@@ -82,6 +101,23 @@ pub fn allow_downloads() {
         // SAFETY: a plain system call with three numbers. If it fails, reading the file will say so.
         unsafe { setiopolicy_np(MATERIALIZE_DATALESS_FILES, THIS_THREAD, ON); }
     }
+}
+
+/// Where drives are mounted, from the system's own list. No drive is asked anything.
+#[cfg(target_os = "macos")]
+pub fn mount_points() -> Vec<std::path::PathBuf> {
+    use std::os::unix::ffi::OsStrExt;
+    const MOST: usize = 1024;
+    // SAFETY: all zeros is a valid record, and the call is told how many bytes it may write.
+    let (all, n) = unsafe {
+        let mut all = vec![std::mem::zeroed::<libc::statfs>(); MOST];
+        let n = libc::getfsstat(all.as_mut_ptr(), std::mem::size_of_val(&all[..]) as libc::c_int, libc::MNT_NOWAIT);
+        (all, n)
+    };
+    all.iter().take(n.max(0) as usize).map(|m| {
+        let name: Vec<u8> = m.f_mntonname.iter().take_while(|c| **c != 0).map(|c| *c as u8).collect();
+        std::ffi::OsStr::from_bytes(&name).into()
+    }).collect()
 }
 
 /// How many bytes the disk of this folder still has room for.

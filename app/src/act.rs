@@ -20,7 +20,7 @@ pub enum Act {
     Sort(SortBy, bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     Rename, UndoRename, NewFolder(String), Bin,
-    Ask(Dialog), Download, StopDownload, Find, View(View), Assistants(bool), Locations(Locations), Streets(bool),
+    Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
     /// The photos of a hotspot and where it is, and whether they come on top of those picked before.
     PickPlace(Vec<usize>, Flat, bool),
     MapZoom(f64), MapPan([f64; 2]), MapFit, MapTo(Flat),
@@ -63,7 +63,9 @@ impl Bridge {
             Act::StopDownload => self.stop_download(),
             Act::Ask(d) => { self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
             Act::Find => self.forms.find = true,
+            Act::View(View::Map) if self.at_computer() => {}
             Act::View(v) => { (self.look.view, self.look.reveal) = (v, true); self.remote.moved_on() }
+            Act::Hidden(on) => self.show_hidden(on),
             Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
             Act::Locations(l) => if let Err(e) = self.remote.share_locations(l) { self.message = format!("Couldn't change what assistants see: {e}") },
             Act::Streets(on) => {
@@ -105,7 +107,9 @@ impl Bridge {
     }
 
     pub fn can_review(&self) -> bool { self.files.current().is_some_and(|e| can_show(e.kind)) }
-    pub fn can_add_folder(&self) -> bool { matches!(self.history.place, Place::Folder(_)) }
+    pub fn in_folder(&self) -> bool { matches!(self.history.place, Place::Folder(_)) }
+    /// Not in one that doesn't answer.
+    pub fn can_add_folder(&self) -> bool { self.in_folder() && self.opening.is_none() && self.trouble.is_none() }
     pub fn rename_plan(&self) -> Result<Vec<rename::Step>, String> {
         rename::plan(&self.files.selected_files(), &self.forms.rename.pattern, self.forms.rename.start)
     }
@@ -127,7 +131,9 @@ impl Bridge {
 
     fn up(&mut self) {
         let Place::Folder(p) = &self.history.place else { return };
-        if let Some(up) = p.parent() { self.act(Act::Go(Place::Folder(up.into()))) }
+        // Above a drive is the computer, wherever the system keeps the drive.
+        let up = p.parent().filter(|_| !self.drives.is_root(p)).map_or(Place::Computer, |up| Place::Folder(up.into()));
+        self.act(Act::Go(up))
     }
 
     fn open(&mut self) {
@@ -162,7 +168,7 @@ impl Bridge {
     }
 
     fn new_folder(&mut self, name: &str) {
-        let Place::Folder(p) = &self.history.place else { return };
+        let (Place::Folder(p), true) = (&self.history.place, self.can_add_folder()) else { return };
         match rename::new_folder(p, name.trim()) {
             Ok(made) => {
                 self.forms.dialog = Dialog::None;
@@ -177,7 +183,7 @@ impl Bridge {
 
     fn discard(&mut self) {
         self.forms.dialog = Dialog::None;
-        if self.still_saving() { return }
+        if self.at_computer() || self.still_saving() { return }
         let going: Vec<PathBuf> = self.files.selection().map(|e| e.path.clone()).collect();
         if going.is_empty() { return }
         self.message = discard::to_trash(&going).map_or_else(|e| format!("Couldn't move {e}"), |_| format!("Moved {} to the {}", count(going.len(), "item"), discard::NAME));

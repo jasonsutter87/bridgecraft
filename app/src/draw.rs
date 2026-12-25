@@ -7,7 +7,7 @@ use std::f32::consts::PI;
 #[derive(Clone, Copy, PartialEq)]
 pub enum Icon {
     Back, Forward, Up, Refresh, Down, Folder, NewFolder, Recent, Home, Screen, Page, Download, Film, Sound, Picture,
-    Collection, Filter, Bin, Grid, Details, List, Lines, Plus, Minus, Pin, Clear, Quick, Map, Fit, Cloud, Streets,
+    Collection, Filter, Bin, Grid, Details, List, Lines, Plus, Minus, Pin, Clear, Quick, Map, Fit, Cloud, Streets, Computer, Drive,
 }
 
 type Line = &'static [(f32, f32)];
@@ -57,6 +57,9 @@ fn lines(icon: Icon) -> &'static [Line] {
             &[(10.0, 12.0), (14.0, 12.0)], &[(12.0, 10.0), (12.0, 14.0)]],
         Icon::Streets => &[&[(3.0, 6.0), (9.0, 4.0), (15.0, 6.0), (21.0, 4.0), (21.0, 18.0), (15.0, 20.0), (9.0, 18.0), (3.0, 20.0), (3.0, 6.0)], &[(9.0, 4.0), (9.0, 18.0)], &[(15.0, 6.0), (15.0, 20.0)]],
         Icon::Cloud => &[&[(7.0, 19.0), (4.2, 17.8), (3.0, 15.0), (4.2, 12.2), (6.6, 11.0), (7.6, 7.6), (10.4, 5.4), (13.8, 5.4), (16.6, 7.4), (17.6, 10.6), (20.0, 11.8), (21.0, 14.8), (19.8, 17.8), (17.0, 19.0), (7.0, 19.0)]],
+        Icon::Computer => &[&[(2.5, 5.0), (14.5, 5.0), (14.5, 14.0), (2.5, 14.0), (2.5, 5.0)], &[(8.5, 14.0), (8.5, 19.0)], &[(5.0, 19.0), (12.0, 19.0)],
+            &[(17.5, 4.0), (22.0, 4.0), (22.0, 19.0), (17.5, 19.0), (17.5, 4.0)], &[(19.0, 8.0), (20.5, 8.0)]],
+        Icon::Drive => &[&[(6.0, 5.0), (18.0, 5.0), (21.0, 13.0), (21.0, 19.0), (3.0, 19.0), (3.0, 13.0), (6.0, 5.0)], &[(3.0, 13.0), (21.0, 13.0)], &[(16.0, 16.0), (17.5, 16.0)]],
         Icon::Quick => &[&[(13.0, 3.0), (5.0, 14.0), (12.0, 14.0), (11.0, 21.0), (19.0, 10.0), (12.0, 10.0), (13.0, 3.0)]],
     }
 }
@@ -65,7 +68,13 @@ fn lines(icon: Icon) -> &'static [Line] {
 pub fn icon(p: &Painter, icon: Icon, center: Pos2, side: f32, color: Color32) {
     let k = side / 24.0;
     let s = Stroke::new((2.0 * k).max(1.2), color);
-    for l in lines(icon) { p.add(Shape::line(l.iter().map(|(x, y)| center + vec2(x - 12.0, y - 12.0) * k).collect(), s)); }
+    for l in lines(icon) {
+        let mut points: Vec<Pos2> = l.iter().map(|(x, y)| center + vec2(x - 12.0, y - 12.0) * k).collect();
+        // One that ends where it began has no ends, which would leave a notch in that corner.
+        let closed = l.len() > 2 && l.first() == l.last();
+        if closed { points.pop(); }
+        p.add(if closed { Shape::closed_line(points, s) } else { Shape::line(points, s) });
+    }
 }
 
 /// A five-pointed star: filled, or outlined when `on` is false.

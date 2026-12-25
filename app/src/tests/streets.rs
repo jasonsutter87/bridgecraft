@@ -29,7 +29,7 @@ fn desk(size: egui::Vec2, trouble: Option<Trouble>) -> Desk {
     Desk { d, home, s, b, log }
 }
 fn start(s: &Screen, d: &Path, home: &Path, web: Web) -> Bridge {
-    let mut b = Bridge::new(&s.ctx, Setup { start: Some(d.into()), home: home.into(), config: home.join("config"), web });
+    let mut b = Bridge::new(&s.ctx, Setup { start: Some(d.into()), home: home.into(), config: home.join("config"), web, drives: std::sync::Arc::new(NoDrives) });
     until(&mut b, "every header read", |b| b.files.facts.len() == b.files.entries.len());
     b.act(Act::View(View::Map));
     s.rest(&mut b);

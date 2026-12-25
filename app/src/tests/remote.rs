@@ -1,7 +1,7 @@
 //! An assistant's questions, over the real link, while the window's frames go on.
 use super::*;
 use bridgecraft_core::filter::Filter;
-use bridgecraft_core::link::{ask, windows, Reply, Request, Show};
+use bridgecraft_core::link::{ask, windows, Reply, Request, Show, State};
 use bridgecraft_core::library::Library;
 
 struct Room { s: Screen, b: Bridge, photos: Scratch, home: Scratch }
@@ -76,6 +76,157 @@ fn an_assistant_sees_and_steers_the_window() {
 
     let (s, jpeg) = r.ask(Request::Picture).unwrap();
     assert_eq!((s.place, image::load_from_memory(&jpeg).unwrap().width()), (Place::Folder(r.photos.to_path_buf()), 136));
+}
+
+#[test]
+fn hidden_files_and_the_tree_stay_with_the_person() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    picture(&r.photos.join(".d.jpg"));
+    r.b.act(Act::Hidden(true));
+    assert_eq!(names(&r.b).len(), 5);
+    r.b.act(Act::SelectAll);
+    let (s, _) = r.ask(Request::State).unwrap();
+    assert_eq!((s.files.len(), s.shown, s.selected.len()), (4, 4, 4));
+    assert!(s.files.iter().chain(&s.selected).all(|p| !p.ends_with(".d.jpg")));
+    assert!(r.ask(Request::Picture).unwrap_err().contains("hidden files"));
+    r.b.act(Act::Hidden(false));
+    // The folders of the tree are gone from the picture, and back right after it.
+    r.b.look.left_top = 1;
+    let home = crate::text::file_name(&r.b.home);
+    let seen = |r: &mut Room| r.s.rest(&mut r.b).iter().any(|t| t.text == home);
+    assert!(seen(&mut r));
+    let first = r.b.remote.pose();
+    let second = r.b.remote.pose();
+    assert!(!seen(&mut r));
+    drop(first);
+    assert!(!seen(&mut r), "another picture is still on its way");
+    drop(second);
+    r.ask(Request::Picture).unwrap();
+    assert!(seen(&mut r) && !r.b.remote.is_posing());
+}
+
+/// Everything an assistant is told while it tries to find out whether a hidden file passes
+/// a filter. It may change files too, which here is a tag.
+fn probe(text: &str, person: &str, extra: &[&str]) -> Vec<String> {
+    let mut r = room();
+    picture(&r.photos.join(".taxes.jpg"));
+    for n in extra { picture(&r.photos.join(n)) }
+    r.b.act(Act::Assistants(true));
+    r.b.act(Act::Hidden(true));
+    settle_files(&mut r.b);
+    let at = |r: &Room, n: &str| names(&r.b).iter().position(|m| *m == n).unwrap();
+    match person {
+        "picked it" => r.b.act(Act::Pick(at(&r, ".taxes.jpg"))),
+        "all" => { r.b.act(Act::Pick(at(&r, "b.jpg"))); r.b.act(Act::SelectAll) }
+        "all from it" => { r.b.act(Act::Pick(at(&r, ".taxes.jpg"))); r.b.act(Act::SelectAll) }
+        _ => {}
+    }
+    let mut told = vec![];
+    let mut note = |s: State| {
+        let name = |p: &PathBuf| crate::text::file_name(p);
+        told.push(format!("{} {} {:?} {:?} {} {}", s.files.len(), s.shown, s.selected.iter().map(name).collect::<Vec<_>>(), s.current.as_ref().map(name), s.review, s.reading));
+    };
+    let filter = |t: &str| { let mut f = Filter::default(); f.text = t.into(); Some(f) };
+    if person.is_empty() { note(r.show(Show { select: Some(vec![r.photos.join("b.jpg")]), review: Some(true), ..Default::default() }).unwrap().0) }
+    note(r.show(Show { filter: filter(text), review: person.starts_with('p').then_some(true), ..Default::default() }).unwrap().0);
+    if person == "all later" { r.b.act(Act::Pick(0)); r.b.act(Act::SelectAll); note(r.ask(Request::State).unwrap().0) }
+    // The folder changes, and with it what is under review.
+    fs::create_dir(r.photos.join("new")).unwrap();
+    until(&mut r.b, "news", |b| b.files.entries.iter().any(|e| e.name == "new"));
+    note(r.ask(Request::State).unwrap().0);
+    note(r.show(Show { filter: filter(""), ..Default::default() }).unwrap().0);
+    note(r.show(Show { select: Some(vec![r.photos.join("a.jpg")]), ..Default::default() }).unwrap().0);
+    note(r.show(Show { filter: filter(text), review: Some(true), ..Default::default() }).unwrap().0);
+    told
+}
+
+#[test]
+fn a_filter_gives_no_hidden_name_away() {
+    for person in ["", "picked it", "all", "all from it", "all later"] {
+        let none = probe("divorce", person, &[]);
+        assert_eq!(probe("taxes", person, &[]), none, "{person:?}, only a hidden file passes");
+        assert!(none.last().unwrap().contains("false"));
+        // Files of its own can pass as well, so that review goes on with one of them.
+        let own = ["divorce 1 taxes.jpg", "divorce 2 taxes.jpg", "divorce 3 taxes.jpg"];
+        assert_eq!(probe("taxes", person, &own), probe("divorce", person, &own), "{person:?}, others pass too");
+    }
+}
+
+/// The folder changes twice: review goes on with a hidden file, and then something else passes too.
+#[test]
+fn choosing_a_file_gives_no_hidden_name_away() {
+    let told = |hidden: &str| {
+        let mut r = room();
+        picture(&r.photos.join(hidden));
+        r.b.act(Act::Assistants(true));
+        r.b.act(Act::Hidden(true));
+        settle_files(&mut r.b);
+        let mut filter = Filter::default();
+        r.show(Show { select: Some(vec![r.photos.join("b.jpg")]), filter: Some(filter.clone()), review: Some(true), ..Default::default() }).unwrap();
+        filter.text = "taxes".into();
+        r.show(Show { filter: Some(filter), ..Default::default() }).unwrap();
+        for n in ["new", "taxes 1"] {
+            fs::create_dir(r.photos.join(n)).unwrap();
+            until(&mut r.b, "news", |b| b.files.entries.iter().any(|e| e.name == n));
+        }
+        let (s, _) = r.show(Show { select: Some(vec![r.photos.join("taxes 1")]), ..Default::default() }).unwrap();
+        (s.review, s.shown, s.selected.len(), s.current.map(|p| crate::text::file_name(&p)))
+    };
+    assert_eq!(told(".taxes.jpg"), told(".divorce.jpg"));
+}
+
+/// Takes pictures when eframe does: at the end of the frame after the one that asked.
+#[derive(Default)]
+struct Camera { asked: Vec<egui::ScreenshotCallback> }
+impl Camera {
+    /// What the picture that was taken shows, if one was.
+    fn frame(&mut self, r: &mut Room) -> Option<Vec<String>> {
+        r.b.answer_assistants(&r.s.ctx);
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), r.s.size)), ..Default::default() };
+        let mut out = r.s.ctx.run_ui(input, |ui| r.b.frame(ui));
+        out.textures_delta.clear();
+        let seen = (!self.asked.is_empty()).then(|| out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_owned()) } else { None }).collect());
+        for call in self.asked.drain(..) { call.complete(std::sync::Arc::new(egui::ColorImage::filled([136, 86], egui::Color32::GRAY))) }
+        for c in out.viewport_output.into_values().flat_map(|v| v.commands) { if let egui::ViewportCommand::Screenshot(call) = c { self.asked.push(call) } }
+        seen
+    }
+}
+
+#[test]
+fn two_pictures_at_once_both_leave_out_the_tree() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    r.b.look.left_top = 1;
+    let home = crate::text::file_name(&r.b.home);
+    assert!(r.s.rest(&mut r.b).iter().any(|t| t.text == home));
+    let at = r.windows().pop().unwrap();
+    let ask_one = || { let at = at.clone(); std::thread::spawn(move || ask(&at, &Request::Picture)) };
+    let (mut camera, mut shots) = (Camera::default(), vec![]);
+    let first = ask_one();
+    let start = Instant::now();
+    while camera.asked.is_empty() { shots.extend(camera.frame(&mut r)); std::thread::sleep(Duration::from_millis(2)); assert!(start.elapsed() < WAIT) }
+    // The second question comes in with the frame that ends in the first picture.
+    let second = ask_one();
+    while r.b.remote.pictures < 2 { r.b.answer_assistants(&r.s.ctx); std::thread::sleep(Duration::from_millis(2)); assert!(start.elapsed() < WAIT) }
+    while !first.is_finished() || !second.is_finished() { shots.extend(camera.frame(&mut r)); std::thread::sleep(Duration::from_millis(2)) }
+    assert!(first.join().unwrap().is_ok() && second.join().unwrap().is_ok());
+    assert!(shots.len() == 2 && shots.iter().all(|s| !s.contains(&home)), "{shots:?}");
+}
+
+#[test]
+fn a_hidden_file_that_just_came_is_in_no_picture() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    r.b.act(Act::Hidden(true));
+    let at = r.windows().pop().unwrap();
+    let asking = std::thread::spawn(move || ask(&at, &Request::Picture));
+    let start = Instant::now();
+    while r.b.remote.pictures == 0 { r.b.answer_assistants(&r.s.ctx); std::thread::sleep(Duration::from_millis(2)); assert!(start.elapsed() < WAIT) }
+    picture(&r.photos.join(".private.jpg"));
+    until(&mut r.b, "news", |b| b.files.entries.iter().any(|e| e.hidden));
+    while !asking.is_finished() { r.step() }
+    assert!(asking.join().unwrap().unwrap_err().contains("moved on"));
 }
 
 #[test]

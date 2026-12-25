@@ -2,13 +2,31 @@
 use crate::act::Act;
 use crate::map::Strip;
 use crate::app::{Bridge, View};
-use bridgecraft_core::pictures;
+use bridgecraft_core::library::Place;
+use bridgecraft_core::{drives, pictures};
 use eframe::egui;
+use std::path::{Path, PathBuf};
+
+/// With this set, the window opens on made-up drives.
+pub fn wants_drives() -> bool { std::env::var_os("BRIDGECRAFT_SHOT_DRIVES").is_some() }
+pub struct MadeDrives;
+impl drives::Source for MadeDrives {
+    fn roots(&self) -> Vec<PathBuf> { "CDEFGZ".chars().map(|l| format!("{l}:\\").into()).collect() }
+    fn about(&self, root: &Path) -> Option<drives::About> {
+        let (name, kind) = match root.to_str()?.chars().next()? {
+            'C' => ("System", "Drive"), 'D' => ("Work Drive", "Drive"), 'F' => ("Card", "Removable drive"), 'Z' => ("Shared", "Network drive"),
+            'G' => { std::thread::sleep(std::time::Duration::from_secs(3600)); return None }
+            _ => return None,
+        };
+        Some(drives::About { name: name.into(), kind })
+    }
+}
 
 impl Bridge {
     pub fn self_shot(&mut self, ctx: &egui::Context) {
         let settle = std::env::var("BRIDGECRAFT_SHOT_AFTER").ok().and_then(|s| s.parse().ok()).unwrap_or(3);
         let Some((path, since)) = self.shot.clone() else { return };
+        if wants_drives() && !self.at_computer() { self.act(Act::Go(Place::Computer)); self.look.left_top = std::env::var_os("BRIDGECRAFT_SHOT_TREE").is_some() as usize }
         if self.files.selected.is_empty() && !self.files.shown.is_empty() {
             let first = self.files.shown.iter().position(|&i| pictures::can_show(self.files.entries[i].kind)).unwrap_or(0);
             self.files.selected.insert(self.files.entries[self.files.shown[first]].path.clone());

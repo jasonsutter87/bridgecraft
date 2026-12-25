@@ -4,10 +4,11 @@ use crate::app::{Bridge, Dialog, View};
 use crate::commands::{Command, digit_act, DIGITS, item};
 use crate::draw::{icon, Icon, icon_button};
 use crate::streets::REPORT;
-use crate::text::{count, facet_text, file_name};
+use crate::text::{count, facet_text, file_name, place_name};
 use crate::theme::{color, LABELS};
 use crate::thumbs::{SHARP, THUMB};
 use crate::widgets::outlined;
+use bridgecraft_core::drives::COMPUTER;
 use bridgecraft_core::meta::Edit;
 use bridgecraft_core::entry::{size_text, Kind, SortBy};
 use bridgecraft_core::filter::Facet;
@@ -54,13 +55,16 @@ impl Bridge {
 
     fn view_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         for (v, _, name) in VIEWS {
-            if outlined(ui, |ui| ui.radio(self.look.view == v, name)).clicked() { acts.push(Act::View(v)); ui.close() }
+            let can = v != View::Map || !self.at_computer();
+            if outlined(ui, |ui| ui.add_enabled(can, egui::RadioButton::new(self.look.view == v, name))).clicked() { acts.push(Act::View(v)); ui.close() }
         }
         ui.separator();
         ui.add_enabled_ui(self.look.view == View::Thumbnails, |ui| self.captions_box(ui));
         outlined(ui, |ui| ui.checkbox(&mut self.look.grid_lines, "Grid lines"));
         let mut sharp = self.look.thumb == SHARP;
         if outlined(ui, |ui| ui.checkbox(&mut sharp, "Sharp thumbnails")).changed() { self.look.thumb = if sharp { SHARP } else { THUMB } }
+        let mut hidden = self.look.hidden_files;
+        if outlined(ui, |ui| ui.checkbox(&mut hidden, "Show hidden files")).changed() { acts.push(Act::Hidden(hidden)) }
         ui.menu_button("Sort by", |ui| self.sort_menu(ui, acts));
         if self.look.view == View::Map {
             ui.separator();
@@ -186,8 +190,11 @@ impl Bridge {
 
     fn recent_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let recent = icon_button(ui, Icon::Recent, false, "Recent folders");
-        Popup::menu(&recent).show(|ui| for p in &self.library.recent {
-            if ui.button(file_name(p)).on_hover_text(p.display().to_string()).clicked() { acts.push(Act::Go(Place::Folder(p.clone()))); ui.close() }
+        Popup::menu(&recent).show(|ui| {
+            if ui.button(COMPUTER).clicked() { acts.push(Act::Go(Place::Computer)); ui.close() }
+            for p in &self.library.recent {
+                if ui.button(file_name(p)).on_hover_text(p.display().to_string()).clicked() { acts.push(Act::Go(Place::Folder(p.clone()))); ui.close() }
+            }
         });
     }
 
@@ -217,36 +224,41 @@ impl Bridge {
         if std::mem::take(&mut self.forms.find) { find.request_focus() }
     }
 
-    /// The open folder as a path. When it doesn't fit, the first folders move into a menu.
+    /// The open folder as a path that starts with the computer and the drive. When it doesn't fit, the first folders move into a menu.
     fn path(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        let p = match &self.history.place {
+        let (what, p) = match &self.history.place {
             Place::Collection(n) => {
                 paint_icon(ui, Icon::Collection);
                 ui.add(egui::Label::new(n).truncate());
                 return;
             }
-            Place::Folder(p) => p,
+            Place::Folder(p) => (Icon::Folder, Some(p.as_path())),
+            Place::Computer => (Icon::Computer, None),
         };
         const MENU: f32 = 34.0;
         const ARROW: f32 = 16.0;
-        paint_icon(ui, Icon::Folder);
-        let mut parts: Vec<&Path> = p.ancestors().collect();
+        paint_icon(ui, what);
+        let root = p.and_then(|p| self.drives.root_of(p));
+        let mut parts: Vec<Place> = p.into_iter().flat_map(Path::ancestors).take_while(|a| root.as_ref().is_none_or(|r| a.starts_with(r))).map(|a| Place::Folder(a.into())).collect();
+        parts.push(Place::Computer);
         parts.reverse();
+        // Without the name of the drive's volume, which the heading below has.
+        let name = |a: &Place| match a { Place::Folder(p) => file_name(p), other => place_name(other) };
         let font = egui::TextStyle::Button.resolve(ui.style());
-        let width = |a: &Path| ui.painter().layout_no_wrap(file_name(a), font.clone(), color::TEXT).size().x + ARROW + 6.0;
+        let width = |a: &Place| ui.painter().layout_no_wrap(name(a), font.clone(), color::TEXT).size().x + ARROW + 6.0;
         let mut room = ui.available_width() - MENU;
         let mut first = parts.len() - 1;
-        room -= width(parts[first]);
-        while first > 0 && room >= width(parts[first - 1]) { first -= 1; room -= width(parts[first]) }
+        room -= width(&parts[first]);
+        while first > 0 && room >= width(&parts[first - 1]) { first -= 1; room -= width(&parts[first]) }
         if first > 0 {
             ui.menu_button("…", |ui| for a in parts[..first].iter().rev() {
-                if ui.button(file_name(a)).clicked() { acts.push(Act::Go(Place::Folder(a.to_path_buf()))); ui.close() }
-            }).response.on_hover_text(p.display().to_string());
+                if ui.button(name(a)).clicked() { acts.push(Act::Go(a.clone())); ui.close() }
+            }).response.on_hover_text(place_name(&self.history.place));
         }
         ui.spacing_mut().button_padding.x = 2.0;
         for (i, a) in parts.iter().enumerate().skip(first) {
             if i > first { ui.weak("›"); }
-            if ui.add(Button::new(file_name(a)).frame(false).truncate()).clicked() { acts.push(Act::Go(Place::Folder(a.to_path_buf()))) }
+            if ui.add(Button::new(name(a)).frame(false).truncate()).clicked() { acts.push(Act::Go(a.clone())) }
         }
     }
 
@@ -264,7 +276,8 @@ impl Bridge {
                 ui.add_space(6.0);
             }
             for (v, what, name) in VIEWS.into_iter().rev() {
-                if icon_button(ui, what, self.look.view == v, name).clicked() { acts.push(Act::View(v)) }
+                let can = v != View::Map || !self.at_computer();
+                if ui.add_enabled_ui(can, |ui| icon_button(ui, what, self.look.view == v, name)).inner.clicked() { acts.push(Act::View(v)) }
             }
             if icon_button(ui, Icon::Lines, self.look.grid_lines, "Grid lines").clicked() { self.look.grid_lines = !self.look.grid_lines }
             ui.add_space(4.0);

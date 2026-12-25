@@ -14,6 +14,7 @@ rename them in batches, and open them in the Craft apps or in Adobe's.
 | Part | State |
 | --- | --- |
 | Browse folders, favorites, preview; thumbnail, detail and list views | Working |
+| "This PC" or "Computer": every drive, also ones that are slow or not ready | Tested with stand-ins on Mac, Windows and Linux, not yet used by a person |
 | New folder, move to the Trash or Recycle Bin | Working on Mac; not yet tried by a person on Windows or Linux |
 | Ratings, labels, keywords (XMP) | Working: inside JPEGs and PNGs, sidecars for other files |
 | Review: full-size view with keyboard rating | Working |

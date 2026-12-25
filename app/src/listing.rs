@@ -94,9 +94,30 @@ impl Listing {
 
     /// While anything is selected, one of the selected files is the current one.
     fn settle_cursor(&mut self) {
-        if self.current().is_some() { return }
-        let near = (0..self.shown.len()).filter(|&i| self.at(i).is_some_and(|e| self.selected.contains(&e.path))).min_by_key(|i| i.abs_diff(self.cursor));
-        self.cursor = near.unwrap_or(self.cursor);
+        if self.current().is_none() { self.cursor = self.nearest(|e| self.selected.contains(&e.path)).unwrap_or(self.cursor) }
+    }
+
+    /// The files in view that aren't hidden, and how many of them are before the cursor.
+    fn unhidden(&self) -> (Vec<usize>, usize) {
+        let all: Vec<usize> = (0..self.shown.len()).filter(|&i| self.at(i).is_some_and(|e| !e.hidden)).collect();
+        let before = all.partition_point(|&i| i < self.cursor);
+        (all, before)
+    }
+    /// The place closest to the cursor, counted as if hidden files weren't there: an assistant
+    /// that sees which file is next must not learn of them. A hidden one only if there is no other.
+    pub fn nearest(&self, wanted: impl Fn(&Entry) -> bool) -> Option<usize> {
+        let wanted = |i: usize| self.at(i).is_some_and(&wanted);
+        let (all, before) = self.unhidden();
+        let near = all.iter().enumerate().filter(|(_, &i)| wanted(i)).min_by_key(|(n, _)| n.abs_diff(before)).map(|(_, &i)| i);
+        near.or_else(|| (0..self.shown.len()).filter(|&i| wanted(i)).min_by_key(|i| i.abs_diff(self.cursor)))
+    }
+    /// What the current file would be without the hidden ones.
+    pub fn unhidden_current(&self) -> Option<&Entry> {
+        self.current().filter(|e| !e.hidden).or_else(|| self.at(self.nearest(|e| !e.hidden && self.selected.contains(&e.path))?))
+    }
+    pub fn unselect_hidden(&mut self) {
+        for e in self.entries.iter().filter(|e| e.hidden) { self.selected.remove(&e.path); }
+        self.settle_cursor();
     }
 
     /// Forgets the place that was open.
@@ -156,13 +177,14 @@ impl Listing {
         self.facts.insert(path, facts.clone()) != Some(facts)
     }
 
-    /// The files at the cursor and at the anchor. Ask before reordering `entries`.
-    fn marks(&self) -> [Option<PathBuf>; 2] {
-        [self.cursor, self.anchor].map(|n| self.shown.get(n).and_then(|&i| self.entries.get(i)).map(|e| e.path.clone()))
+    /// The files at the cursor and at the anchor, and how many that aren't hidden come
+    /// before the cursor. Ask before reordering `entries`.
+    fn marks(&self) -> ([Option<PathBuf>; 2], usize) {
+        ([self.cursor, self.anchor].map(|n| self.at(n).map(|e| e.path.clone())), self.unhidden().1)
     }
 
     /// Applies the filter, and puts the cursor and anchor back on their files.
-    fn show(&mut self, marks: [Option<PathBuf>; 2]) {
+    fn show(&mut self, (marks, place): ([Option<PathBuf>; 2], usize)) {
         let (none, unread) = (Tags::default(), Facts::default());
         let before = std::mem::take(&mut self.shown);
         self.shown = (0..self.entries.len()).filter(|&i| {
@@ -175,7 +197,9 @@ impl Listing {
         self.counts = self.filter.count(&self.entries, &self.tags, &self.facts);
         let [cursor, anchor] = marks.map(|p| p.and_then(|p| self.shown.iter().position(|&i| self.entries[i].path == p)));
         let last = self.shown.len().saturating_sub(1);
-        self.cursor = cursor.unwrap_or(self.cursor).min(last);
+        // If its file is gone, the cursor goes to the one that took its place.
+        let next = || { let all = self.unhidden().0; all.get(place).or(all.last()).copied() };
+        self.cursor = cursor.or_else(next).unwrap_or(self.cursor).min(last);
         self.anchor = anchor.unwrap_or(self.anchor).min(last);
         self.settle_cursor();
     }

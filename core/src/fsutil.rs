@@ -15,6 +15,12 @@ pub fn temp_beside(path: &Path) -> PathBuf {
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     path.with_file_name(format!(".bridgecraft-{}-{n}.tmp", std::process::id()))
 }
+/// Whether a name is one of those.
+pub fn is_temporary(name: &str) -> bool { name.starts_with(".bridgecraft-") && name.ends_with(".tmp") }
+
+pub fn remove_if_there(file: &Path) -> io::Result<()> {
+    fs::remove_file(file).or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
+}
 
 /// Whether something has this name, if only a link that leads nowhere.
 pub fn is_taken(path: &Path) -> bool { path.symlink_metadata().is_ok() }
@@ -120,6 +126,14 @@ fn keep_created(f: &File, old: &fs::Metadata) {
 }
 #[cfg(not(any(windows, target_os = "macos")))]
 fn keep_created(_: &File, _: &fs::Metadata) {}
+
+/// Characters that can't be seen, or that change the order of the text around them.
+pub fn unseen(c: char) -> bool {
+    c.is_control() || matches!(c,
+        '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}' | '\u{1160}' | '\u{17b4}' | '\u{17b5}' | '\u{180b}'..='\u{180f}'
+        | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{3164}' | '\u{fe00}'..='\u{fe0f}'
+        | '\u{feff}' | '\u{ffa0}' | '\u{fff9}'..='\u{fffb}' | '\u{1d173}'..='\u{1d17a}' | '\u{e0000}'..='\u{e0fff}')
+}
 
 #[cfg(test)]
 mod tests {

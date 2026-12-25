@@ -1,5 +1,6 @@
 //! Which files an assistant may touch. Every path from outside, and every path
 //! read back from the library or a folder, goes through here before use.
+use bridgecraft_core::entry::is_hidden;
 use bridgecraft_core::meta::sidecar;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -123,18 +124,9 @@ fn has_hidden(root: &Path, rest: &Path) -> bool {
     let mut at = root.to_path_buf();
     rest.components().any(|c| {
         at.push(c);
-        c.as_os_str().to_string_lossy().starts_with('.') || marked_hidden(&at)
+        is_hidden(&at)
     })
 }
-
-#[cfg(windows)]
-fn marked_hidden(path: &Path) -> bool {
-    use std::os::windows::fs::MetadataExt;
-    const HIDDEN: u32 = 0x2;
-    fs::symlink_metadata(path).is_ok_and(|m| m.file_attributes() & HIDDEN != 0)
-}
-#[cfg(not(windows))]
-fn marked_hidden(_: &Path) -> bool { false }
 
 /// True if `path` is `dir` or inside it, however either is spelled.
 fn within(path: &Path, dir: &Path) -> bool {

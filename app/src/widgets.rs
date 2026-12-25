@@ -33,7 +33,9 @@ pub fn outlined<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 }
 
 /// A row across the whole panel, highlighted when it is the current one.
-pub fn wide_row(ui: &mut Ui, (icon, system): (Icon, Option<egui::TextureId>), name: &str, note: &str, here: bool) -> Response {
+pub fn wide_row(ui: &mut Ui, icon: (Icon, Option<egui::TextureId>), name: &str, note: &str, here: bool) -> Response { tinted_row(ui, icon, name, note, here, color::TEXT) }
+/// The same with a colour for the name.
+pub fn tinted_row(ui: &mut Ui, (icon, system): (Icon, Option<egui::TextureId>), name: &str, note: &str, here: bool, tint: Color32) -> Response {
     const HIGH: f32 = 25.0;
     let wide = ui.available_width().max(80.0);
     let (r, resp) = ui.allocate_exact_size(vec2(wide, HIGH), Sense::click());
@@ -43,7 +45,7 @@ pub fn wide_row(ui: &mut Ui, (icon, system): (Icon, Option<egui::TextureId>), na
     small_icon(ui, system, icon, pos2(r.min.x + 13.0, r.center().y), quiet);
     let note = ui.painter().text(r.right_center() - vec2(6.0, 0.0), Align2::RIGHT_CENTER, note, FontId::proportional(12.0), quiet);
     let left = r.min.x + 26.0;
-    let mut job = egui::text::LayoutJob::simple_singleline(name.into(), FontId::proportional(13.5), if here { Color32::WHITE } else { color::TEXT });
+    let mut job = egui::text::LayoutJob::simple_singleline(name.into(), FontId::proportional(13.5), if here { Color32::WHITE } else { tint });
     job.wrap = egui::text::TextWrapping::truncate_at_width((note.min.x - left - 4.0).max(1.0));
     let g = ui.painter().layout_job(job);
     ui.painter().galley(pos2(left, r.center().y - g.size().y / 2.0), g, color::TEXT);

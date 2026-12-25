@@ -7,6 +7,9 @@ What changes for people who use BridgeCraft, newest first.
 There is no public release yet. The first one will have:
 
 - Browsing folders without importing, as thumbnails, details or a list
+- "This PC" ("Computer" on Mac and Linux), at the top of Favorites and of the folder tree, with
+  every drive. One that is slow or not ready is greyed and never holds up the window
+- Hidden files and folders stay out of the way. View > Show hidden files brings them back
 - Ratings, labels and keywords, saved so that other apps can read them
 - Filters, collections, favorite folders and full-size review
 - A map of where photos were taken, which works offline. Streets from OpenStreetMap if you turn them on

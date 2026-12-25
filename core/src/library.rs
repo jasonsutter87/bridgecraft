@@ -83,30 +83,33 @@ fn turn(file: &Path) -> Result<Option<File>, String> {
     }
 }
 
-/// Somewhere to be: a folder, or a collection by name.
+/// Somewhere to be: a folder, a collection by name, or the computer, which holds the drives.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Place { Folder(PathBuf), Collection(String) }
+pub enum Place { Folder(PathBuf), Collection(String), Computer }
 
 /// What a place shows: all of a folder, or the files a collection points at.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Source { Folder(PathBuf), Files(Vec<PathBuf>) }
 
 impl Place {
+    /// Nothing for the computer. Its drives come from `drives`, and only to the window.
     pub fn source(&self, library: &Library) -> Source {
         match self {
             Place::Folder(p) => Source::Folder(p.clone()),
             Place::Collection(n) => Source::Files(library.collections.get(n).cloned().unwrap_or_default()),
+            Place::Computer => Source::Files(vec![]),
         }
     }
 }
 
 impl Source {
-    /// What is there now, in no particular order. A collection skips files that are gone.
-    pub fn list(&self) -> io::Result<Vec<Entry>> {
+    /// What is there now, in no particular order, and with hidden files if asked for.
+    /// A collection skips files that are gone.
+    pub fn list(&self, with_hidden: bool) -> io::Result<Vec<Entry>> {
         match self {
-            Source::Folder(p) => entry::list(p),
-            Source::Files(files) => Ok(files.iter().filter_map(|p| entry::load(p)).collect()),
+            Source::Folder(p) => entry::list(p, with_hidden),
+            Source::Files(files) => Ok(files.iter().filter_map(|p| entry::load(p)).filter(|e| with_hidden || !e.hidden).collect()),
         }
     }
 }

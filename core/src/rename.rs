@@ -1,4 +1,5 @@
 //! Naming things. Batch rename: preview first, then all or nothing. Sidecars move with their file.
+use crate::drives::is_drive;
 use crate::entry::ext_of;
 use crate::files;
 use crate::fsutil::{self, is_taken, rename_new, temp_beside};
@@ -48,9 +49,14 @@ pub fn plan(files: &[PathBuf], pattern: &str, start: usize) -> Result<Vec<Step>,
     Ok(steps)
 }
 
+fn no_drives(steps: &[Step]) -> Result<(), String> {
+    steps.iter().find(|s| is_drive(&s.from)).map_or(Ok(()), |s| Err(format!("{} is a drive and can't be renamed here", s.from.display())))
+}
+
 /// Refuses a rename that would replace something, join two files, or hand a
 /// file someone else's tags.
 fn check(steps: &[Step]) -> Result<(), String> {
+    no_drives(steps)?;
     let moves = moves(steps);
     let leaving: HashSet<_> = moves.iter().filter(|m| m.how != How::Copy).map(|m| key(&m.from)).collect();
     let mut seen = HashSet::new();
@@ -162,6 +168,7 @@ enum Done { Moved(PathBuf, PathBuf), Made(PathBuf) }
 /// Swaps work too. Any failure puts everything back.
 /// Applying `undo` of the steps takes it back.
 pub fn apply(steps: &[Step]) -> Result<(), String> {
+    no_drives(steps)?;
     let mut done = vec![];
     let Err(e) = run(moves(steps), &mut done) else { return Ok(()) };
     let stuck: Vec<String> = done.iter().rev().filter_map(|d| match d {
