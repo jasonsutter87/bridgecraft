@@ -68,11 +68,15 @@ mod tests {
     #[test]
     fn nothing_else_uses_the_network() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        for part in ["core/src", "core/src/meta", "core/src/update", "app/src", "mcp/src"] {
-            for f in std::fs::read_dir(root.join(part)).unwrap().flatten().map(|f| f.path()).filter(|f| f.is_file() && !f.ends_with("net.rs") && !f.ends_with("streets.rs")) {
+        let (mut folders, mut files) = (["core/src", "app/src", "mcp/src"].map(|p| root.join(p)).to_vec(), 0);
+        while let Some(d) = folders.pop() {
+            for f in std::fs::read_dir(d).unwrap().map(|f| f.unwrap().path()).filter(|f| !f.ends_with("net.rs") && !f.ends_with("app/src/streets.rs")) {
+                if f.is_dir() { folders.push(f); continue }
                 let text = std::fs::read_to_string(&f).unwrap();
                 for way in ["ureq", "TcpStream", "UdpSocket", "to_socket_addrs", "rustls"] { assert!(!text.contains(way), "{way} in {}", f.display()) }
+                files += 1;
             }
         }
+        assert!(files > 50, "{files}");
     }
 }
