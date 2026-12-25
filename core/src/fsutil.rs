@@ -2,6 +2,7 @@
 use crate::{attributes, background, disk as fs, files};
 use crate::entry::{stamp, Stamp};
 use crate::disk::{File, OpenOptions};
+use std::ffi::OsStr;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -43,6 +44,11 @@ const OURS: &str = ".bridgecraft-";
 /// Whether a name is one of those.
 pub fn is_temporary(name: &str) -> bool { name.starts_with(OURS) && name.ends_with(".tmp") }
 
+/// This name in the folder, with a number after it if it is taken.
+pub fn free_name(folder: &Path, name: &OsStr) -> PathBuf {
+    let name = name.to_string_lossy();
+    (1..).map(|n| folder.join(with_number(&name, n))).find(|p| !is_taken(p)).unwrap_or_default()
+}
 /// The same name with a number after it. The first one has none.
 pub fn with_number(name: &str, n: usize) -> String {
     if n == 1 { return name.into() }
