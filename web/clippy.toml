@@ -1,0 +1,28 @@
+# What a page in a browser can't do, though it compiles. Checked for the browser version only:
+# CLIPPY_CONF_DIR=web cargo clippy --target wasm32-unknown-unknown --release -p bridgecraft -- -D warnings
+disallowed-methods = [
+    { path = "std::path::Path::exists", reason = "always says no in a browser: use disk::there_is" },
+    { path = "std::path::Path::is_file", reason = "always says no in a browser: use disk::is_file" },
+    { path = "std::path::Path::is_dir", reason = "always says no in a browser: use disk::is_dir" },
+    { path = "std::path::Path::is_symlink", reason = "always says no in a browser: use disk::is_symlink" },
+    { path = "std::path::Path::metadata", reason = "always fails in a browser: use disk::metadata" },
+    { path = "std::path::Path::symlink_metadata", reason = "always fails in a browser: use disk::symlink_metadata" },
+    { path = "std::path::Path::canonicalize", reason = "always fails in a browser: use disk::canonicalize" },
+    { path = "std::path::Path::read_dir", reason = "always fails in a browser: use disk::read_dir" },
+    { path = "std::fs::read_dir", reason = "always fails in a browser: use disk" },
+    { path = "std::fs::read", reason = "always fails in a browser: use disk" },
+    { path = "std::fs::write", reason = "always fails in a browser: use disk" },
+    { path = "std::fs::rename", reason = "always fails in a browser: use disk" },
+    { path = "std::fs::remove_file", reason = "always fails in a browser: use disk" },
+    { path = "std::fs::create_dir_all", reason = "always fails in a browser: use disk" },
+    { path = "std::fs::metadata", reason = "always fails in a browser: use disk" },
+    { path = "std::fs::canonicalize", reason = "always fails in a browser: use disk" },
+    { path = "std::fs::File::open", reason = "always fails in a browser: use files::open" },
+    { path = "std::time::Instant::now", reason = "stops the program in a browser: use clock::Instant" },
+    { path = "std::time::SystemTime::now", reason = "stops the program in a browser: use clock::now" },
+    { path = "std::thread::spawn", reason = "stops the program in a browser: use background" },
+    { path = "std::thread::sleep", reason = "stops the program in a browser: use background::pause" },
+    { path = "std::sync::mpsc::Receiver::recv", reason = "a page can't wait: use background::take" },
+    { path = "std::sync::mpsc::Receiver::recv_timeout", reason = "a page can't wait: use background::wait" },
+    { path = "std::sync::Condvar::wait", reason = "a page can't wait: use background::until" },
+]

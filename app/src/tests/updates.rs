@@ -15,7 +15,7 @@ fn v(s: &str) -> Version { s.to_owned().try_into().unwrap() }
 pub fn none() -> Source {
     Source {
         fetch: Arc::new(|url, _| panic!("asked for {url}")), keys: None, now: v("0.1.0"), place: Err("Get it by hand".into()), platform: Some("windows-x64"),
-        clock: Arc::new(|| 0), first: Duration::from_secs(3600), patience: WAIT, at_once: false,
+        clock: Arc::new(|| 0), first: Duration::from_secs(3600), patience: WAIT, at_once: false, updated: false,
     }
 }
 
@@ -57,7 +57,7 @@ fn desk_with(change: impl FnOnce(&mut Source)) -> Desk {
     Desk { b, s, _d: d, home, folder, hub, now, source }
 }
 fn window(s: &Screen, d: &Path, home: &Path, source: &Source) -> Bridge {
-    Bridge::new(&s.ctx, Setup { start: Some(d.into()), home: home.into(), config: home.join("config"), web: no_web(), drives: Arc::new(NoDrives), updates: source.clone(), updated: false })
+    Bridge::new(&s.ctx, Setup { start: Some(d.into()), home: home.into(), config: home.join("config"), web: no_web(), drives: Arc::new(NoDrives), updates: source.clone() })
 }
 impl Desk {
     fn wait(&mut self, what: &str, ok: impl Fn(&Bridge) -> bool) { until(&mut self.b, what, |b| { b.collect_updates(); ok(b) }) }
@@ -207,7 +207,7 @@ fn a_version_that_was_just_put_in_says_that_it_runs() {
     let mark = started(&k.home.join("config"));
     let _ = turn(&k.home.join("config"));
     for updated in [false, true] {
-        let mut b = Bridge::new(&k.s.ctx, Setup { start: None, home: k.home.to_path_buf(), config: k.home.join("config"), web: no_web(), drives: Arc::new(NoDrives), updates: none(), updated });
+        let mut b = Bridge::new(&k.s.ctx, Setup { start: None, home: k.home.to_path_buf(), config: k.home.join("config"), web: no_web(), drives: Arc::new(NoDrives), updates: Source { updated, ..none() } });
         let start = Instant::now();
         while start.elapsed() < Duration::from_millis(if updated { 1500 } else { 200 }) { b.report_start(); std::thread::sleep(Duration::from_millis(20)) }
         assert_eq!(fs::read_to_string(&mark).ok(), updated.then(|| env!("CARGO_PKG_VERSION").to_owned()));

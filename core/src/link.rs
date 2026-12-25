@@ -8,6 +8,7 @@
 use crate::entry::SortBy;
 use crate::filter::Filter;
 use crate::library::Place;
+pub use crate::library::View;
 use interprocess::local_socket::{prelude::*, Listener, ListenerOptions, Stream};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::io::{self, Read, Write};
@@ -16,10 +17,6 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 use std::{fs, thread};
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum View { Thumbnails, Details, List, Map }
 
 #[derive(Debug, Serialize, Deserialize)]
 pub enum Request { State, Show(Box<Show>), Picture }

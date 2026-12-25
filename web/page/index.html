@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-size="SIZE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>BridgeCraft, in your browser</title>
+<link rel="icon" type="image/png" href="./BUILD/icon.png">
+<link rel="stylesheet" href="./BUILD/style.css">
+<script type="module" src="./BUILD/app.js"></script>
+</head>
+<body>
+<header>
+  <p><strong>Trial.</strong> <span>Sample photos, kept in this page only. Nothing is uploaded, and closing or reloading the page starts over.</span></p>
+  <button id="add" type="button" disabled>Add pictures…</button>
+  <button id="again" type="button">Start over</button>
+  <button id="more" type="button">What the desktop app adds</button>
+  <a href="https://trybridgecraft.com/#get" target="_blank" rel="noopener">Get the desktop app</a>
+  <input id="files" type="file" multiple accept="image/*,.jpg,.jpeg,.png,.gif,.webp,.bmp,.tif,.tiff,.tga,.ico" hidden>
+</header>
+<main>
+  <canvas id="app" aria-label="BridgeCraft. It is drawn as one picture, which screen readers can't read yet."></canvas>
+  <div id="cover">
+    <img src="./BUILD/icon.png" alt="" width="96" height="96">
+    <h1>BridgeCraft</h1>
+    <p id="note" role="status">Fetching BridgeCraft…</p>
+    <progress id="bar" max="1" value="0" aria-label="Download"></progress>
+    <button id="go" type="button" hidden>Try it anyway</button>
+  </div>
+  <div id="drop" hidden>Drop pictures to add them. They stay in this page.</div>
+  <p id="said" role="status" class="unseen"></p>
+</main>
+<dialog id="desktop" aria-labelledby="desktop-title">
+  <h2 id="desktop-title">What the desktop app adds</h2>
+  <p>This page is for trying BridgeCraft out. The app on your computer is the same, and it also:</p>
+  <ul>
+    <li>shows your own folders and drives, and saves stars, labels and keywords in the files themselves</li>
+    <li>opens files in PhotoCraft, LightCraft, EffectCraft, FilmCraft and Adobe's apps</li>
+    <li>shows RAW, Photoshop and HEIC files, with the readers your computer has</li>
+    <li>moves files to your real Trash or Recycle Bin</li>
+    <li>has a street map, if you turn it on</li>
+    <li>lets an AI assistant help, if you allow it</li>
+  </ul>
+  <p>It is free and open source, for Mac, Windows and Linux.</p>
+  <form method="dialog"><a href="https://trybridgecraft.com/#get" target="_blank" rel="noopener">Get the desktop app</a> <button>Close</button></form>
+</dialog>
+<noscript><p>BridgeCraft needs JavaScript to run in a browser.</p></noscript>
+</body>
+</html>

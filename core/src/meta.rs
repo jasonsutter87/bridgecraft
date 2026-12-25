@@ -5,12 +5,12 @@ pub(crate) mod png;
 use crate::entry::{ext_of, is_raw, stamp, Stamp};
 use crate::geo::Spot;
 use crate::xmp::{self, Change, Tags};
-use crate::{files, fsutil};
+use crate::{background, disk as fs, files, fsutil};
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
 use std::io::{BufReader, Cursor, Read};
 use std::path::{Path, PathBuf};
-use std::{fs, io};
+use std::io;
 
 /// RAW uses the common `IMG_1.xmp` form. Other types keep their extension
 /// (`art.png.xmp`), so `art.png` and `art.psd` never share one sidecar.
@@ -33,8 +33,8 @@ pub fn by_sidecar(dir: &Path) -> HashMap<PathBuf, Vec<PathBuf>> {
     let mut users: HashMap<PathBuf, Vec<PathBuf>> = HashMap::new();
     for p in files {
         let side = sidecar(&p);
-        let found = if exact.contains(&side) { Some(side) } else { loose.get(&lower(&side)).filter(|_| side.exists()).map(|s| s.to_path_buf()) };
-        if let Some(s) = found.filter(|_| p.is_file()) { users.entry(s).or_default().push(p) }
+        let found = if exact.contains(&side) { Some(side) } else { loose.get(&lower(&side)).filter(|_| fs::there_is(&side)).map(|s| s.to_path_buf()) };
+        if let Some(s) = found.filter(|_| fs::is_file(&p)) { users.entry(s).or_default().push(p) }
     }
     users
 }
@@ -155,7 +155,7 @@ pub fn edit_from(path: &Path, edits: &[Edit]) -> Result<(Tags, Tags), String> {
         if change == Change::default() { return Ok((old, tags)) }
         match save(path, &change, was) {
             Ok(()) => return Ok((old, tags)),
-            Err(Refused::Changed) if n < TRIES => std::thread::sleep(std::time::Duration::from_millis(10 * n as u64)),
+            Err(Refused::Changed) if n < TRIES => background::pause(std::time::Duration::from_millis(10 * n as u64)),
             Err(e) => return Err(e.to_string()),
         }
     }
@@ -188,7 +188,7 @@ fn here(path: &Path) -> Result<(), String> {
 /// Refuses if the file or its sidecar is no longer as it `was`.
 fn save(path: &Path, change: &Change, was: Stamps) -> Result<(), Refused> {
     here(path)?;
-    if !path.is_file() { return Err("only files can be tagged".into()) }
+    if !fs::is_file(path) { return Err("only files can be tagged".into()) }
     if is_png(path) { return write_png(path, change, was) }
     let bytes = if is_jpeg(path) { Some(files::read(path, files::LARGEST).map_err(|e| e.to_string())?) } else { None };
     let old = packet(path, bytes.as_deref())?;

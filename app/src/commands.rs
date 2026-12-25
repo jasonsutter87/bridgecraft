@@ -17,9 +17,11 @@ use Command::*;
 const fn plain(k: Key) -> KeyboardShortcut { KeyboardShortcut::new(Modifiers::NONE, k) }
 /// `COMMAND` is Ctrl outside the Mac.
 const fn cmd(k: Key) -> KeyboardShortcut { KeyboardShortcut::new(Modifiers::COMMAND, k) }
+/// Browsers use these with Ctrl or Command for their tabs, so there a digit alone will do.
+const fn digit(k: Key) -> KeyboardShortcut { if crate::WEB { plain(k) } else { cmd(k) } }
 /// 0 to 5 are ratings, 6 to 9 the first four labels.
-pub const DIGITS: [KeyboardShortcut; 10] = [cmd(Key::Num0), cmd(Key::Num1), cmd(Key::Num2), cmd(Key::Num3), cmd(Key::Num4),
-    cmd(Key::Num5), cmd(Key::Num6), cmd(Key::Num7), cmd(Key::Num8), cmd(Key::Num9)];
+pub const DIGITS: [KeyboardShortcut; 10] = [digit(Key::Num0), digit(Key::Num1), digit(Key::Num2), digit(Key::Num3), digit(Key::Num4),
+    digit(Key::Num5), digit(Key::Num6), digit(Key::Num7), digit(Key::Num8), digit(Key::Num9)];
 
 impl Command {
     /// In the order the shortcut window lists them.
@@ -40,6 +42,8 @@ impl Command {
     pub fn shortcut(self) -> Option<KeyboardShortcut> {
         Some(match self {
             Open => plain(Key::Enter), Review => plain(Key::Space), Rename => plain(Key::F2),
+            // A browser would open a private window, or load the page again.
+            NewFolder | Refresh if crate::WEB => return None,
             Bin => if cfg!(target_os = "macos") { cmd(Key::Backspace) } else { plain(Key::Delete) },
             NewFolder => KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::N),
             Undo => cmd(Key::Z), SelectAll => cmd(Key::A), Find => cmd(Key::F),
@@ -94,7 +98,11 @@ pub fn item(ui: &mut Ui, acts: &mut Vec<Act>, on: bool, name: &str, key: Option<
 impl Bridge {
     /// A menu row for a command.
     pub fn row(&self, ui: &mut Ui, acts: &mut Vec<Act>, c: Command) { self.row_named(ui, acts, c, &c.name()) }
-    pub fn row_named(&self, ui: &mut Ui, acts: &mut Vec<Act>, c: Command, name: &str) { item(ui, acts, c.enabled(self), name, c.shortcut(), c.act(self)) }
+    pub fn row_named(&self, ui: &mut Ui, acts: &mut Vec<Act>, c: Command, name: &str) {
+        // Nothing in a page is online only.
+        if crate::WEB && c == Download { return }
+        item(ui, acts, c.enabled(self), name, c.shortcut(), c.act(self))
+    }
 
     fn map_keys(&self, i: &mut egui::InputState, acts: &mut Vec<Act>) {
         // Plus is on the same key as equals, which saves pressing Shift.
@@ -118,6 +126,8 @@ impl Bridge {
         let row = if self.review { 1 } else { self.look.columns as isize };
         ctx.input_mut(|i| {
             for (n, s) in DIGITS.iter().enumerate() {
+                // This one fits the map.
+                if crate::WEB && on_map && n == 0 { continue }
                 // In review the numbers work on their own.
                 if i.consume_shortcut(s) || (self.review && i.consume_key(Modifiers::NONE, s.logical_key)) { acts.push(digit_act(n)) }
             }

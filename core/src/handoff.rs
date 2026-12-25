@@ -2,7 +2,7 @@
 use crate::entry::ext_of;
 #[cfg(unix)]
 use crate::entry::Kind;
-use crate::files;
+use crate::{disk, files};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -16,7 +16,7 @@ pub const APPS: [&str; 8] = [
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct App { pub name: String, pub path: PathBuf }
 
-fn list(d: &Path) -> Vec<PathBuf> { std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).collect() }
+fn list(d: &Path) -> Vec<PathBuf> { disk::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).collect() }
 
 /// True for a known app name, with or without a year or "Classic"/"CC" after it.
 fn known(name: &str) -> bool {
@@ -52,9 +52,9 @@ pub fn find_windows(roots: &[PathBuf]) -> Vec<App> {
     let mut found = Vec::new();
     for dir in roots.iter().flat_map(|r| list(r)) {
         let name = dir.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        if !dir.is_dir() || !known(&name) { continue }
+        if !disk::is_dir(&dir) || !known(&name) { continue }
         let own = format!("{name}.exe");
-        let program = PROGRAMS.iter().copied().chain([own.as_str()]).map(|p| dir.join(p)).find(|p| p.is_file());
+        let program = PROGRAMS.iter().copied().chain([own.as_str()]).map(|p| dir.join(p)).find(|p| disk::is_file(p));
         if let Some(path) = program { found.push(App { name, path }) }
     }
     sorted(found)
@@ -112,7 +112,7 @@ const SCRIPTS: &[&str] = &["jsx", "jsxbin", "jsxinc", "js", "psjs", "vbs", "scpt
 
 /// Whether sending this file to a creative app could run something.
 pub fn may_run_in_app(path: &Path) -> bool {
-    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.into());
+    let real = disk::canonicalize(path).unwrap_or_else(|_| path.into());
     [path, &real].into_iter().any(|p| SCRIPTS.contains(&ending(p).as_str())) || may_run(path)
 }
 
@@ -125,7 +125,7 @@ fn ending(path: &Path) -> String {
 
 /// Whether opening this file could run something, so the person should be asked first.
 pub fn may_run(path: &Path) -> bool {
-    let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.into());
+    let real = disk::canonicalize(path).unwrap_or_else(|_| path.into());
     [path, &real].into_iter().any(|p| PROGRAMS.contains(&ending(p).as_str()) || system::is_program(p)) || is_alias(&real)
 }
 
@@ -213,6 +213,15 @@ mod system {
         const IS_ALIAS: u8 = 0x80;
         cfg!(target_os = "macos") && xattr::get(p, "com.apple.FinderInfo").ok().flatten().is_some_and(|i| i.get(8).is_some_and(|f| f & IS_ALIAS != 0))
     }
+}
+
+/// No page may start a program.
+#[cfg(target_arch = "wasm32")]
+mod system {
+    use super::*;
+    pub fn open_default(_: &[PathBuf]) -> Result<(), String> { Err("A page can't open files in other apps. The desktop app does".into()) }
+    pub fn is_program(_: &Path) -> bool { false }
+    pub fn marked_as_alias(_: &Path) -> bool { false }
 }
 
 #[cfg_attr(windows, allow(dead_code))] // only the Mac has such a helper

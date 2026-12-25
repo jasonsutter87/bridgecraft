@@ -71,7 +71,7 @@ impl Bridge {
             Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
             Act::LookForUpdates => self.look_for_updates(),
             Act::UpdateNow => self.update_now(),
-            Act::AutoUpdates(on) => if let Err(e) = self.updates.set_by_itself(on) { self.message = format!("Couldn't change that: {e}") },
+            Act::AutoUpdates(on) => self.update_by_itself(on),
             Act::Locations(l) => if let Err(e) = self.remote.share_locations(l) { self.message = format!("Couldn't change what assistants see: {e}") },
             Act::Streets(on) => {
                 self.forms.dialog = Dialog::None;
@@ -144,6 +144,8 @@ impl Bridge {
     fn open(&mut self) {
         let Some(e) = self.files.current() else { return };
         if e.kind == Kind::Folder { return self.act(Act::Go(Place::Folder(e.path.clone()))) }
+        // A page has no other apps to open it in.
+        if crate::WEB && self.can_review() { return self.act(Act::Review(true)) }
         let files = self.files.selected_files();
         let ask = files.iter().any(|p| handoff::may_run(p));
         self.open_or_ask(files, None, ask);

@@ -12,3 +12,11 @@ rust-version = "1.95" # what egui needs
 [profile.dev]
 debug = 0
 incremental = false
+
+# The browser version has to be downloaded each time, so it is made small.
+[profile.web]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "debuginfo" # wasm-bindgen leaves out the rest, after it has read it

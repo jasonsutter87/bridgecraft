@@ -1,4 +1,5 @@
 //! Reads and writes ratings, labels and keywords away from the window.
+use bridgecraft_core::background::{self, Next, Worker};
 use bridgecraft_core::facts::{self, Facts};
 use bridgecraft_core::entry::{self, Stamp};
 use bridgecraft_core::meta::{self, Edit};
@@ -7,7 +8,6 @@ use eframe::egui;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};
-use std::thread::JoinHandle;
 
 /// Every read takes a ticket when it starts and every write when it ends, so
 /// the higher ticket is the newer truth, in whatever order they arrive.
@@ -58,7 +58,7 @@ fn guarded<T>(work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
 
 pub struct Tagger {
     edits: Option<mpsc::Sender<(PathBuf, Edit)>>,
-    writer: Option<JoinHandle<()>>,
+    writer: Option<Worker<()>>,
     pub reports: Reports,
     pub done: mpsc::Receiver<Done>,
     pub facts: mpsc::Receiver<(PathBuf, Ticket, Facts)>,
@@ -73,14 +73,14 @@ impl Tagger {
         let (edits, inbox) = mpsc::channel::<(PathBuf, Edit)>();
         let reports = Reports { tags: tx, facts: facts_tx, tickets: Default::default(), ctx: ctx.clone() };
         let out = reports.clone();
-        let writer = std::thread::spawn(move || {
-            for (path, edit) in inbox {
-                let before = entry::stamp(&path);
-                let result = guarded(|| meta::edit(&path, &[edit]));
-                let stamps = if result.is_ok() { before.zip(entry::stamp(&path)) } else { None };
-                let _ = out.tags.send(Done { path, ticket: out.ticket(), result, wrote: true, stamps });
-                out.repaint();
-            }
+        let writer = background::keep(move || {
+            let (path, edit) = match background::take(&inbox) { Ok(e) => e, Err(next) => return next };
+            let before = entry::stamp(&path);
+            let result = guarded(|| meta::edit(&path, &[edit]));
+            let stamps = if result.is_ok() { before.zip(entry::stamp(&path)) } else { None };
+            let _ = out.tags.send(Done { path, ticket: out.ticket(), result, wrote: true, stamps });
+            out.repaint();
+            Next::Again
         });
         Tagger { edits: Some(edits), writer: Some(writer), reports, done, facts, reading: Default::default(), pending: 0 }
     }
@@ -94,15 +94,13 @@ impl Tagger {
     pub fn read(&self, paths: Vec<PathBuf>) {
         let mine = self.reading.fetch_add(1, Ordering::SeqCst) + 1;
         let (latest, reports) = (self.reading.clone(), self.reports.clone());
-        std::thread::spawn(move || {
-            for path in &paths {
-                if latest.load(Ordering::SeqCst) != mine { return }
-                reports.read_tags(path, true);
-            }
-            for path in paths {
-                if latest.load(Ordering::SeqCst) != mine { return }
-                reports.read_facts(&path);
-            }
+        let (mut tags, mut facts) = (paths.clone().into_iter(), paths.into_iter());
+        background::keep(move || {
+            if latest.load(Ordering::SeqCst) != mine { return Next::Stop }
+            if let Some(path) = tags.next() { reports.read_tags(&path, true); return Next::Again }
+            let Some(path) = facts.next() else { return Next::Stop };
+            reports.read_facts(&path);
+            Next::Again
         });
     }
 }

@@ -454,6 +454,9 @@ dependencies = [
  "rustls-native-certs",
  "tempfile",
  "ureq",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
  "winresource",
 ]
 
@@ -479,6 +482,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "trash",
+ "web-time",
  "widestring",
  "windows",
  "xattr",
@@ -1762,10 +1766,12 @@ dependencies = [
  "jiff-core",
  "jiff-static",
  "jiff-tzdb-platform",
+ "js-sys",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "wasm-bindgen",
  "windows-link 0.2.1",
 ]
 

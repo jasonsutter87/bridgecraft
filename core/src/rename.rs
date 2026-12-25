@@ -1,11 +1,11 @@
 //! Naming things. Batch rename: preview first, then all or nothing. Sidecars move with their file.
 use crate::drives::is_drive;
 use crate::entry::ext_of;
-use crate::files;
+use crate::{disk as fs, files};
 use crate::fsutil::{self, is_taken, rename_new, temp_beside};
 use crate::meta::{by_sidecar, sidecar};
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::{fs, io};
+use std::io;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Eq)]

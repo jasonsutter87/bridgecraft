@@ -1,16 +1,19 @@
 //! Looks for a new version, fetches it, and puts it in place when the person says so.
 //! It all happens on a thread of its own. What may be trusted is decided in the core;
 //! docs/UPDATES.md says what is asked for and when.
+use crate::act::Act;
 use crate::app::Bridge;
+use crate::commands::Command;
+use crate::widgets::outlined;
 use bridgecraft_core::update::place::{started, turn, Place};
 use bridgecraft_core::update::{Keys, News, Offer, Seen, Signed, Version, MANIFEST, MANIFEST_SIGNATURE, MOST_MANIFEST, PLATFORM};
 use bridgecraft_core::{files, fsutil};
-use eframe::egui;
+use eframe::egui::{self, Ui};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const RELEASES: &str = "https://github.com/jasonsutter87/bridgecraft/releases";
 const DAY: u64 = 24 * 60 * 60;
@@ -39,17 +42,19 @@ pub struct Source {
     pub patience: Duration,
     /// Installs without waiting for a click, to try updates out.
     pub at_once: bool,
+    /// An update has just started this copy.
+    pub updated: bool,
 }
 
 impl Source {
-    pub fn real() -> Source {
+    pub fn real(updated: bool) -> Source {
         // Not every copy at the same moment, and not while the window is just opening.
         let first = Duration::from_secs(10 + u64::from(std::process::id()) % 50);
         let place = std::env::current_exe().map_err(|e| e.to_string()).and_then(|p| Place::of(&if cfg!(windows) { p } else { p.canonicalize().unwrap_or(p) }));
         // Never while BridgeCraft is being made or tested.
         let real = Source {
             fetch: Arc::new(crate::net::from_github), keys: Keys::built_in().filter(|_| !cfg!(debug_assertions)), now: Version::of_this_app(), place, platform: PLATFORM,
-            clock: Arc::new(|| SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()), first, patience: Duration::from_secs(40), at_once: false,
+            clock: Arc::new(|| SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs()), first, patience: Duration::from_secs(40), at_once: false, updated,
         };
         #[cfg(feature = "test-updates")]
         if let Some(d) = std::env::var_os("BRIDGECRAFT_TEST_UPDATES") { return real.for_a_trial(Path::new(&d)) }
@@ -87,7 +92,7 @@ struct Board { stage: Stage, message: Option<String> }
 
 enum Ask { Look, Install(PathBuf) }
 
-pub struct Updates { board: Arc<Mutex<Board>>, ask: Option<mpsc::Sender<Ask>>, config: PathBuf }
+pub struct Updates { board: Arc<Mutex<Board>>, ask: Option<mpsc::Sender<Ask>>, config: PathBuf, /** Since when, and for how many frames, a copy runs that hasn't said so yet. */ unsaid: Option<(Instant, u32)> }
 
 /// There when the person said that BridgeCraft shouldn't look by itself. It holds nothing.
 fn refusal(config: &Path) -> PathBuf { config.join("updates-off") }
@@ -95,11 +100,12 @@ fn refusal(config: &Path) -> PathBuf { config.join("updates-off") }
 impl Updates {
     pub fn new(ctx: &egui::Context, config: PathBuf, source: Source) -> Updates {
         let board = Arc::new(Mutex::new(Board::default()));
-        let Some(keys) = source.keys.clone() else { return Updates { board, ask: None, config } };
+        let unsaid = source.updated.then(|| (Instant::now(), 0));
+        let Some(keys) = source.keys.clone() else { return Updates { board, ask: None, config, unsaid } };
         let (ask, asked) = mpsc::channel();
         let worker = Worker { keys, source, config: config.clone(), board: board.clone(), ctx: ctx.clone(), ready: None };
         let running = std::thread::Builder::new().name("updates".into()).spawn(move || worker.run(&asked));
-        Updates { board, ask: running.is_ok().then_some(ask), config }
+        Updates { board, ask: running.is_ok().then_some(ask), config, unsaid }
     }
 
     /// Whether this copy can look for updates at all.
@@ -247,6 +253,10 @@ impl Bridge {
         self.updates.send(Ask::Look);
     }
 
+    pub fn update_by_itself(&mut self, on: bool) {
+        if let Err(e) = self.updates.set_by_itself(on) { self.message = format!("Couldn't change that: {e}") }
+    }
+
     /// Installs what is ready, or leads to the download. Never in the middle of something.
     pub fn update_now(&mut self) {
         match self.updates.stage() {
@@ -271,11 +281,42 @@ impl Bridge {
     pub fn report_start(&mut self) {
         const FRAMES: u32 = 10;
         const LEAST: Duration = Duration::from_secs(1);
-        let Some((since, frames)) = self.just_updated.as_mut() else { return };
+        let Some((since, frames)) = self.updates.unsaid.as_mut() else { return };
         *frames += 1;
         self.ctx.request_repaint();
         if *frames < FRAMES || since.elapsed() < LEAST { return }
-        self.just_updated = None;
+        self.updates.unsaid = None;
         let _ = fsutil::replace_private(&started(&self.updates.config), Version::of_this_app().to_string().as_bytes());
+    }
+
+    /// In the Help menu.
+    pub fn update_rows(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        ui.separator();
+        self.row(ui, acts, Command::Update);
+        let mut on = self.updates.can() && self.updates.by_itself();
+        let tip = "Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself";
+        let row = ui.add_enabled_ui(self.updates.can(), |ui| outlined(ui, |ui| ui.checkbox(&mut on, "Check once a day"))).inner;
+        if row.on_hover_text(tip).on_disabled_hover_text("This copy of BridgeCraft wasn't built to update itself").changed() { acts.push(Act::AutoUpdates(on)) }
+    }
+
+    /// There only when there is a new version.
+    pub fn update_button(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let (name, tip) = match self.updates.stage() {
+            Stage::Ready(v) => ("Restart to update".to_owned(), format!("BridgeCraft {v} is ready. It opens in this folder, and this window closes once it runs")),
+            Stage::ByHand(v, how) => (format!("BridgeCraft {v} is out"), how),
+            _ => return,
+        };
+        if ui.button(name).on_hover_text(tip).clicked() { acts.push(Act::UpdateNow) }
+        ui.add_space(4.0);
+    }
+
+    /// What it is doing, for the end of the line below the files.
+    pub fn update_words(&self) -> String {
+        match self.updates.stage() {
+            Stage::Looking => ". Checking for updates…".into(),
+            Stage::Fetching(v) => format!(". Downloading BridgeCraft {v}…"),
+            Stage::Installing(v) => format!(". Starting BridgeCraft {v}…"),
+            _ => String::new(),
+        }
     }
 }

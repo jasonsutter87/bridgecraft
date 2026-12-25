@@ -1,5 +1,5 @@
 //! Reading a folder directly from disk: no import, no catalog.
-use crate::{attributes, drives, files, fsutil};
+use crate::{attributes, clock, disk as fs, drives, files, fsutil};
 use crate::meta::sidecar;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
-use std::{fs, io};
+use std::io;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kind { Folder, Image, Raw, Layered, Video, Audio, Document, Project, Other }
@@ -122,7 +122,7 @@ pub fn day(t: SystemTime) -> Option<String> {
 pub fn moment(t: SystemTime) -> Option<String> {
     let at = jiff::Timestamp::try_from(t).ok()?.to_zoned_datetime(jiff::tz::TimeZone::system());
     let date = day(t)?;
-    let date = if day(SystemTime::now()) == Some(date.clone()) { "Today".into() } else { date };
+    let date = if day(clock::now()) == Some(date.clone()) { "Today".into() } else { date };
     Some(format!("{date}, {:02}:{:02}", at.hour(), at.minute()))
 }
 

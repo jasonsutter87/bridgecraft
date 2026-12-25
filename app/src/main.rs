@@ -1,5 +1,7 @@
 // Release builds on Windows open without a console window behind them.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+// Some of what only the desktop needs has nobody to call it in the browser version.
+#![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
 mod about;
 mod act;
@@ -16,30 +18,47 @@ mod listing;
 #[cfg(target_os = "macos")]
 mod mac_menu;
 mod map;
+#[cfg(not(target_arch = "wasm32"))]
 mod net;
 mod opening;
 mod panels;
+#[cfg_attr(target_arch = "wasm32", path = "web/remote.rs")]
 mod remote;
 mod review;
 #[cfg(debug_assertions)]
 mod shot;
 mod squares;
+#[cfg_attr(target_arch = "wasm32", path = "web/streets.rs")]
 mod streets;
 mod tagger;
 mod text;
 mod theme;
 mod thumbs;
+#[cfg_attr(target_arch = "wasm32", path = "web/updates.rs")]
 mod updates;
 mod views;
 mod watch;
+#[cfg(target_arch = "wasm32")]
+mod web;
 mod widgets;
 #[cfg(test)]
 mod tests;
 
 use eframe::egui;
 
-fn app_icon() -> egui::IconData { eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")).expect("the bundled icon is a valid PNG") }
+/// Whether this is the version for trying out in a browser. It leaves out what a page can't do.
+const WEB: bool = cfg!(target_arch = "wasm32");
 
+fn app_icon() -> egui::IconData {
+    let icon = image::load_from_memory(include_bytes!("../assets/icon.png")).expect("the bundled icon is a valid PNG").into_rgba8();
+    egui::IconData { width: icon.width(), height: icon.height(), rgba: icon.into_raw() }
+}
+
+/// The page starts the app itself, with `web::start`.
+#[cfg(target_arch = "wasm32")]
+fn main() {}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
     let mut args = std::env::args_os().skip(1).peekable();
     let updated = args.next_if(|a| a == bridgecraft_core::update::place::UPDATED).is_some();

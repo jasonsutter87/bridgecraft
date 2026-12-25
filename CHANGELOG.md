@@ -16,6 +16,7 @@ The first public release.
 - Files that are online only stay online until you ask for them
 - Batch rename that can be undone, and the Trash or Recycle Bin instead of deleting for good
 - Opening files in the Craft apps and in Adobe's
+- A version to try in a browser, with sample photos and nothing to install
 - `bridgecraft-mcp`, so that an AI assistant can help in the folders you allow
 - Downloads for Mac, Windows and Linux that need no other programs
 - Updates: once a day it looks whether there is a new version, and on Mac and Windows it installs it

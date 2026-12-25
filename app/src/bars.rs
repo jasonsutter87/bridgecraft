@@ -7,7 +7,6 @@ use crate::streets::REPORT;
 use crate::text::{count, facet_text, file_name, place_name};
 use crate::theme::{color, LABELS};
 use crate::thumbs::{SHARP, THUMB};
-use crate::updates::Stage;
 use crate::widgets::outlined;
 use bridgecraft_core::drives::COMPUTER;
 use bridgecraft_core::meta::Edit;
@@ -42,6 +41,7 @@ impl Bridge {
         self.row(ui, acts, Command::Download);
         ui.separator();
         for c in [Command::NewFolder, Command::Rename, Command::Bin] { self.row(ui, acts, c) }
+        if crate::WEB { return }
         ui.separator();
         if ui.button("Quit").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close) }
     }
@@ -70,6 +70,8 @@ impl Bridge {
         if self.look.view == View::Map {
             ui.separator();
             for c in Command::MAP { self.row(ui, acts, c) }
+        }
+        if self.look.view == View::Map && !crate::WEB {
             let mut on = self.streets.is_on();
             if outlined(ui, |ui| ui.checkbox(&mut on, "Street map from the internet")).changed() { acts.push(street_act(on)); ui.close() }
             if self.streets.is_on() { ui.hyperlink_to(REPORT.0, REPORT.1); }
@@ -112,6 +114,7 @@ impl Bridge {
     fn window_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         outlined(ui, |ui| ui.checkbox(&mut self.look.left_open, "Left panels"));
         outlined(ui, |ui| ui.checkbox(&mut self.look.right_open, "Right panels"));
+        if crate::WEB { return }
         ui.separator();
         let mut on = self.remote.is_on();
         let tip = "An AI assistant that you set up with bridgecraft-mcp can then see what this window shows and change what it shows";
@@ -136,12 +139,7 @@ impl Bridge {
 
     fn help_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.row(ui, acts, Command::Keys);
-        ui.separator();
-        self.row(ui, acts, Command::Update);
-        let mut on = self.updates.can() && self.updates.by_itself();
-        let tip = "Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself";
-        let row = ui.add_enabled_ui(self.updates.can(), |ui| outlined(ui, |ui| ui.checkbox(&mut on, "Check once a day"))).inner;
-        if row.on_hover_text(tip).on_disabled_hover_text("This copy of BridgeCraft wasn't built to update itself").changed() { acts.push(Act::AutoUpdates(on)) }
+        self.update_rows(ui, acts);
         ui.separator();
         self.row(ui, acts, Command::About);
     }
@@ -150,6 +148,7 @@ impl Bridge {
         if ui.add_enabled(!self.files.filter.is_empty(), Button::new("Clear filters")).clicked() { self.clear_filter(); ui.close() }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn open_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         if ui.button("Default app").clicked() { acts.push(Act::Open); ui.close() }
         for (i, a) in self.apps.iter().enumerate() {
@@ -309,18 +308,7 @@ impl Bridge {
     }
 
     /// What is here, what is selected, and how the last action went.
-    /// There only when there is a new version.
-    fn update_button(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        let (name, tip) = match self.updates.stage() {
-            Stage::Ready(v) => ("Restart to update".to_owned(), format!("BridgeCraft {v} is ready. It opens in this folder, and this window closes once it runs")),
-            Stage::ByHand(v, how) => (format!("BridgeCraft {v} is out"), how),
-            _ => return,
-        };
-        if ui.button(name).on_hover_text(tip).clicked() { acts.push(Act::UpdateNow) }
-        ui.add_space(4.0);
-    }
-
-    fn status_text(&self) -> String {
+    pub fn status_text(&self) -> String {
         let f = &self.files;
         // First, so that a narrow window doesn't cut it off.
         let mut text = if self.remote.is_on() { "Assistants allowed. ".to_owned() } else { String::new() };
@@ -333,12 +321,7 @@ impl Bridge {
             let size: u64 = f.selection().filter(|e| e.kind != Kind::Folder).map(|e| e.size).sum();
             if size > 0 { text += &format!(" ({})", size_text(size)) }
         }
-        match self.updates.stage() {
-            Stage::Looking => text += ". Checking for updates…",
-            Stage::Fetching(v) => text += &format!(". Downloading BridgeCraft {v}…"),
-            Stage::Installing(v) => text += &format!(". Starting BridgeCraft {v}…"),
-            _ => {}
-        }
+        text += &self.update_words();
         if self.tagger.pending > 0 { text += &format!(". Saving {}…", count(self.tagger.pending, "tag")) }
         if !self.message.is_empty() { text += &format!(". {}", self.message) }
         text

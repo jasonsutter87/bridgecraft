@@ -34,7 +34,7 @@ pub(crate) fn memory_of(program: u32) -> u64 {
 fn names_a_server(path: &Path) -> bool {
     const LONGEST: u64 = 1024 * 1024;
     let kind = crate::entry::ext_of(path);
-    let folder = path.is_dir();
+    let folder = crate::disk::is_dir(path);
     // These are rare, and always say where something else is.
     if !folder && matches!(kind.as_str(), "scf" | "library-ms" | "searchconnector-ms" | "search-ms") { return true }
     if !folder && !matches!(kind.as_str(), "lnk" | "url") { return false }

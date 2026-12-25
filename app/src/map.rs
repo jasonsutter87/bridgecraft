@@ -12,13 +12,15 @@ use crate::text::{count, keys_text};
 use crate::theme::color;
 use crate::views::told;
 use crate::thumbs::{Pic, THUMB};
+use bridgecraft_core::background;
+use bridgecraft_core::clock::Instant;
 use bridgecraft_core::map::{flat, round, Flat, Hotspot, Hotspots, Sight, APART};
 use bridgecraft_core::world::{self, World};
 use eframe::egui::{self, pos2, vec2, Align, Color32, CornerRadius, FontId, Frame, Layout, Margin, Pos2, Rect, Response, RichText, Sense, Shape, Stroke, StrokeKind, Ui};
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// The side of a hotspot's picture.
 const COVER: f32 = 50.0;
@@ -78,7 +80,7 @@ impl Grouping {
         if self.busy.is_some() { return }
         let Some((version, photos)) = self.waiting.take() else { return };
         let ((send, done), ctx) = (mpsc::channel(), ctx.clone());
-        std::thread::spawn(move || {
+        background::once("map", move || {
             let _ = send.send(Hotspots::new(&photos));
             ctx.request_repaint();
         });
@@ -361,6 +363,7 @@ impl Bridge {
                     let tip = c.shortcut().map_or(name.to_owned(), |k| format!("{name}. {}", keys_text(ui.ctx(), k)));
                     if icon_button(ui, what, false, &tip).clicked() { acts.push(c.act(self)) }
                 }
+                if crate::WEB { return }
                 let on = self.streets.is_on();
                 if icon_button(ui, Icon::Streets, on, if on { "Street map from the internet. Click to turn it off" } else { "Street map from the internet. It is off" }).clicked() { acts.push(street_act(!on)) }
             });
