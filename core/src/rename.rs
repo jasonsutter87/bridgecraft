@@ -249,7 +249,7 @@ mod tests {
     }
 
     /// Stops a rename after every part, as if the computer went off right there, before
-    /// or after that part was ticked off. `also` happens in the folder meanwhile.
+    /// or after that part was ticked off.
     fn stop_everywhere(names: &[&str], pairs: &[(&str, &str)], check: impl Fn(&Path, usize, &Files)) {
         for parts in 0.. {
             for ticked in [true, false] {
