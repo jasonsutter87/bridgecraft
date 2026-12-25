@@ -15,7 +15,7 @@ There is no bug bounty. You will be credited in the fix if you want to be.
 
 ## Which versions get fixes
 
-BridgeCraft is young: only the latest version and the `main` branch do.
+BridgeCraft is young: only the latest version and the `main` branch do. It says when there is a new one.
 
 ## What we consider a security problem
 
@@ -28,8 +28,11 @@ BridgeCraft is young: only the latest version and the `main` branch do.
   [docs/MCP.md](docs/MCP.md) says what it promises and what it can't.
 - An assistant learning where a photo was taken while photo locations are Private, or
   changing that setting.
-- Any use of the network while the [street map](docs/MAP.md) is off, or, while it is on,
-  anything beyond asking OpenStreetMap for squares of the area in view.
+- Any use of the network besides two things: asking GitHub for the newest version, as
+  [docs/UPDATES.md](docs/UPDATES.md) says, and, while the [street map](docs/MAP.md) is on,
+  asking OpenStreetMap for squares of the area in view. Both can be off, and then there is none.
+- Installing an update that neither of our two keys signed, that is older than the copy it
+  replaces, or that leaves BridgeCraft broken.
 - BridgeCraft downloading a file that is [online only](docs/CLOUD.md) without being asked.
 - Another user of the same computer reading your library or using your window.
 
