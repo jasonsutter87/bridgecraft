@@ -213,7 +213,8 @@ impl Worker {
     fn find(&self, asked: bool) -> Result<News, Failed> {
         let _turn = turn(&self.config).ok_or("another window is doing that now")?;
         // Turning it off counts from the next request on.
-        let get = |at: String, most| if asked || !refusal(&self.config).exists() { (self.source.fetch)(&format!("{RELEASES}/{at}"), most) } else { Err("it was turned off".into()) };
+        let is_off = || !asked && refusal(&self.config).exists();
+        let get = |at: String, most| if !is_off() { (self.source.fetch)(&format!("{RELEASES}/{at}"), most) } else { Err("it was turned off".into()) };
         let latest = |name: &str| get(format!("latest/download/{name}"), MOST_MANIFEST);
         let (manifest, signature) = (latest(MANIFEST)?, latest(MANIFEST_SIGNATURE)?);
         let signed = Signed::open(&manifest, &signature, &self.keys)?;
@@ -226,7 +227,7 @@ impl Worker {
         if let Some(o) = missing {
             self.show(Stage::Fetching(o.version), None);
             let package = get(format!("download/v{}/{}", o.version, o.package.name), o.package.size);
-            let package = package.and_then(|p| o.check(&p, &self.keys).map(|_| p)).map_err(|e| self.note_failure(o.version).err().unwrap_or(e))?;
+            let package = package.and_then(|p| o.check(&p, &self.keys).map(|_| p)).map_err(|e| if is_off() { e } else { self.note_failure(o.version).err().unwrap_or(e) })?;
             for (name, bytes) in [(PACKAGE, &package), (MANIFEST, &manifest), (MANIFEST_SIGNATURE, &signature)] {
                 fsutil::replace_private(&self.file(name), bytes).map_err(|e| format!("it can't be kept: {e}"))?;
             }

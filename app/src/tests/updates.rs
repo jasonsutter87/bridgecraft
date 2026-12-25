@@ -187,8 +187,10 @@ fn turning_it_off_stops_a_look_under_way() {
         k.again();
         k.wait("the end", |_| off.exists());
         std::thread::sleep(Duration::from_millis(200));
+        k.wait("no more fetching", |b| !matches!(b.updates.stage(), Stage::Fetching(_)));
         assert_eq!(asked.load(SeqCst), n);
         assert!(n == 3 || k.b.updates.stage() == Stage::Quiet && k.b.message.is_empty());
+        assert!(!k.home.join("config/updates/failed").exists(), "that isn't a download that failed");
         if n < 3 { assert!(k.look().contains("is ready"), "unless someone asks") }
     }
 }
