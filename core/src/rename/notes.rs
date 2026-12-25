@@ -22,7 +22,9 @@ pub(super) struct Look { size: u64, modified: Option<i64>, created: Option<i64> 
 impl Look {
     pub fn at(path: &Path) -> Option<Look> {
         let m = fs::symlink_metadata(path).ok()?;
-        Some(Look { size: m.len(), modified: nanos(m.modified()), created: nanos(m.created()) })
+        // Windows hands this date on to the next file that gets the name, so it says nothing there.
+        let created = nanos(m.created()).filter(|_| cfg!(not(windows)));
+        Some(Look { size: m.len(), modified: nanos(m.modified()), created })
     }
     /// A photo that was tagged since still has the day it was made.
     pub fn is_same(&self, now: &Look) -> bool { self == now || self.created.is_some() && self.created == now.created }

@@ -147,6 +147,8 @@ fn another_photo_that_has_the_name_now_is_left_alone() {
     drop(r);
     // What was 3.cr3 is thrown away, and a new photo came from the camera.
     for n in ["4.cr3", "4.xmp"] { p.remove(n) }
+    // Some disks count time in steps of a few milliseconds.
+    crate::background::pause(std::time::Duration::from_millis(30));
     p.write("4.cr3", "another photo");
     assert_eq!(p.look().unwrap().changes, [("3.cr3".into(), Some("2.cr3".into())), ("3.xmp".into(), Some("2.xmp".into()))]);
     assert_eq!(p.back(), Ok(()));
