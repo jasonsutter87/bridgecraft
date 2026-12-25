@@ -112,7 +112,7 @@ impl Place {
         let beside = self.beside();
         let Some((_, was)) = self.unproven() else { return Ok(()) };
         match self {
-            Place::App(app) => { let kept = beside.join(NEW).join(APP); if id(&kept)? == was { exchange_apps(&kept, app)? } }
+            Place::App(app) => { let kept = beside.join(NEW).join(APP); if id(&kept).is_ok_and(|i| i == was) { exchange_apps(&kept, app)? } }
             Place::Folder(app) => for name in names(&beside.join(OLD)).unwrap_or_default() { put(&beside.join(OLD).join(&name), &app.join(&name), &beside.join(NEW).join(&name))? },
         }
         fs::remove_file(beside.join(UNPROVEN))

@@ -227,6 +227,19 @@ fn a_swap_that_stops_half_way_is_undone() {
     }
 }
 
+/// As on a USB stick. A folder has no second name on any disk, so one stands in for a file there.
+#[test]
+fn a_disk_without_second_names_works_too() {
+    let c = copy();
+    let (at, new) = (c.folder.join("stand-in"), c.beside().join("new/stand-in"));
+    for (folder, text) in [(&at, "old"), (&new, "new")] { fs::create_dir_all(folder).unwrap(); fs::write(folder.join("x"), text).unwrap() }
+    let now = || fs::read_to_string(at.join("x")).unwrap();
+    c.place.swap_in(v("0.2.0")).unwrap();
+    assert_eq!(now(), "new");
+    c.place.swap_back().unwrap();
+    assert_eq!(now(), "old");
+}
+
 /// The program is killed in the middle of swaps, as when the power goes.
 #[test]
 fn there_is_always_a_whole_program() {

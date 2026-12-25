@@ -254,10 +254,12 @@ pub fn hold_folder(folder: &Path, lock: &str) -> io::Result<File> {
 }
 
 /// Puts `new` in the place of `at`, whose file then has the name `kept`. A second name first,
-/// so that `at` always leads to one of the two, however this ends.
+/// so that `at` always leads to one of the two, however this ends. Windows' own way of doing
+/// this, ReplaceFileW, leaves nothing there if the program ends in the middle.
 pub fn swap_and_keep(new: &Path, at: &Path, kept: &Path) -> io::Result<()> {
-    std::fs::hard_link(at, kept)?;
-    std::fs::rename(new, at).inspect_err(|_| { let _ = std::fs::remove_file(kept); })
+    // Disks without second names, such as a USB stick's, are a moment without the file.
+    if std::fs::hard_link(at, kept).is_err() { std::fs::rename(at, kept)? }
+    std::fs::rename(new, at).inspect_err(|_| { let _ = std::fs::rename(kept, at); })
 }
 
 /// Gives a file or folder a new name, and fails if anything already has it: a
