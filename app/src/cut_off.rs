@@ -56,7 +56,7 @@ impl Bridge {
             const MOST: usize = 3;
             let more = c.parted.len().saturating_sub(MOST);
             let names = c.parted.iter().take(MOST).map(|n| shown(n)).collect::<Vec<_>>().join(", ");
-            ui.label(format!("Not beside their tags: {names}{}. The tag files stay in this folder, under another name.", if more > 0 { format!(" and {more} more") } else { String::new() }));
+            ui.label(format!("Not beside their tags: {names}{}. The tag files stay under another name, unless they were deleted.", if more > 0 { format!(" and {more} more") } else { String::new() }));
         }
         ui.weak(if c.is_known && c.left == 0 && c.parted.is_empty() { "Tags stay with their files, and nothing is replaced." } else { "Nothing is replaced." });
         if c.can_keep { ui.weak("If you keep these names, the old ones are forgotten."); }
