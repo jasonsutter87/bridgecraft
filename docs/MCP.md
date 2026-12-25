@@ -139,6 +139,7 @@ you before each tool in the second.
   An assistant that already knows or guesses a full name can still notice that it is
   taken: a file can't be renamed to it, and `Photo.xmp` beside a hidden `Photo.psd` can
   be seen if it isn't hidden itself. Collections count hidden files as left out.
+  If you step through or pick hidden files yourself, which file is selected next can hint at them.
 - **Previews first.** Renaming and the Trash need a preview. It can be carried out
   once, within ten minutes, and only if the files haven't changed.
 - **Nothing is deleted for good** and nothing is replaced by a rename, not even a

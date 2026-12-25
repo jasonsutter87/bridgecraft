@@ -153,6 +153,29 @@ fn a_filter_gives_no_hidden_name_away() {
     }
 }
 
+/// The folder changes twice: review goes on with a hidden file, and then something else passes too.
+#[test]
+fn choosing_a_file_gives_no_hidden_name_away() {
+    let told = |hidden: &str| {
+        let mut r = room();
+        picture(&r.photos.join(hidden));
+        r.b.act(Act::Assistants(true));
+        r.b.act(Act::Hidden(true));
+        settle_files(&mut r.b);
+        let mut filter = Filter::default();
+        r.show(Show { select: Some(vec![r.photos.join("b.jpg")]), filter: Some(filter.clone()), review: Some(true), ..Default::default() }).unwrap();
+        filter.text = "taxes".into();
+        r.show(Show { filter: Some(filter), ..Default::default() }).unwrap();
+        for n in ["new", "taxes 1"] {
+            fs::create_dir(r.photos.join(n)).unwrap();
+            until(&mut r.b, "news", |b| b.files.entries.iter().any(|e| e.name == n));
+        }
+        let (s, _) = r.show(Show { select: Some(vec![r.photos.join("taxes 1")]), ..Default::default() }).unwrap();
+        (s.review, s.shown, s.selected.len(), s.current.map(|p| crate::text::file_name(&p)))
+    };
+    assert_eq!(told(".taxes.jpg"), told(".divorce.jpg"));
+}
+
 /// Takes pictures when eframe does: at the end of the frame after the one that asked.
 #[derive(Default)]
 struct Camera { asked: Vec<egui::ScreenshotCallback> }
