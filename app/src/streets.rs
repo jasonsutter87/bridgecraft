@@ -470,18 +470,6 @@ mod tests {
     #[test]
     fn only_https_is_used() {
         assert_eq!(internet()(&Asked { url: "http://127.0.0.1:1/".into(), ..Default::default() }).unwrap_err(), Trouble::Failed);
-        assert!(matches!(agent().get("http://127.0.0.1:1/").call(), Err(ureq::Error::RequireHttpsOnly(_))));
         assert!(SERVER.starts_with("https://"));
-    }
-
-    #[test]
-    fn nothing_else_in_the_app_uses_the_network() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        for part in ["core/src", "core/src/meta", "app/src", "mcp/src"] {
-            for f in fs::read_dir(root.join(part)).unwrap().flatten().map(|f| f.path()).filter(|f| f.is_file() && !f.ends_with("streets.rs")) {
-                let text = fs::read_to_string(&f).unwrap();
-                for way in ["ureq", "TcpStream", "UdpSocket", "to_socket_addrs", "rustls"] { assert!(!text.contains(way), "{way} in {}", f.display()) }
-            }
-        }
     }
 }

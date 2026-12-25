@@ -59,4 +59,20 @@ mod tests {
             "https://evilgithub.com/a", "file:///a", "//github.com/a", "/a", "", "HTTPS://github.com/a", "https://github.com\\@evil.com/"] { assert!(!is_github(no), "{no}") }
         assert_eq!(from_github("https://example.com/x", 1), Err("the download was sent to another site".into()));
     }
+
+    #[test]
+    fn only_https_is_used() {
+        assert!(matches!(agent("*/*", Duration::from_secs(5)).get("http://127.0.0.1:1/").call(), Err(ureq::Error::RequireHttpsOnly(_))));
+    }
+
+    #[test]
+    fn nothing_else_uses_the_network() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        for part in ["core/src", "core/src/meta", "core/src/update", "app/src", "mcp/src"] {
+            for f in std::fs::read_dir(root.join(part)).unwrap().flatten().map(|f| f.path()).filter(|f| f.is_file() && !f.ends_with("net.rs") && !f.ends_with("streets.rs")) {
+                let text = std::fs::read_to_string(&f).unwrap();
+                for way in ["ureq", "TcpStream", "UdpSocket", "to_socket_addrs", "rustls"] { assert!(!text.contains(way), "{way} in {}", f.display()) }
+            }
+        }
+    }
 }

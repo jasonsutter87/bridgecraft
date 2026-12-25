@@ -6,12 +6,12 @@
   "windows-x64": {
    "name": "BridgeCraft-0.3.0-windows-x64.update.tar.gz",
    "size": 208,
-   "signature": "untrusted comment: signature from minisign secret key\nRUTxBCzm3n/5TsbTXIN6bfdk+mkXb9hrAjdqdjMwYft9rik8QE0q9XMJhESq16TIT8pBxehMJvkL8nqSIrLpj9+g9oA8NWWqtAM=\ntrusted comment: timestamp:1798182830\tfile:broken-windows.tar.gz\thashed\ncfh97yKpv3n7CGyEv/kDvHLUmMCa5mbVW2OO8Lqv3xMAUvgsvWNzn3qYHlTtNbR6G2C2A4GweOBSF+aft0XEBQ==\n"
+   "signature": "untrusted comment: signature from minisign secret key\nRURJzd4joqLmJGMYC//DMOfooBq7+Vw/69qNRioEbrxZbaNwZNiQpouctJinWxnCMYscXcBYbcvzfjoNEY86RiQffIdl0vlIAg4=\ntrusted comment: timestamp:1798183241\tfile:broken-windows.tar.gz\thashed\nL1bl/uJjPwgMv63lvuVezzB1Cw4YLJ6wTmcJnRnJ6ejwbfMPWCzu79Lb2s/F3YBhxiG/PlWdY8RlMCDkrVUXAQ==\n"
   },
   "mac-universal": {
    "name": "BridgeCraft-0.3.0-mac-universal.update.tar.gz",
    "size": 250,
-   "signature": "untrusted comment: signature from minisign secret key\nRUTxBCzm3n/5TpC3jbM4sUae7H5inPCnRkuZWVcBpX8KqjJRcphIv/j3w5eqOfAbbwDtEJ1z2TPLL2cBLYOvGRJrD6jtMOjtwgo=\ntrusted comment: timestamp:1798182830\tfile:broken-mac.tar.gz\thashed\nYXdF1i+XgPbeo4Cgac7SCBSaqaE+2FpInSxX4cNVD43XQUPi31K8eeVjL+VY9SCs0kSGOe0oIoFYPa/DqHkpBA==\n"
+   "signature": "untrusted comment: signature from minisign secret key\nRURJzd4joqLmJIK7pfwF2zPxAsW3ULX1spSQZdjLLYid90B8wrrtOPD35ujf6AgcPEGgWzHWG21w51gDW3xiUnf7H204P7XcLA4=\ntrusted comment: timestamp:1798183241\tfile:broken-mac.tar.gz\thashed\ntGhMjZSw0iCwnh4gB3/CT+gpXME8L+927mR30E2NFOLNZCLRafJ4ZdwsPr/ykdJxjnreR9Lb65Ocf/0mrjIpBQ==\n"
   }
  }
 }

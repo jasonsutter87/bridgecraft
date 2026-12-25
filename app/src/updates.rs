@@ -179,7 +179,7 @@ impl Worker {
         let (manifest, signature) = (get(MANIFEST)?, get(MANIFEST_SIGNATURE)?);
         let signed = Signed::open(&manifest, &signature, &self.keys)?;
         let mut seen = Seen::read(&self.file("seen"));
-        seen.take(&signed)?;
+        seen.take(&signed, &self.keys)?;
         seen.save(&self.file("seen")).map_err(|e| e.to_string())?;
         fsutil::replace_private(&self.file("looked"), (self.source.clock)().to_string().as_bytes()).map_err(|e| e.to_string())?;
         // A copy that can't replace itself has no use for a package.
@@ -207,7 +207,7 @@ impl Worker {
         let Some(_turn) = turn(&self.config) else { return };
         let read = |name| files::read(&self.file(name), MOST_MANIFEST).ok();
         let Some((manifest, signature)) = read(MANIFEST).zip(read(MANIFEST_SIGNATURE)) else { return };
-        let news = Signed::open(&manifest, &signature, &self.keys).and_then(|s| { Seen::read(&self.file("seen")).take(&s)?; s.news(self.source.now, self.source.platform.filter(|_| self.source.place.is_ok())) });
+        let news = Signed::open(&manifest, &signature, &self.keys).and_then(|s| { Seen::read(&self.file("seen")).take(&s, &self.keys)?; s.news(self.source.now, self.source.platform.filter(|_| self.source.place.is_ok())) });
         match news {
             Ok(News::Offer(o)) if self.kept(&o).is_ok() => { self.show(Stage::Ready(o.version), None); self.ready = Some(o) }
             _ => for name in [MANIFEST, MANIFEST_SIGNATURE, PACKAGE] { let _ = fsutil::remove_if_there(&self.file(name)); }

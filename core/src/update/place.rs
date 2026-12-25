@@ -72,10 +72,7 @@ impl Place {
 
     fn unpack(&self, to: &Path, package: &[u8]) -> io::Result<()> {
         if fsutil::is_taken(to) { fs::remove_dir_all(to)? }
-        let mut folder = DirBuilder::new();
-        #[cfg(unix)]
-        std::os::unix::fs::DirBuilderExt::mode(&mut folder, 0o700);
-        folder.create(to)?;
+        private_folder().create(to)?;
         archive::unpack(package, to, |f| self.belongs(f))?;
         if self.needed().iter().all(|n| to.join(n).is_file()) { Ok(()) } else { Err(io::Error::other("a program is missing")) }
     }
@@ -156,14 +153,20 @@ fn exchange_file(new: &Path, old: &Path) -> io::Result<()> {
     done
 }
 
+/// Only this person may look inside, or put something there.
+fn private_folder() -> DirBuilder {
+    #[allow(unused_mut)]
+    let mut b = DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);
+    b
+}
+
 /// Only one window at a time fetches, installs or clears away. The turn ends when this
 /// is dropped, or when the program ends for any reason.
 pub fn turn(home: &Path) -> Option<fs::File> {
     let folder = home.join("updates");
-    let mut new = DirBuilder::new();
-    #[cfg(unix)]
-    std::os::unix::fs::DirBuilderExt::mode(&mut new, 0o700);
-    new.recursive(true).create(&folder).ok()?;
+    private_folder().recursive(true).create(&folder).ok()?;
     let mut how = fs::OpenOptions::new();
     crate::attributes::for_us_only(how.write(true).create(true).truncate(true));
     let lock = how.open(folder.join("lock")).ok()?;

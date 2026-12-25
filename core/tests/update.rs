@@ -76,18 +76,21 @@ fn an_older_version_than_one_seen_is_refused() {
     let d = tempfile::tempdir().unwrap();
     let (mut seen, at) = (Seen::read(&d.path().join("none")), d.path().join("seen"));
     let of = |version: &str, signer| { let mut s = signed("good").unwrap(); s.manifest.version = v(version); s.signer = signer; s };
-    seen.take(&of("0.3.0", Signer::Main)).unwrap();
+    seen.take(&of("0.3.0", Signer::Main), &keys()).unwrap();
     seen.save(&at).unwrap();
     let mut seen = Seen::read(&at);
-    assert!(seen.take(&of("0.2.0", Signer::Main)).is_err());
-    assert!(seen.take(&of("0.3.0", Signer::Main)).is_ok());
+    assert!(seen.take(&of("0.2.0", Signer::Main), &keys()).is_err());
+    assert!(seen.take(&of("0.3.0", Signer::Main), &keys()).is_ok());
     // Whoever stole the main key can't keep out what the spare signs, but not the other way round.
-    seen.take(&of("999.0.0", Signer::Main)).unwrap();
-    seen.take(&of("0.4.0", Signer::Spare)).unwrap();
-    assert!(seen.take(&of("0.3.9", Signer::Spare)).is_err());
+    seen.take(&of("999.0.0", Signer::Main), &keys()).unwrap();
+    seen.take(&of("0.4.0", Signer::Spare), &keys()).unwrap();
+    assert!(seen.take(&of("0.3.9", Signer::Spare), &keys()).is_err());
+    // Once the stolen key is replaced, the version it signed doesn't count any more.
+    let replaced = Keys::read(&text("stranger.pub"), &text("spare.pub")).unwrap();
+    assert!(seen.take(&of("0.4.1", Signer::Main), &replaced).is_ok());
     let mut seen = Seen::default();
-    seen.take(&of("0.4.0", Signer::Spare)).unwrap();
-    assert!(seen.take(&of("0.3.0", Signer::Main)).is_err());
+    seen.take(&of("0.4.0", Signer::Spare), &keys()).unwrap();
+    assert!(seen.take(&of("0.3.0", Signer::Main), &keys()).is_err());
 }
 
 #[test]

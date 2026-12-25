@@ -46,20 +46,22 @@ impl fmt::Display for Version { fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Re
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Signer { Main, Spare }
 
+/// A public key, and how it is written.
+type Key = (String, PublicKey);
 #[derive(Clone)]
-pub struct Keys { main: PublicKey, spare: PublicKey }
+pub struct Keys { main: Key, spare: Key }
 impl Keys {
     /// None until the owner has put in both, and then nothing is ever asked for.
     pub fn built_in() -> Option<Keys> { Keys::read(include_str!("../keys/main.pub"), include_str!("../keys/spare.pub")) }
     /// From two files that packaging/make-key.sh made.
     pub fn read(main: &str, spare: &str) -> Option<Keys> {
-        let key = |text: &str| PublicKey::from_base64(text.lines().nth(1)?.trim()).ok();
+        let key = |text: &str| { let line = text.lines().nth(1)?.trim(); Some((line.to_owned(), PublicKey::from_base64(line).ok()?)) };
         let (main, spare) = (key(main)?, key(spare)?);
-        (main != spare).then_some(Keys { main, spare })
+        (main.0 != spare.0).then_some(Keys { main, spare })
     }
     fn signer(&self, bytes: &[u8], signature: &str) -> Option<Signer> {
         let signature = Signature::decode(signature).ok()?;
-        [(Signer::Main, &self.main), (Signer::Spare, &self.spare)].into_iter().find(|(_, k)| k.verify(bytes, &signature, false).is_ok()).map(|(s, _)| s)
+        [(Signer::Main, &self.main), (Signer::Spare, &self.spare)].into_iter().find(|(_, k)| k.1.verify(bytes, &signature, false).is_ok()).map(|(s, _)| s)
     }
 }
 
@@ -119,18 +121,19 @@ impl Offer {
 }
 
 /// The newest version each key has signed, as far as this computer knows. Someone who
-/// holds an update back can't show an older one instead.
-#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
-pub struct Seen { main: Option<Version>, spare: Option<Version> }
+/// holds an update back can't show an older one instead. Keys that were replaced don't count.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
+pub struct Seen(BTreeMap<String, Version>);
 impl Seen {
     pub fn read(file: &Path) -> Seen { files::read(file, MOST_MANIFEST).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default() }
 
     /// Notes a version, unless a newer one was seen. The spare key doesn't care what the main
     /// one signed: whoever stole that could sign version 999 to keep every real one out.
-    pub fn take(&mut self, s: &Signed) -> Result<(), String> {
-        let (v, newest) = (s.manifest.version, match s.signer { Signer::Main => self.main.max(self.spare), Signer::Spare => self.spare });
-        if newest.is_some_and(|n| v < n) { return Err("it is older than one that was here before".into()) }
-        *(match s.signer { Signer::Main => &mut self.main, Signer::Spare => &mut self.spare }) = Some(v);
+    pub fn take(&mut self, s: &Signed, keys: &Keys) -> Result<(), String> {
+        let (v, main, spare) = (s.manifest.version, self.0.get(&keys.main.0), self.0.get(&keys.spare.0));
+        let (key, newest) = match s.signer { Signer::Main => (&keys.main.0, main.max(spare)), Signer::Spare => (&keys.spare.0, spare) };
+        if newest.is_some_and(|n| v < *n) { return Err("it is older than one that was here before".into()) }
+        self.0.insert(key.clone(), v);
         Ok(())
     }
     pub fn save(&self, file: &Path) -> std::io::Result<()> { fsutil::replace_private(file, &serde_json::to_vec(self)?) }

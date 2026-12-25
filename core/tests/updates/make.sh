@@ -7,7 +7,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); root="$here/../../.."; work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 for key in main spare stranger; do minisign -G -W -p "$work/$key.pub" -s "$work/$key.key" > /dev/null; done
-cp "$work/main.pub" "$work/spare.pub" "$here"
+cp "$work"/*.pub "$here"
 
 package() { # name, version, script
   local win="$work/$1/win" mac="$work/$1/mac/BridgeCraft.app/Contents"
