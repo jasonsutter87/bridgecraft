@@ -118,6 +118,7 @@ fn a_drive_that_hangs_or_is_empty_never_stops_the_window() {
     // When it answers after all, what it says goes only where it belongs.
     k.go("slow");
     k.go("one");
+    until(&mut k.b, "the open drive", |b| names(b) == ["sub", "a.jpg"]);
     k.made.free();
     throughout(&mut k.b, "a late answer", |b| names(b) == ["sub", "a.jpg"]);
     k.go("slow");
