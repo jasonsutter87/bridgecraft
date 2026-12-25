@@ -140,7 +140,7 @@ fn nothing_is_unpacked_outside_its_folder() {
     let mut open = |package: &[u8]| { n += 1; let to = d.path().join(format!("{n}")); fs::create_dir(&to).unwrap(); unpack(package, &to, |f| f != Path::new("stray.txt")).map(|_| to) };
     let to = open(&tar(&[("a", b'5', b""), ("a/b.txt", b'0', b"hello"), ("c.exe", b'0', &[7; 1500])])).unwrap();
     assert_eq!((fs::read(to.join("a/b.txt")).unwrap(), fs::read(to.join("c.exe")).unwrap()), (b"hello".to_vec(), vec![7; 1500]));
-    for name in ["../x", "a/../../x", "/x", "", ".", ".hidden", "a/.hidden", "C:\\x", "C:x", "a\\b", "x ", "x.", "é", "a:b", "stray.txt"] { assert!(open(&tar(&[(name, b'0', b"x")])).is_err(), "{name:?}") }
+    for name in ["../x", "a/../../x", "/x", "", ".", ".hidden", "a/.hidden", "C:\\x", "C:x", "a\\b", "x ", "x.", "é", "a:b", "stray.txt", "CON.txt", "nul.exe", "com1", "-rf"] { assert!(open(&tar(&[(name, b'0', b"x")])).is_err(), "{name:?}") }
     for kind in *b"12346xgLK\0" { assert!(open(&tar(&[("x", kind, b"")])).is_err(), "kind {kind}") }
     assert!(open(&tar(&[("x", b'0', b"1"), ("x", b'0', b"2")])).is_err(), "the same name twice");
     assert!(open(&tar(&vec![("x", b'5', &b""[..]); 300])).is_err(), "too many");

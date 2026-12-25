@@ -53,6 +53,11 @@ impl Entry {
     }
 }
 
-fn is_plain(name: &str) -> bool { !name.is_empty() && !name.starts_with('.') && !name.ends_with('.') && name.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)) }
+/// Windows opens a device for these, whatever comes after the dot.
+fn is_device(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or_default().to_ascii_lowercase();
+    ["con", "prn", "aux", "nul"].contains(&&*stem) || stem.len() == 4 && (stem.starts_with("com") || stem.starts_with("lpt"))
+}
+fn is_plain(name: &str) -> bool { !name.is_empty() && !name.starts_with(['.', '-']) && !is_device(name) && !name.ends_with('.') && name.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)) }
 fn text(b: &[u8]) -> io::Result<&str> { std::str::from_utf8(b.split(|b| *b == 0).next().unwrap_or_default()).map_err(|_| odd("a file has an odd name")) }
 fn octal(b: &[u8]) -> io::Result<u64> { u64::from_str_radix(text(b)?.trim(), 8).map_err(|_| odd("a number is wrong")) }
