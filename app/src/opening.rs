@@ -2,6 +2,8 @@
 //! same frame. A slow one, such as on a drive that doesn't answer, leaves the window free.
 use crate::app::Bridge;
 use crate::text::place_name;
+use bridgecraft_core::background;
+use bridgecraft_core::clock::Instant;
 use bridgecraft_core::drives::{self, COMPUTER};
 use bridgecraft_core::entry::{self, Entry, Kind};
 use bridgecraft_core::library::{Place, Source};
@@ -9,7 +11,7 @@ use eframe::egui;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// How long the window itself waits for a folder's files, and for a branch of the tree.
 pub struct Patience { pub files: Duration, pub branch: Duration }
@@ -36,7 +38,7 @@ fn away<T: Send + 'static>(ctx: &egui::Context, work: impl FnOnce() -> T + Send 
     let (send, answer) = mpsc::channel();
     let ctx = ctx.clone();
     // Without a thread, `send` is dropped, which reads as a failure.
-    let _ = std::thread::Builder::new().name("folder".into()).spawn(move || { let _ = send.send(work()); ctx.request_repaint() });
+    background::once("folder", move || { let _ = send.send(work()); ctx.request_repaint() });
     answer
 }
 
@@ -102,7 +104,7 @@ impl Bridge {
         /// So that the text on screen keeps up with how long it takes.
         const AGAIN: Duration = Duration::from_millis(500);
         let Some(o) = &self.opening else { return };
-        let answer = match o.answer.recv_timeout(wait) {
+        let answer = match background::wait(&o.answer, wait) {
             Ok(a) => a,
             Err(RecvTimeoutError::Timeout) => return self.ctx.request_repaint_after(AGAIN),
             Err(RecvTimeoutError::Disconnected) => Err(format!("Can't open {}", place_name(&self.history.place))),
@@ -148,7 +150,7 @@ impl Bridge {
             b.asked = Some((hidden, answer));
             (b.stale, wait) = (false, self.patience.branch);
         }
-        match b.asked.as_ref().map(|(_, a)| a.recv_timeout(wait)) {
+        match b.asked.as_ref().map(|(_, a)| background::wait(a, wait)) {
             None | Some(Err(RecvTimeoutError::Timeout)) => {}
             // Hidden folders were switched on or off since. The next frame asks again.
             Some(Ok(_)) if b.asked.as_ref().is_some_and(|a| a.0 != hidden) => { (b.stale, b.asked) = (true, None); self.ctx.request_repaint() }

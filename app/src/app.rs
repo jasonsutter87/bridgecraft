@@ -6,23 +6,27 @@ use crate::history::History;
 use crate::listing::Listing;
 use crate::map::MapView;
 use crate::remote::Remote;
-use crate::streets::{internet, Streets, Web};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::streets::internet;
+use crate::streets::{Streets, Web};
 use crate::tagger::Tagger;
 use crate::opening::{Branch, Opening, Patience};
 use crate::theme::{self, color};
 use crate::thumbs::{SHARP, Thumbs};
 use crate::watch::{News, Watcher};
+use bridgecraft_core::clock::Instant;
+use bridgecraft_core::disk;
 use bridgecraft_core::entry::{Entry, Kind};
 use bridgecraft_core::library::{Library, Place};
 use bridgecraft_core::drives::{self, Drives};
-use bridgecraft_core::{fsutil, handoff, places, rename};
+use bridgecraft_core::{fsutil, handoff, rename};
 use eframe::egui;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-pub use bridgecraft_core::link::View;
+pub use bridgecraft_core::library::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -31,8 +35,10 @@ pub enum Dialog { None, Rename, NewFolder, Bin, Run, Download, Streets, Keys, Ab
 /// What the app is told when it starts. Tests use folders of their own.
 pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, pub web: Web, pub drives: Arc<dyn drives::Source> }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Setup {
     pub fn on_this_computer(start: Option<PathBuf>) -> Setup {
+        use bridgecraft_core::places;
         let home = places::home();
         let config = places::config(&home);
         #[cfg(debug_assertions)]
@@ -156,14 +162,14 @@ impl Bridge {
             Ok(l) => (l, Some(file), String::new()),
             Err(e) => (Library::default(), None, format!("Favorites and collections won't be saved: {e}")),
         };
-        let start = start.filter(|p| p.is_dir()).unwrap_or_else(|| {
+        let start = start.filter(|p| disk::is_dir(p)).unwrap_or_else(|| {
             let p = home.join("Pictures");
-            if p.is_dir() { p } else { home.clone() }
+            if disk::is_dir(&p) { p } else { home.clone() }
         });
         let tagger = Tagger::new(ctx);
         let mut b = Bridge {
             ctx: ctx.clone(),
-            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: hidden_files(&config).is_file(), ..Look::default() }, map: MapView::default(), forms: Forms::default(),
+            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), forms: Forms::default(),
             review: false, message, undo: vec![], library, library_file,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
@@ -261,7 +267,7 @@ impl Bridge {
         self.replant();
         self.load();
         let file = hidden_files(&self.config);
-        let saved = if on { std::fs::create_dir_all(&self.config).and_then(|_| fsutil::replace(&file, b"")) } else { fsutil::remove_if_there(&file) };
+        let saved = if on { disk::create_dir_all(&self.config).and_then(|_| fsutil::replace(&file, b"")) } else { fsutil::remove_if_there(&file) };
         if let Err(e) = saved { self.message = format!("This won't be remembered: {e}") }
     }
 
@@ -286,7 +292,7 @@ fn hidden_files(config: &Path) -> PathBuf { config.join("show-hidden-files") }
 fn standard_folders(home: &Path) -> Vec<(Icon, PathBuf)> {
     let movies = if cfg!(target_os = "macos") { "Movies" } else { "Videos" };
     [(Icon::Home, ""), (Icon::Screen, "Desktop"), (Icon::Page, "Documents"), (Icon::Download, "Downloads"), (Icon::Film, movies), (Icon::Picture, "Pictures")]
-        .map(|(i, n)| (i, if n.is_empty() { home.to_path_buf() } else { home.join(n) })).into_iter().filter(|(_, p)| p.is_dir()).collect()
+        .map(|(i, n)| (i, if n.is_empty() { home.to_path_buf() } else { home.join(n) })).into_iter().filter(|(_, p)| disk::is_dir(p)).collect()
 }
 
 impl eframe::App for Bridge {

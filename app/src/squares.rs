@@ -1,12 +1,14 @@
 //! The map's picture comes in squares. They are made on background threads, only
 //! those in view, and kept for a while.
 use crate::theme::color;
+use bridgecraft_core::background::{self, Next};
+use bridgecraft_core::clock::Instant;
 use bridgecraft_core::map::{Sight, Tile};
 use bridgecraft_core::world::{world, Paint};
 use eframe::egui::{self, pos2, vec2, Color32, ColorImage, Painter, Rect, TextureHandle, TextureOptions};
 use std::collections::HashMap;
 use std::sync::{mpsc, Arc, Condvar, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// Enough for a large window and a step back. Each takes a megabyte or less.
 const KEEP: usize = 64;
@@ -51,11 +53,13 @@ impl Squares {
         let make = Arc::new(make);
         for _ in 0..workers {
             let (queue, tx, ctx, make) = (queue.clone(), tx.clone(), ctx.clone(), make.clone());
-            std::thread::spawn(move || while let Some(t) = next(&queue) {
+            background::keep(move || {
+                let t = match next(&queue) { Ok(t) => t, Err(next) => return next };
                 let picture = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| make(t))).unwrap_or(None);
-                if tx.send((t, picture)).is_err() { return }
+                if tx.send((t, picture)).is_err() { return Next::Stop }
                 queue.0.lock().unwrap().busy.retain(|b| *b != t);
                 ctx.request_repaint();
+                Next::Again
             });
         }
         Squares { queue, made, kept: HashMap::new(), clock: 0, world_first: false }
@@ -124,11 +128,11 @@ impl Squares {
     }
 }
 
-fn next(queue: &(Mutex<Wanted>, Condvar)) -> Option<Tile> {
+fn next(queue: &(Mutex<Wanted>, Condvar)) -> Result<Tile, Next> {
     let mut q = queue.0.lock().unwrap();
     loop {
-        if q.closed { return None }
-        if let Some(t) = q.now.pop() { q.busy.push(t); return Some(t) }
-        q = queue.1.wait(q).unwrap();
+        if q.closed { return Err(Next::Stop) }
+        if let Some(t) = q.now.pop() { q.busy.push(t); return Ok(t) }
+        q = background::until(&queue.1, q).ok_or(Next::Rest)?;
     }
 }

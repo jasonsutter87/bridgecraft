@@ -41,6 +41,7 @@ impl Bridge {
         self.row(ui, acts, Command::Download);
         ui.separator();
         for c in [Command::NewFolder, Command::Rename, Command::Bin] { self.row(ui, acts, c) }
+        if crate::WEB { return }
         ui.separator();
         if ui.button("Quit").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close) }
     }
@@ -69,6 +70,8 @@ impl Bridge {
         if self.look.view == View::Map {
             ui.separator();
             for c in Command::MAP { self.row(ui, acts, c) }
+        }
+        if self.look.view == View::Map && !crate::WEB {
             let mut on = self.streets.is_on();
             if outlined(ui, |ui| ui.checkbox(&mut on, "Street map from the internet")).changed() { acts.push(street_act(on)); ui.close() }
             if self.streets.is_on() { ui.hyperlink_to(REPORT.0, REPORT.1); }
@@ -111,6 +114,7 @@ impl Bridge {
     fn window_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         outlined(ui, |ui| ui.checkbox(&mut self.look.left_open, "Left panels"));
         outlined(ui, |ui| ui.checkbox(&mut self.look.right_open, "Right panels"));
+        if crate::WEB { return }
         ui.separator();
         let mut on = self.remote.is_on();
         let tip = "An AI assistant that you set up with bridgecraft-mcp can then see what this window shows and change what it shows";
@@ -143,6 +147,7 @@ impl Bridge {
         if ui.add_enabled(!self.files.filter.is_empty(), Button::new("Clear filters")).clicked() { self.clear_filter(); ui.close() }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn open_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         if ui.button("Default app").clicked() { acts.push(Act::Open); ui.close() }
         for (i, a) in self.apps.iter().enumerate() {
@@ -301,7 +306,7 @@ impl Bridge {
     }
 
     /// What is here, what is selected, and how the last action went.
-    fn status_text(&self) -> String {
+    pub fn status_text(&self) -> String {
         let f = &self.files;
         // First, so that a narrow window doesn't cut it off.
         let mut text = if self.remote.is_on() { "Assistants allowed. ".to_owned() } else { String::new() };

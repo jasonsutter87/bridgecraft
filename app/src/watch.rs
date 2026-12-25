@@ -1,13 +1,15 @@
 //! Notices what other apps do to the open folder or collection: one background
 //! thread lists it again and again, and speaks up only when something differs.
 use crate::tagger::Reports;
+use bridgecraft_core::background::{self, Next};
+use bridgecraft_core::clock::Instant;
 use bridgecraft_core::entry::{Entry, Kind, Stamp};
 use bridgecraft_core::library::Source;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// Some news needs two checks in a row, so this keeps it all under two seconds.
 const BETWEEN: Duration = Duration::from_millis(800);
@@ -72,7 +74,7 @@ fn start(news: &mpsc::Sender<News>, reports: &Reports, latest: &Arc<AtomicU64>) 
     let (orders, inbox) = mpsc::channel();
     let busy = Busy::default();
     let (news, reports, latest, ours) = (news.clone(), reports.clone(), latest.clone(), busy.clone());
-    std::thread::spawn(move || run(inbox, news, reports, latest, ours));
+    background::keep(watching(inbox, news, reports, latest, ours));
     (orders, busy)
 }
 
@@ -96,11 +98,12 @@ struct Known {
     sidecar_gone: bool,
 }
 
-fn run(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Reports, latest: Arc<AtomicU64>, busy: Busy) {
+/// What the thread does again and again.
+fn watching(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Reports, latest: Arc<AtomicU64>, busy: Busy) -> impl FnMut() -> Next {
     let mut watched: Option<Watched> = None;
     let mut next = Instant::now() + BETWEEN;
-    loop {
-        match inbox.recv_timeout(next.saturating_duration_since(Instant::now())) {
+    move || {
+        match background::wait(&inbox, next.saturating_duration_since(Instant::now())) {
             Ok(Order::Watch(id, source, with_hidden, entries)) => {
                 watched = Some(Watched::new(id, source, with_hidden, entries));
                 next = Instant::now() + BETWEEN;
@@ -108,7 +111,9 @@ fn run(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Reports,
             Ok(Order::Tagged(path, before, after)) => {
                 if let Some(k) = watched.as_mut().and_then(|w| w.known.get_mut(&path)) { if k.picture == before { k.picture = after } }
             }
-            Err(mpsc::RecvTimeoutError::Disconnected) => return,
+            Err(mpsc::RecvTimeoutError::Disconnected) => return Next::Stop,
+            // Where nothing waits, it may not be time yet.
+            Err(mpsc::RecvTimeoutError::Timeout) if Instant::now() < next => return Next::Rest,
             Err(mpsc::RecvTimeoutError::Timeout) => {
                 let start = Instant::now();
                 *busy.lock().unwrap() = Some(start);
@@ -117,6 +122,7 @@ fn run(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Reports,
                 next = Instant::now() + (start.elapsed() * REST).clamp(BETWEEN, LONGEST_REST);
             }
         }
+        Next::Again
     }
 }
 

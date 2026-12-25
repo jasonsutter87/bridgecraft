@@ -139,6 +139,8 @@ impl Bridge {
     fn open(&mut self) {
         let Some(e) = self.files.current() else { return };
         if e.kind == Kind::Folder { return self.act(Act::Go(Place::Folder(e.path.clone()))) }
+        // A page has no other apps to open it in.
+        if crate::WEB && self.can_review() { return self.act(Act::Review(true)) }
         let files = self.files.selected_files();
         let ask = files.iter().any(|p| handoff::may_run(p));
         self.open_or_ask(files, None, ask);

@@ -1,4 +1,5 @@
 //! Reads who has written BridgeCraft from git, for Help > About.
+#![allow(clippy::disallowed_methods)] // web/clippy.toml is about what runs in a browser, not this
 use std::process::Command;
 
 mod contributors;
