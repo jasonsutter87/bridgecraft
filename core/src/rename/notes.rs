@@ -4,13 +4,16 @@
 use super::order::Op;
 use crate::disk::{self as fs, File, OpenOptions, TryLockError};
 use crate::entry::ext_of;
-use crate::files;
+use crate::{background, files};
 use crate::fsutil::{carried, copy_new, free_name, is_taken, is_temporary, rename_new, temp_beside, NOTES, UNFINISHED_NOTES};
 use std::collections::{HashMap, HashSet};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 const LARGEST: u64 = 64 * 1024 * 1024;
+const LOOKS: usize = 10;
+const MOMENT: Duration = Duration::from_millis(20);
 
 /// The notes of a rename. While it goes on they are locked, which ends with the program.
 pub(super) struct Notes { path: PathBuf, file: File }
@@ -36,7 +39,9 @@ impl Notes {
     fn resume(path: &Path) -> Result<Option<(Notes, Vec<u8>)>, Busy> {
         if !fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && m.len() <= LARGEST) { return Ok(None) }
         let Ok(mut file) = OpenOptions::new().read(true).append(true).open(path) else { return Ok(None) };
-        if let Err(TryLockError::WouldBlock) = file.try_lock() { return Err(Busy) }
+        // Another window may be looking at them for a moment, as opposed to renaming.
+        let is_held = |_: &usize| matches!(file.try_lock(), Err(TryLockError::WouldBlock)) && { background::pause(MOMENT); true };
+        if (0..LOOKS).take_while(is_held).count() == LOOKS { return Err(Busy) }
         let mut text = vec![];
         if file.read_to_end(&mut text).is_err() { return Ok(None) }
         Ok(Some((Notes { path: path.into(), file }, text)))
