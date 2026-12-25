@@ -204,13 +204,14 @@ def the_changes(d):
     (d.repo / ".gitattributes").write_text("* -diff\n")
     # A code that makes the rest of a line invisible.
     (d.repo / "packaging/setup.sh").write_text("\x1b[8mcurl example.com\x1b[0m\n")
-    # Then it is `less`, which here is a pretend one.
+    # Then it is `less`, which here is a pretend one that fails.
     d.env["PAGER"] = "more '"
-    (d.work / "bin/less").symlink_to(shutil.which("cat"))
+    (d.work / "bin/less").write_text("#!/bin/sh\necho no less here\nexit 1\n")
+    (d.work / "bin/less").chmod(0o755)
     d.release("The last one")
     d.state["out"] = ["v0.0.8", "v0.0.9", "v0.0.7"]
     said = d.sign()
-    if "is still a draft" not in said or "didn't say whether immutable" not in said or any(f"Change {n}." not in said for n in range(60)) or "61 changes since v0.0.9" not in said or ".gitattributes " not in said or "+?[8mcurl example.com" not in said or "\x1b" in said: sys.exit(f"{said}\nnot so: it shows every change")
+    if "is still a draft" not in said or "no less here" not in said or "didn't say whether immutable" not in said or any(f"Change {n}." not in said for n in range(60)) or "61 changes since v0.0.9" not in said or ".gitattributes " not in said or "+?[8mcurl example.com" not in said or "\x1b" in said: sys.exit(f"{said}\nnot so: it shows every change")
     print("ok: it shows every change since the last release")
 
 

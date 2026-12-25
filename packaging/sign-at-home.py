@@ -46,7 +46,8 @@ def show_all(text):
     except ValueError: pager = ["less"]
     if text.count("\n") < SCREEN or not shutil.which(pager[0]): return show(text)
     input(f"{len(text.splitlines())} lines follow. Space shows more of them, and q ends it. Press Enter: ")
-    subprocess.run(pager, input=clean(text), text=True)
+    # One that fails may have shown nothing.
+    if subprocess.run(pager, input=clean(text), text=True).returncode: show(text)
 
 
 def run(*command):
