@@ -26,7 +26,7 @@ impl Library {
     /// caller can avoid saving over it.
     pub fn load(file: &Path) -> Result<Library, String> {
         match files::read(file, LARGEST) {
-            Ok(b) => serde_json::from_slice(&b).map_err(|e| format!("{} is damaged: {e}", file.display())),
+            Ok(b) => serde_json::from_slice(&b).map_err(|e| format!("{} is damaged: {e}", fsutil::name_of(file))),
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Library::default()),
             Err(e) => Err(e.to_string()),
         }

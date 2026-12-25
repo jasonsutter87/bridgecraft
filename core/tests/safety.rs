@@ -242,7 +242,7 @@ fn a_renamed_file_never_picks_up_someone_elses_tags() {
     let d = scratch();
     fs::write(d.join("a.png"), png(&[], &[])).unwrap();
     fs::write(d.join("b.png.xmp"), xmp::edit(xmp::EMPTY, &rate(5)).unwrap()).unwrap();
-    assert!(rename::plan(&[d.join("a.png")], "b", 1).unwrap_err().contains("b.png.xmp already exists"));
+    assert!(rename::plan(&[d.join("a.png")], "b", 1).unwrap_err().starts_with("b.png.xmp already exists"), "no path before the reason");
     // Unless that sidecar is on its way too.
     fs::write(d.join("b.png"), png(&[], &[])).unwrap();
     let steps = rename::plan(&[d.join("a.png"), d.join("b.png")], "{n}", 1).unwrap();

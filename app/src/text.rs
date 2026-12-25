@@ -3,7 +3,6 @@ use bridgecraft_core::drives::COMPUTER;
 use bridgecraft_core::filter::Facet;
 use bridgecraft_core::library::Place;
 use eframe::egui::{self, KeyboardShortcut};
-use std::path::Path;
 
 /// How a shortcut reads in a menu.
 pub fn keys_text(ctx: &egui::Context, k: KeyboardShortcut) -> String {
@@ -27,4 +26,4 @@ pub fn facet_text(f: Facet, value: &str) -> String {
     }
 }
 
-pub fn file_name(p: &Path) -> String { p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned()) }
+pub use bridgecraft_core::fsutil::name_of as file_name;

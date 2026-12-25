@@ -24,6 +24,9 @@ fn program() -> u32 { 0 }
 /// Whether a name is one of those.
 pub fn is_temporary(name: &str) -> bool { name.starts_with(".bridgecraft-") && name.ends_with(".tmp") }
 
+/// What a message calls a file. The whole path would push the reason out of sight.
+pub fn name_of(path: &Path) -> String { path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned()) }
+
 pub fn remove_if_there(file: &Path) -> io::Result<()> {
     fs::remove_file(file).or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
 }

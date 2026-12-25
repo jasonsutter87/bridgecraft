@@ -110,6 +110,10 @@ fn our_own_edits_win_and_then_all_is_quiet() {
     throughout(&mut b, "an old read must not undo the edit", |b| b.files.tags_of(&p).rating == 4);
     assert_eq!(shown(&mut b), before, "tagging doesn't decode the picture again");
 
+    b.tagger.reports.tags.send(Done { path: p.clone(), ticket: 0, result: Err("the disk is full".into()), wrote: true, stamps: None }).unwrap();
+    let name = crate::text::file_name(&p);
+    until(&mut b, "why it failed, without the whole path", |b| b.message == format!("Couldn't tag {name}: the disk is full"));
+
     // Another app's label and our rating, at about the same time.
     bridgecraft_core::meta::write(&p, &Change { label: Some("Red".into()), ..Default::default() }).unwrap();
     b.act(Act::Tag(Edit::Rating(2)));

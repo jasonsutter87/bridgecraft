@@ -215,7 +215,7 @@ impl Bridge {
                     if let Some((before, after)) = d.stamps { self.watcher.tagged(d.path.clone(), before, after) }
                     changed |= self.files.take_tags(d.path, d.ticket, t);
                 }
-                Err(e) if d.wrote => self.message = format!("Couldn't tag {}: {e}", d.path.display()),
+                Err(e) if d.wrote => self.message = format!("Couldn't tag {}: {e}", fsutil::name_of(&d.path)),
                 Err(e) => self.files.take_problem(d.path, d.ticket, e),
             }
         }
