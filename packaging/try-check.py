@@ -2,7 +2,7 @@
 """Tries check.py on the real files of a trial: each time one isn't what it should be, and in the
 end all are right. Then it prints their SHA-256, like check.py.
   try-check.py JOBS KEYS BUILT"""
-import io, pathlib, shutil, stat, subprocess, sys, tarfile, tempfile, zipfile
+import io, pathlib, shutil, stat, struct, subprocess, sys, tarfile, tempfile, zipfile
 
 import check, release
 
@@ -12,8 +12,8 @@ place = lambda name: next(jobs.glob(f"*/{start}{name}"))
 say = lambda *words: print(*words, file=sys.stderr)
 
 
-def refused(what):
-    try: check.check(jobs, keys, built)
+def refused(what, run=lambda: check.check(jobs, keys, built)):
+    try: run()
     except SystemExit as no: say(f"{what}: {str(no).splitlines()[0]}")
     else: sys.exit(f"check.py took this for a release: {what}")
 
@@ -82,6 +82,13 @@ def rpm_with_a_script(real, file):
     file.write_bytes(held[:tag] + (1024).to_bytes(4, "big") + held[tag + 4:])
 
 
+def with_a_signature(exe):
+    held = bytearray(exe)
+    options = struct.unpack_from("<I", held, 0x3C)[0] + 24
+    struct.pack_into("<II", held, options + (128 if held[options:options + 2] == b"\x0b\x01" else 144), len(held), 1000)
+    return bytes(held) + bytes(1000)
+
+
 def appimage_with_another_start(real, file):
     first = check.runtime(real)
     with tempfile.TemporaryDirectory() as work:
@@ -93,6 +100,7 @@ def appimage_with_another_start(real, file):
 
 instead("windows-x64-portable.zip", text(b"PK\3\4"), "only starts like one")
 instead("windows-x64-portable.zip", two_in_a_zip, "has another program in its folder")
+instead("windows-x64-portable.zip", lambda real, file: file.write_bytes(b"MZ other" + real.read_bytes()), "has something before it")
 instead("linux-x64.AppImage", text(b"\x7fELF"), "only starts like one")
 instead("linux-x64.AppImage", like("linux-arm64.AppImage"), "is for another processor")
 instead("linux-x64.AppImage", appimage_with_another_start, "starts in another way")
@@ -107,6 +115,12 @@ was = app.read_bytes()
 app.write_bytes(was + b"!")
 refused("the Windows app isn't what was built")
 app.write_bytes(was)
+setup = place("windows-x64-setup.exe")
+with tempfile.TemporaryDirectory() as work:
+    more = pathlib.Path(work) / "setup.exe"
+    more.write_bytes(with_a_signature(setup.read_bytes()))
+    refused("the setup program has something that is called a signature", lambda: check.setup(setup, more))
+check.setup(setup, setup)
 stray = jobs / "files-mac" / place("linux-x64.deb").name
 stray.write_bytes(b"")
 refused("a job hands over another job's file")

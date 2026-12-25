@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Checks that every download holds what was built, before anything is signed.
 
-  check.py release JOBS KEYS [BUILT]  the files of every job. Prints the SHA-256 of each
-  check.py mac DISK PACKAGE           an opened .dmg, against the update for the Mac
-  check.py setup AGAIN SETUP          a setup program, against one made again from the update
+  check.py release JOBS KEYS BUILT  the files of every job. Prints the SHA-256 of each
+  check.py mac DISK PACKAGE         an opened .dmg, against the update for the Mac
+  check.py setup AGAIN SETUP        a setup program, against one made again from the update
 
 JOBS has the artifacts, each in its own folder, KEYS the two public keys. BUILT has the apps
-from before they were packed, for a release that Apple and Microsoft don't sign. Of each file
-the name, kind, mode and contents count. Needs bsdtar and unsquashfs. Runs nothing it is given.
+from before they were packed. Of each file the name, kind, mode and contents count. Needs bsdtar and unsquashfs. Runs nothing it is given.
 """
 import hashlib, io, os, pathlib, re, stat, struct, subprocess, sys, tarfile, tempfile, zipfile
 
@@ -77,6 +76,8 @@ def in_zip(file):
                 if stat.S_IFMT(i.external_attr >> 16) not in (0, stat.S_IFREG, stat.S_IFDIR): refuse(f"{file.name}: {i.filename} isn't a file")
                 if not i.filename.startswith("BridgeCraft/"): refuse(f"{file.name}: {i.filename} is outside its folder")
                 yield i.filename.removeprefix("BridgeCraft/"), *(("folder", PROGRAM) if i.is_dir() else ("file", sha(z.read(i))))
+    # One with something before it would open as well.
+    if file.read_bytes()[:4] != b"PK\3\4": refuse(f"{file.name} isn't a .zip")
     try: return files_of(file.name, entries())
     except zipfile.BadZipFile: refuse(f"{file.name} isn't a .zip")
 
@@ -157,7 +158,7 @@ def updater(file, keys):
 def without_modes(held): return {n: (w[0], w[-1]) for n, w in held.items()}
 
 
-def check(jobs, keys, built=None):
+def check(jobs, keys, built):
     v, jobs = release.version(), pathlib.Path(jobs)
     found = {j.name: {f.name for f in j.iterdir()} for j in jobs.iterdir()}
     if found != release.expected(v): refuse(f"these aren't the files of a release.\nwanted: {release.expected(v)}\nfound: {found}")
@@ -165,9 +166,8 @@ def check(jobs, keys, built=None):
 
     updates = file("mac", "mac-universal.update.tar.gz"), file("windows", "windows-x64.update.tar.gz")
     mac, windows = map(package, updates)
-    if built:
-        same("the update for the Mac", mac, package(pathlib.Path(built) / "mac-app/mac-app.tar", owned=False))
-        same("the update for Windows", without_modes(windows), without_modes(in_folder(pathlib.Path(built) / "windows-app")))
+    same("the update for the Mac", mac, package(pathlib.Path(built) / "mac-app/mac-app.tar", owned=False))
+    same("the update for Windows", without_modes(windows), without_modes(in_folder(pathlib.Path(built) / "windows-app")))
     for update in updates: updater(update, keys)
     same("the portable .zip", in_zip(file("windows", "windows-x64-portable.zip")), without_modes(windows))
     for cpu in ("x64", "arm64"): linux(lambda kind: file(f"linux-{cpu}", f"linux-{cpu}.{kind}"))
@@ -180,20 +180,8 @@ def mac(disk, update):
     same("the .dmg", held, package(pathlib.Path(update)))
 
 
-def without_signature(exe):
-    """A Windows program without what Microsoft's signing adds and changes."""
-    held = bytearray(pathlib.Path(exe).read_bytes())
-    pe, = struct.unpack_from("<I", held, 0x3C)
-    if held[:2] != b"MZ" or held[pe:pe + 4] != b"PE\0\0": refuse(f"{exe} isn't a program")
-    options = pe + 24
-    checksum, signature = options + 64, options + (128 if held[options:options + 2] == b"\x0b\x01" else 144)
-    start, = struct.unpack_from("<I", held, signature)
-    held[checksum:checksum + 4], held[signature:signature + 8] = bytes(4), bytes(8)
-    return bytes(held[:start or None]).rstrip(b"\0")
-
-
 def setup(again, exe):
-    if without_signature(again) != without_signature(exe): refuse("the setup program isn't what packaging/windows.nsi makes from the update")
+    if pathlib.Path(again).read_bytes() != pathlib.Path(exe).read_bytes(): refuse("the setup program isn't what packaging/windows.nsi makes from the update")
 
 
 if __name__ == "__main__":
