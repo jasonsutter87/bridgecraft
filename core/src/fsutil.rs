@@ -1,10 +1,11 @@
 //! Safe file replacement: a reader sees the old bytes or the new ones, never half.
-use crate::{attributes, disk as fs, files};
+use crate::{attributes, background, disk as fs, files};
 use crate::entry::{stamp, Stamp};
 use crate::disk::{File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
@@ -63,6 +64,13 @@ pub fn shown(name: &str) -> String {
 
 pub fn remove_if_there(file: &Path) -> io::Result<()> {
     fs::remove_file(file).or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
+}
+
+/// Looks a second time if the first one fails. On Windows a file has no name for a moment
+/// while another program saves it, and then it only seems to be gone.
+pub fn twice<T, E>(mut look: impl FnMut() -> Result<T, E>) -> Result<T, E> {
+    const MOMENT: Duration = Duration::from_millis(5);
+    look().or_else(|_| { background::pause(MOMENT); look() })
 }
 
 /// Whether something has this name, if only a link that leads nowhere.
@@ -187,6 +195,16 @@ mod tests {
         assert_eq!(name_of(Path::new("a\nb\u{202e}gpj.exe")), "abgpj.exe");
         let long = name_of(Path::new(&format!("{}_0042.jpg", "é".repeat(240))));
         assert!(long.chars().count() == 64 && long.ends_with("_0042.jpg"), "{long}");
+    }
+    #[test]
+    fn a_file_that_is_gone_for_a_moment_is_found() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("a");
+        let mut looks = 0;
+        let mut look = || { looks += 1; if looks == 2 { fs::write(&p, "back").unwrap() } fs::read_to_string(&p) };
+        assert_eq!(twice(&mut look).unwrap(), "back");
+        assert!(twice(|| fs::read(d.path().join("none"))).is_err());
+        assert_eq!(looks, 2);
     }
     #[test]
     fn a_rename_never_replaces_what_is_there() {

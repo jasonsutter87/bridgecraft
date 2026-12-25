@@ -148,7 +148,9 @@ pub enum Edit { Rating(i8), Label(String), AddKeyword(String), RemoveKeyword(Str
 pub fn edit(path: &Path, edits: &[Edit]) -> Result<Tags, String> { edit_from(path, edits).map(|(_, new)| new) }
 
 /// The same, with the tags as they were just before.
-pub fn edit_from(path: &Path, edits: &[Edit]) -> Result<(Tags, Tags), String> {
+pub fn edit_from(path: &Path, edits: &[Edit]) -> Result<(Tags, Tags), String> { fsutil::twice(|| edit_now(path, edits)) }
+
+fn edit_now(path: &Path, edits: &[Edit]) -> Result<(Tags, Tags), String> {
     const TRIES: u32 = 5;
     here(path)?;
     for n in 1.. {

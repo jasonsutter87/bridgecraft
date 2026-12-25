@@ -1,6 +1,7 @@
 //! Which files an assistant may touch. Every path from outside, and every path
 //! read back from the library or a folder, goes through here before use.
 use bridgecraft_core::entry::is_hidden;
+use bridgecraft_core::fsutil;
 use bridgecraft_core::meta::sidecar;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -50,7 +51,9 @@ impl Folders {
     }
 
     /// A file whose tags may be used as well: they can be in a second file.
-    pub fn file(&self, asked: &Path) -> Result<PathBuf, String> {
+    pub fn file(&self, asked: &Path) -> Result<PathBuf, String> { fsutil::twice(|| self.file_now(asked)) }
+
+    fn file_now(&self, asked: &Path) -> Result<PathBuf, String> {
         let p = self.find(asked)?;
         if !p.is_file() { return Err("is not a file".into()) }
         self.sidecar_is_ours(&p)?;
