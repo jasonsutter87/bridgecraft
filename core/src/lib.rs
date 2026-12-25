@@ -18,5 +18,6 @@ pub mod meta;
 pub mod pictures;
 pub mod places;
 pub mod rename;
+pub mod update;
 pub mod world;
 pub mod xmp;

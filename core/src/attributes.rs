@@ -260,6 +260,15 @@ pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
     let cannot = e.raw_os_error().is_some_and(|n| n == libc::EINVAL || n == libc::ENOTSUP || n == libc::ENOSYS);
     Err(if cannot { io::ErrorKind::Unsupported.into() } else { e })
 }
+/// Swaps two folders or files in one step, so that both names always lead to something.
+#[cfg(target_os = "macos")]
+pub fn exchange(a: &Path, b: &Path) -> io::Result<()> {
+    use std::os::unix::ffi::OsStrExt;
+    let text = |p: &Path| std::ffi::CString::new(p.as_os_str().as_bytes());
+    let (a, b) = (text(a)?, text(b)?);
+    // SAFETY: both names are live, zero-ended strings.
+    if unsafe { libc::renamex_np(a.as_ptr(), b.as_ptr(), libc::RENAME_SWAP) } == 0 { Ok(()) } else { Err(io::Error::last_os_error()) }
+}
 /// The plain form of a path has a length limit; the one Rust gives for a folder doesn't.
 #[cfg(windows)]
 fn long(p: &Path) -> io::Result<windows::core::HSTRING> {

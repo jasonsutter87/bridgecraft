@@ -1,0 +1,4 @@
+# Signed files must keep every byte, also on Windows.
+core/tests/updates/* -text
+*.sh text eol=lf
+core/keys/* text eol=lf
