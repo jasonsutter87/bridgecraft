@@ -24,6 +24,6 @@ python3 packaging/release.py manifest "$files"
 # Their signatures are in update.json.
 rm "${files:?}"/*.update.tar.gz.minisig
 sums=$(cd "$files" && shasum -a 256 -- *)
-[ "$(grep -v ' update.json$' <<< "$sums")" = "$(sort -k 2 <<< "$SUMS")" ] || { echo "A file changed while it was being signed"; exit 1; }
+[ "$(grep -v ' update.json$' <<< "$sums")" = "$(grep . <<< "$SUMS" | sort -k 2)" ] || { echo "A file changed while it was being signed"; exit 1; }
 echo "$sums" > "$files/SHA256SUMS"
 sign "$files/update.json" "$files/SHA256SUMS"
