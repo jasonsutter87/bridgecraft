@@ -42,5 +42,6 @@ used. `web/clippy.toml` keeps them out of what the browser version uses.
 Any file can be dropped on the page, so none is opened there first. A worker, which is a
 second copy of BridgeCraft without a window, does with it everything the page would do
 later. If it stops or takes longer than 20 seconds, it is replaced and the file refused.
+If it doesn't start three times in a row, the page says so when a file is added.
 Pictures are always decoded there. A file can have 64 MB and 100 megapixels, and all
 files together 512 MB. The page's content security policy allows scripts and requests from its own server only.
