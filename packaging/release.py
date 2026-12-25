@@ -14,7 +14,8 @@
 """
 import base64, gzip, hashlib, json, os, pathlib, re, sys, tarfile
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+# The project. The copy that the owner keeps outside it is told where that is.
+ROOT = pathlib.Path(os.environ.get("BRIDGECRAFT_PROJECT") or pathlib.Path(__file__).resolve().parent.parent)
 # Copies older than this can't go to the new version by themselves. So far, all can.
 OLDEST = "0.0.0"
 

@@ -6,10 +6,10 @@
 #   SUMS=… packaging/sign-release.sh FILES PUBLIC-KEYS PRIVATE-KEY
 set -euo pipefail
 export LC_ALL=C
-cd "$(dirname "$0")/.."
+release() { python3 -I "$(dirname "$0")/release.py" "$@"; }
 files=$1 public=$2 private=$3
-python3 packaging/release.py keys "$public"
-python3 packaging/release.py match "$files" all
+release keys "$public"
+release match "$files" all
 
 # All at once, for one password. Then checked with the keys that are in the app.
 sign() {
@@ -20,7 +20,7 @@ sign() {
 is_ours() { for key in main spare; do minisign -V -q -H -p "$public/$key.pub" -m "$1" && return; done; return 1; }
 
 sign "$files"/*.update.tar.gz
-python3 packaging/release.py manifest "$files"
+release manifest "$files"
 # Their signatures are in update.json.
 rm "${files:?}"/*.update.tar.gz.minisig
 sums=$(cd "$files" && shasum -a 256 -- *)

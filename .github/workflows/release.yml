@@ -361,8 +361,8 @@ jobs:
       - if: runner.os == 'Windows'
         run: packaging/mesa.sh old/BridgeCraft && packaging/rehearse.sh old/BridgeCraft signed/files signed/broken signed/keys "${{ needs.plan.outputs.version }}"
 
-  # It has no key. The owner signs on their own Mac, with packaging/sign-at-home.py, which
-  # believes only files that are attested here.
+  # It has no key. The owner signs on their own Mac, with a copy of packaging/sign-at-home.py
+  # that they keep there. It believes only files that are attested here, and changes the title.
   draft:
     if: github.ref_type == 'tag'
     needs: [plan, check, try-mac, try-windows, try-linux]
@@ -385,4 +385,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
         run: |
           python3 packaging/release.py notes > notes.md
-          gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --title "BridgeCraft ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --title "BridgeCraft ${GITHUB_REF_NAME#v} (not signed yet)" --notes-file notes.md

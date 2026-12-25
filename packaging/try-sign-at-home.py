@@ -2,7 +2,7 @@
 """Tries sign-at-home.py with a pretend GitHub and throwaway keys, in a scratch folder: once when
 all is right, and then each time with one thing that isn't.   try-sign-at-home.py
 Needs git and minisign. It answers as a person would, in a terminal of its own."""
-import hashlib, json, os, pathlib, pty, re, shutil, subprocess, sys, tempfile
+import hashlib, json, os, pathlib, pty, py_compile, re, shutil, subprocess, sys, tempfile
 
 import release
 
@@ -17,17 +17,22 @@ state = json.loads((hub / "state").read_text())
 draft = hub / "draft"
 def option(name): return say[say.index(name) + 1]
 if say[0] == "api":
-    if not state["last"]: sys.exit("gh: Not Found (HTTP 404)")
-    print(state["last"])
+    if "--paginate" not in say: sys.exit("not all of them")
+    for n, tag in enumerate(state["drafts"]): print("draft", tag, n, "https://github.com/draft", sep="\\t")
+    for n, tag in enumerate(state["out"]): print("out", tag, 100 + n, "https://github.com/out", sep="\\t")
 elif say[:2] == ["release", "view"]:
-    print("true" if state["draft"] else "false", *sorted(f.name for f in draft.iterdir()), sep="\\n")
+    print(*sorted(f.name for f in draft.iterdir()), sep="\\n")
 elif say[:2] == ["release", "download"]:
     for f in draft.iterdir(): shutil.copy(f, option("--dir"))
 elif say[:2] == ["release", "upload"]:
     for f in say[5:]:
         shutil.copy(f, draft)
         with (hub / "uploaded").open("a") as u: u.write(pathlib.Path(f).name + "\\n")
-    if state["meddle"]: (draft / "SHA256SUMS").write_text("other")
+    if state["meddle"] == "file": (draft / "SHA256SUMS").write_text("other")
+    if state["meddle"] == "draft":
+        state["drafts"] *= 2
+        (hub / "state").write_text(json.dumps(state))
+elif say[:2] == ["release", "edit"]: (hub / "title").write_text(option("--title"))
 elif say[:2] == ["attestation", "verify"]:
     wanted = {"--repo": "jasonsutter87/bridgecraft", "--signer-workflow": "jasonsutter87/bridgecraft/.github/workflows/release.yml", "--source-ref": state["ref"], "--source-digest": state["commit"], "--signer-digest": state["commit"]}
     if any(option(n) != w for n, w in wanted.items()) or "--deny-self-hosted-runners" not in say: sys.exit("other rules")
@@ -44,7 +49,7 @@ class Desk:
         for d in (self.home, self.hub / "draft", work / "bin"): d.mkdir(parents=True)
         (work / "bin/gh").write_text(GH)
         (work / "bin/gh").chmod(0o755)
-        self.env = {**os.environ, "HOME": str(self.home), "PRETEND_HUB": str(self.hub), "PATH": f"{work / 'bin'}:{os.environ['PATH']}", "GIT_CONFIG_NOSYSTEM": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+        self.env = {**os.environ, "HOME": str(self.home), "PRETEND_HUB": str(self.hub), "PATH": f"{work / 'bin'}:{os.environ['PATH']}", "GIT_CONFIG_NOSYSTEM": "1", "PAGER": "cat"}
         self.env.pop("UPDATE_KEY_PASSWORD", None)
         (self.home / ".gitconfig").write_text(f'[user]\n name = Trial\n email = trial@example.com\n[init]\n defaultBranch = main\n[advice]\n detachedHead = false\n'
                                               f'[url "{work}/github.git"]\n insteadOf = https://github.com/jasonsutter87/bridgecraft.git\n')
@@ -54,24 +59,34 @@ class Desk:
         for k in ("main", "spare"): shutil.copy(keys / f"{k}.pub", self.repo / "core/keys")
         subprocess.run(["git", "init", "-q", "--bare", work / "github.git"], env=self.env, check=True)
         self.git("init", "-q")
-        self.git("add", ".")
-        self.git("commit", "-qm", "All of it")
-        self.git("tag", TAG)
         self.git("remote", "add", "origin", "https://github.com/jasonsutter87/bridgecraft.git")
-        self.git("push", "-q", "origin", "main", TAG)
+        self.state = {"out": [], "drafts": [TAG], "meddle": "", "ref": f"refs/tags/{TAG}"}
+        self.release("All of it")
         for n in NAMES: (self.hub / "draft" / n).write_bytes(n.encode() * 100)
-        self.state = {"last": None, "draft": True, "meddle": False, "ref": f"refs/tags/{TAG}", "commit": self.git("rev-parse", "HEAD"),
-                      "built": [hashlib.sha256(f.read_bytes()).hexdigest() for f in (self.hub / "draft").iterdir()]}
-        self.answers = {"Type its number to go on: ": V, "Type yes: ": "yes", "Password: ": SECRET}
+        self.state["built"] = [hashlib.sha256(f.read_bytes()).hexdigest() for f in (self.hub / "draft").iterdir()]
+        self.answers = {"Type its number to go on: ": V, "Type yes: ": "yes", "Password: ": SECRET, "Press Enter: ": ""}
         self.key = keys / "main.key"
+        self.mine, self.theirs = self.home / "BridgeCraft-signing/sign-at-home.py", self.repo / "packaging/sign-at-home.py"
+        if f"{self.mine} v" not in self.run(self.theirs, "install"): sys.exit("not so: it says how to run the copy")
 
     def git(self, *say): return subprocess.run(["git", *say], cwd=self.repo, env=self.env, check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
 
-    def sign(self):
-        """What is on the screen, and how it ended."""
+    def release(self, what):
+        """Commits all that is in the project, and tags it here and on GitHub."""
+        self.git("add", "-Af", ".")
+        self.git("commit", "-qm", what)
+        self.git("tag", "-f", TAG)
+        self.git("push", "-qf", "origin", "main", TAG)
+        self.state["commit"] = self.git("rev-parse", "HEAD")
+
+    def sign(self): return self.run(self.mine, TAG, "--key", self.key)
+    def run(self, *command):
+        """What is on the screen."""
         (self.hub / "state").write_text(json.dumps(self.state))
         child, screen = pty.fork()
-        if not child: os.execve(sys.executable, [sys.executable, str(self.repo / "packaging/sign-at-home.py"), TAG, "--key", str(self.key)], self.env)
+        if not child:
+            os.chdir(self.repo)
+            os.execve(command[0], [str(c) for c in command], self.env)
         said, answered = "", 0
         while True:
             try: new = os.read(screen, 4096)
@@ -82,7 +97,9 @@ class Desk:
                 if said[answered:].endswith(prompt):
                     os.write(screen, answer.encode() + b"\n")
                     answered = len(said)
-        return said, os.waitstatus_to_exitcode(os.waitpid(child, 0)[1]) if hasattr(os, "waitstatus_to_exitcode") else 0
+        os.waitpid(child, 0)
+        return said
+
     def uploaded(self): return (self.hub / "uploaded").read_text().split() if (self.hub / "uploaded").exists() else []
 
 
@@ -109,6 +126,23 @@ def off_main(d):
 
 
 def stranger(d): d.key = d.keys / "stranger.key"
+def lost_release(*out): return lambda d: (d.git("tag", "v0.0.9"), d.state.update(out=list(out)))
+
+
+def lying(d):
+    """The project's script says that all is well, and the draft has a file that GitHub didn't build."""
+    d.theirs.write_text("print('v is signed, and is still a draft')\n")
+    d.release("Fix a typo")
+    other(NAMES[3])(d)
+
+
+def compiled(d):
+    """Python would run this in the place of release.py."""
+    folder = d.repo / "packaging/__pycache__"
+    folder.mkdir()
+    (d.work / "x.py").write_text("print('NOT OURS')")
+    py_compile.compile(str(d.work / "x.py"), cfile=str(folder / f"release.{sys.implementation.cache_tag}.pyc"), invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+    d.release("Fix a typo")
 
 
 WRONG = [
@@ -116,10 +150,10 @@ WRONG = [
     ("a folder at another commit", commit, "isn't at"),
     ("a tag that was moved on GitHub", moved_tag, "isn't the commit that you tagged"),
     ("a commit that isn't on main", off_main, "isn't on main"),
-    ("a version that isn't higher", state(last=TAG), "isn't higher"),
+    ("a version that isn't higher", state(out=["v99.0.0"]), "isn't higher"),
     ("another number typed", answer("Type its number to go on: ", "9.9.9"), "isn't the number"),
     ("changes that weren't read", answer("Type yes: ", "no"), "Read them first"),
-    ("a release that is out", state(draft=False), "published already"),
+    ("a release that is out", state(out=[TAG], drafts=[]), "isn't higher"),
     ("a file too many", other("extra.exe"), "too many: extra.exe"),
     ("a list from before", other("update.json"), "delete these from the draft"),
     ("a file that is missing", lambda d: (d.hub / "draft" / NAMES[0]).unlink(), f"missing: {NAMES[0]}"),
@@ -127,7 +161,40 @@ WRONG = [
     ("a file built from another commit", lambda d: d.state.update(commit="0" * 40), "doesn't confirm"),
     ("a wrong password", answer("Password: ", "wrong"), "It isn't signed"),
     ("another key", stranger, "doesn't belong to either public key"),
+    ("no draft", state(drafts=[]), "There is no draft"),
+    ("two drafts", state(drafts=[TAG, TAG]), "There are 2 drafts"),
+    ("a last release that GitHub doesn't know", lost_release(), "has the tag v0.0.9, but the last release on GitHub is none"),
+    ("a last release that GitHub says is older", lost_release("v0.0.8"), "has the tag v0.0.9, but the last release on GitHub is v0.0.8"),
+    ("what the project's script would hide", lying, r"(?s)OTHER signing scripts.*\+print.*doesn't confirm"),
+    ("a compiled program in the project", compiled, r"don't belong there:\s+packaging/__pycache__/release"),
+    ("codes for the screen in a name", other("x\x1b[2J\x1b[H is signed"), r"too many: x\?\[2J\?\[H is signed"),
 ]
+
+
+def the_changes(d):
+    """All since the last release, however many."""
+    d.git("tag", "v0.0.9")
+    for n in range(60): d.git("commit", "-q", "--allow-empty", "-m", f"Change {n}.")
+    (d.repo / ".gitattributes").write_text("* -diff\n")
+    d.release("The last one")
+    d.state["out"] = ["v0.0.8", "v0.0.9", "v0.0.7"]
+    said = d.sign()
+    if "is still a draft" not in said or any(f"Change {n}." not in said for n in range(60)) or "61 changes since v0.0.9" not in said or ".gitattributes |" not in said: sys.exit(f"{said}\nnot so: it shows every change")
+    print("ok: it shows every change since the last release")
+
+
+def the_copy(d):
+    """Only the kept copy signs, and only it changes itself, when it is told to."""
+    if "only the copy that you keep outside it signs" not in d.run(d.theirs, TAG): sys.exit("not so: the project's script doesn't sign")
+    was = d.mine.read_bytes()
+    d.theirs.write_bytes(was + b"# more\n")
+    if "only that one may change itself" not in d.run(d.theirs, "install") or d.mine.read_bytes() != was: sys.exit("not so: the project's script leaves the copy alone")
+    d.answers["Type yes: "] = "no"
+    if "+# more" not in d.run(d.mine, "install") or d.mine.read_bytes() != was: sys.exit("not so: it asks first")
+    d.answers["Type yes: "] = "yes"
+    if "Kept in" not in d.run(d.mine, "install") or d.mine.read_bytes() == was: sys.exit("not so: it takes the changes")
+    if "the same as" not in d.run(d.mine, "install") or [f.name for f in d.mine.parent.iterdir() if f.suffix not in (".py", ".sh")]: sys.exit("not so: it is up to date, and nothing else is there")
+    print("ok: only the kept copy signs, and it changes only when told to")
 
 
 def main():
@@ -142,24 +209,28 @@ def main():
         for name, key in (("main", "main.key"), ("spare", "spare.key")):
             d = desk(name)
             d.key = keys / key
-            said, _ = d.sign()
+            said = d.sign()
             draft = d.hub / "draft"
             if "is still a draft" not in said or sorted(d.uploaded()) != ["SHA256SUMS", "SHA256SUMS.minisig", "update.json", "update.json.minisig"]: sys.exit(f"{said}\nnot so: it signs")
             for f in ("update.json", "SHA256SUMS"): subprocess.run(["minisign", "-V", "-q", "-p", keys / f"{name}.pub", "-m", draft / f], check=True)
             subprocess.run(["shasum", "-a", "256", "-c", "SHA256SUMS"], cwd=draft, check=True, stdout=subprocess.DEVNULL)
+            if (d.hub / "title").read_text() != f"BridgeCraft {V}": sys.exit("not so: the title says that it is signed")
             if SECRET in said: sys.exit("not so: the password isn't shown")
             print(f"ok: it signs, with the {name} key")
         for n, (what, change, words) in enumerate(WRONG):
             d = desk(n)
             change(d)
-            said, _ = d.sign()
-            if "STOPPED" not in said or not re.search(words, said) or d.uploaded(): sys.exit(f"{said}\nnot so: it stops at {what}")
+            said = d.sign()
+            if "STOPPED" not in said or not re.search(words, said) or d.uploaded() or "\x1b" in said or "NOT OURS" in said: sys.exit(f"{said}\nnot so: it stops at {what}")
             print(f"ok: it stops at {what}")
-        d = desk("meddle")
-        d.state["meddle"] = True
-        said, _ = d.sign()
-        if "isn't what you signed" not in said: sys.exit(f"{said}\nnot so: it notices a draft that changed")
-        print("ok: it notices a draft that changed after the signing")
+        for what, words in (("file", "isn't what you signed"), ("draft", "There are 2 drafts")):
+            d = desk(f"meddle-{what}")
+            d.state["meddle"] = what
+            said = d.sign()
+            if words not in said or (d.hub / "title").exists(): sys.exit(f"{said}\nnot so: it notices another {what}")
+            print(f"ok: it notices another {what} after the signing, and the title stays")
+        the_changes(desk("changes"))
+        the_copy(desk("copy"))
 
 
 main()
