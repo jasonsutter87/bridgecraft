@@ -82,6 +82,9 @@ function save(name, bytes) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+/** Opens a link of the app's own in another tab, which learns nothing about this one. */
+function open(url) { if (url.startsWith('https://')) window.open(url, '_blank', 'noopener'); }
+
 /** Adds one file, or says why not. */
 async function addOne(opener, file) {
   if (file.size > MOST_BYTES) return 'it is too large to try here';
@@ -189,6 +192,7 @@ async function run() {
       opener.ask({ what: 'picture', name, bytes, side }).then(({ width = 0, height = 0, pixels }) => bridgecraft.decoded(id, width, height, pixels));
     },
     save,
+    open,
   });
   while (!bridgecraft.shown()) await new Promise(requestAnimationFrame);
   cover.hidden = true;

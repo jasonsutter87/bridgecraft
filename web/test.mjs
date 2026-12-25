@@ -59,6 +59,9 @@ let shots = 0;
 const shot = async name => { if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `${kind}-${++shots}-${name}.png`) }); };
 async function step(name, act) { const start = Date.now(); await act(); await shot(name.replaceAll(' ', '-')); console.log(`ok  ${name} (${Date.now() - start} ms)`); }
 
+/** Where "Get the free desktop app" is in the menu of a file. */
+const LINK_IN_MENU = 190;
+
 /** A click at a place in the app, counted from its top left corner. */
 async function click(x, y, how) { const box = await page.locator('#app').boundingBox(); await page.mouse.click(box.x + x, box.y + y, how); }
 const press = keys => page.keyboard.press(keys);
@@ -176,6 +179,16 @@ try {
     await until('the samples', /^World trip, Thumbnails\. 9 items/);
     await click(400, 250);
     await until('as they were', /5 stars, Green/);
+  });
+  await step('opens a link in a tab of its own', async () => {
+    await page.context().route('https://trybridgecraft.com/**', r => r.fulfill({ contentType: 'text/html', body: 'the site' }));
+    await click(798, 85);
+    await page.waitForTimeout(300);
+    const [tab] = await Promise.all([page.context().waitForEvent('page', { timeout: 5000 }), click(810, LINK_IN_MENU)]);
+    await tab.waitForLoadState();
+    assert.match(tab.url(), /^https:\/\/trybridgecraft\.com\//);
+    assert.equal(await tab.evaluate(() => window.opener), null, 'it knows nothing of this page');
+    await tab.close();
   });
   await step('says so if files can not be opened', async () => {
     const other = await browser.newPage();

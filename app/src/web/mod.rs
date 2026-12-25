@@ -38,6 +38,9 @@ extern "C" {
     /// Lets the visitor keep a file.
     #[wasm_bindgen(method)]
     fn save(this: &Host, name: &str, bytes: Vec<u8>);
+    /// Opens a link in another tab.
+    #[wasm_bindgen(method)]
+    fn open(this: &Host, url: &str);
 }
 thread_local! {
     static HOST: OnceCell<Host> = const { OnceCell::new() };
@@ -111,7 +114,7 @@ impl Page {
         let app = &self.app;
         let view = if app.review { "Review" } else { VIEWS.iter().find(|v| v.0 == app.look.view).map_or("", |v| v.2) };
         let current = app.files.current().map_or(String::new(), |e| {
-            let t = app.files.tags_of(&e.path);
+            let t = app.files.tags_to_show(&e.path);
             let tags = [Some(facet_text(Facet::Rating, &t.rating.to_string())), (!t.label.is_empty()).then_some(t.label)].into_iter().flatten().chain(t.keywords);
             format!(". Now at {}: {}", e.name, tags.collect::<Vec<_>>().join(", "))
         });
@@ -134,6 +137,7 @@ impl eframe::App for Page {
         self.take_news();
         let busy = background::turns(WORK);
         self.app.frame(ui);
+        open_links(ui.ctx());
         ui.ctx().request_repaint_after(if busy { Duration::ZERO } else { IDLE });
         SHOWN.set(self.in_words());
     }
@@ -150,6 +154,12 @@ impl Bridge {
         ui.weak(format!("The desktop app opens {} in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.", count(self.files.selected_files().len(), "file")));
         ui.hyperlink_to("Get the free desktop app", DESKTOP_APP);
     }
+}
+
+/// Links go through the page, which keeps the new tab apart from this one.
+fn open_links(ctx: &egui::Context) {
+    let all = ctx.output_mut(|o| std::mem::take(&mut o.commands));
+    for c in all { if let egui::OutputCommand::OpenUrl(to) = c { with_host(|h| h.open(&to.url)) } else { ctx.send_cmd(c) } }
 }
 
 /// Hands files to the visitor, each with the sidecar that holds its tags if it has one.
