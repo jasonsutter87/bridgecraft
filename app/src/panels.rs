@@ -174,7 +174,10 @@ impl Bridge {
             let r = wide_row(ui, (Icon::Collection, None), n, &files.len().to_string(), here).on_hover_text(n);
             if r.clicked() { acts.push(Act::Go(Place::Collection(n.clone()))) }
             r.context_menu(|ui| {
-                if ui.button("Delete collection").on_hover_text("Your files stay where they are").clicked() { acts.push(Act::DeleteCollection(n.clone())); ui.close() }
+                // It can't be undone, so it takes a second click.
+                ui.menu_button("Delete collection", |ui| {
+                    if ui.button("Delete it, and leave the files").clicked() { acts.push(Act::DeleteCollection(n.clone())); ui.close() }
+                });
             });
         }
         ui.add_space(6.0);

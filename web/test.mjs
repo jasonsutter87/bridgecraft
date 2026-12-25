@@ -123,7 +123,7 @@ try {
   await step('adds pictures and refuses what is none', async () => {
     const bad = png(8, 8); bad.fill(255, 60);
     await page.setInputFiles('#files', [file('mine.png', png(300, 200)), file('<img src=x onerror=alert(1)>.png', png(20, 20)), file('huge.png', png(60_000, 60_000, 1)), file('bad.jpg', Buffer.from('not a picture')), file('notes.txt', Buffer.from('text'))]);
-    await until('the added pictures', /^Your pictures.* 2 items.*Added 2 pictures\. Not added: huge\.png.*and 2 more/);
+    await until('the added pictures', /^Your pictures.*Added 2 pictures\. Not added: huge\.png.*and 2 more.* 2 items/);
     assert.equal(await page.locator('img[src=x]').count(), 0);
   });
   await step('takes a dropped picture', async () => {
@@ -133,7 +133,7 @@ try {
       return data;
     }, [...png(40, 30)]);
     for (const event of ['dragenter', 'dragover', 'drop']) await page.dispatchEvent('#app', event, { dataTransfer: data });
-    await until('the dropped picture', /^Your pictures.* 3 items.*Added 1 picture/);
+    await until('the dropped picture', /^Your pictures.*Added 1 picture.* 3 items/);
   });
   await step('downloads a copy', async () => {
     await click(400, 250);

@@ -307,12 +307,13 @@ impl Bridge {
         self.look.cell = to.clamp(*CELLS.start(), *CELLS.end());
     }
 
-    /// What is here, what is selected, and how the last action went.
+    /// How the last action went, what is here, and what is selected.
     pub fn status_text(&self) -> String {
         let f = &self.files;
-        // First, so that a narrow window doesn't cut it off.
+        // What matters most comes first, so that a narrow window doesn't cut it off.
         let mut text = if self.remote.is_on() { "Assistants allowed. ".to_owned() } else { String::new() };
         if let Some(t) = self.download_text() { text += &format!("{t} ") }
+        if !self.message.is_empty() { text += &format!("{}. ", self.message.trim_end_matches('.')) }
         text += &count(f.shown.len(), "item");
         let hidden = f.entries.len() - f.shown.len();
         if hidden > 0 { text += &format!(", {hidden} hidden by filters") }
@@ -323,7 +324,6 @@ impl Bridge {
         }
         text += &self.update_words();
         if self.tagger.pending > 0 { text += &format!(". Saving {}…", count(self.tagger.pending, "tag")) }
-        if !self.message.is_empty() { text += &format!(". {}", self.message) }
         text
     }
 }
