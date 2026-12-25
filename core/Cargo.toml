@@ -20,6 +20,8 @@ web-time = "1.1" # the standard library, except in a browser
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 interprocess = "2.4"
+# Checks who made an update. It has no dependencies of its own.
+minisign-verify = "0.2.5"
 trash = "5.4"
 
 # A browser knows the visitor's time zone.

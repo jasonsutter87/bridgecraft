@@ -1,15 +1,24 @@
 #!/bin/bash
 # Builds BridgeCraft.app into target/. Needs rsvg-convert (brew install librsvg).
-# The app is signed for this Mac only, so it isn't ready to hand to other people.
+#   packaging/mac.sh                     for the kind of Mac this is
+#   UNIVERSAL=1 packaging/mac.sh         for every Mac, as in a release
+# What follows goes to cargo. The app is signed for this Mac only; pack-mac.sh makes
+# the files that people download.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-cargo build --release --locked -p bridgecraft -p bridgecraft-mcp
-version=$(sed -n 's/^version = "\(.*\)"/\1/p' app/Cargo.toml Cargo.toml | head -1)
+version=$(python3 packaging/release.py version)
 app=target/BridgeCraft.app
-rm -rf "$app" target/icon.iconset
+rm -rf "${app:?}" target/icon.iconset
+targets=(); [ -z "${UNIVERSAL:-}" ] || targets=(aarch64-apple-darwin x86_64-apple-darwin)
+packaging/build.sh ${targets[@]+"${targets[@]/#/--target=}"} "$@"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" target/icon.iconset
-cp target/release/bridgecraft "$app/Contents/MacOS/BridgeCraft"
-cp target/release/bridgecraft-mcp "$app/Contents/MacOS/bridgecraft-mcp"
+program() { # name, and its name in the app
+  if [ ${#targets[@]} = 0 ]; then cp "target/release/$1" "$app/Contents/MacOS/$2"
+  else lipo -create "target/${targets[0]}/release/$1" "target/${targets[1]}/release/$1" -output "$app/Contents/MacOS/$2"; fi
+}
+program bridgecraft BridgeCraft
+program bridgecraft-mcp bridgecraft-mcp
+python3 packaging/release.py private "$app"/Contents/MacOS/*
 cp app/assets/OFL.txt LICENSE "$app/Contents/Resources/"
 python3 packaging/notices.py "$app/Contents/Resources/THIRD-PARTY.txt"
 

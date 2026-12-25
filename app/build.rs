@@ -1,4 +1,5 @@
-//! Reads who has written BridgeCraft from git, for Help > About.
+//! Reads who has written BridgeCraft from git, for Help > About, and gives the Windows
+//! app its icon.
 #![allow(clippy::disallowed_methods)] // web/clippy.toml is about what runs in a browser, not this
 use std::process::Command;
 
@@ -10,6 +11,8 @@ fn main() {
     // Changes with every commit, also in a second worktree.
     if let Some(log) = git(&["rev-parse", "--path-format=absolute", "--git-path", "logs/HEAD"]).filter(|p| std::path::Path::new(p.trim()).exists()) { println!("cargo:rerun-if-changed={}", log.trim()) }
     println!("cargo:rustc-env=BRIDGECRAFT_CONTRIBUTORS={}", people().join("\t"));
+    #[cfg(windows)]
+    winresource::WindowsResource::new().set_icon("assets/icon.ico").set("FileDescription", "BridgeCraft").set("ProductName", "BridgeCraft").set("LegalCopyright", "MIT licence").compile().expect("the Windows SDK adds the icon");
 }
 
 /// Empty without git's full history: a copy with only the latest commit would

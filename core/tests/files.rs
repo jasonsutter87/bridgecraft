@@ -37,7 +37,7 @@ fn rename_swaps_and_carries_sidecars() {
     for n in ["1.cr3", "2.cr3"] { fs::write(d.join(n), n).unwrap() }
     meta::write(&d.join("1.cr3"), &Change { rating: Some(5), ..Default::default() }).unwrap();
     let steps = rename::plan(&[d.join("2.cr3"), d.join("1.cr3")], "{n}", 1).unwrap();
-    rename::apply(&steps).unwrap();
+    apply(&steps).unwrap();
     assert_eq!(fs::read(d.join("2.cr3")).unwrap(), b"1.cr3");
     assert_eq!(meta::read(&d.join("2.cr3")).unwrap().rating, 5);
     assert_eq!(meta::read(&d.join("1.cr3")).unwrap().rating, 0);

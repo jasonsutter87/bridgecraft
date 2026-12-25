@@ -46,7 +46,7 @@ practice. Disputed ones are fainter. BridgeCraft takes no side.
 ## The street map
 
 It is **off** until you turn it on, with the last button on the map or in the View
-menu. While it is off, BridgeCraft uses no network at all.
+menu. While it is off, the map uses no network at all.
 
 It comes from [OpenStreetMap](https://www.openstreetmap.org). To show it, BridgeCraft
 asks their server for the squares of the area in view. So **they can see which area

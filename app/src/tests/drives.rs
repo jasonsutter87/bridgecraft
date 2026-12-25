@@ -33,7 +33,7 @@ fn desk() -> Desk {
     made.stuck.lock().unwrap().insert(d.join("slow"));
     let s = Screen::new(vec2(1360.0, 860.0));
     let drives: Arc<dyn Source> = made.clone();
-    let mut b = Bridge::new(&s.ctx, Setup { start: Some(d.join("one")), home: home.to_path_buf(), config: home.join("config"), web: no_web(), drives });
+    let mut b = Bridge::new(&s.ctx, Setup { start: Some(d.join("one")), home: home.to_path_buf(), config: home.join("config"), web: no_web(), drives, updates: updates::none() });
     settle_files(&mut b);
     b.patience.files = Duration::from_millis(50);
     b.patience.branch = Duration::from_millis(50);

@@ -14,7 +14,14 @@ const [root = 'target/page', kind = 'chromium'] = process.argv.slice(2);
 const playwright = (await import(process.env.PLAYWRIGHT ?? 'playwright-core')).default;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.wasm': 'application/wasm' };
 
+/** For the page whose worker never starts: how often it asked for one. */
+const NO_WORKER = '/no-worker';
+let workersAsked = 0;
 const server = createServer(async (ask, answer) => {
+  if (ask.url.startsWith(NO_WORKER)) {
+    if (ask.url.endsWith('worker.js')) { workersAsked += 1; answer.writeHead(404).end(); return; }
+    ask.url = ask.url.slice(NO_WORKER.length);
+  }
   const path = normalize(decodeURIComponent(new URL(ask.url, 'http://x').pathname)).replace(/\/$/, '/index.html');
   try {
     const body = await readFile(join(root, path));
@@ -51,6 +58,16 @@ async function until(what, wanted) {
 let shots = 0;
 const shot = async name => { if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `${kind}-${++shots}-${name}.png`) }); };
 async function step(name, act) { const start = Date.now(); await act(); await shot(name.replaceAll(' ', '-')); console.log(`ok  ${name} (${Date.now() - start} ms)`); }
+
+/** Where "Get the free desktop app" is in the menu of a file. */
+const LINK_IN_MENU = 190;
+
+/** Opens the menu at the top of the window. Its first frame only measures it, so one more has to follow. */
+async function openMenu() {
+  await click(798, 85);
+  await until('the menu', /A menu is open$/);
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+}
 
 /** A click at a place in the app, counted from its top left corner. */
 async function click(x, y, how) { const box = await page.locator('#app').boundingBox(); await page.mouse.click(box.x + x, box.y + y, how); }
@@ -123,7 +140,7 @@ try {
   await step('adds pictures and refuses what is none', async () => {
     const bad = png(8, 8); bad.fill(255, 60);
     await page.setInputFiles('#files', [file('mine.png', png(300, 200)), file('<img src=x onerror=alert(1)>.png', png(20, 20)), file('huge.png', png(60_000, 60_000, 1)), file('bad.jpg', Buffer.from('not a picture')), file('notes.txt', Buffer.from('text'))]);
-    await until('the added pictures', /^Your pictures.* 2 items.*Added 2 pictures\. Not added: huge\.png.*and 2 more/);
+    await until('the added pictures', /^Your pictures.*Added 2 pictures\. Not added: huge\.png.*and 2 more.* 2 items/);
     assert.equal(await page.locator('img[src=x]').count(), 0);
   });
   await step('takes a dropped picture', async () => {
@@ -133,14 +150,23 @@ try {
       return data;
     }, [...png(40, 30)]);
     for (const event of ['dragenter', 'dragover', 'drop']) await page.dispatchEvent('#app', event, { dataTransfer: data });
-    await until('the dropped picture', /^Your pictures.* 3 items.*Added 1 picture/);
+    await until('the dropped picture', /^Your pictures.*Added 1 picture.* 3 items/);
+  });
+  await step('goes on after a file that goes wrong', async () => {
+    await page.evaluate(() => {
+      const { replace } = String.prototype;
+      String.prototype.replace = function (...how) { if (String(this) === 'odd.png') throw new Error('on purpose'); return replace.apply(this, how); };
+    });
+    await page.setInputFiles('#files', [file('odd.png', png(8, 8)), file('fine.png', png(8, 8))]);
+    await until('the other file', /Added 1 picture\. Not added: odd\.png: something went wrong \(on purpose\).* 4 items/);
+    await page.setInputFiles('#files', [file('later.png', png(8, 8))]);
+    await until('a later file', /Added 1 picture\. 5 items/);
   });
   await step('downloads a copy', async () => {
     await click(400, 250);
     await press('5');
     await until('five stars', /<img src=x onerror=alert\(1\)>\.png: 5 stars/);
-    await click(798, 85);
-    await page.waitForTimeout(300);
+    await openMenu();
     const [download] = await Promise.all([page.waitForEvent('download'), click(810, 111)]);
     const bytes = await readFile(await download.path());
     assert.match(bytes.toString('latin1'), /xmp:Rating/, 'the copy has its stars inside');
@@ -159,6 +185,26 @@ try {
     await until('the samples', /^World trip, Thumbnails\. 9 items/);
     await click(400, 250);
     await until('as they were', /5 stars, Green/);
+  });
+  await step('opens a link in a tab of its own', async () => {
+    await page.context().route('https://trybridgecraft.com/**', r => r.fulfill({ contentType: 'text/html', body: 'the site' }));
+    await openMenu();
+    const [tab] = await Promise.all([page.context().waitForEvent('page', { timeout: 5000 }), click(810, LINK_IN_MENU)]);
+    await tab.waitForLoadState();
+    assert.match(tab.url(), /^https:\/\/trybridgecraft\.com\//);
+    assert.equal(await tab.evaluate(() => window.opener), null, 'it knows nothing of this page');
+    await tab.close();
+  });
+  await step('says so if files can not be opened', async () => {
+    const other = await browser.newPage();
+    await other.goto(`${origin}${NO_WORKER}/`);
+    await other.locator('#cover').waitFor({ state: 'hidden', timeout: 60_000 });
+    await other.waitForTimeout(6000);
+    assert.equal(workersAsked, 3, 'tried a few times and no more');
+    await other.setInputFiles('#files', [file('mine.png', png(8, 8))]);
+    await other.locator('#drop', { hasText: 'Added 0 pictures. Not added: mine.png: the part of BridgeCraft that opens files didn\'t start' }).waitFor({ timeout: 5000 });
+    assert.equal(workersAsked, 3);
+    await other.close();
   });
   assert.deepEqual(outside, [], 'asks only its own server');
   assert.deepEqual(complaints, [], 'nothing went wrong on the way');

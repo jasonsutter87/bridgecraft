@@ -8,10 +8,11 @@ use crate::app::{Bridge, Setup};
 use crate::bars::VIEWS;
 use crate::streets::Web;
 use crate::text::{count, facet_text};
+use crate::updates::Source;
 use bridgecraft_core::entry::Kind;
 use bridgecraft_core::filter::Facet;
 use bridgecraft_core::library::Place;
-use bridgecraft_core::web::free_name;
+use bridgecraft_core::fsutil::free_name;
 use bridgecraft_core::{background, disk, drives, files, fsutil, meta};
 use eframe::egui::{self, Ui};
 use std::cell::{OnceCell, RefCell};
@@ -37,6 +38,9 @@ extern "C" {
     /// Lets the visitor keep a file.
     #[wasm_bindgen(method)]
     fn save(this: &Host, name: &str, bytes: Vec<u8>);
+    /// Opens a link in another tab.
+    #[wasm_bindgen(method)]
+    fn open(this: &Host, url: &str);
 }
 thread_local! {
     static HOST: OnceCell<Host> = const { OnceCell::new() };
@@ -100,21 +104,22 @@ struct Page { app: Bridge }
 impl Page {
     fn new(ctx: &egui::Context, is_narrow: bool) -> Page {
         CTX.with(|c| { let _ = c.set(ctx.clone()); });
-        let setup = Setup { start: Some(samples::START.into()), home: samples::HOME.into(), config: "/.bridgecraft".into(), web: Web, drives: Arc::new(drives::System::new()) };
+        let setup = Setup { start: Some(samples::START.into()), home: samples::HOME.into(), config: "/.bridgecraft".into(), web: Web, drives: Arc::new(drives::System::new()), updates: Source };
         let mut app = Bridge::new(ctx, setup);
         if is_narrow { (app.look.left_open, app.look.right_open) = (false, false) }
         Page { app }
     }
 
-    fn in_words(&self) -> String {
+    fn in_words(&self, ctx: &egui::Context) -> String {
         let app = &self.app;
         let view = if app.review { "Review" } else { VIEWS.iter().find(|v| v.0 == app.look.view).map_or("", |v| v.2) };
         let current = app.files.current().map_or(String::new(), |e| {
-            let t = app.files.tags_of(&e.path);
+            let t = app.files.tags_to_show(&e.path);
             let tags = [Some(facet_text(Facet::Rating, &t.rating.to_string())), (!t.label.is_empty()).then_some(t.label)].into_iter().flatten().chain(t.keywords);
             format!(". Now at {}: {}", e.name, tags.collect::<Vec<_>>().join(", "))
         });
-        format!("{}, {view}. {}{current}", app.name_of(&app.history.place), app.status_text())
+        let menu = if egui::Popup::is_any_open(ctx) { ". A menu is open" } else { "" };
+        format!("{}, {view}. {}{current}{menu}", app.name_of(&app.history.place), app.status_text())
     }
 
     fn take_news(&mut self) {
@@ -133,8 +138,9 @@ impl eframe::App for Page {
         self.take_news();
         let busy = background::turns(WORK);
         self.app.frame(ui);
+        open_links(ui.ctx());
         ui.ctx().request_repaint_after(if busy { Duration::ZERO } else { IDLE });
-        SHOWN.set(self.in_words());
+        SHOWN.set(self.in_words(ui.ctx()));
     }
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] { crate::theme::color::BG.to_normalized_gamma_f32() }
 }
@@ -149,6 +155,12 @@ impl Bridge {
         ui.weak(format!("The desktop app opens {} in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.", count(self.files.selected_files().len(), "file")));
         ui.hyperlink_to("Get the free desktop app", DESKTOP_APP);
     }
+}
+
+/// Links go through the page, which keeps the new tab apart from this one.
+fn open_links(ctx: &egui::Context) {
+    let all = ctx.output_mut(|o| std::mem::take(&mut o.commands));
+    for c in all { if let egui::OutputCommand::OpenUrl(to) = c { with_host(|h| h.open(&to.url)) } else { ctx.send_cmd(c) } }
 }
 
 /// Hands files to the visitor, each with the sidecar that holds its tags if it has one.

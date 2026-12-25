@@ -1,0 +1,30 @@
+# What nfpm puts in the .deb and the .rpm. linux.sh fills in the version and the kind of processor.
+name: bridgecraft
+version: ${VERSION}
+arch: ${CPU}
+platform: linux
+section: graphics
+priority: optional
+maintainer: BridgeCraft contributors
+description: |
+  Browse, tag and sort photos and design files
+  Folders, ratings, labels, keywords and a map of where photos were taken.
+homepage: https://github.com/jasonsutter87/bridgecraft
+license: MIT
+contents:
+  - { src: target/linux/bridgecraft, dst: /usr/bin/bridgecraft, file_info: { mode: 0755 } }
+  - { src: target/linux/bridgecraft-mcp, dst: /usr/bin/bridgecraft-mcp, file_info: { mode: 0755 } }
+  - { src: packaging/bridgecraft.desktop, dst: /usr/share/applications/bridgecraft.desktop }
+  - { src: app/assets/icon.png, dst: /usr/share/icons/hicolor/256x256/apps/bridgecraft.png }
+  - { dst: /usr/share/doc/bridgecraft, type: dir }
+  - { src: LICENSE, dst: /usr/share/doc/bridgecraft/LICENSE }
+  - { src: app/assets/OFL.txt, dst: /usr/share/doc/bridgecraft/OFL.txt }
+  - { src: target/linux/THIRD-PARTY.txt, dst: /usr/share/doc/bridgecraft/THIRD-PARTY.txt }
+overrides:
+  deb:
+    depends: [libc6 (>= 2.35), libgcc-s1, libgl1, libegl1, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-egl1]
+    recommends: [xdg-utils]
+  # By library, because Fedora and openSUSE call the packages differently.
+  rpm:
+    depends: ["libc.so.6(GLIBC_2.35)(64bit)", "libgcc_s.so.1()(64bit)", "libGL.so.1()(64bit)", "libEGL.so.1()(64bit)", "libX11.so.6()(64bit)", "libX11-xcb.so.1()(64bit)", "libXcursor.so.1()(64bit)", "libXi.so.6()(64bit)", "libxkbcommon.so.0()(64bit)", "libxkbcommon-x11.so.0()(64bit)", "libwayland-client.so.0()(64bit)", "libwayland-egl.so.1()(64bit)"]
+    recommends: [xdg-utils]

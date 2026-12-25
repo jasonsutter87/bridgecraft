@@ -1,5 +1,6 @@
 //! What is in the open place, which of it the filter lets through, and what is
 //! selected. Nothing here draws or touches a file.
+use crate::filters::MOST_ROWS;
 use crate::tagger::Ticket;
 use bridgecraft_core::entry::{self, Entry, Kind, SortBy};
 use bridgecraft_core::facts::Facts;
@@ -43,7 +44,15 @@ pub struct Listing {
 }
 
 impl Listing {
-    pub fn tags_of(&self, p: &Path) -> Tags { self.tags.get(p).cloned().unwrap_or_default() }
+    pub fn tags_of(&self, p: &Path) -> &Tags {
+        static NONE: Tags = Tags { rating: 0, label: String::new(), keywords: vec![] };
+        self.tags.get(p).unwrap_or(&NONE)
+    }
+    /// The same, with no more keywords than fit on screen.
+    pub fn tags_to_show(&self, p: &Path) -> Tags {
+        let t = self.tags_of(p);
+        Tags { rating: t.rating, label: t.label.clone(), keywords: t.keywords.iter().take(MOST_ROWS).cloned().collect() }
+    }
     /// The entry at a place in the view.
     pub fn at(&self, i: usize) -> Option<&Entry> { self.shown.get(i).map(|&e| &self.entries[e]) }
     pub fn current(&self) -> Option<&Entry> { self.at(self.cursor).filter(|e| self.selected.contains(&e.path)) }

@@ -6,6 +6,9 @@ use crate::history::History;
 use crate::listing::Listing;
 use crate::map::MapView;
 use crate::remote::Remote;
+use crate::renaming::RenameBox;
+use crate::cut_off::PuttingBack;
+use crate::saver::{self, Saver};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::streets::internet;
 use crate::streets::{Streets, Web};
@@ -13,6 +16,7 @@ use crate::tagger::Tagger;
 use crate::opening::{Branch, Opening, Patience};
 use crate::theme::{self, color};
 use crate::thumbs::{SHARP, Thumbs};
+use crate::updates::{Source, Updates};
 use crate::watch::{News, Watcher};
 use bridgecraft_core::clock::Instant;
 use bridgecraft_core::disk;
@@ -30,20 +34,22 @@ pub use bridgecraft_core::library::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, NewFolder, Bin, Run, Download, Streets, Keys, About }
+pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, Run, Download, Streets, Keys, About }
 
 /// What the app is told when it starts. Tests use folders of their own.
-pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, pub web: Web, pub drives: Arc<dyn drives::Source> }
+pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, pub web: Web, pub drives: Arc<dyn drives::Source>, pub updates: Source }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl Setup {
-    pub fn on_this_computer(start: Option<PathBuf>) -> Setup {
+    /// `updated` if an update has just started this copy.
+    pub fn on_this_computer(start: Option<PathBuf>, updated: bool) -> Setup {
         use bridgecraft_core::places;
         let home = places::home();
-        let config = places::config(&home);
+        #[allow(unused_mut)]
+        let mut drives: Arc<dyn drives::Source> = Arc::new(drives::System::new());
         #[cfg(debug_assertions)]
-        if crate::shot::wants_drives() { return Setup { start, home, config, web: internet(), drives: Arc::new(crate::shot::MadeDrives) } }
-        Setup { start, home, config, web: internet(), drives: Arc::new(drives::System::new()) }
+        if crate::shot::wants_drives() { drives = Arc::new(crate::shot::MadeDrives) }
+        Setup { start, config: places::config(&home), home, web: internet(), drives, updates: Source::real(updated) }
     }
 }
 
@@ -78,8 +84,6 @@ impl Default for Look {
     }
 }
 
-pub struct RenameBox { pub pattern: String, pub start: usize }
-
 /// The open dialog, and what has been typed but not used yet.
 pub struct Forms {
     pub dialog: Dialog,
@@ -101,8 +105,7 @@ pub struct Forms {
 
 impl Default for Forms {
     fn default() -> Forms {
-        let rename = RenameBox { pattern: "{name}_{n:3}".into(), start: 1 };
-        Forms { dialog: Dialog::None, find: false, to_open: vec![], risky: false, to_app: None, download: Plan::default(), rename, new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
+        Forms { dialog: Dialog::None, find: false, to_open: vec![], risky: false, to_app: None, download: Plan::default(), rename: RenameBox::default(), new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
     }
 }
 
@@ -116,10 +119,13 @@ pub struct Bridge {
     pub review: bool,
     pub message: String,
     pub undo: Vec<rename::Step>,
+    /// A rename that stopped halfway in the folder last opened.
+    pub cut_off: Option<rename::CutOff>,
+    pub putting_back: Option<PuttingBack>,
     pub library: Library,
     /// None when the saved library can't be read, so that it is never written over.
-    library_file: Option<PathBuf>,
-    config: PathBuf,
+    saver: Option<Saver>,
+    pub config: PathBuf,
     pub home: PathBuf,
     /// Desktop, Documents and the like.
     pub standard: Vec<(Icon, PathBuf)>,
@@ -147,6 +153,7 @@ pub struct Bridge {
     pub remote: Remote,
     pub streets: Streets,
     pub fetching: Option<Fetching>,
+    pub updates: Updates,
     #[cfg(debug_assertions)]
     pub shot: Option<(PathBuf, Instant)>,
 }
@@ -154,12 +161,15 @@ pub struct Bridge {
 impl Bridge {
     pub fn new(ctx: &egui::Context, setup: Setup) -> Self {
         theme::apply(ctx);
-        let Setup { start, home, config, web, drives } = setup;
+        let Setup { start, home, config, web, drives, updates } = setup;
         let repaint = ctx.clone();
         let drives = Drives::new(drives, drives::LIMIT, move || repaint.request_repaint());
         let file = config.join("library.json");
-        let (library, library_file, message) = match Library::load(&file) {
-            Ok(l) => (l, Some(file), String::new()),
+        let (library, saver, message) = match Library::load(&file) {
+            Ok(l) => {
+                let lost = if saver::lost_some(&file) { "Some changes to favorites or collections couldn't be saved when BridgeCraft last closed" } else { "" };
+                (l, Some(Saver::new(ctx, file)), lost.into())
+            }
             Err(e) => (Library::default(), None, format!("Favorites and collections won't be saved: {e}")),
         };
         let start = start.filter(|p| disk::is_dir(p)).unwrap_or_else(|| {
@@ -170,10 +180,10 @@ impl Bridge {
         let mut b = Bridge {
             ctx: ctx.clone(),
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), forms: Forms::default(),
-            review: false, message, undo: vec![], library, library_file,
+            review: false, message, undo: vec![], cut_off: None, putting_back: None, library, saver,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
-            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), config, fetching: None,
+            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None,
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
@@ -188,20 +198,28 @@ impl Bridge {
         let Place::Folder(p) = &self.history.place else { return };
         if self.library.recent.first() == Some(p) { return }
         let p = p.clone();
-        self.change_library(|l| {
+        self.change_library(move |l| {
             l.recent.retain(|r| *r != p);
             l.recent.insert(0, p.clone());
             l.recent.truncate(RECENT);
         });
     }
 
-    /// Changes the saved library, and takes in what other copies of the app saved.
-    pub fn change_library(&mut self, change: impl Fn(&mut Library)) {
-        let saved = self.library_file.as_ref().map(|f| Library::update(f, &change));
-        match saved {
-            Some(Ok(l)) => self.library = l,
-            Some(Err(e)) => { change(&mut self.library); self.message = format!("Couldn't save collections: {e}") }
-            None => change(&mut self.library),
+    /// Changes the library here at once, and the saved one as soon as that can be done.
+    pub fn change_library(&mut self, change: impl Fn(&mut Library) + Send + 'static) {
+        change(&mut self.library);
+        if let Some(s) = &mut self.saver { s.save(Box::new(change)) }
+        self.collect_library(self.patience.library);
+    }
+
+    /// Takes in the saved library, with what other copies of the app changed in it. What
+    /// couldn't be saved stays here, and is saved with the next change.
+    pub fn collect_library(&mut self, wait: Duration) {
+        while let Some(saved) = self.saver.as_mut().and_then(|s| s.saved(wait)) {
+            match saved {
+                Ok(l) => self.library = l,
+                Err(e) => return self.message = format!("Couldn't save favorites and collections yet: {e}"),
+            }
         }
     }
 
@@ -215,7 +233,7 @@ impl Bridge {
                     if let Some((before, after)) = d.stamps { self.watcher.tagged(d.path.clone(), before, after) }
                     changed |= self.files.take_tags(d.path, d.ticket, t);
                 }
-                Err(e) if d.wrote => self.message = format!("Couldn't tag {}: {e}", d.path.display()),
+                Err(e) if d.wrote => self.message = format!("Couldn't tag {}: {e}", fsutil::name_of(&d.path)),
                 Err(e) => self.files.take_problem(d.path, d.ticket, e),
             }
         }
@@ -243,7 +261,9 @@ impl Bridge {
     /// Takes in what other apps did to the open place. Only what changed is touched.
     pub fn collect_news(&mut self) {
         self.collect_drives();
+        self.collect_library(Duration::ZERO);
         self.take_opened(Duration::ZERO);
+        self.take_put_back(Duration::ZERO);
         let mut listing = None;
         while let Ok(n) = self.watcher.news.try_recv() {
             match n {
@@ -266,9 +286,7 @@ impl Bridge {
         self.look.hidden_files = on;
         self.replant();
         self.load();
-        let file = hidden_files(&self.config);
-        let saved = if on { disk::create_dir_all(&self.config).and_then(|_| fsutil::replace(&file, b"")) } else { fsutil::remove_if_there(&file) };
-        if let Err(e) = saved { self.message = format!("This won't be remembered: {e}") }
+        if let Err(e) = fsutil::remember(&hidden_files(&self.config), on) { self.message = format!("This won't be remembered: {e}") }
     }
 
     /// Shows the place that history now points at.
@@ -301,6 +319,7 @@ impl eframe::App for Bridge {
         #[cfg(target_os = "macos")]
         if crate::mac_menu::about_asked() { self.act(crate::act::Act::Ask(Dialog::About)) }
         self.answer_assistants(ctx);
+        self.report_start();
     }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { bridgecraft_core::pictures::stop_converting() }
@@ -316,6 +335,7 @@ impl Bridge {
         self.collect_news();
         self.collect_tags();
         self.collect_downloads();
+        self.collect_updates();
         self.drives.watch(self.at_computer() || self.look.left_open && self.look.left_top == 1);
         if self.news { ctx.request_repaint_after(self.filtered.1) }
         self.remote.note_use(&ctx);

@@ -25,6 +25,8 @@ pub mod meta;
 pub mod pictures;
 pub mod places;
 pub mod rename;
+#[cfg(not(target_arch = "wasm32"))] // a page is new each time it is loaded
+pub mod update;
 #[cfg(target_arch = "wasm32")]
 pub mod web;
 pub mod world;

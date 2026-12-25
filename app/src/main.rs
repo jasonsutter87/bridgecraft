@@ -8,6 +8,7 @@ mod act;
 mod app;
 mod bars;
 mod commands;
+mod cut_off;
 mod dialogs;
 mod draw;
 mod fetch;
@@ -18,13 +19,17 @@ mod listing;
 #[cfg(target_os = "macos")]
 mod mac_menu;
 mod map;
+#[cfg(not(target_arch = "wasm32"))]
+mod net;
 mod opening;
 mod panels;
 #[cfg_attr(target_arch = "wasm32", path = "web/remote.rs")]
 mod remote;
+mod renaming;
 mod review;
 #[cfg(debug_assertions)]
 mod shot;
+mod saver;
 mod squares;
 #[cfg_attr(target_arch = "wasm32", path = "web/streets.rs")]
 mod streets;
@@ -32,6 +37,8 @@ mod tagger;
 mod text;
 mod theme;
 mod thumbs;
+#[cfg_attr(target_arch = "wasm32", path = "web/updates.rs")]
+mod updates;
 mod views;
 mod watch;
 #[cfg(target_arch = "wasm32")]
@@ -56,8 +63,10 @@ fn main() {}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
-    let start = std::env::args_os().nth(1).map(std::path::PathBuf::from).and_then(|p| std::path::absolute(p).ok());
-    let setup = app::Setup::on_this_computer(start);
+    let mut args = std::env::args_os().skip(1).peekable();
+    let updated = args.next_if(|a| a == bridgecraft_core::update::place::UPDATED).is_some();
+    let start = args.next().map(std::path::PathBuf::from).and_then(|p| std::path::absolute(p).ok());
+    let setup = app::Setup::on_this_computer(start, updated);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([views::USUAL_WINDOW, 860.0]).with_min_inner_size([820.0, 520.0]).with_icon(app_icon()),
         ..Default::default()

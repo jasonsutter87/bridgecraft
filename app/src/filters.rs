@@ -8,7 +8,7 @@ use bridgecraft_core::filter::Facet;
 use eframe::egui::{self, vec2, Align, FontId, Layout, RichText, Sense, Ui};
 
 /// A photo can carry any number of keywords, and each row takes time to draw.
-const MOST_ROWS: usize = 300;
+pub const MOST_ROWS: usize = 300;
 
 impl Bridge {
     pub fn filters(&mut self, ui: &mut Ui) {

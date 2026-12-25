@@ -1,0 +1,17 @@
+{
+ "product": "BridgeCraft",
+ "version": "0.2.0",
+ "from": "0.1.0",
+ "packages": {
+  "windows-x64": {
+   "name": "BridgeCraft-0.2.0-windows-x64.update.tar.gz",
+   "size": 282,
+   "signature": "untrusted comment: signature from minisign secret key\nRUQkBVptolIf+KUcIQTkpY9y4ngFm2cvosbEUUgkj6UBY+56nTuY6L/YNL3TD1mt0ToPbPUiS+s4isgG+t7FlbjvfIKI8Gly4gE=\ntrusted comment: timestamp:1798183241\tfile:good-windows.tar.gz\thashed\ndSyuQCH+ql471pzCAYJsoq8+u8mAlJkjbSBOe5XffRIIoYtZTLN8gfsbNRenfoIdkLPt+JHpWfsNxllyhZ9eAg==\n"
+  },
+  "mac-universal": {
+   "name": "BridgeCraft-0.2.0-mac-universal.update.tar.gz",
+   "size": 324,
+   "signature": "untrusted comment: signature from minisign secret key\nRUQkBVptolIf+Ky/eNgS5GdMs4on5kIDUi7Um4L8RVq4//VUzy7l+h4+ldHkrZfPqlGdPvEDUh/kV5QsR26oVTAbsINdz0EeEQ8=\ntrusted comment: timestamp:1798183241\tfile:good-mac.tar.gz\thashed\nnkIjil/Z+1j+m5Z8WvpAx+v12jmsPFGA2UwNKGGc6lphSJrt7Dfux+f0kMC/R6VwWb+2QOLOCBHDqp8zuevXCg==\n"
+  }
+ }
+}

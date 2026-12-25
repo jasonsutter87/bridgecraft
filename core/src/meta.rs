@@ -23,18 +23,22 @@ pub fn sidecar(path: &Path) -> PathBuf {
 
 /// Which files use each sidecar in a folder. RAW photos of one shot share one.
 /// Sidecars that no file uses are left out.
-pub fn by_sidecar(dir: &Path) -> HashMap<PathBuf, Vec<PathBuf>> {
-    let all: Vec<PathBuf> = fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
-    let (sides, files): (Vec<_>, Vec<_>) = all.into_iter().partition(|p| ext_of(p) == "xmp");
+pub fn by_sidecar(dir: &Path) -> HashMap<PathBuf, Vec<PathBuf>> { by_sidecar_of(&all_in(dir)) }
+
+pub fn all_in(dir: &Path) -> Vec<PathBuf> { fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect() }
+
+/// The same for a folder that was read already.
+pub fn by_sidecar_of(all: &[PathBuf]) -> HashMap<PathBuf, Vec<PathBuf>> {
+    let (sides, files): (Vec<_>, Vec<_>) = all.iter().partition(|p| ext_of(p) == "xmp");
     // Some disks ignore case, so `A.XMP` can belong to `a.dng`. If so, asking for the other spelling finds it.
     let lower = |p: &Path| p.to_string_lossy().to_lowercase();
-    let exact: HashSet<&PathBuf> = sides.iter().collect();
-    let loose: HashMap<String, &PathBuf> = sides.iter().map(|s| (lower(s), s)).collect();
+    let exact: HashSet<&PathBuf> = sides.iter().copied().collect();
+    let loose: HashMap<String, &PathBuf> = sides.iter().map(|s| (lower(s), *s)).collect();
     let mut users: HashMap<PathBuf, Vec<PathBuf>> = HashMap::new();
     for p in files {
-        let side = sidecar(&p);
+        let side = sidecar(p);
         let found = if exact.contains(&side) { Some(side) } else { loose.get(&lower(&side)).filter(|_| fs::there_is(&side)).map(|s| s.to_path_buf()) };
-        if let Some(s) = found.filter(|_| fs::is_file(&p)) { users.entry(s).or_default().push(p) }
+        if let Some(s) = found.filter(|_| fs::is_file(p)) { users.entry(s).or_default().push(p.clone()) }
     }
     users
 }
@@ -72,7 +76,7 @@ fn write_png(path: &Path, change: &Change, was: Stamps) -> Result<(), Refused> {
     let done = if left == xmp::EMPTY && stamp(&side) == was[1] { fs::remove_file(&side) }
         else if left != had { fsutil::replace_unchanged(&side, left.as_bytes(), was[1]) }
         else { Ok(()) };
-    done.map_err(|e| Refused::Other(format!("saved in the picture, but {} still has the old tags: {e}", side.display())))
+    done.map_err(|e| Refused::Other(format!("saved in the picture, but {} still has the old tags: {e}", fsutil::name_of(&side))))
 }
 
 fn sidecar_text(path: &Path) -> Result<Option<String>, String> {
@@ -144,7 +148,9 @@ pub enum Edit { Rating(i8), Label(String), AddKeyword(String), RemoveKeyword(Str
 pub fn edit(path: &Path, edits: &[Edit]) -> Result<Tags, String> { edit_from(path, edits).map(|(_, new)| new) }
 
 /// The same, with the tags as they were just before.
-pub fn edit_from(path: &Path, edits: &[Edit]) -> Result<(Tags, Tags), String> {
+pub fn edit_from(path: &Path, edits: &[Edit]) -> Result<(Tags, Tags), String> { fsutil::twice(|| edit_now(path, edits)) }
+
+fn edit_now(path: &Path, edits: &[Edit]) -> Result<(Tags, Tags), String> {
     const TRIES: u32 = 5;
     here(path)?;
     for n in 1.. {

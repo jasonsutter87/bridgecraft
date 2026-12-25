@@ -1,0 +1,5 @@
+#!/bin/sh
+# BridgeCraft-….AppImage --mcp --folder DIR runs the part for AI assistants.
+here=$(dirname "$(readlink -f "$0")")/usr/bin
+if [ "$1" = --mcp ]; then shift; exec "$here/bridgecraft-mcp" "$@"; fi
+exec "$here/bridgecraft" "$@"

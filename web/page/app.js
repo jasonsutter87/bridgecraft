@@ -7,45 +7,71 @@ const MOST_FILES = 200;
 const MOST_BYTES = 64 * 1024 * 1024;
 /** How long a file may keep the worker busy. */
 const PATIENCE = 20_000;
+/** How often a worker that doesn't start is tried, and how long after the last time. */
+const MOST_STARTS = 3;
+const PAUSE = 1000;
 
 const $ = id => document.getElementById(id);
 const [canvas, cover, note, bar] = ['app', 'cover', 'note', 'bar'].map($);
 
-/** Opens files in a worker, one after the other. */
+/**
+ * Opens files in a worker, one after the other. A file can stop the worker, and then
+ * another one starts. A worker that doesn't even start is tried a few times, with a pause.
+ */
 class Opener {
   #jobs = [];
   #module;
   #worker;
   #timer;
+  #ready = false;
+  #failures = 0;
   constructor(module) { this.#module = module; this.#start(); }
 
   #start() {
-    this.#worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-    this.#worker.onmessage = ({ data }) => this.#done(data);
-    this.#worker.onerror = e => { e.preventDefault(); this.#done({ broken: true }); };
-    this.#worker.postMessage({ module: this.#module });
+    const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    const from = said => { if (worker === this.#worker) this.#hear(said); };
+    worker.onmessage = ({ data }) => from(data);
+    worker.onerror = e => { e.preventDefault(); from({ broken: true }); };
+    [this.#worker, this.#ready] = [worker, false];
+    worker.postMessage({ module: this.#module });
+    this.#waitFor(worker);
   }
 
-  /** Answers with what the worker says, or with `broken` if it stopped or took too long. */
+  /** Answers with what the worker says, with `broken` if it stopped or took too long, or `gone` if there is none. */
   ask(job) {
+    if (this.#failures >= MOST_STARTS) return Promise.resolve({ gone: true });
     return new Promise(answer => {
       this.#jobs.push({ job, answer });
-      if (this.#jobs.length === 1) this.#next();
+      if (this.#ready && this.#jobs.length === 1) this.#next();
     });
+  }
+
+  #waitFor(worker) {
+    clearTimeout(this.#timer);
+    this.#timer = setTimeout(() => { if (worker === this.#worker) this.#hear({ broken: true }); }, PATIENCE);
   }
 
   #next() {
     if (!this.#jobs.length) return;
     const { job } = this.#jobs[0];
-    this.#timer = setTimeout(() => this.#done({ broken: true }), PATIENCE);
+    this.#waitFor(this.#worker);
     this.#worker.postMessage(job, [job.bytes.buffer]);
   }
 
-  #done(said) {
+  #hear(said) {
     clearTimeout(this.#timer);
-    if (said.broken) { this.#worker.terminate(); this.#start(); }
-    this.#jobs.shift()?.answer(said);
-    this.#next();
+    if (said.broken && !this.#ready) { this.#didNotStart(); return; }
+    if (said.ready) [this.#ready, this.#failures] = [true, 0];
+    else this.#jobs.shift()?.answer(said);
+    if (said.broken) { this.#worker.terminate(); this.#start(); } else this.#next();
+  }
+
+  #didNotStart() {
+    this.#worker.terminate();
+    this.#worker = null;
+    this.#failures += 1;
+    if (this.#failures < MOST_STARTS) setTimeout(() => this.#start(), PAUSE);
+    else for (const { answer } of this.#jobs.splice(0)) answer({ gone: true });
   }
 }
 
@@ -56,12 +82,16 @@ function save(name, bytes) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+/** Opens a link of the app's own in another tab, which learns nothing about this one. */
+function open(url) { if (url.startsWith('https://')) window.open(url, '_blank', 'noopener'); }
+
 /** Adds one file, or says why not. */
 async function addOne(opener, file) {
   if (file.size > MOST_BYTES) return 'it is too large to try here';
   let bytes;
   try { bytes = new Uint8Array(await file.arrayBuffer()); } catch { return "it can't be read. Folders can't be added here"; }
-  const { broken, why } = await opener.ask({ what: 'check', name: file.name.replace(/.*[/\\]/, ''), bytes: bytes.slice() });
+  const { broken, gone, why } = await opener.ask({ what: 'check', name: file.name.replace(/.*[/\\]/, ''), bytes: bytes.slice() });
+  if (gone) return "the part of BridgeCraft that opens files didn't start. \"Start over\" tries again";
   if (broken) return 'opening it took too long or went wrong';
   return why ?? bridgecraft.add(file.name, bytes, file.lastModified);
 }
@@ -71,7 +101,7 @@ async function addAll(opener, files) {
   let added = 0;
   for (const file of files.slice(0, MOST_FILES)) {
     $('said').textContent = `Adding ${file.name}…`;
-    const why = await addOne(opener, file);
+    const why = await addOne(opener, file).catch(e => `something went wrong (${e.message ?? e})`);
     if (why) refused.push(`${file.name}: ${why}`); else added += 1;
   }
   if (files.length > MOST_FILES) refused.push(`only ${MOST_FILES} files can be added at once`);
@@ -88,11 +118,13 @@ function alertSoon(text) {
   setTimeout(() => { $('drop').hidden = true; }, 5000);
 }
 
+const wentWrong = e => alertSoon(`Something went wrong: ${e?.message ?? e}`);
+
 function takeFiles(opener) {
   const button = $('add');
   const input = $('files');
   let last = Promise.resolve();
-  const add = files => { last = last.then(() => addAll(opener, files)); };
+  const add = files => { last = last.then(() => addAll(opener, files)).catch(wentWrong); };
   button.disabled = false;
   button.onclick = () => input.click();
   input.onchange = () => { add([...input.files]); input.value = ''; };
@@ -160,6 +192,7 @@ async function run() {
       opener.ask({ what: 'picture', name, bytes, side }).then(({ width = 0, height = 0, pixels }) => bridgecraft.decoded(id, width, height, pixels));
     },
     save,
+    open,
   });
   while (!bridgecraft.shown()) await new Promise(requestAnimationFrame);
   cover.hidden = true;
@@ -167,6 +200,7 @@ async function run() {
   keepKeys();
   tellInWords();
   // If the program itself stops, all it drew stays there and answers no more.
+  window.addEventListener('unhandledrejection', e => wentWrong(e.reason));
   window.addEventListener('error', () => stop('BridgeCraft stopped because of a mistake of ours, sorry. "Start over" opens it again.'));
 }
 

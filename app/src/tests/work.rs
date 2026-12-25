@@ -222,3 +222,230 @@ fn closes_during_a_picture() {
     eframe::App::on_exit(&mut b, None);
     assert!(converters().is_empty());
 }
+
+/// What was shown is what happens, tag files included.
+#[test]
+fn the_window_lists_every_change_before_the_old_names_come_back() {
+    let (d, home) = (scratch(), scratch());
+    let names = ["a.png", "a.png.xmp", "b.png", "b.png.xmp", "c.png"];
+    for n in names { if n.ends_with(".png") { picture(&d.join(n)) } else { fs::write(d.join(n), n).unwrap() } }
+    let step = |a: &str, b: &str| bridgecraft_core::rename::Step { from: d.join(a), to: d.join(b) };
+    let steps = [step("a.png", "b.png"), step("b.png", "a.png"), step("c.png", "d.png")];
+    let config = home.join("config");
+    for keeps in [false, true] {
+        bridgecraft_core::rename::stop_after(6, &steps, &config).unwrap();
+        let s = Screen::new(vec2(1360.0, 860.0));
+        let mut b = open(&s.ctx, &d, &home);
+        b.act(Act::Pick(2));
+        b.forms.rename.pattern = "new {n}".into();
+        b.act(Act::Rename);
+        assert!(b.message.contains("cut off"), "{}", b.message);
+        s.click_text(&mut b, "Put the old names back…");
+        let texts: Vec<String> = s.rest(&mut b).into_iter().map(|t| t.text).collect();
+        for change in ["a.png  to  b.png", "b.png  to  a.png", "a.png.xmp  to  b.png.xmp", "b.png.xmp  to  a.png.xmp"] { assert!(texts.iter().any(|t| t == change), "{change}: {texts:?}") }
+        s.click_text(&mut b, if keeps { "Keep these names" } else { "Put back" });
+        assert_eq!(b.message, if keeps { "The names stay as they are" } else { "The old names are back" });
+        assert!(b.cut_off.is_none());
+        b.act(Act::Pick(2));
+        b.act(Act::Rename);
+        assert_eq!(b.message, "Renamed 1 file");
+        b.act(Act::UndoRename);
+    }
+}
+
+/// Two RAW photos share a tag file, and another app saves one as a new file after the stop.
+#[test]
+fn the_window_names_the_photos_that_are_not_beside_their_tags() {
+    let (d, home) = (scratch(), scratch());
+    for n in ["a.cr2", "a.dng", "a.xmp", "z.jpg"] { fs::write(d.join(n), n).unwrap() }
+    let steps = [("a.cr2", "b.cr2"), ("a.dng", "b.dng"), ("z.jpg", "y.jpg")].map(|(a, b)| bridgecraft_core::rename::Step { from: d.join(a), to: d.join(b) });
+    bridgecraft_core::rename::stop_after(2, &steps, &home.join("config")).unwrap();
+    // The first photo has its new name, and so do the tags.
+    assert!(d.join("b.cr2").exists() && d.join("b.xmp").exists() && d.join("a.dng").exists());
+    fs::write(d.join("new"), "saved by another app").unwrap();
+    fs::rename(d.join("new"), d.join("b.cr2")).unwrap();
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    s.click_text(&mut b, "Put the old names back…");
+    let texts: Vec<String> = s.rest(&mut b).into_iter().map(|t| t.text).collect();
+    let says = |t: &str| texts.iter().any(|x| x.contains(t));
+    assert!(says("Not beside their tags: a.dng") && says("No name can be put back") && !says("Tags stay with their files"), "{texts:?}");
+    s.click_text(&mut b, "Keep these names");
+    assert!(b.cut_off.is_none() && d.join("a.dng").exists() && d.join("b.xmp").exists());
+}
+
+/// Putting names back can take long on a slow disk.
+#[test]
+fn files_wait_while_the_names_are_put_back() {
+    let (d, home) = (scratch(), scratch());
+    picture(&d.join("a.png"));
+    let mut b = open(&egui::Context::default(), &d, &home);
+    let (done, answer) = std::sync::mpsc::channel();
+    b.putting_back = Some(answer);
+    b.act(Act::SelectAll);
+    for a in [Act::Rename, Act::Tag(Edit::Rating(5))] {
+        b.act(a);
+        assert!(b.message.contains("still being put back"), "{}", b.message);
+    }
+    done.send(Ok("Back".into())).unwrap();
+    until(&mut b, "the names are back", |b| b.putting_back.is_none());
+    assert!(b.message == "Back" && d.join("a.png").exists());
+}
+
+/// What a rename leaves when it stops after its first part: one file hidden, under a name that carries its own.
+#[test]
+fn a_folder_with_a_rename_that_was_cut_off_offers_the_old_names() {
+    let (d, home) = (scratch(), scratch());
+    for n in ["a.png", "b.png"] { picture(&d.join(n)) }
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    const OFFER: &str = "Show hidden files again…";
+    assert!(s.rest(&mut b).iter().all(|t| t.text != OFFER));
+
+    fs::rename(d.join("a.png"), d.join(".bridgecraft-1-1.a.png.tmp")).unwrap();
+    bridgecraft_core::rename::QUIET.store(0, std::sync::atomic::Ordering::Relaxed);
+    b.act(Act::Refresh);
+    assert_eq!(b.files.entries.len(), 1);
+    s.click_text(&mut b, OFFER);
+    assert!(s.rest(&mut b).iter().any(|t| t.text == "a.png  (hidden now)"));
+    s.click_text(&mut b, "Show again");
+    assert_eq!((b.files.entries.len(), b.message.as_str()), (2, "The hidden files are here again"));
+    assert!(d.join("a.png").exists() && s.rest(&mut b).iter().all(|t| t.text != OFFER));
+}
+
+#[test]
+fn the_rename_window_plans_again_only_when_something_changed() {
+    let (d, home) = (scratch(), scratch());
+    for n in ["a.png", "b.png"] { picture(&d.join(n)) }
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    b.act(Act::SelectAll);
+    b.act(Act::Ask(Dialog::Rename));
+    let made = |b: &mut Bridge| { let before = PLANS.get(); s.rest(b); PLANS.get() - before };
+    assert_eq!((made(&mut b), made(&mut b)), (1, 0));
+    b.forms.rename.pattern = "trip {n}".into();
+    assert_eq!((made(&mut b), made(&mut b)), (1, 0));
+    b.act(Act::Pick(0));
+    assert_eq!((made(&mut b), made(&mut b)), (1, 0));
+    // Something appeared at the new name, and nothing told the window.
+    fs::write(d.join("trip 1.png"), "someone else's").unwrap();
+    assert_eq!(made(&mut b), 0);
+    b.act(Act::Rename);
+    assert_eq!(b.message, "trip 1.png already exists");
+    assert!(d.join("a.png").exists() && made(&mut b) == 1, "the window says so too");
+}
+
+/// Another program can use the library for seconds, and a large one takes long to write.
+#[test]
+fn the_window_goes_on_while_the_library_is_saved() {
+    let (d, home) = (scratch(), scratch());
+    picture(&d.join("a.png"));
+    let ctx = egui::Context::default();
+    let mut b = open(&ctx, &d, &home);
+    b.patience.library = Duration::ZERO;
+    let saved = |home: &Path| bridgecraft_core::library::Library::load(&home.join("config/library.json")).unwrap().collections;
+    let lock = fs::File::options().write(true).create(true).truncate(false).open(home.join("config/library.lock")).unwrap();
+    lock.lock().unwrap();
+    b.act(Act::SelectAll);
+    b.act(Act::NewCollection("First".into()));
+    b.act(Act::NewCollection("Second".into()));
+    assert_eq!((b.library.collections.len(), saved(&home).len()), (2, 0), "here already, and not saved yet");
+    drop(lock);
+    drop(b);
+    assert_eq!(saved(&home).len(), 2, "closing waits for it");
+}
+
+#[test]
+fn a_change_that_cant_be_saved_is_saved_with_the_next_one() {
+    let (d, home) = (scratch(), scratch());
+    for n in ["a.png", "b.png"] { picture(&d.join(n)) }
+    let file = home.join("config/library.json");
+    let mut b = open(&egui::Context::default(), &d, &home);
+    b.act(Act::Pick(0));
+    b.act(Act::NewCollection("First".into()));
+    // Damaged for now, so nothing is written over it.
+    let good = fs::read(&file).unwrap();
+    fs::write(&file, "x").unwrap();
+    b.act(Act::NewCollection("Second".into()));
+    assert!(b.message.contains("Couldn't save"), "{}", b.message);
+    b.forms.rename.pattern = "z".into();
+    b.act(Act::Rename);
+    fs::write(&file, good).unwrap();
+    b.act(Act::NewCollection("Third".into()));
+    let expected = ["First", "Second", "Third"].map(|n| (n.to_owned(), vec![d.join("z.png")]));
+    assert_eq!(b.library.collections, expected.clone().into());
+    assert_eq!(bridgecraft_core::library::Library::load(&file).unwrap().collections, expected.into());
+}
+
+#[test]
+fn changes_that_are_lost_when_closing_are_said_the_next_time() {
+    let (d, home) = (scratch(), scratch());
+    picture(&d.join("a.png"));
+    let (file, ctx) = (home.join("config/library.json"), egui::Context::default());
+    let mut b = open(&ctx, &d, &home);
+    let good = fs::read(&file).unwrap();
+    fs::write(&file, "x").unwrap();
+    b.act(Act::SelectAll);
+    b.act(Act::NewCollection("Lost".into()));
+    drop(b);
+    fs::write(&file, good).unwrap();
+    for said in [true, false] { assert_eq!(open(&ctx, &d, &home).message.contains("couldn't be saved"), said) }
+}
+
+#[test]
+fn the_keywords_and_details_of_a_photo_with_countless_keywords_stay_short() {
+    let (d, home) = (scratch(), scratch());
+    picture(&d.join("a.png"));
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    b.act(Act::Pick(0));
+    b.files.tags.get_mut(&d.join("a.png")).unwrap().keywords = (0..3_000).map(|i| format!("k{i:04}")).collect();
+    // Texts as they were asked for, also where they are cut off.
+    let texts = |b: &mut Bridge, add: fn(&mut Bridge, &mut egui::Ui)| {
+        let mut out = s.ctx.run_ui(egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 100_000.0))), ..Default::default() }, |ui| add(b, ui));
+        out.textures_delta.clear();
+        out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.job.text.clone()) } else { None }).collect::<Vec<_>>()
+    };
+    let shown = texts(&mut b, |b, ui| b.keywords(ui, &mut vec![]));
+    assert_eq!(shown.iter().filter(|t| t.starts_with('k')).count(), 300);
+    assert!(shown.iter().any(|t| t == "and 2700 more"), "{shown:?}");
+    let shown = texts(&mut b, |b, ui| b.metadata(ui, &mut vec![], false));
+    assert!(shown.iter().any(|t| t.starts_with("k0000, k0001")) && shown.iter().all(|t| t.len() < 3_000));
+}
+
+#[test]
+fn a_long_name_leaves_the_reason_in_sight() {
+    let (d, home) = (scratch(), scratch());
+    let long = format!("{}.png", "x".repeat(200));
+    picture(&d.join(&long));
+    let mut b = open(&egui::Context::default(), &d, &home);
+    settle(&mut b);
+    fs::write(d.join(&long), "no picture").unwrap();
+    b.act(Act::Pick(0));
+    b.act(Act::Tag(Edit::Rating(4)));
+    settle(&mut b);
+    assert!(b.message.starts_with("Couldn't tag xxx") && b.message.chars().count() < 200, "{}", b.message);
+}
+
+/// Two windows can change the collections. A menu stays with its collection when others go.
+#[test]
+fn the_menu_of_a_collection_belongs_to_its_name() {
+    let (d, home) = (scratch(), scratch());
+    picture(&d.join("a.png"));
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    for n in ["aaa", "bbb", "ccc"] { b.act(Act::NewCollection(n.into())) }
+    b.look.left_bottom = 0;
+    let at = s.rest(&mut b).iter().find(|t| t.text == "bbb").expect("on screen").at.center();
+    let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed, modifiers: Default::default() };
+    s.frame(&mut b, vec![egui::Event::PointerMoved(at)]);
+    s.frame(&mut b, vec![button(true)]);
+    s.frame(&mut b, vec![button(false)]);
+    s.click_text(&mut b, "Delete collection");
+    b.library.collections.remove("aaa");
+    s.click_text(&mut b, "Delete it, and leave the files");
+    assert_eq!(b.library.collections.keys().collect::<Vec<_>>(), ["aaa", "ccc"], "as saved, without the one whose menu it was");
+}

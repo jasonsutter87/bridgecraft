@@ -2,9 +2,9 @@
 
 What changes for people who use BridgeCraft, newest first.
 
-## Unreleased
+## 0.1.0
 
-There is no public release yet. The first one will have:
+The first public release.
 
 - Browsing folders without importing, as thumbnails, details or a list
 - "This PC" ("Computer" on Mac and Linux), at the top of Favorites and of the folder tree, with
@@ -14,8 +14,12 @@ There is no public release yet. The first one will have:
 - Filters, collections, favorite folders and full-size review
 - A map of where photos were taken, which works offline. Streets from OpenStreetMap if you turn them on
 - Files that are online only stay online until you ask for them
-- Batch rename that can be undone, and the Trash or Recycle Bin instead of deleting for good
+- Batch rename that can be undone, and the Trash or Recycle Bin instead of deleting for good. If the
+  computer stops halfway a rename, BridgeCraft offers the old names when you next open that folder
 - Opening files in the Craft apps and in Adobe's
 - A version to try in a browser, with sample photos and nothing to install
 - `bridgecraft-mcp`, so that an AI assistant can help in the folders you allow
+- Downloads for Mac, Windows and Linux that need no other programs
+- Updates: once a day it looks whether there is a new version, and on Mac and Windows it installs it
+  when you say so. Help > "Check once a day" turns that off. [What is sent and checked](docs/UPDATES.md)
 - Help > About, with a thank-you to everyone who has written code

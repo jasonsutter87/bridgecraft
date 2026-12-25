@@ -3,6 +3,7 @@ use crate::about::about_box;
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
 use crate::commands::{Command, DIGITS};
+use crate::cut_off;
 use crate::fetch::{plan_text, KEEP_FREE};
 use crate::text::{count, file_name, keys_text};
 use crate::theme::color;
@@ -15,6 +16,7 @@ impl Bridge {
         let title = match self.forms.dialog {
             Dialog::None => return,
             Dialog::Rename => "Rename files".into(),
+            Dialog::PutBack => cut_off::title(self.cut_off_here()).into(),
             Dialog::NewFolder => "New folder".into(),
             Dialog::Bin => format!("Move to {}", discard::NAME),
             Dialog::Run => if self.forms.risky { "Could run a program" } else { "Online only" }.into(),
@@ -28,6 +30,7 @@ impl Bridge {
             ui.set_width(430.0);
             match self.forms.dialog {
                 Dialog::Rename => self.rename_box(ui, acts),
+                Dialog::PutBack => self.put_back_box(ui, acts),
                 Dialog::NewFolder => self.new_folder_box(ui, acts),
                 Dialog::Bin => self.bin_box(ui, acts),
                 Dialog::Run => self.run_box(ui, acts),
@@ -38,22 +41,6 @@ impl Bridge {
             }
         });
         if !open { acts.push(Act::Ask(Dialog::None)) }
-    }
-
-    fn rename_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        ui.horizontal(|ui| { ui.label("New name"); ui.text_edit_singleline(&mut self.forms.rename.pattern); });
-        ui.horizontal(|ui| { ui.label("Start at"); ui.add(egui::DragValue::new(&mut self.forms.rename.start).range(0..=999_999)); });
-        ui.weak("{name} is the current name, {n} counts up, {n:3} counts 001, 002…");
-        ui.separator();
-        match self.rename_plan() {
-            Err(e) => { ui.colored_label(color::REJECTED, e); }
-            Ok(s) if s.is_empty() => { ui.weak("Select some files first."); }
-            Ok(s) => {
-                first_few(ui, s.iter().map(|x| format!("{}  to  {}", file_name(&x.from), file_name(&x.to)).into()));
-                ui.add_space(6.0);
-                if ui.button(format!("Rename {}", count(s.len(), "file"))).clicked() { acts.push(Act::Rename) }
-            }
-        }
     }
 
     fn new_folder_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -73,7 +60,7 @@ impl Bridge {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             if ui.button(format!("Move to {}", discard::NAME)).clicked() { acts.push(Act::Bin) }
-            if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+            cancel(ui, acts);
         });
     }
 
@@ -86,7 +73,7 @@ impl Bridge {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             if ui.add_enabled(p.fits(), egui::Button::new("Download")).clicked() { acts.push(Act::Download) }
-            if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+            cancel(ui, acts);
         });
     }
 
@@ -102,11 +89,12 @@ impl Bridge {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             if ui.add_enabled(fits, egui::Button::new(if self.forms.risky { "Open anyway" } else { "Download and open" })).clicked() { acts.push(Act::OpenAnyway) }
-            if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+            cancel(ui, acts);
         });
     }
 }
 
+fn cancel(ui: &mut Ui, acts: &mut Vec<Act>) { if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) } }
 fn too_large(ui: &mut Ui) { ui.colored_label(color::REJECTED, format!("That doesn't fit. BridgeCraft leaves at least {} free. Select fewer files.", size_text(KEEP_FREE))); }
 
 fn streets_box(ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -114,7 +102,7 @@ fn streets_box(ui: &mut Ui, acts: &mut Vec<Act>) {
     ui.add_space(6.0);
     ui.horizontal(|ui| {
         if ui.button("Turn on").clicked() { acts.push(Act::Streets(true)) }
-        if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+        cancel(ui, acts);
     });
 }
 

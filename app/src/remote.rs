@@ -71,10 +71,10 @@ impl Remote {
         if !on {
             self.host = None;
             self.moved_on();
-            return fsutil::remove_if_there(&file);
+            return fsutil::remember(&file, false);
         }
         self.host = Some(self.listen()?);
-        fsutil::replace(&file, b"")
+        fsutil::remember(&file, true)
     }
 
     /// What assistants may know, in every window and for every assistant.

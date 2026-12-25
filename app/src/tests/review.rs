@@ -106,7 +106,7 @@ fn the_status_line_counts() {
     b.files.filter.text = "d.txt".into();
     b.files.refilter();
     b.message = "Hello".into();
-    says(&mut b, "1 item, 3 hidden by filters, 1 selected (5 bytes). Hello");
+    says(&mut b, "Hello. 1 item, 3 hidden by filters, 1 selected (5 bytes)");
 }
 
 #[test]

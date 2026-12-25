@@ -1,7 +1,7 @@
 //! Tools that change something. One runs at a time, each file is checked again
 //! right before it is touched, and renames and the Trash need a preview first.
 use crate::opening;
-use crate::plans::{Plans, What};
+use crate::plans::{Plans, What, CHANGED};
 use crate::reading::{at_most, here, tags_json, Clock, Paths};
 use crate::server::State;
 use crate::text::{self, check, clean};
@@ -150,6 +150,7 @@ impl State {
         let (files, start) = (self.files(&a.paths, MOST_FILES)?, a.start.unwrap_or(1));
         if start > u32::MAX as usize { return Err("the first number is too large".into()) }
         let steps = rename::plan(&files, &a.pattern, start)?;
+        rename::in_the_way(&steps, &self.config)?;
         // A name like "run.command" would turn a plain file into a program.
         if steps.iter().any(|s| s.from.extension().is_none() && s.to.extension().is_some()) { return Err("a file without an ending can't be given one here. Use a pattern without a dot".into()) }
         if steps.iter().all(|s| s.from == s.to) { return Err("no name would change".into()) }
@@ -159,10 +160,12 @@ impl State {
 
     pub fn rename_apply(&self, a: Apply) -> Result<Value, String> {
         let mut changes = self.turn();
+        // The plan can still be used once the old names are back.
+        if let Some(What::Rename { steps, .. }) = changes.plans.get(&a.plan) { rename::in_the_way(steps, &self.config)? }
         let What::Rename { files, pattern, start, steps } = changes.plans.take(&a.plan)? else { return Err("that plan is for the Trash".into()) };
         for f in &files { self.folders.again(f)? }
         // The folder may have changed in ways the files don't show.
-        if rename::plan(&files, &pattern, start)? != steps { return Err("files changed since the preview, so nothing was done. Make a new one".into()) }
+        if rename::plan(&files, &pattern, start)? != steps { return Err(CHANGED.into()) }
         let v = self.rename(&steps)?;
         changes.last_rename = Some(steps);
         Ok(v)
@@ -186,7 +189,7 @@ impl State {
             Some(Step { from: p.clone(), to: p.with_file_name(s.to.file_name()?) })
         });
         let known: Vec<Step> = steps.iter().cloned().chain(others).collect();
-        rename::apply(steps)?;
+        rename::apply(steps, &self.config)?;
         let mut v = json!({ "renamed": steps_json(steps) });
         if let Err(e) = Library::update(&self.library_file(), |l| l.follow(&known)) { v["warning"] = format!("collections could not be updated: {e}").into() }
         Ok(v)
@@ -210,10 +213,8 @@ impl State {
         let files = self.files(&a.paths, MOST_FILES)?;
         self.change_library(|l| {
             let name = match self.collection(l, &a.name) { Ok(n) => n, Err(_) => check("the name", &a.name, LONGEST_NAME)?.trim().to_owned() };
-            let all = l.collections.entry(name).or_default();
-            let before = all.len();
-            for f in files { if !all.contains(&f) { all.push(f) } }
-            Ok(json!({ "added": all.len() - before, "files": all.len() }))
+            let added = l.add(&name, &files);
+            Ok(json!({ "added": added, "files": l.collections[&name].len() }))
         })
     }
 
@@ -266,7 +267,7 @@ impl State {
         let What::Trash(going) = changes.plans.take(&a.plan)? else { return Err("that plan is for a rename".into()) };
         let files: Vec<PathBuf> = going.iter().map(|g| g.0.clone()).collect();
         for f in &files { self.folders.again(f)? }
-        if discard::with_sidecars(&files) != going { return Err("files changed since the preview, so nothing was done. Make a new one".into()) }
+        if discard::with_sidecars(&files) != going { return Err(CHANGED.into()) }
         let failed = discard::to_trash(&files).err();
         let (left, gone): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| f.symlink_metadata().is_ok());
         let mut v = json!({ "in_trash": gone, "not_moved": left });

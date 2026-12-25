@@ -1,19 +1,22 @@
 //! Safe file replacement: a reader sees the old bytes or the new ones, never half.
-use crate::{attributes, disk as fs, files};
+use crate::{attributes, background, disk as fs, files};
 use crate::entry::{stamp, Stamp};
 use crate::disk::{File, OpenOptions};
+use std::ffi::OsStr;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 pub use attributes::close_to_others;
 
+const OURS: &str = ".bridgecraft-";
 /// An unused hidden name beside `path`, on the same volume so rename is atomic.
 pub fn temp_beside(path: &Path) -> PathBuf {
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    path.with_file_name(format!(".bridgecraft-{}-{n}.tmp", program()))
+    path.with_file_name(format!("{OURS}{}-{n}.tmp", program()))
 }
 /// Two copies of BridgeCraft never use the same name.
 #[cfg(not(target_arch = "wasm32"))]
@@ -21,11 +24,66 @@ fn program() -> u32 { std::process::id() }
 /// In a page there is only one.
 #[cfg(target_arch = "wasm32")]
 fn program() -> u32 { 0 }
+/// The same for a file that only waits there for its new name. It carries its own, so that nobody has to guess it.
+pub fn temp_carrying(path: &Path) -> PathBuf {
+    /// Most disks allow 255 bytes in all.
+    const LONGEST: usize = 200;
+    let (stem, ending) = (path.file_stem().unwrap_or_default().to_string_lossy(), path.extension().map_or(String::new(), |e| format!(".{}", e.to_string_lossy())));
+    let Some(room) = LONGEST.checked_sub(ending.len()) else { return temp_beside(path) };
+    let kept = (0..=room.min(stem.len())).rev().find(|&n| stem.is_char_boundary(n)).unwrap_or(0);
+    let tmp = temp_beside(path);
+    let start = tmp.file_stem().unwrap_or_default().to_string_lossy();
+    path.with_file_name(format!("{start}.{}{ending}.tmp", &stem[..kept]))
+}
+/// The name inside one of those.
+pub fn carried(name: &str) -> Option<&str> {
+    let (made_by, name) = name.strip_prefix(OURS)?.strip_suffix(".tmp")?.split_once('.')?;
+    let is_number = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    made_by.split_once('-').filter(|(a, b)| is_number(a) && is_number(b) && !name.is_empty()).map(|_| name)
+}
 /// Whether a name is one of those.
-pub fn is_temporary(name: &str) -> bool { name.starts_with(".bridgecraft-") && name.ends_with(".tmp") }
+pub fn is_temporary(name: &str) -> bool { name.starts_with(OURS) && name.ends_with(".tmp") }
+
+/// This name in the folder, with a number after it if it is taken.
+pub fn free_name(folder: &Path, name: &OsStr) -> PathBuf {
+    let name = name.to_string_lossy();
+    (1..).map(|n| folder.join(with_number(&name, n))).find(|p| !is_taken(p)).unwrap_or_default()
+}
+/// The same name with a number after it. The first one has none.
+pub fn with_number(name: &str, n: usize) -> String {
+    if n == 1 { return name.into() }
+    let p = Path::new(name);
+    let ending = p.extension().map_or(String::new(), |e| format!(".{}", e.to_string_lossy()));
+    format!("{} {n}{ending}", p.file_stem().unwrap_or_default().to_string_lossy())
+}
+
+/// What a message calls a file. The whole path would push the reason out of sight.
+pub fn name_of(path: &Path) -> String { shown(&path.file_name().map_or_else(|| path.to_string_lossy(), |n| n.to_string_lossy())) }
+/// A name or path on one line of modest length, without characters that can't be seen.
+/// It loses its middle, as the end of a name often tells files apart.
+pub fn shown(name: &str) -> String {
+    const HALF: usize = 32;
+    let all: Vec<char> = name.chars().filter(|c| !unseen(*c)).collect();
+    if all.len() <= 2 * HALF { return all.into_iter().collect() }
+    all[..HALF].iter().chain(&['…']).chain(&all[all.len() - HALF + 1..]).collect()
+}
 
 pub fn remove_if_there(file: &Path) -> io::Result<()> {
     fs::remove_file(file).or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
+}
+
+/// Keeps a yes or no: an empty file that is there or not. Makes its folder if need be.
+pub fn remember(file: &Path, yes: bool) -> io::Result<()> {
+    if !yes { return remove_if_there(file) }
+    if let Some(d) = file.parent() { fs::create_dir_all(d)? }
+    replace(file, b"")
+}
+
+/// Looks a second time if the first one fails. On Windows a file has no name for a moment
+/// while another program saves it, and then it only seems to be gone.
+pub fn twice<T, E>(mut look: impl FnMut() -> Result<T, E>) -> Result<T, E> {
+    const MOMENT: Duration = Duration::from_millis(5);
+    look().or_else(|_| { background::pause(MOMENT); look() })
 }
 
 /// Whether something has this name, if only a link that leads nowhere.
@@ -144,6 +202,23 @@ pub fn unseen(c: char) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_name_in_a_message_leaves_room_for_the_rest() {
+        assert_eq!(name_of(Path::new("/a/IMG 1.jpg")), "IMG 1.jpg");
+        assert_eq!(name_of(Path::new("a\nb\u{202e}gpj.exe")), "abgpj.exe");
+        let long = name_of(Path::new(&format!("{}_0042.jpg", "é".repeat(240))));
+        assert!(long.chars().count() == 64 && long.ends_with("_0042.jpg"), "{long}");
+    }
+    #[test]
+    fn a_file_that_is_gone_for_a_moment_is_found() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("a");
+        let mut looks = 0;
+        let mut look = || { looks += 1; if looks == 2 { fs::write(&p, "back").unwrap() } fs::read_to_string(&p) };
+        assert_eq!(twice(&mut look).unwrap(), "back");
+        assert!(twice(|| fs::read(d.path().join("none"))).is_err());
+        assert_eq!(looks, 2);
+    }
     #[test]
     fn a_rename_never_replaces_what_is_there() {
         for rename in [rename_new, rename_carefully] {

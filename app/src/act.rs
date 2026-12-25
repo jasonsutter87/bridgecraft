@@ -19,8 +19,10 @@ pub enum Act {
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
     Sort(SortBy, bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
-    Rename, UndoRename, NewFolder(String), Bin,
+    Rename, UndoRename, PutBack, KeepNames, NewFolder(String), Bin,
     Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
+    /// Look for a new version now, install it, or look by itself from now on.
+    LookForUpdates, UpdateNow, AutoUpdates(bool),
     /// The photos of a hotspot and where it is, and whether they come on top of those picked before.
     PickPlace(Vec<usize>, Flat, bool),
     MapZoom(f64), MapPan([f64; 2]), MapFit, MapTo(Flat),
@@ -67,6 +69,9 @@ impl Bridge {
             Act::View(v) => { (self.look.view, self.look.reveal) = (v, true); self.remote.moved_on() }
             Act::Hidden(on) => self.show_hidden(on),
             Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
+            Act::LookForUpdates => self.look_for_updates(),
+            Act::UpdateNow => self.update_now(),
+            Act::AutoUpdates(on) => self.update_by_itself(on),
             Act::Locations(l) => if let Err(e) = self.remote.share_locations(l) { self.message = format!("Couldn't change what assistants see: {e}") },
             Act::Streets(on) => {
                 self.forms.dialog = Dialog::None;
@@ -85,10 +90,9 @@ impl Bridge {
             Act::AddTo(n) => self.add_to(&n),
             Act::TakeOut => self.take_out(),
             Act::DeleteCollection(n) => self.delete_collection(n),
-            Act::Rename => match self.rename_plan() {
-                Ok(s) => self.run_rename(s, false),
-                Err(e) => self.message = e,
-            },
+            Act::Rename => self.rename_selected(),
+            Act::PutBack => self.put_names_back(),
+            Act::KeepNames => self.keep_names(),
             Act::UndoRename => if !self.undo.is_empty() { self.run_rename(self.undo.clone(), true) },
         }
     }
@@ -110,20 +114,19 @@ impl Bridge {
     pub fn in_folder(&self) -> bool { matches!(self.history.place, Place::Folder(_)) }
     /// Not in one that doesn't answer.
     pub fn can_add_folder(&self) -> bool { self.in_folder() && self.opening.is_none() && self.trouble.is_none() }
-    pub fn rename_plan(&self) -> Result<Vec<rename::Step>, String> {
-        rename::plan(&self.files.selected_files(), &self.forms.rename.pattern, self.forms.rename.start)
-    }
 
     /// Files that are online only stay as they are: they may have tags we can't see.
     fn tag(&mut self, edit: Edit) {
+        if self.putting_back.is_some() && self.still_saving() { return }
         let files: Vec<(PathBuf, bool)> = self.files.selection().filter(|e| e.kind != Kind::Folder).map(|e| (e.path.clone(), e.online_only || e.sidecar_online_only)).collect();
         let away = files.iter().filter(|f| f.1).count();
         if away > 0 { self.message = format!("{} online only and can't be tagged. Download {} first", if away == 1 { "1 file is".into() } else { format!("{away} files are") }, if away == 1 { "it" } else { "them" }) }
         for (p, away) in files { if !away { self.tagger.edit(p, edit.clone()) } }
     }
 
-    /// Files mustn't move while their tags are being saved.
-    fn still_saving(&mut self) -> bool {
+    /// Files mustn't move while their tags are being saved, nor while they move already.
+    pub fn still_saving(&mut self) -> bool {
+        if self.putting_back.is_some() { self.message = "The old names are still being put back. Try again in a moment.".into(); return true }
         let saving = self.tagger.pending > 0;
         if saving { self.message = "Still saving tags. Try again in a moment.".into() }
         saving
@@ -194,42 +197,40 @@ impl Bridge {
         self.keep_reviewing();
     }
 
-    fn run_rename(&mut self, steps: Vec<rename::Step>, undoing: bool) {
+    pub fn run_rename(&mut self, steps: Vec<rename::Step>, undoing: bool) {
         if self.still_saving() { return }
-        if let Err(e) = rename::apply(&steps) { self.message = format!("Nothing was renamed: {e}"); self.load(); return }
+        if let Err(e) = rename::apply(&steps, &self.config) { self.load(); self.message = e; return }
         self.files.follow(&steps);
         self.files.selected = steps.iter().map(|s| s.to.clone()).collect();
         self.message = format!("{} {}", if undoing { "Restored" } else { "Renamed" }, count(steps.len(), "file"));
-        self.change_library(|l| l.follow(&steps));
         self.undo = if undoing { vec![] } else { rename::undo(&steps) };
+        self.change_library(move |l| l.follow(&steps));
         self.forms.dialog = Dialog::None;
         self.load();
     }
 
     fn toggle_favorite(&mut self, p: PathBuf) {
         let had = self.library.favorites.contains(&p);
-        self.change_library(|l| { l.favorites.retain(|f| *f != p); if !had { l.favorites.push(p.clone()) } });
+        self.change_library(move |l| { l.favorites.retain(|f| *f != p); if !had { l.favorites.push(p.clone()) } });
     }
 
     /// Makes the collection if there is none by that name.
     fn add_to(&mut self, name: &str) {
         let files = self.files.selected_files();
-        self.change_library(|l| {
-            let c = l.collections.entry(name.into()).or_default();
-            for f in &files { if !c.contains(f) { c.push(f.clone()) } }
-        });
+        let name = name.to_owned();
+        self.change_library(move |l| { l.add(&name, &files); });
     }
 
     fn take_out(&mut self) {
         let Place::Collection(n) = self.history.place.clone() else { return };
         let going = self.files.selected.clone();
-        self.change_library(|l| if let Some(c) = l.collections.get_mut(&n) { c.retain(|p| !going.contains(p)) });
+        self.change_library(move |l| if let Some(c) = l.collections.get_mut(&n) { c.retain(|p| !going.contains(p)) });
         self.load();
     }
 
     fn delete_collection(&mut self, name: String) {
-        self.change_library(|l| { l.collections.remove(&name); });
-        let gone = Place::Collection(name);
+        let gone = Place::Collection(name.clone());
+        self.change_library(move |l| { l.collections.remove(&name); });
         self.history.forget(&gone);
         if self.history.place == gone { self.history.place = Place::Folder(self.home.clone()); self.enter() }
     }

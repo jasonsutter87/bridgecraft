@@ -2,6 +2,7 @@
 mod client;
 use bridgecraft_core::library::Library;
 use bridgecraft_core::meta::{self, sidecar, Edit};
+use bridgecraft_core::rename;
 use client::{picture, place, Client, Place, OLD};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -120,6 +121,20 @@ fn three(p: &Place) -> Vec<PathBuf> {
     let files: Vec<_> = ["a.jpg", "b.jpg", "c.cr3"].iter().map(|n| p.picture(n)).collect();
     meta::edit(&files[2], &[Edit::Rating(4)]).unwrap();
     files
+}
+
+/// A preview made before can still be used once the old names are back.
+#[test]
+fn a_rename_that_was_cut_off_is_in_the_way_and_uses_up_no_plan() {
+    let p = place();
+    let files = three(&p);
+    let mut c = p.start(OLD);
+    let v = c.ok("rename_preview", json!({ "paths": [files[2]], "pattern": "trip" }));
+    let swap = [(&files[0], "b.jpg"), (&files[1], "a.jpg")].map(|(f, to)| rename::Step { from: f.clone(), to: f.with_file_name(to) });
+    rename::stop_after(2, &swap, &p.home).unwrap();
+    for (tool, about) in [("rename_preview", json!({ "paths": [files[2]], "pattern": "x" })), ("rename_apply", json!({ "plan": v["plan"] }))] { assert!(c.refused(tool, about).contains("cut off"), "{tool}") }
+    rename::put_back(&rename::cut_off(&p.inside, &[], &p.home).unwrap(), &p.home).unwrap();
+    assert_eq!(c.ok("rename_apply", json!({ "plan": v["plan"] }))["renamed"], v["renames"]);
 }
 
 #[test]

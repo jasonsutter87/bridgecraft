@@ -82,6 +82,7 @@ impl Bridge {
         Panel::bottom("status").frame(block(Margin::symmetric(8, 3))).show_separator_line(false).exact_size(36.0).show(ui, |ui| self.status(ui, acts));
         egui::CentralPanel::default().frame(block(PAD)).show(ui, |ui| {
             self.header(ui, acts);
+            self.cut_off_line(ui, acts);
             ui.add_space(6.0);
             self.content(ui, acts);
         });
@@ -171,10 +172,14 @@ impl Bridge {
     fn collections(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         for (n, files) in &self.library.collections {
             let here = self.history.place == Place::Collection(n.clone());
-            let r = wide_row(ui, (Icon::Collection, None), n, &files.len().to_string(), here).on_hover_text(n);
+            // Its menu belongs to its name, not to its place in the list, which can change.
+            let r = ui.scope_builder(egui::UiBuilder::new().scope_id(ui.scope_id().with(n)), |ui| wide_row(ui, (Icon::Collection, None), n, &files.len().to_string(), here)).inner.on_hover_text(n);
             if r.clicked() { acts.push(Act::Go(Place::Collection(n.clone()))) }
             r.context_menu(|ui| {
-                if ui.button("Delete collection").on_hover_text("Your files stay where they are").clicked() { acts.push(Act::DeleteCollection(n.clone())); ui.close() }
+                // It can't be undone, so it takes a second click.
+                ui.menu_button("Delete collection", |ui| {
+                    if ui.button("Delete it, and leave the files").clicked() { acts.push(Act::DeleteCollection(n.clone())); ui.close() }
+                });
             });
         }
         ui.add_space(6.0);

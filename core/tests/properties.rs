@@ -179,13 +179,13 @@ proptest! {
         let all = || fs::read_dir(&*d).unwrap().map(|e| e.unwrap().path()).map(|p| { let b = fs::read(&p).unwrap(); (p, b) }).collect::<BTreeMap<_, _>>();
         let before = all();
         let Ok(steps) = rename::plan(&files, pattern, start) else { return Ok(()) };
-        rename::apply(&steps).unwrap();
+        apply(&steps).unwrap();
         for (i, s) in steps.iter().enumerate() {
             prop_assert_eq!(fs::read_to_string(&s.to).unwrap(), i.to_string());
             prop_assert_eq!(meta::read(&s.to).unwrap().rating, if tagged >> i & 1 == 1 { (i % 5) as i8 + 1 } else { 0 });
         }
         prop_assert_eq!(all().len(), before.len());
-        rename::apply(&rename::undo(&steps)).unwrap();
+        apply(&rename::undo(&steps)).unwrap();
         prop_assert_eq!(all(), before);
     }
 

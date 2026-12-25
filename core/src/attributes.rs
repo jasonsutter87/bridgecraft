@@ -54,6 +54,21 @@ pub fn listed_as_online_only(attributes: u32) -> bool {
     const RECALL_ON_OPEN: u32 = 0x4_0000;
     attributes & RECALL_ON_OPEN != 0
 }
+/// The number a file has on its disk, which stays when it gets another name. Asking downloads nothing.
+#[cfg(unix)]
+pub fn number_of(_: &Path, m: &Metadata) -> Option<u64> { Some(std::os::unix::fs::MetadataExt::ino(m)) }
+#[cfg(windows)]
+pub fn number_of(file: &Path, _: &Metadata) -> Option<u64> {
+    use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
+    use windows::Win32::{Foundation::HANDLE, Storage::FileSystem::*};
+    let how = FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_OPEN_NO_RECALL;
+    let open = OpenOptions::new().access_mode(0).custom_flags(how.0).open(file).ok()?;
+    let mut about = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: the file is open until this returns, and `about` is of the type that is filled in.
+    unsafe { GetFileInformationByHandle(HANDLE(open.as_raw_handle()), &mut about) }.ok()?;
+    Some(u64::from(about.nFileIndexHigh) << 32 | u64::from(about.nFileIndexLow))
+}
+
 /// The file that opening this one would fetch: itself, or what it leads to as a link.
 #[cfg(windows)]
 pub fn recalled(file: &Path) -> Option<std::path::PathBuf> { with_mark(file, listed_as_online_only) }
@@ -120,12 +135,15 @@ pub fn mount_points() -> Vec<std::path::PathBuf> {
     }).collect()
 }
 
+/// A path the way that the system's own functions take it.
+#[cfg(unix)]
+fn c_name(p: &Path) -> io::Result<std::ffi::CString> { Ok(std::ffi::CString::new(std::os::unix::ffi::OsStrExt::as_bytes(p.as_os_str()))?) }
+
 /// How many bytes the disk of this folder still has room for.
 #[cfg(unix)]
 #[allow(clippy::unnecessary_cast)] // the types differ between systems
 pub fn room(folder: &Path) -> Option<u64> {
-    use std::os::unix::ffi::OsStrExt;
-    let name = std::ffi::CString::new(folder.as_os_str().as_bytes()).ok()?;
+    let name = c_name(folder).ok()?;
     let mut about = std::mem::MaybeUninit::<libc::statvfs>::zeroed();
     // SAFETY: the name is live and zero-ended, and all zeros is a valid record, should the call fail.
     let about = unsafe { if libc::statvfs(name.as_ptr(), about.as_mut_ptr()) != 0 { return None } about.assume_init() };
@@ -175,6 +193,13 @@ pub fn as_private(new: &mut OpenOptions, old: &Metadata) {
     use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
     new.mode(old.permissions().mode());
 }
+/// Windows keeps marks such as Hidden in the file itself.
+#[cfg(windows)]
+pub fn as_private(new: &mut OpenOptions, old: &Metadata) {
+    use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+    const HIDDEN_SYSTEM_ARCHIVE: u32 = 0x2 | 0x4 | 0x20;
+    new.attributes(old.file_attributes() & HIDDEN_SYSTEM_ARCHIVE);
+}
 /// For what only this user should read. On Windows the user's own folder sees to that.
 pub fn for_us_only(new: &mut OpenOptions) {
     #[cfg(unix)]
@@ -190,14 +215,6 @@ pub fn close_to_others(path: &Path) {
       let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)); }
     #[cfg(windows)]
     { let _ = path; }
-}
-
-/// Windows keeps marks such as Hidden in the file itself.
-#[cfg(windows)]
-pub fn as_private(new: &mut OpenOptions, old: &Metadata) {
-    use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
-    const HIDDEN_SYSTEM_ARCHIVE: u32 = 0x2 | 0x4 | 0x20;
-    new.attributes(old.file_attributes() & HIDDEN_SYSTEM_ARCHIVE);
 }
 
 /// Copies them to the new file before it takes the old one's place. Not every
@@ -241,20 +258,49 @@ pub fn swap(new: &Path, old: &Path) -> io::Result<()> {
     std::fs::rename(new, old)
 }
 
+/// Whether something is a folder that only this person can look into. On Windows the folder around it sees to that.
+pub fn is_only_ours(m: &Metadata) -> bool {
+    #[cfg(unix)]
+    // SAFETY: this only asks who we are.
+    let ours = { use std::os::unix::fs::MetadataExt; m.uid() == unsafe { libc::geteuid() } && m.mode() & 0o077 == 0 };
+    #[cfg(not(unix))]
+    let ours = true;
+    m.is_dir() && ours
+}
+
+/// Puts `new` in the place of `at`, whose file then has the name `kept`. A second name first,
+/// so that `at` always leads to one of the two, however this ends. Windows' own way of doing
+/// this, ReplaceFileW, leaves nothing there if the program ends in the middle.
+pub fn swap_and_keep(new: &Path, at: &Path, kept: &Path) -> io::Result<()> {
+    // Disks without second names, such as a USB stick's, are a moment without the file.
+    if std::fs::hard_link(at, kept).is_err() { std::fs::rename(at, kept)? }
+    std::fs::rename(new, at).inspect_err(|_| { let _ = std::fs::rename(kept, at); })
+}
+
 /// Gives a file or folder a new name, and fails if anything already has it: a
 /// link that leads nowhere too, and a file that appeared a moment ago.
 /// `Unsupported` if this disk or system has no way to promise that.
+#[cfg(target_os = "macos")]
+pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> { rename_as(from, to, libc::RENAME_EXCL) }
+#[cfg(target_os = "linux")]
+pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> { rename_as(from, to, libc::RENAME_NOREPLACE) }
+
+/// Swaps two folders or files in one step, so that both names always lead to something.
+#[cfg(target_os = "macos")]
+pub fn exchange(a: &Path, b: &Path) -> io::Result<()> { rename_as(a, b, libc::RENAME_SWAP) }
+#[cfg(not(target_os = "macos"))]
+pub fn exchange(_: &Path, _: &Path) -> io::Result<()> { Err(io::ErrorKind::Unsupported.into()) }
+
+/// The system's own rename, told how. `Unsupported` if this disk or system can't do it that way.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
-    use std::os::unix::ffi::OsStrExt;
-    let text = |p: &Path| std::ffi::CString::new(p.as_os_str().as_bytes());
-    let (from, to) = (text(from)?, text(to)?);
+fn rename_as(from: &Path, to: &Path, how: libc::c_uint) -> io::Result<()> {
+    let (from, to) = (c_name(from)?, c_name(to)?);
     // SAFETY: both names are live, zero-ended strings.
     #[cfg(target_os = "macos")]
-    let done = unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_EXCL) };
+    let done = unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), how) };
     // SAFETY: the same, and the names are taken as they are.
     #[cfg(target_os = "linux")]
-    let done = unsafe { libc::syscall(libc::SYS_renameat2, libc::AT_FDCWD, from.as_ptr(), libc::AT_FDCWD, to.as_ptr(), libc::RENAME_NOREPLACE) };
+    let done = unsafe { libc::syscall(libc::SYS_renameat2, libc::AT_FDCWD, from.as_ptr(), libc::AT_FDCWD, to.as_ptr(), how) };
     if done == 0 { return Ok(()) }
     let e = io::Error::last_os_error();
     let cannot = e.raw_os_error().is_some_and(|n| n == libc::EINVAL || n == libc::ENOTSUP || n == libc::ENOSYS);
@@ -327,5 +373,21 @@ mod tests {
         if std::os::windows::fs::symlink_file(&file, &one).is_err() { return }
         std::os::windows::fs::symlink_file("one.jpg", &two).unwrap();
         assert!(with_mark(&two, hidden).is_some_and(|p| p.ends_with("c.jpg")));
+    }
+}
+
+#[cfg(all(test, any(target_os = "macos", target_os = "linux")))]
+mod rename_tests {
+    use super::*;
+
+    /// fsutil has another way for such a disk, so it has to know.
+    #[test]
+    fn a_way_that_the_system_doesnt_know_is_unsupported() {
+        let d = tempfile::tempdir().unwrap();
+        let (a, b) = (d.path().join("a"), d.path().join("b"));
+        std::fs::write(&a, "a").unwrap();
+        assert_eq!(rename_as(&a, &b, libc::c_uint::MAX).unwrap_err().kind(), io::ErrorKind::Unsupported);
+        assert_eq!(rename_as(&b, &a, 0).unwrap_err().kind(), io::ErrorKind::NotFound);
+        assert!(a.exists());
     }
 }

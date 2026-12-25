@@ -1,6 +1,5 @@
 //! The street map from the internet. Off until the person turns it on, and nothing
-//! here asks for anything before that. This is the only part of BridgeCraft that
-//! uses the network.
+//! here asks for anything before that.
 //!
 //! It follows OpenStreetMap's rules for its map pictures, at
 //! operations.osmfoundation.org/policies/tiles: we say who we are, keep pictures as
@@ -18,7 +17,6 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use std::{fs, io};
 
 const SERVER: &str = "https://tile.openstreetmap.org";
-const WHO_WE_ARE: &str = concat!("BridgeCraft/", env!("CARGO_PKG_VERSION"), " (+https://github.com/jasonsutter87/bridgecraft)");
 pub const CREDIT: (&str, &str) = ("© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright");
 pub const REPORT: (&str, &str) = ("Report a map issue", "https://www.openstreetmap.org/fixthemap");
 
@@ -48,7 +46,7 @@ pub type Web = Arc<dyn Fn(&Asked) -> Result<Answer, Trouble> + Send + Sync>;
 pub fn internet() -> Web {
     static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
     Arc::new(|a| {
-        let mut q = AGENT.get_or_init(agent).get(&a.url);
+        let mut q = AGENT.get_or_init(|| crate::net::agent("image/png", LONGEST)).get(&a.url);
         for (name, value) in [("If-None-Match", &a.etag), ("If-Modified-Since", &a.modified)] { if !value.is_empty() { q = q.header(name, value) } }
         let mut r = q.call().map_err(|_| Trouble::Failed)?;
         let body = match r.status().as_u16() {
@@ -60,19 +58,6 @@ pub fn internet() -> Web {
         let said = |name: &str| r.headers().get(name).and_then(|v| v.to_str().ok()).unwrap_or_default().to_owned();
         Ok(Answer { body, etag: said("etag"), modified: said("last-modified"), cache_control: said("cache-control"), age: said("age") })
     })
-}
-
-fn agent() -> ureq::Agent {
-    let trusted: Vec<_> = rustls_native_certs::load_native_certs().certs.iter().map(|c| ureq::tls::Certificate::from_der(c).to_owned()).collect();
-    // Set aside by its makers for having no post-quantum keys. That guards secrets for
-    // decades; these are public maps, and the other choice is a large library in C.
-    #[allow(deprecated)]
-    let locks = rustls::crypto::ring::default_provider();
-    let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::new_with_certs(&trusted))
-        .unversioned_rustls_crypto_provider(Arc::new(locks)).build();
-    ureq::Agent::config_builder().tls_config(tls).https_only(true).max_redirects(0).http_status_as_error(false)
-        .timeout_global(Some(LONGEST)).timeout_connect(Some(LONGEST / 2)).user_agent(WHO_WE_ARE).accept("image/png")
-        .max_idle_connections_per_host(WORKERS).build().new_agent()
 }
 
 /// How long an answer may be used without asking again. None if it mustn't be kept.
@@ -159,13 +144,12 @@ impl Shelf {
     /// Keeps nothing from now on, and deletes what there is.
     fn close(&self) -> io::Result<()> {
         *self.open.lock().unwrap() = false;
-        // A save that was cut short leaves a file as well.
-        let unfinished = |n: &str| n.starts_with(".bridgecraft-") && n.ends_with(".tmp");
         // Another window may still add one, until the folder is gone.
         for _ in 0..3 {
             // One that can't even be listed may still hold some.
-            if is_real_folder(&self.folder) { fs::read_dir(&self.folder).map(drop).or_else(missing_is_fine)? }
-            for (_, _, file) in self.ours(unfinished) { fs::remove_file(file).or_else(missing_is_fine)? }
+            if is_real_folder(&self.folder) { fs::read_dir(&self.folder).map(drop).or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) })? }
+            // A save that was cut short leaves a file as well.
+            for (_, _, file) in self.ours(fsutil::is_temporary) { fsutil::remove_if_there(&file)? }
             if !is_real_folder(&self.folder) || fs::remove_dir(&self.folder).is_ok() { break }
         }
         Ok(())
@@ -185,8 +169,6 @@ fn is_square(name: &str) -> bool {
 
 /// What a server calls its picture is sent back to it, so it must fit in one line.
 fn plain(s: &str) -> String { if s.len() <= 200 && s.bytes().all(|b| (0x20..0x7F).contains(&b)) { s.into() } else { String::new() } }
-
-fn missing_is_fine(e: io::Error) -> io::Result<()> { if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) } }
 
 /// Only a PNG of exactly the right size.
 fn decode(png: &[u8]) -> Option<ColorImage> {
@@ -269,14 +251,14 @@ impl Streets {
         let file = consent(&self.config);
         if on {
             if !self.is_on() { self.on = None }
-            fs::create_dir_all(&self.config).and_then(|_| fsutil::replace(&file, b"")).map_err(|e| format!("Couldn't turn the street map on: {e}"))?;
+            fsutil::remember(&file, true).map_err(|e| format!("Couldn't turn the street map on: {e}"))?;
             if self.on.is_none() { self.on = Some(self.start(ctx)) }
             return Ok(());
         }
         // The pictures first: they should go even if the choice can't be saved.
         let shelf = self.on.take().map_or_else(|| Arc::new(Shelf::new(&self.config)), |o| o.shelf);
         let emptied = shelf.close();
-        fs::remove_file(file).or_else(missing_is_fine).map_err(|e| format!("The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {e}"))?;
+        fsutil::remember(&file, false).map_err(|e| format!("The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {e}"))?;
         // Until now, another window could still keep some.
         emptied.and_then(|_| shelf.close()).map_err(|e| format!("The street map is off, but some of its pictures couldn't be deleted: {e}"))
     }
@@ -485,18 +467,6 @@ mod tests {
     #[test]
     fn only_https_is_used() {
         assert_eq!(internet()(&Asked { url: "http://127.0.0.1:1/".into(), ..Default::default() }).unwrap_err(), Trouble::Failed);
-        assert!(matches!(agent().get("http://127.0.0.1:1/").call(), Err(ureq::Error::RequireHttpsOnly(_))));
         assert!(SERVER.starts_with("https://"));
-    }
-
-    #[test]
-    fn nothing_else_in_the_app_uses_the_network() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        for part in ["core/src", "core/src/meta", "app/src", "mcp/src"] {
-            for f in fs::read_dir(root.join(part)).unwrap().flatten().map(|f| f.path()).filter(|f| f.is_file() && !f.ends_with("streets.rs")) {
-                let text = fs::read_to_string(&f).unwrap();
-                for way in ["ureq", "TcpStream", "UdpSocket", "to_socket_addrs", "rustls"] { assert!(!text.contains(way), "{way} in {}", f.display()) }
-            }
-        }
     }
 }
