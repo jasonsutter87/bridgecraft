@@ -20,7 +20,7 @@ esac
 tools=$(mktemp -d); trap 'rm -rf "${tools:?}"' EXIT
 fetch() { curl -fsSL --retry 3 "$1" -o "$2"; echo "$3  $2" | sha256sum -c --quiet -; } # address, file, SHA-256
 
-cargo build --release --locked -p bridgecraft -p bridgecraft-mcp
+packaging/build.sh
 rm -rf target/linux; mkdir -p target/linux
 cp target/release/bridgecraft target/release/bridgecraft-mcp target/linux/
 strip target/linux/bridgecraft target/linux/bridgecraft-mcp

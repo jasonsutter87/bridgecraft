@@ -10,7 +10,7 @@ version=$(python3 packaging/release.py version)
 app=target/BridgeCraft.app
 rm -rf "${app:?}" target/icon.iconset
 targets=(); [ -z "${UNIVERSAL:-}" ] || targets=(aarch64-apple-darwin x86_64-apple-darwin)
-cargo build --release --locked -p bridgecraft -p bridgecraft-mcp ${targets[@]+"${targets[@]/#/--target=}"} "$@"
+packaging/build.sh ${targets[@]+"${targets[@]/#/--target=}"} "$@"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" target/icon.iconset
 program() { # name, and its name in the app
   if [ ${#targets[@]} = 0 ]; then cp "target/release/$1" "$app/Contents/MacOS/$2"

@@ -4,8 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 target=x86_64-pc-windows-msvc
-# So that it needs no Visual C++ to be installed.
-RUSTFLAGS="-C target-feature=+crt-static" cargo build --release --locked --target $target -p bridgecraft -p bridgecraft-mcp "$@"
+packaging/build.sh --target $target "$@"
 out=target/BridgeCraft
 rm -rf "${out:?}"; mkdir -p "$out"
 cp target/$target/release/bridgecraft.exe "$out/BridgeCraft.exe"
