@@ -15,7 +15,7 @@ pub(super) struct Op { pub copy: bool, pub from: String, pub to: String }
 
 /// What a rename does in one folder.
 #[derive(Debug, Default)]
-pub(super) struct Part { pub ops: Vec<Op>, /** To delete once everything worked. */ pub spare: Vec<PathBuf> }
+pub(super) struct Part { pub ops: Vec<Op>, /** To delete once everything worked. */ pub spare: Vec<String> }
 
 /// A file on its way, or a copy that was made to go there.
 struct Leg { from: PathBuf, to: PathBuf, is_side: bool }
@@ -35,15 +35,15 @@ fn part(moves: Vec<Move>) -> Result<Part, String> {
             How::Move => legs.push(Leg { from: m.from, to: m.to, is_side }),
             // Copies first, while what they are made from is still there.
             How::Copy => { let made = temp_carrying(&m.from); part.ops.push(op(true, &m.from, &made)?); legs.push(Leg { from: made, to: m.to, is_side }) }
-            How::Drop => { let away = temp_carrying(&m.from); part.spare.push(away.clone()); legs.push(Leg { from: m.from, to: away, is_side }) }
+            How::Drop => { let away = temp_carrying(&m.from); part.spare.push(name(&away)?); legs.push(Leg { from: m.from, to: away, is_side }) }
         }
     }
     for (from, to) in Walk::new(&legs).all() { part.ops.push(op(false, &from, &to)?) }
     Ok(part)
 }
 
+fn name(p: &Path) -> Result<String, String> { p.file_name().and_then(|n| n.to_str()).map(str::to_owned).ok_or_else(|| "a file name is not readable text".into()) }
 fn op(copy: bool, from: &Path, to: &Path) -> Result<Op, String> {
-    let name = |p: &Path| p.file_name().and_then(|n| n.to_str()).map(str::to_owned).ok_or("a file name is not readable text");
     Ok(Op { copy, from: name(from)?, to: name(to)? })
 }
 

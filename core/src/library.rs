@@ -66,8 +66,8 @@ impl Library {
     }
 }
 
-/// BridgeCraft's own folder. Which folders someone uses is nobody else's business.
-fn make_home(file: &Path) -> Result<(), String> {
+/// Makes the folder for one of BridgeCraft's own files. Which folders someone uses is nobody else's business.
+pub(crate) fn make_home(file: &Path) -> Result<(), String> {
     let Some(d) = file.parent().filter(|d| !fs::is_dir(d)) else { return Ok(()) };
     fs::create_dir_all(d).map_err(|e| e.to_string())?;
     attributes::close_to_others(d);
@@ -76,7 +76,7 @@ fn make_home(file: &Path) -> Result<(), String> {
 
 /// Waits until no other copy is changing the library. The turn ends when this is
 /// dropped, or when the program ends for any reason.
-fn turn(file: &Path) -> Result<Option<File>, String> {
+pub(crate) fn turn(file: &Path) -> Result<Option<File>, String> {
     const PATIENCE: Duration = Duration::from_secs(3);
     let start = Instant::now();
     make_home(file)?;
@@ -122,9 +122,10 @@ impl Place {
 
 impl Source {
     /// The same as `list`, and a rename that was cut off if this is a folder with one.
-    pub fn open(&self, with_hidden: bool) -> io::Result<(Vec<Entry>, Option<CutOff>)> {
+    /// `home` is BridgeCraft's own folder.
+    pub fn open(&self, with_hidden: bool, home: &Path) -> io::Result<(Vec<Entry>, Option<CutOff>)> {
         let Source::Folder(p) = self else { return self.list(with_hidden).map(|all| (all, None)) };
-        entry::list_all(p, with_hidden).map(|(all, ours)| (all, rename::cut_off(p, &ours)))
+        entry::list_all(p, with_hidden).map(|(all, ours)| (all, rename::cut_off(p, &ours, home)))
     }
     /// What is there now, in no particular order, and with hidden files if asked for.
     /// A collection skips files that are gone.

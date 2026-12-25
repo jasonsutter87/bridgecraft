@@ -35,7 +35,7 @@ pub struct Branch { pub folders: Vec<PathBuf>, pub note: &'static str, stale: bo
 type Asked = (bool, Receiver<Option<Vec<PathBuf>>>);
 
 /// Runs `work` on a thread of its own, since any of them may get stuck.
-fn away<T: Send + 'static>(ctx: &egui::Context, work: impl FnOnce() -> T + Send + 'static) -> Receiver<T> {
+pub fn away<T: Send + 'static>(ctx: &egui::Context, work: impl FnOnce() -> T + Send + 'static) -> Receiver<T> {
     let (send, answer) = mpsc::channel();
     let ctx = ctx.clone();
     // Without a thread, `send` is dropped, which reads as a failure.
@@ -69,10 +69,11 @@ impl Bridge {
         let root = place.as_ref().and_then(|p| self.drives.root_of(p));
         // This text can stay, also while a picture is taken for an assistant.
         let name = root.as_ref().and_then(|r| self.drives.get(r)).map_or(String::new(), |d| d.plain_label());
+        let config = self.config.clone();
         let answer = away(&self.ctx, move || {
             let away = |r: &PathBuf| not_ready(&drives, r);
             if root == place && root.as_ref().is_some_and(away) { return Err(not_ready_text(&name)) }
-            what.open(with_hidden).map_err(|e| if root.as_ref().is_some_and(away) { not_ready_text(&name) } else { format!("Can't open {}: {e}", short(&place.unwrap_or_default().to_string_lossy())) })
+            what.open(with_hidden, &config).map_err(|e| if root.as_ref().is_some_and(away) { not_ready_text(&name) } else { format!("Can't open {}: {e}", short(&place.unwrap_or_default().to_string_lossy())) })
         });
         Opening { source, with_hidden, since: Instant::now(), answer }
     }

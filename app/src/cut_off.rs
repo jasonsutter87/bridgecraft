@@ -1,13 +1,31 @@
 //! When a rename was cut off, say because the computer lost power, some files are left with
-//! a new name, or hidden halfway. Whoever opens that folder next can put the old names back.
+//! a new name, or hidden halfway. Opening that folder again offers to put the old names back.
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
-use crate::text::{count, short};
-use crate::widgets::first_few;
-use bridgecraft_core::fsutil::is_temporary;
+use crate::opening::away;
+use crate::text::count;
+use bridgecraft_core::background;
+use bridgecraft_core::fsutil::{is_temporary, shown};
 use bridgecraft_core::library::Place;
 use bridgecraft_core::rename::{self, CutOff};
-use eframe::egui::Ui;
+use eframe::egui::{Label, ScrollArea, TextStyle, Ui};
+use std::path::Path;
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::time::Duration;
+
+/// Names that are on their way back, on a thread of their own.
+pub type PuttingBack = Receiver<Result<&'static str, String>>;
+
+/// What the window and the button that opens it are called.
+pub fn title(c: Option<&CutOff>) -> &'static str { if c.is_none_or(|c| c.is_known) { "Put the old names back" } else { "Show hidden files again" } }
+
+fn change_text((now, then): &(String, Option<String>)) -> String {
+    match then {
+        None => format!("{}  (a copy of tags, goes away)", shown(now)),
+        Some(then) if is_temporary(now) => format!("{}  (hidden now)", shown(then)),
+        Some(then) => format!("{}  to  {}", shown(now), shown(then)),
+    }
+}
 
 impl Bridge {
     /// The one in the open folder, if there is one.
@@ -15,31 +33,58 @@ impl Bridge {
 
     /// A line above the files, for as long as it matters.
     pub fn cut_off_line(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        if self.cut_off_here().is_none() { return }
+        let Some(c) = self.cut_off_here() else { return };
         ui.add_space(6.0);
         ui.horizontal_wrapped(|ui| {
-            ui.label("A rename in this folder was cut off before it was done.");
-            if ui.button("Put the old names back…").clicked() { acts.push(Act::Ask(Dialog::PutBack)) }
+            ui.label(if c.is_known { "A rename in this folder was cut off before it was done." } else { "Some files here are hidden, since a rename was cut off." });
+            if ui.button(format!("{}…", title(Some(c)))).clicked() { acts.push(Act::Ask(Dialog::PutBack)) }
         });
     }
 
+    /// Lists every change, those to tag files too.
     pub fn put_back_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        const TALLEST: f32 = 220.0;
         let Some(c) = self.cut_off_here() else { return acts.push(Act::Ask(Dialog::None)) };
-        ui.label(if c.names.is_empty() { "Only tag files were renamed so far. Put their old names back?".into() } else { format!("Give {} the old name back?", count(c.names.len(), "file")) });
-        first_few(ui, c.names.iter().map(|(now, was)| if is_temporary(now) { format!("{}  (hidden now)", short(was)) } else { format!("{}  to  {}", short(now), short(was)) }.into()));
-        ui.weak("Tags stay with their files, and nothing is replaced. Then you can rename again.");
+        ui.label(format!("This changes {}, tag files included:", count(c.changes.len(), "file")));
+        let row = ui.text_style_height(&TextStyle::Body);
+        ScrollArea::vertical().max_height(TALLEST).auto_shrink([false, true]).show_rows(ui, row, c.changes.len(), |ui, range| {
+            for change in &c.changes[range] { ui.add(Label::new(change_text(change)).truncate()); }
+        });
+        if c.staying > 0 { ui.label(format!("{} their new names, because something else has the old ones.", if c.staying == 1 { "1 file keeps".into() } else { format!("{} files keep", c.staying) })); }
+        ui.weak("Tags stay with their files, and nothing is replaced.");
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            if ui.button("Put back").clicked() { acts.push(Act::PutBack) }
+            if ui.button(if c.is_known { "Put back" } else { "Show again" }).clicked() { acts.push(Act::PutBack) }
+            if c.is_known && ui.button("Keep these names").on_hover_text("Leaves every file as it is now. The old names are forgotten").clicked() { acts.push(Act::KeepNames) }
             if ui.button("Later").clicked() { acts.push(Act::Ask(Dialog::None)) }
         });
     }
 
     pub fn put_names_back(&mut self) {
+        let done = if self.cut_off_here().is_none_or(|c| c.is_known) { "The old names are back" } else { "The hidden files are here again" };
+        self.end_cut_off(move |c, home| rename::put_back(c, home).map(|_| done));
+    }
+    pub fn keep_names(&mut self) { self.end_cut_off(|c, home| rename::keep(&c.dir, home).map(|_| "The names stay as they are")) }
+
+    fn end_cut_off(&mut self, work: impl FnOnce(&CutOff, &Path) -> Result<&'static str, String> + Send + 'static) {
         self.forms.dialog = Dialog::None;
         let (Some(c), false) = (self.cut_off_here().cloned(), self.still_saving()) else { return };
-        let left = rename::put_back(&c.dir).text();
-        self.message = if left.is_empty() { "The old names are back".into() } else { left };
+        self.message = "Putting the names back…".into();
+        let home = self.config.clone();
+        self.putting_back = Some(away(&self.ctx, move || work(&c, &home)));
+        self.take_put_back(self.patience.files);
+    }
+
+    /// Takes in how that went, once it is done.
+    pub fn take_put_back(&mut self, wait: Duration) {
+        let Some(answer) = &self.putting_back else { return };
+        let done = match background::wait(answer, wait) {
+            Err(RecvTimeoutError::Timeout) => return,
+            Err(RecvTimeoutError::Disconnected) => Err("Couldn't put the names back".into()),
+            Ok(done) => done,
+        };
+        self.putting_back = None;
         self.load();
+        self.message = done.map_or_else(|e| e, str::to_owned);
     }
 }

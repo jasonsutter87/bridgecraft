@@ -186,7 +186,7 @@ impl State {
             Some(Step { from: p.clone(), to: p.with_file_name(s.to.file_name()?) })
         });
         let known: Vec<Step> = steps.iter().cloned().chain(others).collect();
-        rename::apply(steps)?;
+        rename::apply(steps, &self.config)?;
         let mut v = json!({ "renamed": steps_json(steps) });
         if let Err(e) = Library::update(&self.library_file(), |l| l.follow(&known)) { v["warning"] = format!("collections could not be updated: {e}").into() }
         Ok(v)

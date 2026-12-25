@@ -7,6 +7,7 @@ use crate::listing::Listing;
 use crate::map::MapView;
 use crate::remote::Remote;
 use crate::renaming::RenameBox;
+use crate::cut_off::PuttingBack;
 use crate::saver::Saver;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::streets::internet;
@@ -120,10 +121,11 @@ pub struct Bridge {
     pub undo: Vec<rename::Step>,
     /// A rename that stopped halfway in the folder last opened.
     pub cut_off: Option<rename::CutOff>,
+    pub putting_back: Option<PuttingBack>,
     pub library: Library,
     /// None when the saved library can't be read, so that it is never written over.
     saver: Option<Saver>,
-    config: PathBuf,
+    pub config: PathBuf,
     pub home: PathBuf,
     /// Desktop, Documents and the like.
     pub standard: Vec<(Icon, PathBuf)>,
@@ -175,7 +177,7 @@ impl Bridge {
         let mut b = Bridge {
             ctx: ctx.clone(),
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), forms: Forms::default(),
-            review: false, message, undo: vec![], cut_off: None, library, saver,
+            review: false, message, undo: vec![], cut_off: None, putting_back: None, library, saver,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
             streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None,
@@ -257,6 +259,7 @@ impl Bridge {
         self.collect_drives();
         self.collect_library(Duration::ZERO);
         self.take_opened(Duration::ZERO);
+        self.take_put_back(Duration::ZERO);
         let mut listing = None;
         while let Ok(n) = self.watcher.news.try_recv() {
             match n {

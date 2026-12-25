@@ -1,7 +1,8 @@
 //! Folders and pictures for the tests. Every picture is made here; none is stored.
 #![allow(dead_code)] // each test file uses its own share
+use bridgecraft_core::rename::{self, Step};
 use bridgecraft_core::xmp::Change;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// A temporary folder, removed when the test ends however it ends.
 pub struct Scratch { path: PathBuf, _keep: tempfile::TempDir }
@@ -10,6 +11,10 @@ pub fn scratch() -> Scratch {
     let keep = tempfile::tempdir().unwrap();
     Scratch { path: keep.path().canonicalize().unwrap(), _keep: keep }
 }
+
+/// BridgeCraft's own folder in these tests. All of them share it, as windows do.
+pub fn home() -> &'static Path { Path::new(concat!(env!("CARGO_TARGET_TMPDIR"), "/home")) }
+pub fn apply(steps: &[Step]) -> Result<(), String> { rename::apply(steps, home()) }
 
 /// Header, one comment segment, then stand-in image data.
 pub const JPEG: &[u8] = &[0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 1, 2, 0xFF, 0xFE, 0, 4, 9, 9, 0xFF, 0xDA, 0, 2, 7, 7, 7, 0xFF, 0xD9];

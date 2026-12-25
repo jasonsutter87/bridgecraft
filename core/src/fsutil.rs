@@ -2,7 +2,6 @@
 use crate::{attributes, disk as fs, files};
 use crate::entry::{stamp, Stamp};
 use crate::disk::{File, OpenOptions};
-use std::ffi::OsStr;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -40,20 +39,15 @@ pub fn carried(name: &str) -> Option<&str> {
     made_by.split_once('-').filter(|(a, b)| is_number(a) && is_number(b) && !name.is_empty()).map(|_| name)
 }
 const OURS: &str = ".bridgecraft-";
-/// Beside files that are being renamed: what their names were.
-pub const NOTES: &str = ".names";
-/// The same, before they are whole.
-pub const UNFINISHED_NOTES: &str = ".unfinished";
 /// Whether a name is one of those.
-pub fn is_temporary(name: &str) -> bool { name.starts_with(OURS) && [".tmp", NOTES, UNFINISHED_NOTES].iter().any(|e| name.ends_with(e)) }
+pub fn is_temporary(name: &str) -> bool { name.starts_with(OURS) && name.ends_with(".tmp") }
 
-/// This name in the folder, with a number after it if it is taken.
-pub fn free_name(folder: &Path, name: &OsStr) -> PathBuf {
-    let (first, name) = (folder.join(name), Path::new(name));
-    if !is_taken(&first) { return first }
-    let stem = name.file_stem().unwrap_or_default().to_string_lossy();
-    let ending = name.extension().map_or(String::new(), |e| format!(".{}", e.to_string_lossy()));
-    (2..).map(|n| folder.join(format!("{stem} {n}{ending}"))).find(|p| !is_taken(p)).unwrap_or(first)
+/// The same name with a number after it. The first one has none.
+pub fn with_number(name: &str, n: usize) -> String {
+    if n == 1 { return name.into() }
+    let p = Path::new(name);
+    let ending = p.extension().map_or(String::new(), |e| format!(".{}", e.to_string_lossy()));
+    format!("{} {n}{ending}", p.file_stem().unwrap_or_default().to_string_lossy())
 }
 
 /// What a message calls a file. The whole path would push the reason out of sight.

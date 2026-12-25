@@ -25,21 +25,21 @@ fn a_rename_that_fails_anywhere_puts_everything_back() {
     for s in &steps {
         // Something appeared at the new name after the preview.
         fs::create_dir(&s.to).unwrap();
-        assert!(rename::apply(&steps).is_err());
+        assert!(apply(&steps).is_err());
         fs::remove_dir(&s.to).unwrap();
         assert_eq!(snapshot(&d), before, "blocked at {}", s.to.display());
 
         // Or the file itself went away.
         fs::remove_file(&s.from).unwrap();
         let without = snapshot(&d);
-        assert!(rename::apply(&steps).is_err());
+        assert!(apply(&steps).is_err());
         assert_eq!(snapshot(&d), without, "missing {}", s.from.display());
         fs::write(&s.from, &before[&s.from]).unwrap();
     }
     // A sidecar's new name can be taken too.
     fs::write(d.join("new 1.xmp"), "someone else's").unwrap();
     let before = snapshot(&d);
-    assert!(rename::apply(&steps).is_err());
+    assert!(apply(&steps).is_err());
     assert_eq!(snapshot(&d), before);
     assert!(rename::plan(&[d.join("1.cr3")], "new {name}", 1).unwrap_err().contains("already exists"));
 }
@@ -50,9 +50,9 @@ fn undoing_a_rename_restores_every_name() {
     for n in ["a.cr3", "a.xmp", "b.png", "b.png.xmp", "c.psd"] { fs::write(d.join(n), n).unwrap() }
     let before = snapshot(&d);
     let steps = rename::plan(&["a.cr3", "b.png", "c.psd"].map(|n| d.join(n)), "trip {n:3}", 7).unwrap();
-    rename::apply(&steps).unwrap();
+    apply(&steps).unwrap();
     assert!(["trip 007.cr3", "trip 007.xmp", "trip 008.png", "trip 008.png.xmp", "trip 009.psd"].iter().all(|n| d.join(n).exists()));
-    rename::apply(&rename::undo(&steps)).unwrap();
+    apply(&rename::undo(&steps)).unwrap();
     assert_eq!(snapshot(&d), before);
 }
 
@@ -191,16 +191,16 @@ fn renaming_one_of_a_raw_pair_leaves_both_their_tags() {
     let (d, a, b) = raw_pair();
     let before = snapshot(&d);
     let steps = rename::plan(std::slice::from_ref(&a), "best", 1).unwrap();
-    rename::apply(&steps).unwrap();
+    apply(&steps).unwrap();
     assert_eq!((rating(&d.join("best.cr3")), rating(&b)), (4, 4));
-    rename::apply(&rename::undo(&steps)).unwrap();
+    apply(&rename::undo(&steps)).unwrap();
     assert_eq!(snapshot(&d), before, "undo takes the copy away again");
 
     // Rated differently since: one sidecar can't hold both, so nothing is thrown away.
-    rename::apply(&steps).unwrap();
+    apply(&steps).unwrap();
     meta::write(&d.join("best.cr3"), &rate(5)).unwrap();
     let before = snapshot(&d);
-    assert!(rename::apply(&rename::undo(&steps)).unwrap_err().contains("other tags"));
+    assert!(apply(&rename::undo(&steps)).unwrap_err().contains("other tags"));
     assert_eq!(snapshot(&d), before);
 }
 
@@ -209,10 +209,10 @@ fn a_raw_pair_can_part_ways_and_meet_again() {
     let (d, a, b) = raw_pair();
     let before = snapshot(&d);
     let steps = rename::plan(&[a, b], "x_{n}", 1).unwrap();
-    rename::apply(&steps).unwrap();
+    apply(&steps).unwrap();
     assert_eq!((rating(&d.join("x_1.cr3")), rating(&d.join("x_2.dng"))), (4, 4));
     assert!(!d.join("1.xmp").exists() && fs::read_dir(&*d).unwrap().count() == 4, "each has its own and none is left over");
-    rename::apply(&rename::undo(&steps)).unwrap();
+    apply(&rename::undo(&steps)).unwrap();
     assert_eq!(snapshot(&d), before);
 }
 
@@ -220,7 +220,7 @@ fn a_raw_pair_can_part_ways_and_meet_again() {
 fn a_raw_pair_that_stays_together_keeps_one_sidecar() {
     let (d, a, b) = raw_pair();
     let steps = rename::plan(&[a, b], "trip_{name}", 1).unwrap();
-    rename::apply(&steps).unwrap();
+    apply(&steps).unwrap();
     assert!(d.join("trip_1.xmp").exists() && fs::read_dir(&*d).unwrap().count() == 3);
 }
 
@@ -231,7 +231,7 @@ fn a_failed_rename_of_a_raw_pair_leaves_no_copy() {
     for blocked in ["x_1.cr3", "x_1.xmp", "x_2.dng", "x_2.xmp"] {
         fs::create_dir(d.join(blocked)).unwrap();
         let before = snapshot(&d);
-        assert!(rename::apply(&steps).is_err());
+        assert!(apply(&steps).is_err());
         assert_eq!(snapshot(&d), before, "{blocked}");
         fs::remove_dir(d.join(blocked)).unwrap();
     }
@@ -246,7 +246,7 @@ fn a_renamed_file_never_picks_up_someone_elses_tags() {
     // Unless that sidecar is on its way too.
     fs::write(d.join("b.png"), png(&[], &[])).unwrap();
     let steps = rename::plan(&[d.join("a.png"), d.join("b.png")], "{n}", 1).unwrap();
-    rename::apply(&steps).unwrap();
+    apply(&steps).unwrap();
     assert_eq!((rating(&d.join("1.png")), rating(&d.join("2.png"))), (0, 5));
 }
 
@@ -323,11 +323,11 @@ fn a_link_that_leads_nowhere_is_not_a_free_name() {
     // Or it appears between the preview and the rename, or between the rename and undoing it.
     let steps = rename::plan(&[d.join("a.jpg")], "c", 1).unwrap();
     link("c.jpg");
-    assert!(rename::apply(&steps).unwrap_err().contains("already exists"));
+    assert!(apply(&steps).unwrap_err().contains("already exists"));
     fs::remove_file(d.join("c.jpg")).unwrap();
-    rename::apply(&steps).unwrap();
+    apply(&steps).unwrap();
     link("a.jpg");
-    assert!(rename::apply(&rename::undo(&steps)).is_err());
+    assert!(apply(&rename::undo(&steps)).is_err());
     assert_eq!(fs::read(d.join("c.jpg")).unwrap(), b"a.jpg");
     // Nor is it a place to save tags.
     assert!(meta::write(&d.join("t.psd"), &rate(3)).unwrap_err().contains("link"));

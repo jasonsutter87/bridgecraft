@@ -1,14 +1,16 @@
 //! Naming things. Batch rename: preview first, then all or nothing. Sidecars move with their file.
+mod back;
 mod notes;
 mod order;
 
 use crate::drives::is_drive;
 use crate::entry::ext_of;
 use crate::{disk as fs, files};
-use crate::fsutil::{carried, is_taken, name_of};
+use crate::fsutil::{carried, is_taken, is_temporary, name_of};
 use crate::meta::{all_in, by_sidecar_of, sidecar};
-use notes::{carry_out, Notes};
-pub use notes::{cut_off, put_back, CutOff, Left};
+use back::{carry_out, Left};
+pub use back::{cut_off, in_the_way, keep, put_back, CutOff};
+use notes::{Look, Noted, Notes, Page};
 use order::Part;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io;
@@ -178,48 +180,61 @@ fn drop_doubles(files: &[Move], sides: &mut Vec<Move>) {
 }
 
 /// A rename under way in one folder.
-struct Running { dir: PathBuf, part: Part, done: usize, notes: Option<Notes> }
+struct Running { dir: PathBuf, page: Page, done: usize, notes: Option<Notes> }
 
 impl Running {
-    fn start(dir: PathBuf, part: Part) -> Result<Running, String> {
-        if notes::find(&dir, &notes::ours(&dir)).is_some() { return Err("an earlier rename in this folder was cut off. Open the folder in BridgeCraft and put those names back first".into()) }
-        // A single change happens or it doesn't.
-        let notes = if part.ops.len() > 1 { Some(Notes::start(&dir, &part.ops).map_err(|e| format!("couldn't note the old names first: {e}"))?) } else { None };
-        Ok(Running { dir, part, done: 0, notes })
+    fn start(dir: PathBuf, part: Part, home: &Path) -> Result<Running, String> {
+        let made: HashSet<&String> = part.ops.iter().map(|op| &op.to).collect();
+        let first = |op: &&order::Op| !made.contains(&op.from) || !is_temporary(&op.from);
+        let mut seen = HashSet::new();
+        let files = part.ops.iter().filter(first).filter(|op| seen.insert(&op.from))
+            .map(|op| Noted { was: op.from.clone(), now: op.from.clone(), look: Look::at(&dir.join(&op.from)), copy: false }).collect();
+        let page = Page { files, ops: part.ops, spare: part.spare };
+        let notes = back::begin(home, &dir, &page)?;
+        Ok(Running { dir, page, done: 0, notes })
     }
     /// One change on the disk. False when there is none left.
     fn step(&mut self) -> Result<bool, String> {
-        let Some(op) = self.part.ops.get(self.done) else { return Ok(false) };
+        let Some(op) = self.page.ops.get(self.done) else { return Ok(false) };
         carry_out(&self.dir, op).map_err(|e| {
             let to = Path::new(plain_name(&op.to));
             if e.kind() != io::ErrorKind::AlreadyExists { return format!("{}: {e}", name_of(to)) }
             format!("{} {}", name_of(to), if is_sidecar(to) { "already exists with other tags" } else { "already exists" })
         })?;
         self.done += 1;
-        if let Some(n) = &mut self.notes { n.tick(true) }
+        if let Some(n) = &mut self.notes { n.tick() }
         Ok(true)
     }
-    fn finish(&mut self) { if let Some(n) = self.notes.take() { n.remove() } }
-    fn take_back(self) -> Left { notes::take_back(&self.dir, &self.part.ops[..self.done], self.notes) }
+    /// An identical sidecar is in place, so the spare ones aren't needed.
+    fn finish(self, home: &Path) { back::end(self.notes, &self.dir, &self.page.spare, home) }
+    fn take_back(mut self, home: &Path) -> Left {
+        let left = back::restore(&self.dir, back::after(&self.page, self.done), &[], &mut self.notes);
+        if left.is_all() { back::end(self.notes, &self.dir, &[], home) }
+        left
+    }
 }
 
 /// Swaps work too. Any failure puts everything back.
-/// Applying `undo` of the steps takes it back.
-pub fn apply(steps: &[Step]) -> Result<(), String> {
+/// Applying `undo` of the steps takes it back. `home` is BridgeCraft's own folder.
+pub fn apply(steps: &[Step], home: &Path) -> Result<(), String> {
     no_drives(steps)?;
     let mut all = vec![];
-    let done = order::parts(moves(steps, &folders(steps, all_in)))?.into_iter().try_for_each(|(dir, part)| Running::start(dir, part).map(|r| all.push(r)))
+    let done = order::parts(moves(steps, &folders(steps, all_in)))?.into_iter().try_for_each(|(dir, part)| Running::start(dir, part, home).map(|r| all.push(r)))
         .and_then(|_| all.iter_mut().try_for_each(|r| { while r.step()? {} Ok(()) }));
-    let Err(e) = done else { finish(all); return Ok(()) };
+    let Err(e) = done else { for r in all { r.finish(home) } return Ok(()) };
     let mut left = Left::default();
-    for r in all.into_iter().rev() { left.add(r.take_back()) }
+    for r in all.into_iter().rev() { left.add(r.take_back(home)) }
     Err([e, left.text()].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("; "))
 }
 
-fn finish(mut all: Vec<Running>) {
-    for r in &mut all { r.finish() }
-    // An identical sidecar is in place, so these aren't needed. As long as there were notes, they were.
-    for spare in all.iter().flat_map(|r| &r.part.spare) { let _ = fs::remove_file(spare); }
+/// Leaves a rename as it is when the program ends after this many parts. For the tests of other crates.
+#[cfg(debug_assertions)]
+pub fn stop_after(parts: usize, steps: &[Step], home: &Path) -> Result<(), String> {
+    for (dir, part) in order::parts(moves(steps, &folders(steps, all_in)))? {
+        let mut r = Running::start(dir, part, home)?;
+        for _ in 0..parts { r.step()?; }
+    }
+    Ok(())
 }
 
 /// The name of a file as a person knows it, also while it is hidden halfway a rename.
@@ -228,144 +243,22 @@ fn plain_name(name: &str) -> &str { carried(name).unwrap_or(name) }
 fn is_sidecar(p: &Path) -> bool { ext_of(p) == "xmp" }
 
 #[cfg(test)]
-mod tests {
+mod tests;
+
+#[cfg(test)]
+mod plans {
+    use super::tests::{Place, CHAIN};
     use super::*;
     use crate::fsutil;
-
-    type Files = BTreeMap<String, String>;
-    fn there(d: &Path) -> Files { fs::read_dir(d).unwrap().map(|e| e.unwrap()).map(|e| (e.file_name().into_string().unwrap(), fs::read_to_string(e.path()).unwrap())).collect() }
-    /// A folder where each file holds its own name.
-    fn folder(names: &[&str]) -> (tempfile::TempDir, Files) {
-        let d = tempfile::tempdir().unwrap();
-        for n in names { fs::write(d.path().join(n), n).unwrap() }
-        let files = there(d.path());
-        (d, files)
-    }
-    fn steps(d: &Path, pairs: &[(&str, &str)]) -> Vec<Step> { pairs.iter().map(|(a, b)| Step { from: d.join(a), to: d.join(b) }).collect() }
-    fn begin(d: &Path, steps: &[Step]) -> Running {
-        let (dir, part) = order::parts(moves(steps, &folders(steps, all_in))).unwrap().pop_first().unwrap();
-        assert_eq!(dir, d);
-        Running::start(dir, part).unwrap()
-    }
-
-    /// Stops a rename after every part, as if the computer went off right there, before
-    /// or after that part was ticked off.
-    fn stop_everywhere(names: &[&str], pairs: &[(&str, &str)], check: impl Fn(&Path, usize, &Files)) {
-        for parts in 0.. {
-            for ticked in [true, false] {
-                let (d, before) = folder(names);
-                let mut r = begin(d.path(), &steps(d.path(), pairs));
-                if parts > r.part.ops.len() { return }
-                for i in 0..parts { if ticked || i + 1 < parts { assert!(r.step().unwrap()) } else { carry_out(d.path(), &r.part.ops[i]).unwrap() } }
-                drop(r);
-                check(d.path(), parts, &before);
-            }
-        }
-    }
-    const SWAP: (&[&str], &[(&str, &str)]) = (&["1.png", "1.png.xmp", "2.png", "2.png.xmp", "other.png"], &[("1.png", "2.png"), ("2.png", "1.png")]);
-    const CHAIN: (&[&str], &[(&str, &str)]) = (&["1.cr3", "1.xmp", "2.cr3", "2.xmp", "3.cr3", "3.xmp"], &[("1.cr3", "2.cr3"), ("2.cr3", "3.cr3"), ("3.cr3", "4.cr3")]);
-    /// Two photos that share a sidecar and part ways, one of them to the name of a third.
-    const PARTING: (&[&str], &[(&str, &str)]) = (&["1.cr3", "1.dng", "1.xmp", "2.dng", "2.xmp"], &[("1.dng", "2.dng"), ("2.dng", "3.dng")]);
-    const TWO_CIRCLES: (&[&str], &[(&str, &str)]) = (&["a.png", "b.png", "c.png", "d.png"], &[("a.png", "b.png"), ("b.png", "a.png"), ("c.png", "d.png"), ("d.png", "c.png")]);
-
-    #[test]
-    fn a_rename_that_stops_anywhere_can_be_put_back() {
-        for (names, pairs) in [SWAP, CHAIN, PARTING, TWO_CIRCLES, (&["a.png", "b.png"], &[("a.png", "A.png"), ("b.png", "x.png")])] {
-            stop_everywhere(names, pairs, |d, parts, before| {
-                let found = cut_off(d, &notes::ours(d));
-                assert!(found.is_some() || parts == 0 || there(d) == *before, "{pairs:?} after {parts}");
-                assert_eq!(put_back(d).text(), "");
-                assert_eq!(there(d), *before, "{pairs:?} after {parts}");
-                assert_eq!(cut_off(d, &notes::ours(d)), None);
-            });
-        }
-    }
-
-    #[test]
-    fn a_stop_while_putting_back_is_no_harm_either() {
-        for (names, pairs) in [SWAP, CHAIN, TWO_CIRCLES] {
-            for back in 0.. {
-                let (d, before) = folder(names);
-                let mut r = begin(d.path(), &steps(d.path(), pairs));
-                while r.step().unwrap() {}
-                let Some(still) = r.done.checked_sub(back) else { break };
-                for op in r.part.ops[still..].iter().rev() {
-                    r.notes.as_mut().unwrap().tick(false);
-                    fs::rename(d.path().join(&op.to), d.path().join(&op.from)).unwrap();
-                }
-                drop(r);
-                put_back(d.path());
-                assert_eq!(there(d.path()), before, "{pairs:?} after {back} were back");
-            }
-        }
-    }
-
-    #[test]
-    fn putting_names_back_replaces_nothing() {
-        for (names, pairs) in [SWAP, CHAIN] {
-            stop_everywhere(names, pairs, |d, _, before| {
-                // Another program saved a file under each name that was free.
-                let new: Vec<&str> = names.iter().copied().filter(|n| !is_taken(&d.join(n))).collect();
-                for n in &new { fs::write(d.join(n), "new").unwrap() }
-                put_back(d);
-                let after = there(d);
-                assert!(after.keys().all(|n| !fsutil::is_temporary(n)), "{after:?}");
-                for n in new { assert_eq!(after[n], "new") }
-                let contents = |f: &Files| f.values().filter(|c| *c != "new").cloned().collect::<BTreeSet<_>>();
-                assert_eq!(contents(&after), contents(before), "every file is there");
-            });
-        }
-    }
-
-    #[test]
-    fn nothing_else_is_renamed_until_the_names_are_back() {
-        let (d, before) = folder(SWAP.0);
-        let mut r = begin(d.path(), &steps(d.path(), SWAP.1));
-        r.step().unwrap();
-        // Still going on: nobody else may touch it.
-        assert!(notes::find(d.path(), &notes::ours(d.path())).is_none());
-        drop(r);
-        assert!(apply(&steps(d.path(), &[("other.png", "x.png")])).unwrap_err().contains("cut off"));
-        put_back(d.path());
-        apply(&steps(d.path(), &[("other.png", "x.png")])).unwrap();
-        assert_eq!(there(d.path()).len(), before.len());
-    }
-
-    #[test]
-    fn without_notes_a_file_still_carries_its_name() {
-        let long = format!("{}.jpg", "é".repeat(120));
-        let (d, before) = folder(&["1.jpg", &long]);
-        for n in ["1.jpg", &long] { let p = d.path().join(n); fs::rename(&p, fsutil::temp_carrying(&p)).unwrap() }
-        let found = cut_off(d.path(), &notes::ours(d.path())).unwrap();
-        assert_eq!(found.names.len(), 2);
-        put_back(d.path());
-        let after = there(d.path());
-        assert_eq!(after["1.jpg"], "1.jpg");
-        assert!(after.len() == before.len() && after.iter().any(|(n, c)| *c == long && n.starts_with('é') && n.ends_with(".jpg")), "a very long name is shortened");
-    }
-
-    #[test]
-    fn notes_that_make_no_sense_are_left_alone() {
-        let op = |copy: bool, from: &str, to: &str| format!("{{\"copy\":{copy},\"from\":\"{from}\",\"to\":\"{to}\"}}");
-        let hidden = ".bridgecraft-1-1.b.jpg.tmp";
-        for text in ["".into(), "[".into(), "[]".into(), "nonsense\n+++".into(), format!("[{}]\n+", op(false, "../b.jpg", "b.jpg")), format!("[{}]\n+", op(false, "b.exe", "b.jpg")),
-            format!("[{}]\n+", op(false, "", "b.jpg")), format!("[{}]\n+", op(true, "a.jpg", "b.jpg")), format!("[{}]\n+", op(false, hidden, "b.jpg"))] {
-            let (d, _) = folder(&["b.jpg"]);
-            fs::write(d.path().join(".bridgecraft-1-1.names"), &text).unwrap();
-            let before = there(d.path());
-            assert_eq!(cut_off(d.path(), &notes::ours(d.path())), None, "{text}");
-            assert!(put_back(d.path()).text().is_empty() && there(d.path()) == before, "{text}");
-        }
-    }
 
     #[test]
     fn a_plan_reads_each_folder_once() {
         let names: Vec<String> = (0..40).flat_map(|n| [format!("{n}.cr3"), format!("{n}.xmp")]).collect();
-        let (d, _) = folder(&names.iter().map(|n| &**n).collect::<Vec<_>>());
-        let files: Vec<PathBuf> = (0..40).map(|n| d.path().join(format!("{n}.cr3"))).collect();
+        let p = Place::new(&names.iter().map(|n| &**n).collect::<Vec<_>>());
+        let files: Vec<PathBuf> = (0..40).map(|n| p.dir().join(format!("{n}.cr3"))).collect();
         let mut read = vec![];
         let steps = plan_with(&files, "new {n}", 1, |d| { read.push(d.to_path_buf()); all_in(d) }).unwrap();
-        assert_eq!((steps.len(), read), (40, vec![d.path().into()]));
+        assert_eq!((steps.len(), read), (40, vec![p.dir()]));
     }
 
     #[test]
@@ -382,8 +275,7 @@ mod tests {
 
     #[test]
     fn a_file_and_its_sidecar_move_one_after_the_other() {
-        let (d, _) = folder(CHAIN.0);
-        let ops = begin(d.path(), &steps(d.path(), CHAIN.1)).part.ops;
+        let ops = Place::new(CHAIN.0).begin(CHAIN.1).page.ops;
         assert_eq!(ops.iter().map(|o| (o.from.as_str(), o.to.as_str())).collect::<Vec<_>>(),
             [("3.cr3", "4.cr3"), ("3.xmp", "4.xmp"), ("2.cr3", "3.cr3"), ("2.xmp", "3.xmp"), ("1.cr3", "2.cr3"), ("1.xmp", "2.xmp")]);
     }

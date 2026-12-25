@@ -223,6 +223,54 @@ fn closes_during_a_picture() {
     assert!(converters().is_empty());
 }
 
+/// What was shown is what happens, tag files included.
+#[test]
+fn the_window_lists_every_change_before_the_old_names_come_back() {
+    let (d, home) = (scratch(), scratch());
+    let names = ["a.png", "a.png.xmp", "b.png", "b.png.xmp", "c.png"];
+    for n in names { if n.ends_with(".png") { picture(&d.join(n)) } else { fs::write(d.join(n), n).unwrap() } }
+    let step = |a: &str, b: &str| bridgecraft_core::rename::Step { from: d.join(a), to: d.join(b) };
+    let swap = [step("a.png", "b.png"), step("b.png", "a.png")];
+    let config = home.join("config");
+    for keeps in [false, true] {
+        bridgecraft_core::rename::stop_after(6, &swap, &config).unwrap();
+        let s = Screen::new(vec2(1360.0, 860.0));
+        let mut b = open(&s.ctx, &d, &home);
+        b.act(Act::Pick(2));
+        b.forms.rename.pattern = "new {n}".into();
+        b.act(Act::Rename);
+        assert!(b.message.contains("cut off"), "{}", b.message);
+        s.click_text(&mut b, "Put the old names back…");
+        let texts: Vec<String> = s.rest(&mut b).into_iter().map(|t| t.text).collect();
+        for change in ["a.png  to  b.png", "b.png  to  a.png", "a.png.xmp  to  b.png.xmp", "b.png.xmp  to  a.png.xmp"] { assert!(texts.iter().any(|t| t == change), "{change}: {texts:?}") }
+        s.click_text(&mut b, if keeps { "Keep these names" } else { "Put back" });
+        assert_eq!(b.message, if keeps { "The names stay as they are" } else { "The old names are back" });
+        assert!(b.cut_off.is_none());
+        b.act(Act::Pick(2));
+        b.act(Act::Rename);
+        assert_eq!(b.message, "Renamed 1 file");
+        b.act(Act::UndoRename);
+    }
+}
+
+/// Putting names back can take long on a slow disk.
+#[test]
+fn files_wait_while_the_names_are_put_back() {
+    let (d, home) = (scratch(), scratch());
+    picture(&d.join("a.png"));
+    let mut b = open(&egui::Context::default(), &d, &home);
+    let (done, answer) = std::sync::mpsc::channel();
+    b.putting_back = Some(answer);
+    b.act(Act::SelectAll);
+    for a in [Act::Rename, Act::Tag(Edit::Rating(5))] {
+        b.act(a);
+        assert!(b.message.contains("still being put back"), "{}", b.message);
+    }
+    done.send(Ok("Back")).unwrap();
+    until(&mut b, "the names are back", |b| b.putting_back.is_none());
+    assert!(b.message == "Back" && d.join("a.png").exists());
+}
+
 /// What a rename leaves when it stops after its first part: one file hidden, under a name that carries its own.
 #[test]
 fn a_folder_with_a_rename_that_was_cut_off_offers_the_old_names() {
@@ -231,7 +279,7 @@ fn a_folder_with_a_rename_that_was_cut_off_offers_the_old_names() {
     let s = Screen::new(vec2(1360.0, 860.0));
     let mut b = open(&s.ctx, &d, &home);
     settle(&mut b);
-    const OFFER: &str = "Put the old names back…";
+    const OFFER: &str = "Show hidden files again…";
     assert!(s.rest(&mut b).iter().all(|t| t.text != OFFER));
 
     fs::rename(d.join("a.png"), d.join(".bridgecraft-1-1.a.png.tmp")).unwrap();
@@ -239,8 +287,8 @@ fn a_folder_with_a_rename_that_was_cut_off_offers_the_old_names() {
     assert_eq!(b.files.entries.len(), 1);
     s.click_text(&mut b, OFFER);
     assert!(s.rest(&mut b).iter().any(|t| t.text == "a.png  (hidden now)"));
-    s.click_text(&mut b, "Put back");
-    assert_eq!((b.files.entries.len(), b.message.as_str()), (2, "The old names are back"));
+    s.click_text(&mut b, "Show again");
+    assert_eq!((b.files.entries.len(), b.message.as_str()), (2, "The hidden files are here again"));
     assert!(d.join("a.png").exists() && s.rest(&mut b).iter().all(|t| t.text != OFFER));
 }
 

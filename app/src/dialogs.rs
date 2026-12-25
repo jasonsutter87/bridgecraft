@@ -2,6 +2,7 @@
 use crate::about::about_box;
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
+use crate::cut_off;
 use crate::commands::{Command, DIGITS};
 use crate::fetch::{plan_text, KEEP_FREE};
 use crate::text::{count, file_name, keys_text};
@@ -15,7 +16,7 @@ impl Bridge {
         let title = match self.forms.dialog {
             Dialog::None => return,
             Dialog::Rename => "Rename files".into(),
-            Dialog::PutBack => "Put the old names back".into(),
+            Dialog::PutBack => cut_off::title(self.cut_off_here()).into(),
             Dialog::NewFolder => "New folder".into(),
             Dialog::Bin => format!("Move to {}", discard::NAME),
             Dialog::Run => if self.forms.risky { "Could run a program" } else { "Online only" }.into(),

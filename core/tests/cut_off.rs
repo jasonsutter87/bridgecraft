@@ -26,7 +26,7 @@ fn renames_until_it_is_stopped() {
     let Some(d) = std::env::var_os(FOLDER).map(PathBuf::from) else { return };
     fs::write(d.with_extension(BEGUN), "").unwrap();
     let there = steps(&d);
-    loop { for s in [&there, &rename::undo(&there)] { rename::apply(s).unwrap() } }
+    loop { for s in [&there, &rename::undo(&there)] { apply(s).unwrap() } }
 }
 
 #[test]
@@ -43,7 +43,8 @@ fn a_program_that_is_stopped_loses_no_name_and_no_tags() {
         program.kill().unwrap();
         program.wait().unwrap();
 
-        assert_eq!(rename::put_back(&d).text(), "");
+        let hidden: Vec<String> = fs::read_dir(&d).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.starts_with('.')).collect();
+        if let Some(found) = rename::cut_off(&d, &hidden, home()) { rename::put_back(&found, home()).unwrap() }
         let mut names: Vec<String> = fs::read_dir(&d).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
         names.sort();
         assert!(names.iter().all(|n| !n.starts_with('.')) && names.len() == 2 * FILES, "nothing is hidden or gone: {names:?}");

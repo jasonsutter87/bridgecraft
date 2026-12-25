@@ -19,7 +19,7 @@ pub enum Act {
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
     Sort(SortBy, bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
-    Rename, UndoRename, PutBack, NewFolder(String), Bin,
+    Rename, UndoRename, PutBack, KeepNames, NewFolder(String), Bin,
     Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
     /// Look for a new version now, install it, or look by itself from now on.
     LookForUpdates, UpdateNow, AutoUpdates(bool),
@@ -92,6 +92,7 @@ impl Bridge {
             Act::DeleteCollection(n) => self.delete_collection(n),
             Act::Rename => self.rename_selected(),
             Act::PutBack => self.put_names_back(),
+            Act::KeepNames => self.keep_names(),
             Act::UndoRename => if !self.undo.is_empty() { self.run_rename(self.undo.clone(), true) },
         }
     }
@@ -116,14 +117,16 @@ impl Bridge {
 
     /// Files that are online only stay as they are: they may have tags we can't see.
     fn tag(&mut self, edit: Edit) {
+        if self.putting_back.is_some() && self.still_saving() { return }
         let files: Vec<(PathBuf, bool)> = self.files.selection().filter(|e| e.kind != Kind::Folder).map(|e| (e.path.clone(), e.online_only || e.sidecar_online_only)).collect();
         let away = files.iter().filter(|f| f.1).count();
         if away > 0 { self.message = format!("{} online only and can't be tagged. Download {} first", if away == 1 { "1 file is".into() } else { format!("{away} files are") }, if away == 1 { "it" } else { "them" }) }
         for (p, away) in files { if !away { self.tagger.edit(p, edit.clone()) } }
     }
 
-    /// Files mustn't move while their tags are being saved.
+    /// Files mustn't move while their tags are being saved, nor while they move already.
     pub fn still_saving(&mut self) -> bool {
+        if self.putting_back.is_some() { self.message = "The old names are still being put back. Try again in a moment.".into(); return true }
         let saving = self.tagger.pending > 0;
         if saving { self.message = "Still saving tags. Try again in a moment.".into() }
         saving
@@ -196,7 +199,7 @@ impl Bridge {
 
     pub fn run_rename(&mut self, steps: Vec<rename::Step>, undoing: bool) {
         if self.still_saving() { return }
-        if let Err(e) = rename::apply(&steps) { self.message = format!("Nothing was renamed: {e}"); self.load(); return }
+        if let Err(e) = rename::apply(&steps, &self.config) { self.message = format!("Nothing was renamed: {e}"); self.load(); return }
         self.files.follow(&steps);
         self.files.selected = steps.iter().map(|s| s.to.clone()).collect();
         self.message = format!("{} {}", if undoing { "Restored" } else { "Renamed" }, count(steps.len(), "file"));
