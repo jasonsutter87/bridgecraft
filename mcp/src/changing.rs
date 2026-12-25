@@ -150,6 +150,7 @@ impl State {
         let (files, start) = (self.files(&a.paths, MOST_FILES)?, a.start.unwrap_or(1));
         if start > u32::MAX as usize { return Err("the first number is too large".into()) }
         let steps = rename::plan(&files, &a.pattern, start)?;
+        rename::in_the_way(&steps, &self.config)?;
         // A name like "run.command" would turn a plain file into a program.
         if steps.iter().any(|s| s.from.extension().is_none() && s.to.extension().is_some()) { return Err("a file without an ending can't be given one here. Use a pattern without a dot".into()) }
         if steps.iter().all(|s| s.from == s.to) { return Err("no name would change".into()) }
@@ -159,6 +160,8 @@ impl State {
 
     pub fn rename_apply(&self, a: Apply) -> Result<Value, String> {
         let mut changes = self.turn();
+        // The plan can still be used once the old names are back.
+        if let Some(What::Rename { steps, .. }) = changes.plans.get(&a.plan) { rename::in_the_way(steps, &self.config)? }
         let What::Rename { files, pattern, start, steps } = changes.plans.take(&a.plan)? else { return Err("that plan is for the Trash".into()) };
         for f in &files { self.folders.again(f)? }
         // The folder may have changed in ways the files don't show.

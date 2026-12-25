@@ -143,7 +143,8 @@ you before each tool in the second.
 - **Previews first.** Renaming and the Trash need a preview. It can be carried out
   once, within ten minutes, and only if the files haven't changed.
 - **A rename that was cut off,** say by a power cut, is put back in the window: open that
-  folder in BridgeCraft and it offers the old names. Until then nothing there is renamed.
+  folder in BridgeCraft and it offers the old names. Until then the assistant is told so
+  and can't rename anything there. A preview it had already made can still be used after that.
 - **Nothing is deleted for good** and nothing is replaced by a rename, not even a
   link to a disk that isn't plugged in. A file without an ending isn't given one.
 - **No programs.** `open_files` opens a fixed list of document types. It refuses

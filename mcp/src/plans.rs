@@ -55,6 +55,8 @@ impl Plans {
         id
     }
 
+    pub fn get(&self, id: &str) -> Option<&What> { self.0.iter().find(|p| p.id == id).map(|p| &p.what) }
+
     /// Gives up a plan, whether or not it then turns out to be usable.
     pub fn take(&mut self, id: &str) -> Result<What, String> { self.take_at(id, Instant::now()) }
 
