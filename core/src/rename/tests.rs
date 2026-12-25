@@ -210,8 +210,8 @@ fn what_was_shown_is_done_or_nothing_is() {
 /// A name that this disk can't have stands in for any reason to refuse.
 #[test]
 fn a_file_that_is_refused_doesnt_hold_up_the_others() {
-    let p = Place::new(CHAIN.0);
-    let mut r = p.begin(CHAIN.1);
+    let p = Place::new(&["1.cr3", "2.cr3", "3.cr3", "z.cr3"]);
+    let mut r = p.begin(&[("1.cr3", "2.cr3"), ("2.cr3", "3.cr3"), ("3.cr3", "4.cr3"), ("z.cr3", "5.cr3")]);
     while r.step().unwrap() {}
     drop(r);
     let impossible = "x".repeat(300) + ".cr3";
@@ -220,9 +220,9 @@ fn a_file_that_is_refused_doesnt_hold_up_the_others() {
     let said = put_back(&p.look().unwrap(), &p.home()).unwrap_err();
     assert!(said.contains("not all old names are back"), "{said}");
     let after = p.files();
-    assert!(after["1.cr3"].starts_with("1.cr3") && after["3.cr3"].starts_with("2.cr3") && after["4.cr3"].starts_with("3.cr3"), "{after:?}");
+    assert!(after["1.cr3"].starts_with("1.cr3") && after["3.cr3"].starts_with("2.cr3") && after["4.cr3"].starts_with("3.cr3") && after["z.cr3"].starts_with("z.cr3"), "{after:?}");
     keep(&p.dir(), &p.home()).unwrap();
-    p.apply(&[("1.cr3", "5.cr3")]).unwrap();
+    p.apply(&[("1.cr3", "6.cr3")]).unwrap();
 }
 
 #[test]
