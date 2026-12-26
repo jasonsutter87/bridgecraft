@@ -16,7 +16,7 @@ impl Bridge {
         for (i, f) in Facet::ALL.into_iter().enumerate() {
             let title = match f {
                 Facet::Label => "Labels", Facet::Rating => "Ratings", Facet::Type => "File type", Facet::Keyword => "Keywords", Facet::Copyright => "Copyright",
-                Facet::Created => "Date created", Facet::Modified => "Date modified", Facet::Orientation => "Orientation", Facet::Aspect => "Aspect ratio",
+                Facet::Created => "Date created", Facet::Modified => "Date modified", Facet::Orientation => "Orientation", Facet::Aspect => "Aspect ratio", Facet::Mode => "Color mode",
             };
             if i > 0 { ui.separator(); }
             let open = matches!(f, Facet::Label | Facet::Rating | Facet::Type);

@@ -103,7 +103,7 @@ impl Server {
         self.read(move |s| s.browse(a)).await
     }
 
-    #[tool(name = "bridgecraft_filter_counts", description = data!("Counts a folder's or collection's files by label, rating, type, keyword, copyright, date, orientation and aspect ratio. These are the values that bridgecraft_browse can filter by."),
+    #[tool(name = "bridgecraft_filter_counts", description = data!("Counts a folder's or collection's files by label, rating, type, keyword, copyright, date, orientation, aspect ratio and color mode. These are the values that bridgecraft_browse can filter by."),
         annotations(title = "Count by filter", read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false))]
     async fn filter_counts(&self, Parameters(a): Parameters<Where>) -> CallToolResult {
         self.read(move |s| s.filter_counts(a)).await

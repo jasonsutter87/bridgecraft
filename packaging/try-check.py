@@ -90,7 +90,7 @@ def with_a_signature(exe):
 
 
 def appimage_with_another_start(real, file):
-    first = check.runtime(real)
+    first = check.runtime(real, "x64")
     with tempfile.TemporaryDirectory() as work:
         subprocess.run(["unsquashfs", "-quiet", "-no-progress", "-offset", str(first), "-dest", f"{work}/dir", real], check=True)
         with open(f"{work}/dir/AppRun", "a") as run: run.write("true\n")
@@ -104,6 +104,9 @@ instead("windows-x64-portable.zip", lambda real, file: file.write_bytes(b"MZ oth
 instead("linux-x64.AppImage", text(b"\x7fELF"), "only starts like one")
 instead("linux-x64.AppImage", like("linux-arm64.AppImage"), "is for another processor")
 instead("linux-x64.AppImage", appimage_with_another_start, "starts in another way")
+instead("linux-x64.AppImage", lambda real, file: file.write_bytes(real.read_bytes().replace(b"|jasonsutter87|", b"|jasonsutter88|", 1)), "gets its updates from someone else")
+instead("linux-x64.AppImage.zsync", like("linux-arm64.AppImage.zsync"), "is about another file")
+instead("linux-x64.AppImage.zsync", lambda real, file: file.write_bytes(real.read_bytes().replace(b"\nURL: ", b"\nURL: https://example.com/", 1)), "leads somewhere else")
 instead("linux-arm64.deb", text(b"!<arch>\n"), "only starts like one")
 instead("linux-x64.deb", deb_with("control", extra=[entry("./postinst", mode=0o755, size=20)]), "has a script")
 instead("linux-x64.deb", deb_with("data", change=setuid), "has a program that runs as its owner")

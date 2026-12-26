@@ -116,9 +116,25 @@ pub fn installed() -> Vec<App> {
 }
 
 pub fn open(app: &App, files: &[PathBuf]) -> Result<(), String> {
-    if cfg!(target_os = "macos") { return run(Command::new("/usr/bin/open").arg("-a").arg(&app.path).args(files)) }
+    if cfg!(target_os = "macos") {
+        let at_start = takes_files_at_start(app);
+        if at_start && is_running(app) { return Err(format!("{0} is open already, and only takes files when it starts. Close {0} and try again, or drag the files into it", app.name)) }
+        return run(&mut mac_command(app, files, at_start))
+    }
     start(Command::new(&app.path).args(files))
 }
+
+/// FilmCraft doesn't hear it when the Mac passes it a file, but it reads the files it is started with.
+fn takes_files_at_start(app: &App) -> bool { app.name == "FilmCraft" }
+
+fn mac_command(app: &App, files: &[PathBuf], at_start: bool) -> Command {
+    let mut c = Command::new("/usr/bin/open");
+    c.arg("-a").arg(&app.path).args(at_start.then_some("--args")).args(files);
+    c
+}
+
+/// By the name of its program, which is the app's own.
+fn is_running(app: &App) -> bool { Command::new("/usr/bin/pgrep").arg("-x").arg(&app.name).output().is_ok_and(|o| o.status.success()) }
 
 /// Opens files in whatever app the system uses for them.
 pub fn open_default(files: &[PathBuf]) -> Result<(), String> { system::open_default(files) }
@@ -286,6 +302,15 @@ fn start(cmd: &mut Command) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn filmcraft_is_started_with_its_files() {
+        let words = |name: &str| {
+            let app = App { name: name.into(), path: "/A.app".into() };
+            mac_command(&app, &["/v 1.mp4".into()], takes_files_at_start(&app)).get_args().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>()
+        };
+        assert_eq!(words("FilmCraft"), ["-a", "/A.app", "--args", "/v 1.mp4"]);
+        assert_eq!(words("PhotoCraft"), ["-a", "/A.app", "/v 1.mp4"]);
+    }
     #[test]
     fn a_script_for_a_creative_app_is_known() {
         for n in ["a.jsx", "a.JSXBIN", "a.js", "a.jsx "] { assert!(may_run_in_app(Path::new(n)), "{n}") }

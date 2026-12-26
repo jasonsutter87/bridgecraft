@@ -103,6 +103,7 @@ impl Bridge {
 
     fn tools_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.row_named(ui, acts, Command::Rename, "Batch rename…");
+        self.row(ui, acts, Command::Duplicates);
         ui.separator();
         ui.add_enabled_ui(self.files.has_files(), |ui| ui.menu_button("Add to collection", |ui| self.collection_menu(ui, acts)));
         self.row(ui, acts, Command::TakeOut);
