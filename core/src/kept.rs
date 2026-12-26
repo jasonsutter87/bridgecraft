@@ -17,7 +17,7 @@ pub const MOST: u64 = 500 << 20;
 const EVERY: u32 = 300;
 const LARGEST: u64 = 4 << 20;
 /// Goes up when pictures are made another way, so that old ones aren't used any more.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 pub struct Kept { dir: PathBuf, most: u64, made: AtomicU32 }
 
