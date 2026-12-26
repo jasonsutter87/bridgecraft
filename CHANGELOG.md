@@ -2,6 +2,13 @@
 
 What changes for people who use BridgeCraft, newest first.
 
+## Not released yet
+
+- Filter by color mode: RGB, CMYK, Grayscale and others. Assistants can filter on it too
+- Rename has buttons that add a number or the current name
+- Mac: "Open in" FilmCraft opens it with your files
+- Windows: the list of installed apps shows BridgeCraft's version
+
 ## 0.1.0
 
 The first public release.
