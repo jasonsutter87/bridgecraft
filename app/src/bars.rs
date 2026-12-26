@@ -317,7 +317,7 @@ impl Bridge {
         let mut to = self.look.cell;
         if icon_button(ui, Icon::Plus, false, "Larger").clicked() { to += STEP }
         ui.spacing_mut().slider_width = if ui.available_width() > NARROW { 80.0 } else { 50.0 };
-        ui.add(egui::Slider::new(&mut to, CELLS).show_value(false)).on_hover_text("Thumbnail size");
+        ui.add(egui::Slider::new(&mut to, CELLS).show_value(false)).on_hover_text(format!("Thumbnail size: {:.0}", to));
         if icon_button(ui, Icon::Minus, false, "Smaller").clicked() { to -= STEP }
         self.look.cell = to.clamp(*CELLS.start(), *CELLS.end());
     }

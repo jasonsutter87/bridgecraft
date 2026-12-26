@@ -71,12 +71,18 @@ fn main() -> eframe::Result {
     std::thread::spawn(|| if let Ok(exe) = std::env::current_exe() { bridgecraft_core::update::listed::say_version(&exe, env!("CARGO_PKG_VERSION")) });
     let setup = app::Setup::on_this_computer(start, updated);
     let options = eframe::NativeOptions {
+        // It remembers the window there, and `Bridge::save` adds the size of the thumbnails.
+        persistence_path: Some(setup.config.join("window.ron")),
+        #[cfg(debug_assertions)]
+        persist_window: std::env::var_os("BRIDGECRAFT_SHOT").is_none(),
         viewport: egui::ViewportBuilder::default().with_inner_size([views::USUAL_WINDOW, 860.0]).with_min_inner_size([820.0, 520.0]).with_icon(app_icon()),
         ..Default::default()
     };
     eframe::run_native("BridgeCraft", options, Box::new(move |cc| {
         #[cfg(target_os = "macos")]
         mac_menu::take_over_about(&cc.egui_ctx);
-        Ok(Box::new(app::Bridge::new(&cc.egui_ctx, setup)))
+        let mut b = app::Bridge::new(&cc.egui_ctx, setup);
+        if let Some(s) = cc.storage { b.recall_look(s) }
+        Ok(Box::new(b))
     }))
 }

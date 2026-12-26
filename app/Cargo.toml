@@ -14,7 +14,7 @@ test-updates = []
 [dependencies]
 jiff = "1"
 bridgecraft-core = { path = "../core" }
-eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "wayland", "x11"] }
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "persistence", "wayland", "x11"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff", "tga", "ico"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

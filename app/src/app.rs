@@ -78,7 +78,7 @@ pub struct Look {
 impl Default for Look {
     fn default() -> Look {
         Look {
-            view: View::Thumbnails, cell: 236.0, columns: 1, captions: true, grid_lines: false, thumb: SHARP, reveal: false,
+            view: View::Thumbnails, cell: 170.0, columns: 1, captions: true, grid_lines: false, thumb: SHARP, reveal: false,
             hidden_files: false, left_open: true, right_open: true, left_top: 0, left_bottom: 1, right_bottom: 0,
         }
     }
@@ -174,9 +174,14 @@ impl Bridge {
             }
             Err(e) => (Library::default(), None, format!("Favorites and collections won't be saved: {e}")),
         };
-        let start = start.filter(|p| disk::is_dir(p)).unwrap_or_else(|| {
+        let wanted = start.and_then(|p| if disk::is_dir(&p) { Some((p, None)) } else if disk::is_file(&p) { Some((p.parent()?.into(), Some(p))) } else { None });
+        let last = if wanted.is_none() { library.recent.first().cloned() } else { None };
+        let last_answers = last.as_ref().is_some_and(|p| answers(ctx, p));
+        // If the last folder isn't there now, it stays the last one: its drive may be back next time.
+        let gone = last.is_some() && !last_answers;
+        let (start, chosen) = wanted.or(last.filter(|_| last_answers).map(|p| (p, None))).unwrap_or_else(|| {
             let p = home.join("Pictures");
-            if disk::is_dir(&p) { p } else { home.clone() }
+            (if disk::is_dir(&p) { p } else { home.clone() }, None)
         });
         let tagger = Tagger::new(ctx);
         let mut b = Bridge {
@@ -189,8 +194,9 @@ impl Bridge {
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
-        b.remember();
+        if !gone { b.remember() }
         b.load();
+        if let Some(i) = chosen.and_then(|p| (0..b.files.shown.len()).find(|&i| b.files.at(i).is_some_and(|e| e.path == p))) { b.files.pick(i); b.look.reveal = true }
         b
     }
 
@@ -307,6 +313,23 @@ impl Bridge {
     }
 }
 
+/// Whether this folder can be opened now. A drive that is off or asleep could keep the
+/// window from starting, so it isn't waited for.
+fn answers(ctx: &egui::Context, folder: &Path) -> bool {
+    const PATIENCE: Duration = Duration::from_secs(1);
+    let p = folder.to_path_buf();
+    bridgecraft_core::background::wait(&crate::opening::away(ctx, move || disk::read_dir(&p).is_ok()), PATIENCE).unwrap_or(false)
+}
+
+const CELL: &str = "thumbnail size";
+impl Bridge {
+    /// How things looked when the app was last closed.
+    pub fn recall_look(&mut self, from: &dyn eframe::Storage) {
+        let cell = from.get_string(CELL).and_then(|c| c.parse::<f32>().ok()).filter(|c| c.is_finite());
+        if let Some(c) = cell { self.look.cell = c.clamp(*crate::bars::CELLS.start(), *crate::bars::CELLS.end()) }
+    }
+}
+
 /// There when the person asked to see hidden files. It holds nothing.
 fn hidden_files(config: &Path) -> PathBuf { config.join("show-hidden-files") }
 
@@ -327,6 +350,9 @@ impl eframe::App for Bridge {
     }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { bridgecraft_core::pictures::stop_converting() }
+    fn save(&mut self, to: &mut dyn eframe::Storage) { to.set_string(CELL, self.look.cell.round().to_string()) }
+    /// Only the window and what `save` says. What egui itself keeps isn't worth a file.
+    fn persist_egui_memory(&self) -> bool { false }
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] { color::BG.to_normalized_gamma_f32() }
 }
 
