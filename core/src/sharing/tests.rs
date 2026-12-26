@@ -183,6 +183,51 @@ fn parts_that_only_look_needed_are_found_and_go() {
     assert_eq!(clean_png(&b).unwrap(), plain);
 }
 
+#[test]
+fn a_profile_can_not_hide_things_behind_its_tables() {
+    let old = profile_of("Ann", 2);
+    // A table of one point for each colour, and then more.
+    let table = [&b"mft1\0\0\0\0\x01\x01\x01\0"[..], &[7; 36], &[7; 256 + 1 + 256], b"SECRET"].concat();
+    let mut b = old.clone();
+    let at = b.len() as u32;
+    let row = b.windows(4).position(|w| w == b"mine").unwrap();
+    b[row..row + 12].copy_from_slice(&[&b"A2B0"[..], &at.to_be_bytes(), &(table.len() as u32).to_be_bytes()].concat());
+    b.extend(&table);
+    b[64..80].copy_from_slice(b"\0\0\0\x01SECRETSECRET");
+    let new = profile::plain(&b).unwrap();
+    assert!(!has(&new, "SECRET") && new.windows(256).any(|w| w == [7; 256]));
+    let mut odd = old.clone();
+    odd[12..16].copy_from_slice(b"SECR");
+    assert!(profile::plain(&odd).is_none());
+    // Many that all point at one large place.
+    let mut b = [&old[..128], &20u32.to_be_bytes()].concat();
+    let names = [b"rXYZ", b"gXYZ", b"bXYZ", b"rTRC", b"gTRC", b"bTRC", b"kTRC", b"wtpt", b"bkpt", b"chad", b"lumi", b"gamt", b"A2B0", b"A2B1", b"A2B2", b"B2A0", b"B2A1", b"B2A2", b"D2B0", b"D2B1"];
+    let len = 1 << 20;
+    for n in names { b.extend([&n[..], &372u32.to_be_bytes(), &(len as u32).to_be_bytes()].concat()) }
+    b.extend([&b"mpet"[..], &vec![0; len]].concat());
+    assert!(profile::plain(&b).is_none());
+}
+
+#[test]
+fn what_a_file_is_does_not_depend_on_its_name() {
+    let d = tempfile::tempdir().unwrap();
+    for (name, b) in [("a.jfif", told_jpeg(1)), ("a.apng", told_png(1))] {
+        let p = d.path().join(name);
+        std::fs::write(&p, b).unwrap();
+        let r = check(&p).unwrap();
+        assert!(!r.can_clean && !r.complete && r.found.contains_key(&Carries::Serial), "{name}: {r:?}");
+    }
+    // Which colour is clear takes six bytes in a picture like this one.
+    let plain = png();
+    let b = [&plain[..33], &chunk(b"tRNS", &[b"SECRET".as_slice(); 40].concat()), &plain[33..]].concat();
+    assert!(found(&b).contains_key(&Carries::Other) && clean_png(&b).unwrap_err().contains("unusual"));
+    // A height that comes later, in a part that wouldn't be kept.
+    let mut b = jpeg();
+    let at = b.windows(2).position(|w| w == [0xFF, 0xC0]).unwrap();
+    b[at + 5..at + 7].fill(0);
+    assert!(clean_jpeg(&b).is_err());
+}
+
 /// Not every app shows them, so whoever shares one should know that they are there.
 #[test]
 fn frames_that_move_are_told() {

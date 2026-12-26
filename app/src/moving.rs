@@ -93,7 +93,7 @@ impl Bridge {
         if !done.moved.is_empty() {
             self.undo = if g.back { vec![] } else { rename::undo(&done.moved) };
             let steps = done.moved.clone();
-            let left = arranged::forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>());
+            let left = self.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>());
             // The order only decides how they are shown, so it can't make a move fail.
             if g.back { let _ = arranged::remember(&std::mem::take(&mut self.places)); } else { self.places = left.unwrap_or_default() }
             self.change_library(move |l| l.follow(&steps));

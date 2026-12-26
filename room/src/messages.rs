@@ -30,8 +30,8 @@ pub enum ToGuest {
     NoPicture { item: usize },
     /// The host's connection broke, so the guest should join again.
     Back,
-    /// Someone else is here already.
-    Full,
+    /// Someone else is here already. The answer to the `Join` with this `tries`.
+    Full { tries: u64 },
     End,
 }
 

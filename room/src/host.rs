@@ -30,7 +30,9 @@ pub struct Host {
     say: VecDeque<ToGuest>, large: VecDeque<usize>, next_small: usize, ready: VecDeque<Sending>,
     sent: u32, got: u32, 
     /// Whether we said it, and what. Ours are also kept to be sent again.
-    pub chat: Vec<(bool, String)>, said: Vec<String>, heard_chat: usize, refuse: bool,
+    pub chat: Vec<(bool, String)>, said: Vec<String>, heard_chat: usize,
+    /// Someone who asked to come in, and can't.
+    refuse: Option<u64>,
 }
 
 impl Host {
@@ -39,7 +41,7 @@ impl Host {
         let items = photos.iter().take(MOST_ITEMS).map(|(p, stars)| Item {
             name: named(&p.file_name().unwrap_or_default().to_string_lossy()), path: p.clone(), mine: (*stars).min(MOST_STARS), theirs: 0 }).collect::<Vec<_>>();
         Host { pen: Pen::new(&keys.room), keys, name: clean(name, MOST_PERSON), next_small: items.len(), items, copies: Copies::new(), guest: None, guest_at: String::new(), guest_name: String::new(), heard: 0, tries: 0, open: false, call: false, have: vec![],
-            left: vec![], round: 0, say: VecDeque::new(), large: VecDeque::new(), ready: VecDeque::new(), sent: 0, got: 0, chat: vec![], said: vec![], heard_chat: 0, refuse: false }
+            left: vec![], round: 0, say: VecDeque::new(), large: VecDeque::new(), ready: VecDeque::new(), sent: 0, got: 0, chat: vec![], said: vec![], heard_chat: 0, refuse: None }
     }
 
     pub fn room(&self) -> &str { &self.keys.room }
@@ -57,15 +59,15 @@ impl Host {
     pub fn take(&mut self, frame: &str) {
         if self.guest.is_some() && wire::gone(&self.keys.room, frame).is_some_and(|g| g == self.guest_at) { self.open = false; return }
         let Some(m) = wire::open::<ToHost>(&self.keys.room, &self.keys.guest, frame) else { return };
-        let joins = matches!(m.message, ToHost::Join { .. });
-        if self.left.contains(&m.who) { self.refuse |= joins; return }
+        let joins = if let ToHost::Join { tries, .. } = &m.message { Some(*tries) } else { None };
+        if self.left.contains(&m.who) { self.refuse = joins.or(self.refuse); return }
         if self.guest.as_ref().is_some_and(|g| *g != m.who) {
-            if !joins { return }
-            if self.open { self.refuse = true; return }
+            if joins.is_none() { return }
+            if self.open { self.refuse = joins; return }
             // The one before isn't here any more.
             self.see_off();
         }
-        if m.count <= self.heard || self.guest.is_none() && !joins { return }
+        if m.count <= self.heard || self.guest.is_none() && joins.is_none() { return }
         self.heard = m.count;
         self.guest_at = m.from;
         match m.message {
@@ -131,7 +133,7 @@ impl Host {
 
     /// The next thing to send, if there is one.
     pub fn next_frame(&mut self) -> Option<String> {
-        if std::mem::take(&mut self.refuse) { return Some(self.pen.seal(&self.keys.host, &ToGuest::Full, &[])) }
+        if let Some(tries) = self.refuse.take() { return Some(self.pen.seal(&self.keys.host, &ToGuest::Full { tries }, &[])) }
         self.prepare();
         if std::mem::take(&mut self.call) && self.is_away() { return Some(self.pen.seal(&self.keys.host, &ToGuest::Back, &[])) }
         if !self.open { return None }

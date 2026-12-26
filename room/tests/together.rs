@@ -117,7 +117,7 @@ fn a_third_person_and_old_or_changed_messages_are_ignored() {
     assert!(wire::open::<ToHost>(g.room(), &wrong.guest, &f).is_none());
     // And what a guest writes is never taken for the host's.
     let k = Keys::of(&code).unwrap();
-    let forged = Pen::new(&k.room).seal(&k.guest, &ToGuest::Full, &[]);
+    let forged = Pen::new(&k.room).seal(&k.guest, &ToGuest::Full { tries: 1 }, &[]);
     assert!(wire::open::<ToGuest>(&k.room, &k.host, &forged).is_none());
 }
 
@@ -244,6 +244,28 @@ fn an_old_visit_can_not_be_played_to_a_new_guest() {
     again.hello(); again.ask();
     for f in &old { again.take(f) }
     assert!(!again.joined() && again.items.is_empty());
+    // Nor what it told someone who came too late.
+    let mut late = Guest::new(Keys::of(&code).unwrap(), "Eve");
+    late.hello(); late.ask(); h.take(&late.next_frame().unwrap());
+    let full = h.next_frame().unwrap();
+    late.take(&full); again.take(&full);
+    assert!(late.full && !again.full);
+}
+
+/// Their app closed and they opened it again, before the host heard that the first one is gone.
+#[test]
+fn someone_who_starts_again_gets_back_in() {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, mut h, mut g) = pair(&photos(dir.path(), 1));
+    let v: serde_json::Value = serde_json::from_str(&g.hello()).unwrap();
+    g.ask(); talk(&mut h, &mut g);
+    drop(g);
+    let mut again = Guest::new(Keys::of(&code).unwrap(), "Ben");
+    again.hello(); again.ask(); talk(&mut h, &mut again);
+    assert!(again.full && !again.joined());
+    h.take(&gone(h.room(), &"0".repeat(26), v["from"].as_str().unwrap()));
+    again.ask(); talk(&mut h, &mut again);
+    assert!(again.joined() && !again.full && !again.items[0].name.is_empty());
 }
 
 #[test]

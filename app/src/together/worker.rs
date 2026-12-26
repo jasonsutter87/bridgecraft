@@ -49,6 +49,7 @@ impl Side {
         match self {
             Side::Host(h) if h.is_away() => gone(&h.guest_name),
             Side::Guest(g) if g.is_away() => gone(&g.host_name),
+            Side::Guest(g) if g.full => "Someone else is in this room. If that was you a moment ago, this can take a minute or two…".into(),
             Side::Guest(g) if !g.joined() && waited > LONG => "Nobody has answered yet. Is the code right, and is the room still open?".into(),
             _ => String::new(),
         }
@@ -78,7 +79,7 @@ pub fn start(ctx: egui::Context, plan: Plan, orders: Receiver<Order>, news: Send
 
 /// What the window was told so far.
 #[derive(Default)]
-struct Told { friend: Option<String>, items: bool, theirs: Vec<u8>, missing: Vec<bool>, note: String }
+struct Told { /** Since when someone else is in the room. */ full: Option<Instant>, friend: Option<String>, items: bool, theirs: Vec<u8>, missing: Vec<bool>, note: String }
 
 fn talk(ctx: &egui::Context, plan: Plan, orders: &Receiver<Order>, news: &Sender<News>) -> Result<(), String> {
     const ASK_AGAIN: Duration = Duration::from_secs(2);
@@ -150,7 +151,10 @@ fn what_is_new(side: &mut Side, told: &mut Told) -> Result<Vec<News>, String> {
             out.extend(std::mem::take(&mut h.chat).into_iter().filter(|c| !c.0).map(|c| News::Said(c.1)));
         }
         Side::Guest(g) => {
-            if g.full { return Err("Someone else is in this room already".into()) }
+            // It can be this same person, whose connection broke or who opened BridgeCraft again.
+            const GHOST: Duration = Duration::from_secs(120);
+            told.full = g.full.then(|| told.full.unwrap_or_else(Instant::now));
+            if told.full.is_some_and(|t| t.elapsed() > GHOST) { return Err("Someone else is in this room already".into()) }
             if g.over { return Err(format!("{} closed the room", if g.host_name.is_empty() { "Your friend" } else { &g.host_name })) }
             if !g.joined() { return Ok(out) }
             if told.friend.is_none() { told.friend = Some(g.host_name.clone()); out.push(News::Friend(told.friend.clone())) }

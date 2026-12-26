@@ -271,7 +271,9 @@ impl State {
         if discard::with_sidecars(&files) != going { return Err(CHANGED.into()) }
         let failed = discard::to_trash(&files).err();
         let (left, gone): (Vec<_>, Vec<_>) = files.into_iter().partition(|f| f.symlink_metadata().is_ok());
+        let order = bridgecraft_core::arranged::forget(&gone).err();
         let mut v = json!({ "in_trash": gone, "not_moved": left });
+        if let Some(e) = order { v["warning"] = format!("the person's own order of these files could not be updated: {e}").into() }
         if let Some(e) = failed { v["error"] = clean(&e).into() }
         Ok(v)
     }

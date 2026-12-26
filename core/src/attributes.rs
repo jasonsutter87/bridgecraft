@@ -268,11 +268,26 @@ pub fn swap(new: &Path, old: &Path) -> io::Result<()> {
 /// Whether something is a folder that only this person can look into. On Windows the folder around it sees to that.
 pub fn is_only_ours(m: &Metadata) -> bool {
     #[cfg(unix)]
-    // SAFETY: this only asks who we are.
-    let ours = { use std::os::unix::fs::MetadataExt; m.uid() == unsafe { libc::geteuid() } && m.mode() & 0o077 == 0 };
+    let closed = { use std::os::unix::fs::MetadataExt; m.mode() & 0o077 == 0 };
     #[cfg(not(unix))]
-    let ours = true;
-    m.is_dir() && ours
+    let closed = true;
+    m.is_dir() && is_ours(m) && closed
+}
+/// When anything about it last changed. Its date alone can be that of another file.
+pub fn touched(m: &Metadata) -> Option<std::time::SystemTime> {
+    #[cfg(unix)]
+    let other = { use std::os::unix::fs::MetadataExt; std::time::UNIX_EPOCH.checked_add(std::time::Duration::from_secs(m.ctime().try_into().ok()?)) };
+    #[cfg(not(unix))]
+    let other = m.created().ok();
+    Some(m.modified().ok()?.max(other?))
+}
+/// Whether it belongs to this person. Windows doesn't say so here.
+pub fn is_ours(m: &Metadata) -> bool {
+    #[cfg(unix)]
+    // SAFETY: this only asks who we are.
+    return { use std::os::unix::fs::MetadataExt; m.uid() == unsafe { libc::geteuid() } };
+    #[cfg(not(unix))]
+    return { let _ = m; true };
 }
 
 /// Puts `new` in the place of `at`, whose file then has the name `kept`. A second name first,

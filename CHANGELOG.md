@@ -43,16 +43,20 @@ In 0.1.0:
 - A tiny JPEG could claim to be huge, and use a lot of memory and time in a folder you only looked at
 - Mac: BridgeCraft also asks before it opens files that connect to another computer or open a disk, such as
   `.vncloc`, `.rdp` and `.dmg`
+- After a crash in the middle of saving, a hidden copy of a photo could stay in its folder and go along when you
+  shared that. BridgeCraft now removes such copies after a day
 - Mac: if another user of the computer began an update and didn't finish it, BridgeCraft now says that
 
 In what is new here, before anyone had it:
 
 - Clean copies kept the photo's color profile whole, and that can name a person or a computer. They get a new one
   with the same colors now, and more places where something could hide are found and left out
-- A folder that you or the system need could be moved to the Trash through a link to it
-- In a review room, a dishonest friend could freeze the room, and the relay could show you an old visit again
+- A folder that you or the system need could be moved to the Trash through a link to it. The main folders of cloud services are safe
+  from that too
+- In a review room, a dishonest friend could freeze the room, and the relay could show you an old visit again.
+  And if your app closed, you couldn't get back in at once
 - The hidden file with your own order named photos that were gone, and when they were made
-- A photo whose tags are in a linked file is no longer moved away from them
+- Moving a photo could leave its tags behind if they are in a linked file, or if the computer stopped halfway
 - Small pictures of a photo stayed on your computer after it went to the Trash
 - Small files could use a lot of memory in "Check before sharing" and when rotating
 

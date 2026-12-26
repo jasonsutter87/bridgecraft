@@ -80,6 +80,8 @@ pub fn forget(gone: &[PathBuf]) -> io::Result<Vec<Left>> {
         let Some(was) = read(dir) else { continue };
         let is: Vec<PathBuf> = was.iter().filter(|p| !gone.contains(p)).cloned().collect();
         if is.len() == was.len() { continue }
+        // Those that went with another program needn't stay either.
+        let is: Vec<PathBuf> = is.into_iter().filter(|p| fsutil::is_taken(p)).collect();
         save(dir, &is)?;
         all.push(Left { dir: dir.into(), was, is });
     }

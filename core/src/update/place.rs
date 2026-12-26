@@ -81,7 +81,7 @@ impl Place {
         if is_in_place() { Ok(turn) } else { Err(CHANGED.into()) }
     }
 
-    fn is_of_another(&self) -> bool { fs::symlink_metadata(self.beside()).is_ok_and(|m| m.is_dir() && !crate::attributes::is_only_ours(&m)) }
+    fn is_of_another(&self) -> bool { fs::symlink_metadata(self.beside()).is_ok_and(|m| !crate::attributes::is_ours(&m)) }
 
     /// The lock is inside our own folder, so that nobody else can hold it.
     fn hold(&self) -> io::Result<fs::File> {

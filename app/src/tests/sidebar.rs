@@ -77,13 +77,42 @@ fn nor_can_it_go_through_a_link() {
     assert!(!b.can_bin_folder(&home.join("pictures")));
 }
 
-#[cfg(target_os = "macos")]
 #[test]
 fn nor_can_the_folder_of_a_cloud() {
     let (home, _s, b) = desk();
+    for n in ["Dropbox", "OneDrive - Acme", "Google Drive", "Boxes", "trips/Dropbox"] {
+        fs::create_dir(home.join(n)).unwrap();
+        assert_eq!(b.can_bin_folder(&home.join(n)), n.contains("Boxes") || n.contains('/'), "{n}");
+    }
+    if !cfg!(target_os = "macos") { return }
+    for n in ["Application Support", "Mobile Documents/com~apple~CloudDocs"] {
+        fs::create_dir_all(home.join("Library").join(n)).unwrap();
+        assert!(!b.can_bin_folder(&home.join("Library").join(n)), "{n}");
+    }
     let cloud = home.join("Library/CloudStorage/Box");
     fs::create_dir_all(cloud.join("trip")).unwrap();
     assert!(!b.can_bin_folder(&cloud) && !b.can_bin_folder(cloud.parent().unwrap().parent().unwrap()) && b.can_bin_folder(&cloud.join("trip")));
+}
+
+/// Their small pictures would stay on this computer.
+#[test]
+fn photos_in_a_folder_that_goes_are_forgotten() {
+    use bridgecraft_core::kept::{Kept, MOST};
+    let (home, _s, mut b) = desk();
+    let saved = home.join("saved");
+    let kept = Kept::new(saved.clone(), MOST);
+    let deep = home.join("trips/rome/day 1/deep.png");
+    picture(&deep);
+    let other = home.join("work/w.png");
+    picture(&other);
+    for p in [&deep, &other, &home.join("trips/rome/a.png")] { kept.put(p, crate::thumbs::THUMB, &image::RgbaImage::from_pixel(9, 9, image::Rgba([9, 9, 9, 255]))) }
+    b.thumbs.kept = Some(std::sync::Arc::new(kept));
+    let n = || fs::read_dir(&saved).unwrap().count();
+    assert_eq!(n(), 3);
+    settle_files(&mut b);
+    b.act(Act::AskBinFolder(home.join("trips")));
+    b.act(Act::BinFolder);
+    assert_eq!((home.join("trips").exists(), n(), b.thumbs.kept.as_ref().unwrap().get(&other, crate::thumbs::THUMB).is_some()), (false, 1, true));
 }
 
 #[test]

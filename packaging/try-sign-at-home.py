@@ -294,7 +294,8 @@ def only_plain_steps():
             file = release.ROOT / ".github/workflows/release.yml"
             file.parent.mkdir(parents=True)
             for bad in ("- uses: evil/action@main", "- { uses: evil/action@main }", "- { name: x, 'uses': actions/cache@v4 }", '- "uses": evil/action@main', "- uses: >-\n          evil/action@main",
-                        "- run: echo ${{ secrets.UPDATE_KEY }}", "- run: echo ${{ secrets['UPDATE_KEY'] }}", "- run: echo ${{ toJSON(secrets) }}", "- run: echo ${{ secrets[matrix.x] }}"):
+                        "- run: echo ${{ secrets.UPDATE_KEY }}", "- run: echo ${{ secrets['UPDATE_KEY'] }}", "- run: echo ${{ toJSON(secrets) }}", "- run: echo ${{ secrets.update_key }}", "- run: echo ${{ SECRETS.UPDATE_KEY }}", "  secrets: inherit",
+                        r'- "\x75ses": evil/action@main', r'- "u\u0073es": evil/action@main', "- ? uses\n        : evil/action@main", "- run: echo ${{ secrets[matrix.x] }}"):
                 file.write_text(f"{real}\n      {bad}\n", "utf-8")
                 try: release.workflow()
                 except SystemExit: continue

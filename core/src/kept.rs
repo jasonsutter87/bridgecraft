@@ -5,6 +5,7 @@ use crate::disk as fs;
 use crate::entry::stamp;
 use crate::{files, fsutil, library, meta::turn, pictures};
 use image::{ImageFormat, RgbaImage};
+use std::collections::HashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -20,13 +21,16 @@ const VERSION: u32 = 1;
 
 pub struct Kept { dir: PathBuf, most: u64, made: AtomicU32 }
 
+fn hash(what: &impl Hash) -> u64 { let mut h = DefaultHasher::new(); what.hash(&mut h); h.finish() }
+/// All those of a photo begin the same, also when it was changed in between.
+fn start(path: &Path) -> String { format!("{:016x}", hash(&(VERSION, path))) }
+
 impl Kept {
     pub fn new(dir: PathBuf, most: u64) -> Kept { Kept { dir, most, made: AtomicU32::new(0) } }
 
     fn file(&self, path: &Path, side: u32) -> Option<PathBuf> {
         let what = (VERSION, path, stamp(path)?, turn::beside(path), side);
-        let part = |n: u8| { let mut h = DefaultHasher::new(); (n, &what).hash(&mut h); h.finish() };
-        Some(self.dir.join(format!("{:016x}{:016x}.jpg", part(0), part(1))))
+        Some(self.dir.join(format!("{}{:016x}.jpg", start(path), hash(&what))))
     }
 
     pub fn get(&self, path: &Path, side: u32) -> Option<RgbaImage> {
@@ -61,10 +65,12 @@ impl Kept {
             if fs::remove_file(&p).is_ok() { total -= len }
         }
     }
-    /// Where those of a photo are. Only a photo that is still there can be asked about, so this
-    /// comes before it goes, and `remove` after.
-    pub fn of(&self, path: &Path, sides: &[u32]) -> Vec<PathBuf> { sides.iter().filter_map(|s| self.file(path, *s)).collect() }
-    pub fn remove(&self, files: &[PathBuf]) { for f in files { let _ = fs::remove_file(f); } }
+    /// Removes all of these photos', which left their place.
+    pub fn forget(&self, photos: &[PathBuf]) {
+        if photos.is_empty() { return }
+        let gone: HashSet<String> = photos.iter().map(|p| start(p)).collect();
+        for (_, _, p) in self.all() { if p.file_name().and_then(|n| n.to_str()?.get(..16)).is_some_and(|n| gone.contains(n)) { let _ = fs::remove_file(&p); } }
+    }
     /// Removes all of them, and says how many bytes that was.
     pub fn clear(&self) -> u64 { self.all().into_iter().filter(|(_, _, p)| fs::remove_file(p).is_ok()).map(|a| a.1).sum() }
 }
@@ -90,10 +96,17 @@ mod tests {
             let mode = |p: &Path| p.metadata().unwrap().permissions().mode() & 0o777;
             assert_eq!((mode(&d.path().join("kept")), mode(&k.all()[0].2)), (0o700, 0o600));
         }
-        let its = again.of(&p, &[90, 360]);
+        // One from before it was changed, and one of another photo.
+        std::fs::write(&p, [std::fs::read(&p).unwrap(), vec![0, 0]].concat()).unwrap();
+        k.put(&p, 90, &i);
+        let other = d.path().join("other.png");
+        k.put(&other, 90, &photo(&other, 9));
+        assert_eq!(k.all().len(), 3);
         std::fs::remove_file(&p).unwrap();
-        again.remove(&its);
-        assert!(k.all().is_empty(), "nothing of a photo that is gone");
+        again.forget(std::slice::from_ref(&p));
+        assert!(k.all().len() == 1 && k.get(&other, 90).is_some(), "nothing of a photo that is gone");
+        std::fs::remove_file(&other).unwrap();
+        again.forget(&[other]);
         photo(&p, 200);
         std::fs::write(&p, [std::fs::read(&p).unwrap(), vec![0]].concat()).unwrap();
         assert!(again.get(&p, 90).is_none());

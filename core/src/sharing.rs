@@ -3,7 +3,7 @@
 //! A clean copy is made of the parts that are needed to draw the picture, and nothing else. So
 //! what isn't known here is left out too, and what is kept must have the length it should. The
 //! colour profile is made anew. The picture's own data is taken over as it is, so it can't
-//! show whether someone hid a message in the pixels.
+//! show whether someone hid a message in the pixels, or in tables that look like real ones.
 //!
 //! Sources: ITU T.81 for JPEG, the W3C PNG specification, Exif 2.32, the XMP specification part 2,
 //! and the IPTC's Information Interchange Model for Photoshop's block in a JPEG.
@@ -78,6 +78,8 @@ pub fn check(path: &Path) -> Result<Report, String> {
                 let mut b = vec![];
                 let _ = r.read_to_end(&mut b);
                 let is_tiff = b.starts_with(b"II") || b.starts_with(b"MM");
+                // Whatever its name says.
+                if b.starts_with(&[0xFF, 0xD8]) { let _ = in_jpeg(&b, &mut found); b.clear() } else if b.starts_with(crate::meta::PNG_START) { let _ = in_png(&b, &mut found); b.clear() }
                 // Most of them are a kind of TIFF, and the others keep one inside.
                 let e = exif::Reader::new().continue_on_error(true).read_from_container(&mut std::io::Cursor::new(if is_tiff && !turn::is_modest(&b) { vec![] } else { b }));
                 if let Ok(e) = e.or_else(|e| e.distill_partial_result(|_| {})) { from_exif(&e, &mut found) }
@@ -170,7 +172,8 @@ fn jpeg_needs(b: &[u8], p: &Part) -> bool {
         [.., 0xDD] => is(2),
         [.., 0xDA] => body.first().is_some_and(|n| is(4 + 2 * *n as usize)),
         [.., 0xD9] => true,
-        [.., 0xC0..=0xCF] => p.kind[3] != 0xC8 && body.get(5).is_some_and(|n| is(6 + 3 * *n as usize)),
+        // Without a height, that comes in a part which isn't kept.
+        [.., 0xC0..=0xCF] => p.kind[3] != 0xC8 && body.get(1..3) != Some(&[0, 0]) && body.get(5).is_some_and(|n| is(6 + 3 * *n as usize)),
         _ => false,
     }
 }
@@ -275,12 +278,13 @@ fn png_parts(b: &[u8]) -> Result<Vec<Part>, String> {
 }
 
 /// The picture, its colours, and the frames of one that moves. Each has a length of its own.
-fn png_needs(kind: &[u8; 4], len: usize) -> bool {
+fn png_needs(kind: &[u8; 4], len: usize, colours: u8) -> bool {
     match kind {
         b"IDAT" => true,
         b"IHDR" => len == 13,
         b"PLTE" => len <= 768 && len.is_multiple_of(3),
-        b"tRNS" => len <= 256,
+        // Which colour is clear, or how clear each colour of the palette is.
+        b"tRNS" => match colours { 0 => len == 2, 2 => len == 6, _ => len <= 256 },
         b"cHRM" => len == 32,
         b"gAMA" | b"cICP" => len == 4,
         b"sBIT" => (1..=4).contains(&len),
@@ -295,6 +299,8 @@ fn png_needs(kind: &[u8; 4], len: usize) -> bool {
         _ => false,
     }
 }
+/// Gray, colour or a palette: a number in the first part.
+fn png_colours(b: &[u8], parts: &[Part]) -> u8 { parts.first().and_then(|p| b[p.body.clone()].get(9)).copied().unwrap_or(0) }
 /// These come many times. Another one of the rest would only be a place to hide something.
 fn png_many(kind: &[u8; 4]) -> bool { [b"IDAT", b"fcTL", b"fdAT"].contains(&kind) }
 
@@ -312,13 +318,15 @@ const PROFILE_NAME: &[u8] = b"profile\0\0";
 fn in_png(b: &[u8], f: &mut Found) -> Result<(), String> {
     let mut had = HashSet::new();
     let mut frames = 0;
-    for p in png_parts(b)? {
+    let parts = png_parts(b)?;
+    let colours = png_colours(b, &parts);
+    for p in &parts {
         let body = &b[p.body.clone()];
         if p.kind == *b"iCCP" {
             let held = png_profile(body);
             // The profile's name beside it can say something too.
             in_profile(held.as_deref(), body.starts_with(PROFILE_NAME) && !had.contains(&p.kind), f);
-        } else if had.contains(&p.kind) && !png_many(&p.kind) && png_needs(&p.kind, body.len()) { note(f, Carries::Other, "") } else { png_part(b, &p, f) }
+        } else if had.contains(&p.kind) && !png_many(&p.kind) && png_needs(&p.kind, body.len(), colours) { note(f, Carries::Other, "") } else { png_part(b, p, colours, f) }
         frames += usize::from(p.kind == *b"fcTL");
         had.insert(p.kind);
     }
@@ -327,9 +335,9 @@ fn in_png(b: &[u8], f: &mut Found) -> Result<(), String> {
     Ok(())
 }
 
-fn png_part(b: &[u8], p: &Part, f: &mut Found) {
+fn png_part(b: &[u8], p: &Part, colours: u8, f: &mut Found) {
     let body = &b[p.body.clone()];
-    if png_needs(&p.kind, body.len()) { return }
+    if png_needs(&p.kind, body.len(), colours) { return }
     match &p.kind {
         &REST => note(f, Carries::Behind, crate::entry::size_text(body.len() as u64)),
         b"eXIf" => exif_block(body, f),
@@ -352,8 +360,9 @@ fn png_part(b: &[u8], p: &Part, f: &mut Found) {
 
 fn clean_png(b: &[u8]) -> Result<Vec<u8>, String> {
     let parts = png_parts(b)?;
+    let colours = png_colours(b, &parts);
     let must = |p: &Part| [b"IHDR", b"PLTE", b"tRNS", b"acTL", b"fcTL", b"fdAT"].contains(&&p.kind);
-    if parts.iter().any(|p| must(p) && !png_needs(&p.kind, p.body.len())) { return Err("it is an unusual PNG, and BridgeCraft can't tell what is in it".into()) }
+    if parts.iter().any(|p| must(p) && !png_needs(&p.kind, p.body.len(), colours)) { return Err("it is an unusual PNG, and BridgeCraft can't tell what is in it".into()) }
     let up = parts.iter().find(|p| p.kind == *b"eXIf").and_then(|p| way_up(&b[p.body.clone()]));
     let mut out = crate::meta::PNG_START.to_vec();
     let mut had = HashSet::new();
@@ -363,7 +372,7 @@ fn clean_png(b: &[u8]) -> Result<Vec<u8>, String> {
         if p.kind == *b"IEND" { out.extend(png_chunk(b"IEND", &[])) }
         else if p.kind == *b"iCCP" { if let Some(new) = png_profile(body).and_then(|x| profile::plain(&x)) { out.extend(png_chunk(b"iCCP", &[PROFILE_NAME, &packed(&new)].concat())) } }
         // Written anew, so that its checksum is right too.
-        else if png_needs(&p.kind, body.len()) { out.extend(png_chunk(&p.kind, body)) }
+        else if png_needs(&p.kind, body.len(), colours) { out.extend(png_chunk(&p.kind, body)) }
     }
     match up { Some(o) => crate::meta::png_with_exif(&out, &turn::alone(o)), None => Ok(out) }
 }
@@ -399,8 +408,19 @@ fn exif_block(b: &[u8], f: &mut Found) {
     match read_exif(b) { Some(e) => from_exif(&e, f), None => note(f, Carries::Other, "") }
 }
 
+/// About how many bytes it takes here.
+fn size(v: &exif::Value) -> usize {
+    use exif::Value::*;
+    match v { Byte(x) => x.len(), Ascii(x) => x.iter().map(|t| t.len() + 24).sum(), Undefined(x, _) => x.len(), Short(x) => x.len() * 2, Long(x) => x.len() * 4, Rational(x) => x.len() * 8, SRational(x) => x.len() * 8, _ => 8 }
+}
+
 fn from_exif(e: &Exif, f: &mut Found) {
+    /// No photo says as much. A hostile one says the same again and again.
+    const MOST: usize = 16 << 20;
+    let mut all = 0;
     for x in e.fields() {
+        all += size(&x.value);
+        if all > MOST { return note(f, Carries::Other, "") }
         let text = || x.display_value().to_string().trim_matches('"').trim().to_owned();
         if x.ifd_num != In::PRIMARY { note(f, Carries::Preview, ""); continue }
         match x.tag {

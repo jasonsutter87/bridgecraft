@@ -12,6 +12,9 @@ const ROW: usize = 12;
 const NEEDED: [&[u8; 4]; 25] = [b"rXYZ", b"gXYZ", b"bXYZ", b"rTRC", b"gTRC", b"bTRC", b"kTRC", b"wtpt", b"bkpt", b"chad", b"lumi", b"cicp", b"gamt",
     b"A2B0", b"A2B1", b"A2B2", b"B2A0", b"B2A1", b"B2A2", b"D2B0", b"D2B1", b"D2B2", b"B2D0", b"B2D1", b"B2D2"];
 /// Each profile must have these two texts, so they say the same for everyone.
+/// Of a camera, a screen, a printer, a link, a colour space, or an effect.
+const KINDS: [&[u8; 4]; 6] = [b"scnr", b"mntr", b"prtr", b"link", b"spac", b"abst"];
+const LIGHTS: [&[u8; 4]; 2] = [b"XYZ ", b"Lab "];
 const NAME: &str = "Color profile";
 const RIGHTS: &str = "None";
 
@@ -38,7 +41,12 @@ fn exact(held: &[u8]) -> Option<&[u8]> {
         b"sf32" => 8 + 9 * 4,
         b"cicp" => 12,
         // Tables, which can be built in many ways.
-        b"mft1" | b"mft2" | b"mAB " | b"mBA " | b"mpet" => held.len(),
+        b"mft1" | b"mft2" => {
+            let (i, o, g) = (*held.get(8)? as usize, *held.get(9)? as usize, *held.get(10)? as usize);
+            let table = g.checked_pow(i as u32)?.checked_mul(o)?;
+            if held[3] == b'1' { table.checked_add(48 + 256 * (i + o))? } else { table.checked_add(short(48)? * i + short(50)? * o)?.checked_mul(2)?.checked_add(52)? }
+        }
+        b"mAB " | b"mBA " | b"mpet" => held.len(),
         _ => return None,
     };
     held.get(..len)
@@ -48,10 +56,15 @@ fn exact(held: &[u8]) -> Option<&[u8]> {
 pub fn plain(b: &[u8]) -> Option<Vec<u8>> {
     if b.get(36..40)? != b"acsp" { return None }
     let is_new = b[8] >= 4;
+    if !KINDS.contains(&b.get(12..16)?.try_into().ok()?) || !LIGHTS.contains(&b.get(20..24)?.try_into().ok()?) { return None }
+    let mut left = b.len() * 2;
     let mut all: Vec<([u8; 4], Vec<u8>)> = vec![(*b"desc", description(is_new)), (*b"cprt", rights(is_new))];
     for (name, held) in tags(b)? {
         if !NEEDED.contains(&&name) || all.iter().any(|a| a.0 == name) { continue }
-        let mut held = exact(held)?.to_vec();
+        let held = exact(held)?;
+        // Many can point at one place, which a few of the curves do.
+        left = left.checked_sub(held.len())?;
+        let mut held = held.to_vec();
         // Four bytes that nobody reads.
         held[4..8].fill(0);
         all.push((name, held));
@@ -59,7 +72,9 @@ pub fn plain(b: &[u8]) -> Option<Vec<u8>> {
     if all.len() == 2 { return None }
     let mut head = vec![0; HEADER];
     // Version, class, the two colour spaces, the mark, how to fit colours, and the light.
-    for r in [8..24, 36..40, 64..80] { head[r.clone()].copy_from_slice(&b[r]) }
+    for r in [8..10, 12..24, 36..40, 67..68] { head[r.clone()].copy_from_slice(&b[r]) }
+    // The light is the same in every profile.
+    head[68..80].copy_from_slice(&[0, 0, 0xF6, 0xD6, 0, 1, 0, 0, 0, 0, 0xD3, 0x2D]);
     // A date that says nothing: the first day of 2000.
     head[24..36].copy_from_slice(&[7, 208, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0]);
     let (mut rows, mut body) = ((all.len() as u32).to_be_bytes().to_vec(), vec![]);

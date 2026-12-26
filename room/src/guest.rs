@@ -27,7 +27,10 @@ pub struct Guest {
     tries: u64, open: bool, away: bool,
     pub items: Vec<Seen>, say: VecDeque<ToHost>, got: u32, told: u32,
     /// Whether the host said it, and what. Ours are also kept to be sent again.
-    pub chat: Vec<(bool, String)>, said: Vec<String>, heard_chat: usize, pub full: bool, pub over: bool,
+    pub chat: Vec<(bool, String)>, said: Vec<String>, heard_chat: usize,
+    /// Someone else is in the room for now. It can be ourselves: the host doesn't know at once
+    /// that a connection broke. So we keep asking.
+    pub full: bool, pub over: bool,
 }
 
 /// An empty name would mean that it is still to come.
@@ -69,7 +72,7 @@ impl Guest {
         if self.joined() { (self.host_at, self.away) = (m.from.clone(), false) }
         match m.message {
             // Also when someone else came in while our connection was broken.
-            ToGuest::Full => self.full = !self.open,
+            ToGuest::Full { tries } => if tries == self.tries { self.full = !self.open },
             ToGuest::End => self.over |= self.joined(),
             // Unless we are asking already.
             ToGuest::Back => if self.open { self.again(); self.ask() },
@@ -77,7 +80,7 @@ impl Guest {
                 (self.host, self.host_at, self.host_name) = (Some(m.who), m.from, clean(&host, MOST_PERSON));
                 // The host's photos stay the same ones, so another number was refused.
                 self.items.resize_with(items, Seen::default);
-                self.open = true;
+                (self.open, self.full) = (true, false);
                 self.say.clear();
                 for (n, text) in self.said.iter().enumerate().skip(chat) { self.say.push_back(ToHost::Chat { n, text: text.clone() }) }
                 for (item, _) in self.items.iter().enumerate().filter(|(_, i)| i.wanted) { self.say.push_back(ToHost::Large { item }) }

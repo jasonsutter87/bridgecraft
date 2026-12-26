@@ -100,6 +100,7 @@ pub fn plan_back(steps: &[Step]) -> Plan {
         let side = sides.get(&s.from);
         let same = |a: &Path| files::read(a, files::LARGEST).is_ok_and(|a| files::read(&old, files::LARGEST).is_ok_and(|b| a == b));
         let is_there = fsutil::is_taken(&old);
+        if let Some(x) = side.filter(|x| fs::is_symlink(&x.0)) { out.problems.push(format!("{}: its tags are in {}, which is a link", name_of(&s.from), name_of(&x.0))); continue }
         // It stayed for others when these went. If it says something else by now, neither may be lost.
         if is_there && !side.is_some_and(|x| same(&x.0)) { out.problems.push(format!("{}: {} is there and has other tags", name_of(&s.to), name_of(&old))); continue }
         let one = Step { from: s.from.clone(), to: s.to.clone() };
@@ -140,15 +141,19 @@ fn one(g: &Group, copying: &mut bool, count: &AtomicUsize) -> Result<(), String>
     // What was done, and whether that was a copy.
     let mut log: Vec<(&Step, bool)> = vec![];
     let result = (|| {
+        // The tags are there first and leave last, so the photo has them however this ends.
+        if let Some(side) = g.side.as_ref().filter(|s| !s.is_there) {
+            copy_new(&side.step).map_err(|e| format!("{}: {}", name_of(&side.step.from), plainly(e)))?;
+            log.push((&side.step, true));
+        }
         for s in &g.files {
             carry(s, copying).map_err(|e| format!("{}: {e}", name_of(&s.from)))?;
             log.push((s, *copying));
             count.fetch_add(1, SeqCst);
         }
         let Some(side) = &g.side else { return Ok(()) };
-        let why = |e: io::Error| format!("{}: {e}", name_of(&side.step.from));
-        if side.is_there { return if side.stays || *copying { Ok(()) } else { fs::remove_file(&side.step.from).map_err(why) } }
-        if side.stays { copy_new(&side.step).map_err(why) } else { carry(&side.step, copying).map_err(why) }
+        if side.stays || *copying { return Ok(()) }
+        fs::remove_file(&side.step.from).map_err(|e| format!("{}: {e}", name_of(&side.step.from)))
     })();
     if result.is_err() {
         for (s, copied) in log.into_iter().rev() {
