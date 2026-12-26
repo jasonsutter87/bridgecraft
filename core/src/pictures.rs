@@ -43,6 +43,10 @@ pub fn decode_ourselves(path: &Path, side: u32) -> Ours {
     // Before anything opens it, and whatever its name says it is.
     let Ok(size) = pixels(path) else { return Ours::Done(None) };
     if size.is_some_and(|n| n > MOST_PIXELS) { return Ours::Done(None) }
+    // To see a RAW photo's own pixels, it has to be developed.
+    if Kind::of(path) == Kind::Raw && side != OWN_SIZE {
+        if let Some(img) = crate::embedded::preview(path, side) { return Ours::Done(Some(sized(turned(img, path), side))) }
+    }
     let ours = Kind::of(path) == Kind::Image && !matches!(ext_of(path).as_str(), "heic" | "avif" | "jxl" | "svg" | "exr" | "hdr");
     let own = if ours { open(path) } else { Err(Why::Unreadable) };
     match own {
@@ -59,8 +63,12 @@ const MOST_FROM_SYSTEM: u32 = 8192;
 pub fn decode_by_system(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
     if files::is_online_only(path) { return None }
     let img = mac_converter(path, side).or_else(|| session.thumbnail(path, side.min(MOST_FROM_SYSTEM)).map(DynamicImage::from))?;
-    let img = match crate::meta::turn::beside(path) { 1 => img.rotate90(), 2 => img.rotate180(), 3 => img.rotate270(), _ => img };
-    Some(sized(img, side))
+    Some(sized(turned(img, path), side))
+}
+
+/// As the `.xmp` file beside a RAW photo asks for.
+fn turned(img: DynamicImage, path: &Path) -> DynamicImage {
+    match crate::meta::turn::beside(path) { 1 => img.rotate90(), 2 => img.rotate180(), 3 => img.rotate270(), _ => img }
 }
 
 /// How many pixels a file claims to have, going by what is in it. `None` if

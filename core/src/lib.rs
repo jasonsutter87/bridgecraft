@@ -9,6 +9,7 @@ pub mod discard;
 pub mod disk;
 pub mod drives;
 pub mod duplicates;
+pub mod embedded;
 pub mod entry;
 pub mod facts;
 pub mod files;
@@ -17,6 +18,7 @@ pub mod fsutil;
 pub mod geo;
 pub mod handoff;
 pub mod icons;
+pub mod kept;
 pub mod library;
 #[cfg(not(target_arch = "wasm32"))] // no other program can reach a page
 pub mod link;

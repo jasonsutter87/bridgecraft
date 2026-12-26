@@ -34,7 +34,7 @@ BridgeCraft is young: only the latest version and the `main` branch do. It says 
 - Installing an update that neither of our two keys signed, that is older than the copy it
   replaces, or that leaves BridgeCraft broken.
 - BridgeCraft downloading a file that is [online only](docs/CLOUD.md) without being asked.
-- Another user of the same computer reading your library or using your window.
+- Another user of the same computer reading your library or your saved thumbnails, or using your window.
 
 Not included: what other programs running as you can do, and text in your files
 that misleads an assistant without getting past the limits above.

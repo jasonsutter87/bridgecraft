@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 fn start(home: &Path, at: Option<&Path>) -> Bridge {
     let s = Screen::new(vec2(1360.0, 860.0));
-    Bridge::new(&s.ctx, Setup { start: at.map(Path::to_path_buf), home: home.into(), config: home.join("config"), web: no_web(), drives: std::sync::Arc::new(NoDrives), updates: updates::none() })
+    Bridge::new(&s.ctx, Setup { start: at.map(Path::to_path_buf), home: home.into(), config: home.join("config"), thumbnails: None, web: no_web(), drives: std::sync::Arc::new(NoDrives), updates: updates::none() })
 }
 fn place(b: &Bridge) -> PathBuf { match &b.history.place { Place::Folder(p) => p.clone(), p => panic!("{p:?}") } }
 

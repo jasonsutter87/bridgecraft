@@ -11,7 +11,7 @@ use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Command {
     Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys, Update, About,
-    MapIn, MapOut, MapFit, Download, Duplicates, ZoomIn, ZoomOut, ZoomFull, TurnLeft, TurnRight,
+    MapIn, MapOut, MapFit, Download, Duplicates, ZoomIn, ZoomOut, ZoomFull, TurnLeft, TurnRight, ClearKept,
 }
 use Command::*;
 
@@ -26,7 +26,7 @@ pub const DIGITS: [KeyboardShortcut; 10] = [digit(Key::Num0), digit(Key::Num1), 
 
 impl Command {
     /// In the order the shortcut window lists them.
-    pub const ALL: [Command; 27] = [Open, Review, ZoomFull, ZoomIn, ZoomOut, TurnLeft, TurnRight, Download, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, MapIn, MapOut, MapFit, Keys, Update, About];
+    pub const ALL: [Command; 28] = [Open, Review, ZoomFull, ZoomIn, ZoomOut, TurnLeft, TurnRight, Download, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, ClearKept, MapIn, MapOut, MapFit, Keys, Update, About];
     /// Only for the map.
     pub const MAP: [Command; 3] = [MapIn, MapOut, MapFit];
 
@@ -36,6 +36,7 @@ impl Command {
             Open => "Open", Review => "Review full size", Rename => "Rename…", Bin => return format!("Move to {}…", discard::NAME),
             NewFolder => "New folder…", Undo => "Undo rename", SelectAll => "Select all", SelectNone => "Select none", Find => "Find in this view",
             Up => "Up one folder", Back => "Back", Forward => "Forward", Refresh => "Refresh", TakeOut => "Remove from collection", Duplicates => "Find duplicates…",
+            ClearKept => "Clear saved thumbnails",
             TurnLeft => "Rotate left", TurnRight => "Rotate right",
             ZoomFull => "In review: show at 100%, or all of it", ZoomIn => "In review: zoom in", ZoomOut => "In review: zoom out",
             MapIn => "Zoom in on the map", MapOut => "Zoom out of the map", MapFit => "Fit all photos on the map", Keys => "Keyboard shortcuts", Download => "Download…", Update => "Check for updates", About => "About BridgeCraft",
@@ -55,7 +56,7 @@ impl Command {
             TurnLeft => plain(Key::OpenBracket), TurnRight => plain(Key::CloseBracket),
             ZoomFull => plain(Key::Z), ZoomIn => digit(Key::Plus), ZoomOut => digit(Key::Minus),
             MapIn => plain(Key::Plus), MapOut => plain(Key::Minus), MapFit => plain(Key::Num0),
-            SelectNone | TakeOut | Keys | Update | About | Download | Duplicates => return None,
+            SelectNone | TakeOut | Keys | Update | About | Download | Duplicates | ClearKept => return None,
         })
     }
 
@@ -74,6 +75,7 @@ impl Command {
             Back => b.history.can_go(false),
             Forward => b.history.can_go(true),
             TakeOut => !b.files.selected.is_empty() && matches!(b.history.place, bridgecraft_core::library::Place::Collection(_)),
+            ClearKept => b.thumbs.kept.is_some(),
             ZoomIn | ZoomOut | ZoomFull => b.can_zoom(),
             TurnLeft | TurnRight => b.files.selection().any(|e| bridgecraft_core::meta::turn::can_turn(&e.path)),
             MapIn | MapOut | MapFit => b.look.view == View::Map && !b.review && !b.at_computer() && !b.files.shown.is_empty(),
@@ -86,6 +88,7 @@ impl Command {
             Open => Act::Open, Review => Act::Review(!b.review), Rename => Act::Ask(Dialog::Rename), Bin => Act::Ask(Dialog::Bin),
             NewFolder => Act::Ask(Dialog::NewFolder), Undo => Act::UndoRename, SelectAll => Act::SelectAll, SelectNone => Act::SelectNone,
             Find => Act::Find, Up => Act::Up, Back => Act::Back, Forward => Act::Forward, Refresh => Act::Refresh,
+            ClearKept => Act::ClearKept,
             TurnLeft => Act::Turn(false), TurnRight => Act::Turn(true),
             ZoomFull => Act::Zoom(Zoom::Swap), ZoomIn => Act::Zoom(Zoom::In), ZoomOut => Act::Zoom(Zoom::Out),
             MapIn => Act::MapZoom(1.0), MapOut => Act::MapZoom(-1.0), MapFit => Act::MapFit,
@@ -110,7 +113,7 @@ impl Bridge {
     pub fn row(&self, ui: &mut Ui, acts: &mut Vec<Act>, c: Command) { self.row_named(ui, acts, c, &c.name()) }
     pub fn row_named(&self, ui: &mut Ui, acts: &mut Vec<Act>, c: Command, name: &str) {
         // Nothing in a page is online only.
-        if crate::WEB && matches!(c, Download | Duplicates) { return }
+        if crate::WEB && matches!(c, Download | Duplicates | ClearKept) { return }
         item(ui, acts, c.enabled(self), name, c.shortcut(), c.act(self))
     }
 

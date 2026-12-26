@@ -104,7 +104,7 @@ struct Page { app: Bridge }
 impl Page {
     fn new(ctx: &egui::Context, is_narrow: bool) -> Page {
         CTX.with(|c| { let _ = c.set(ctx.clone()); });
-        let setup = Setup { start: Some(samples::START.into()), home: samples::HOME.into(), config: "/.bridgecraft".into(), web: Web, drives: Arc::new(drives::System::new()), updates: Source };
+        let setup = Setup { start: Some(samples::START.into()), home: samples::HOME.into(), config: "/.bridgecraft".into(), thumbnails: None, web: Web, drives: Arc::new(drives::System::new()), updates: Source };
         let mut app = Bridge::new(ctx, setup);
         if is_narrow { (app.look.left_open, app.look.right_open) = (false, false) }
         Page { app }

@@ -1,11 +1,13 @@
 //! Pictures are decoded on background threads; the window only uploads them.
 use bridgecraft_core::entry::{ext_of, Entry, Kind};
 use bridgecraft_core::icons::Session;
+use bridgecraft_core::kept::Kept;
 use bridgecraft_core::pictures::{self, Ours};
 use eframe::egui::{self, ColorImage, Rect, TextureFilter, TextureHandle, TextureOptions};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, Condvar, Mutex};
+use std::time::{Duration, Instant};
 
 pub const THUMB: u32 = 360;
 /// For large thumbnails and high-density screens.
@@ -67,6 +69,7 @@ struct Slot { pic: Pic, used: u64, request: u64 }
 
 pub struct Thumbs {
     queue: Queue,
+    pub kept: Option<Arc<Kept>>,
     results: mpsc::Receiver<Made>,
     slots: HashMap<Key, Slot>,
     clock: u64,
@@ -80,11 +83,13 @@ fn has_own_icon(path: &Path, kind: Kind) -> bool {
 }
 
 impl Thumbs {
-    pub fn new(ctx: &egui::Context) -> Self {
+    /// Thumbnails that took a while are `kept` for the next time, if there is a place for them.
+    pub fn new(ctx: &egui::Context, kept: Option<Kept>) -> Self {
+        let kept = kept.map(Arc::new);
         let queue: Queue = Default::default();
         let (tx, results) = mpsc::channel();
-        start_workers(&queue, &tx, ctx);
-        Thumbs { queue, results, slots: HashMap::new(), clock: 0, requests: 0 }
+        start_workers(&queue, &tx, ctx, kept.clone());
+        Thumbs { queue, kept, results, slots: HashMap::new(), clock: 0, requests: 0 }
     }
 
     pub fn get(&mut self, path: &Path, size: u32) -> &Pic { self.request((path.to_path_buf(), Want::Picture(size)), path) }
@@ -188,15 +193,15 @@ impl Thumbs {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn start_workers(queue: &Queue, results: &mpsc::Sender<Made>, ctx: &egui::Context) {
+fn start_workers(queue: &Queue, results: &mpsc::Sender<Made>, ctx: &egui::Context, kept: Option<Arc<Kept>>) {
     for worker in [Worker::Quick, Worker::AsksSystem] {
-        let (queue, results, ctx) = (queue.clone(), results.clone(), ctx.clone());
-        std::thread::spawn(move || work(worker, &queue, &results, &ctx));
+        let (queue, results, ctx, kept) = (queue.clone(), results.clone(), ctx.clone(), kept.clone());
+        std::thread::spawn(move || work(worker, &queue, &results, &ctx, kept.as_deref()));
     }
 }
 /// A page has a program beside it that decodes. This passes it the jobs, a few at a time.
 #[cfg(target_arch = "wasm32")]
-fn start_workers(queue: &Queue, results: &mpsc::Sender<Made>, ctx: &egui::Context) {
+fn start_workers(queue: &Queue, results: &mpsc::Sender<Made>, ctx: &egui::Context, _: Option<Arc<Kept>>) {
     use bridgecraft_core::background::{self, Next};
     let (queue, results, ctx) = (queue.clone(), results.clone(), ctx.clone());
     background::keep(move || {
@@ -210,24 +215,33 @@ fn start_workers(queue: &Queue, results: &mpsc::Sender<Made>, ctx: &egui::Contex
 }
 
 /// What each decoder thread does until the app closes.
-fn work(worker: Worker, queue: &(Mutex<Jobs>, Condvar), results: &mpsc::Sender<Made>, ctx: &egui::Context) {
+fn work(worker: Worker, queue: &(Mutex<Jobs>, Condvar), results: &mpsc::Sender<Made>, ctx: &egui::Context, kept: Option<&Kept>) {
+    /// What is made faster than this isn't worth keeping.
+    const SLOW: Duration = Duration::from_millis(40);
     let session = Session::start();
     loop {
         let (job, for_system) = next(worker, queue);
+        let kept = kept.zip(match job.0.1 { Want::Picture(side) if side <= SHARP => Some(side), _ => None });
+        let before = kept.filter(|_| !for_system).and_then(|(k, side)| k.get(&job.1, side));
+        let (known, start) = (before.is_some(), Instant::now());
         // A strange file can make a decoder panic. That costs only its own picture.
-        let done = std::panic::catch_unwind(|| match job.0.1 {
+        let done = if let Some(img) = before { Ours::Done(Some(img)) } else { std::panic::catch_unwind(|| match job.0.1 {
             Want::Icon => Ours::Done(session.icon(&job.1, ICON)),
             Want::Picture(side) if for_system => Ours::Done(pictures::decode_by_system(&session, &job.1, side)),
             Want::Picture(side) => pictures::decode_ourselves(&job.1, side),
-        }).unwrap_or(Ours::Done(None));
+        }).unwrap_or(Ours::Done(None)) };
+        let slow = !known && start.elapsed() > SLOW;
         let Ours::Done(img) = done else {
             queue.0.lock().unwrap().system.push_back(job);
             queue.1.notify_all();
             continue;
         };
+        let keep = kept.filter(|_| slow).zip(img.clone());
+        let from = job.1;
         let img = img.map(|i| ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i.as_raw())).map(|i| cut(i, job.0.1));
         if results.send((job.0, job.2, img)).is_err() { return }
         ctx.request_repaint();
+        if let Some(((k, side), img)) = keep { k.put(&from, side, &img) }
     }
 }
 

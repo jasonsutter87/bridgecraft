@@ -3,7 +3,7 @@ use crate::app::{Bridge, Dialog, View};
 use crate::fetch::Plan;
 use crate::map::Strip;
 use crate::text::count;
-use bridgecraft_core::entry::{Kind, SortBy};
+use bridgecraft_core::entry::{size_text, Kind, SortBy};
 use bridgecraft_core::library::Place;
 use bridgecraft_core::locations::Locations;
 use bridgecraft_core::map::Flat;
@@ -17,7 +17,7 @@ pub enum Act {
     Go(Place), Back, Forward, Up, Refresh,
     Click(usize, Modifiers), Pick(usize), PickAll(Vec<usize>, usize), Step(isize), SelectAll, SelectNone,
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
-    Sort(SortBy, bool), /** Right, or else left. */ Turn(bool), /** The photo in review. */ Zoom(crate::closeup::Zoom), /** On the timeline. */ OldestFirst(bool), Favorite(PathBuf),
+    Sort(SortBy, bool), /** Right, or else left. */ Turn(bool), ClearKept, /** The photo in review. */ Zoom(crate::closeup::Zoom), /** On the timeline. */ OldestFirst(bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     /// Look for them, and move those that aren't kept to the trash.
     FindDuplicates, ClearDuplicates,
@@ -90,6 +90,7 @@ impl Bridge {
             Act::OpenIn(i) => self.open_in(i),
             Act::Tag(edit) => self.tag(edit),
             Act::Turn(right) => self.turn(right),
+            Act::ClearKept => if let Some(k) = &self.thumbs.kept { self.message = format!("{} of saved thumbnails cleared. Photos you look at are saved again", size_text(k.clear())) },
             Act::Zoom(z) => self.closeup.asked = Some(z),
             Act::Review(on) => { self.review = on && self.can_review(); self.look.reveal = true }
             Act::Sort(by, down) => self.files.sort_by(by, down),

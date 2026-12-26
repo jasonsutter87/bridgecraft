@@ -21,6 +21,7 @@ use crate::watch::{News, Watcher};
 use bridgecraft_core::clock::Instant;
 use bridgecraft_core::disk;
 use bridgecraft_core::entry::{Entry, Kind};
+use bridgecraft_core::kept::{self, Kept};
 use bridgecraft_core::library::{Library, Place};
 use bridgecraft_core::drives::{self, Drives};
 use bridgecraft_core::{fsutil, handoff, rename};
@@ -37,7 +38,7 @@ pub use bridgecraft_core::library::View;
 pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, Run, Download, Streets, Keys, About, Duplicates }
 
 /// What the app is told when it starts. Tests use folders of their own.
-pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, pub web: Web, pub drives: Arc<dyn drives::Source>, pub updates: Source }
+pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, /** Where thumbnails are kept, if they are. */ pub thumbnails: Option<PathBuf>, pub web: Web, pub drives: Arc<dyn drives::Source>, pub updates: Source }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl Setup {
@@ -49,7 +50,7 @@ impl Setup {
         let mut drives: Arc<dyn drives::Source> = Arc::new(drives::System::new());
         #[cfg(debug_assertions)]
         if crate::shot::wants_drives() { drives = Arc::new(crate::shot::MadeDrives) }
-        Setup { start, config: places::config(&home), home, web: internet(), drives, updates: Source::real(updated) }
+        Setup { start, config: places::config(&home), thumbnails: Some(places::thumbnails(&home)), home, web: internet(), drives, updates: Source::real(updated) }
     }
 }
 
@@ -164,7 +165,7 @@ pub struct Bridge {
 impl Bridge {
     pub fn new(ctx: &egui::Context, setup: Setup) -> Self {
         theme::apply(ctx);
-        let Setup { start, home, config, web, drives, updates } = setup;
+        let Setup { start, home, config, thumbnails, web, drives, updates } = setup;
         let repaint = ctx.clone();
         let drives = Drives::new(drives, drives::LIMIT, move || repaint.request_repaint());
         let file = config.join("library.json");
@@ -190,7 +191,7 @@ impl Bridge {
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
             review: false, closeup: Default::default(), message, undo: vec![], cut_off: None, putting_back: None, library, saver,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, late: vec![], listed: None, trouble: None, apps: handoff::installed(),
-            thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
+            thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
             streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),

@@ -81,6 +81,8 @@ a star in Bridge and it shows up in BridgeCraft by itself, and the other way rou
 - **Nothing is uploaded.** BridgeCraft has no account and doesn't track you.
 - **The street map is off until you turn it on.** The streets come from OpenStreetMap, so they can then see
   which area you're looking at, but never your photos. [More about the map](docs/MAP.md)
+- **Thumbnails stay on your computer.** Finished ones are kept so that a folder opens faster the next time, in a
+  place only you can read, and 500 MB at most. Tools, then "Clear saved thumbnails", removes them.
 - **Nothing is deleted for good.** Files go to the Trash or Recycle Bin, and BridgeCraft asks first.
 - **Files in the cloud stay there** until you ask for them, so looking through a folder shouldn't fill your disk.
   [More about cloud files](docs/CLOUD.md)

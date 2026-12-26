@@ -10,7 +10,7 @@ fn every_picture_loads_every_time() {
     for f in &files { picture(f) }
     let ctx = egui::Context::default();
     for round in 0..5 {
-        let mut t = Thumbs::new(&ctx);
+        let mut t = Thumbs::new(&ctx, None);
         let start = Instant::now();
         loop {
             t.update(&ctx);
@@ -186,7 +186,7 @@ fn slow_pictures_do_not_hold_up_the_others() {
     let drawing = slow_drawing();
     for p in &slow { fs::write(p, &drawing).unwrap() }
     let ctx = egui::Context::default();
-    let mut t = Thumbs::new(&ctx);
+    let mut t = Thumbs::new(&ctx, None);
     for p in &slow { t.get(p, THUMB); }
     std::thread::sleep(Duration::from_millis(500)); // Both are taken up before the good one comes.
     let start = Instant::now();
