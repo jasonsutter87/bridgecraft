@@ -60,7 +60,44 @@ pub fn find_windows(roots: &[PathBuf]) -> Vec<App> {
     sorted(found)
 }
 
-/// The Craft and Adobe apps on this computer. Linux isn't covered yet.
+
+/// Linux: search common locations for known apps (case-insensitive match).
+pub fn find_linux() -> Vec<App> {
+    let mut found = Vec::new();
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+
+    // Build search directories
+    let mut search_dirs: Vec<PathBuf> = Vec::new();
+    if let Some(ref h) = home {
+        search_dirs.push(h.join(".local/bin"));
+        // Search ~/.local/opt/*/ for app directories (one level down)
+        let opt_dir = h.join(".local/opt");
+        if disk::is_dir(&opt_dir) {
+            for entry in list(&opt_dir) {
+                if disk::is_dir(&entry) {
+                    search_dirs.push(entry);
+                }
+            }
+        }
+    }
+    search_dirs.push("/usr/bin".into());
+    search_dirs.push("/usr/local/bin".into());
+
+    for dir in &search_dirs {
+        if !disk::is_dir(dir) { continue }
+        for entry in list(dir) {
+            if !disk::is_file(&entry) { continue }
+            let name = entry.file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
+            // Exact case-insensitive match (avoid photocraft-cli etc.)
+            if let Some(canonical) = APPS.iter().find(|a| name == a.to_lowercase()) {
+                found.push(App { name: canonical.to_string(), path: entry });
+            }
+        }
+    }
+    sorted(found)
+}
+
+/// The Craft and Adobe apps on this computer.
 pub fn installed() -> Vec<App> {
     let var = |k: &str| std::env::var_os(k).map(PathBuf::from);
     if cfg!(target_os = "macos") {
@@ -71,6 +108,9 @@ pub fn installed() -> Vec<App> {
         let files = var("ProgramFiles");
         let own = var("LOCALAPPDATA").map(|d| d.join("Programs"));
         return find_windows(&[files.clone().map(|f| f.join("Adobe")), files, own].into_iter().flatten().collect::<Vec<_>>());
+    }
+    if cfg!(target_os = "linux") {
+        return find_linux();
     }
     vec![]
 }
