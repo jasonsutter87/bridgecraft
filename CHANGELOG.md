@@ -6,6 +6,10 @@ What changes for people who use BridgeCraft, newest first.
 
 - Review with a friend: Tools > "Review with a friend…" opens a room where two people give stars to the same
   photos and chat. Your friend sees small copies, never the files. [How it works](docs/TOGETHER.md)
+- View > "Show files of subfolders" shows the files of all folders inside the open one in one view, each with its folder. Thanks to u/Pendulla on Reddit
+- "Open in" > "Add an app…" adds any app on your computer, by name, and the menu can take it out again. This works on Linux now too. Thanks to u/Pendulla on Reddit
+- Linux: "Open in" finds Craft apps that are installed as Flatpaks. Thanks to u/Pendulla on Reddit
+- Linux: drives mounted in /var/mnt are listed, as on Bazzite. Thanks to u/Pendulla on Reddit
 - Tools > "Check before sharing…" says what photos tell besides the picture, such as where they were taken and the camera's serial number, and saves clean copies of JPEG and PNG files. The picture stays exactly the same
 - Move photos to another folder: drag them onto it in the sidebar, or File > "Move or copy to folder…". Their tags go along, nothing is replaced, and a move can be undone. Hold Alt or Option to copy. To another disk they are always copied
 - Move a folder to the Trash or Recycle Bin right in the folder tree: right-click it, or press the usual key when it has the keyboard

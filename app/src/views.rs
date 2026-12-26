@@ -219,8 +219,9 @@ impl Bridge {
         let e = self.files.entries[self.files.shown[at]].clone();
         let t = self.files.tags_to_show(&e.path);
         let on = self.files.selected.contains(&e.path);
-        let arrange = self.can_arrange();
-        let (r, resp) = ui.allocate_exact_size(size, if arrange { Sense::click_and_drag() } else { Sense::click() });
+        let drag = self.can_drag();
+        let folder = self.folder_of(&e);
+        let (r, resp) = ui.allocate_exact_size(size, if drag { Sense::click_and_drag() } else { Sense::click() });
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, told(&e)));
         if self.look.grid_lines {
             let line = Stroke::new(1.0, color::BORDER);
@@ -230,11 +231,11 @@ impl Bridge {
         match self.look.view {
             View::Thumbnails => self.cell_face(ui, &e, &t, on, r, acts),
             View::Details => self.details_face(ui, &e, &t, on, r, acts),
-            View::List | View::Map | View::Timeline => { let icon = self.thumbs.icon_of(&e); list_face(ui, &e, &t, icon, r) }
+            View::List | View::Map | View::Timeline => { let icon = self.thumbs.icon_of(&e); list_face(ui, &e, &t, icon, r, folder.as_deref()) }
         }
         self.outline(ui, if self.look.view == View::Thumbnails { picture_cell(r) } else { r }, on, &resp);
-        if arrange { self.dragging(ui, at, on, &e, r, &resp, acts) }
-        self.item_events(ui, at, on, resp.on_hover_text(told(&e)), acts);
+        if drag { self.dragging(ui, at, on, &e, r, &resp, acts) }
+        self.item_events(ui, at, on, resp.on_hover_text(match &folder { Some(f) => format!("{}\nin {f}", told(&e)), None => told(&e) }), acts);
     }
 
     /// Dragging files to another place in the view, with a line where they would go.
@@ -244,6 +245,7 @@ impl Bridge {
             if !on { acts.push(Act::Pick(at)) }
             self.look.drag = Some(None);
         }
+        if !self.can_arrange() { return }
         let Some(to) = &mut self.look.drag else { return };
         let Some(p) = ui.input(|i| i.pointer.latest_pos()) else { return };
         let grid = self.look.view == View::Thumbnails;
@@ -263,7 +265,7 @@ impl Bridge {
         let Some(to) = self.look.drag else { return };
         let (pos, held, dt) = ui.input(|i| (i.pointer.latest_pos(), i.pointer.primary_down(), i.stable_dt.min(0.1)));
         // Escape ends a drag while the button is still down.
-        if held && ui.ctx().dragged_id().is_none() || !self.can_arrange() { self.look.drag = None; return }
+        if held && ui.ctx().dragged_id().is_none() || !self.can_drag() { self.look.drag = None; return }
         if let Some(folder) = self.look.drag_to.take() {
             if !held { self.look.drag = None; acts.push(Act::MoveFiles(folder, ui.input(|i| i.modifiers.alt))); return }
             self.look.drag = Some(None);
@@ -291,8 +293,11 @@ impl Bridge {
         if !self.look.captions { return }
         let row = Rect::from_min_size(pos2(r.min.x + 6.0, square.max.y), vec2(r.width() - 12.0, RATING_ROW));
         rating_row(ui, e, t, on, row, acts);
-        let name = cut(ui, &e.name, NAME, name_tint(e), row.width(), 2);
+        let folder = self.folder_of(e);
+        let name = cut(ui, &e.name, NAME, name_tint(e), row.width(), if folder.is_some() { 1 } else { 2 });
+        let below = row.left_bottom() + vec2(0.0, name.size().y);
         ui.painter_at(r).galley(row.left_bottom(), name, color::TEXT);
+        if let Some(f) = folder { ui.painter_at(r).galley(below, cut(ui, &f, SMALL, color::MUTED, row.width(), 1), color::MUTED); }
     }
 
     fn details_face(&mut self, ui: &mut Ui, e: &Entry, t: &Tags, on: bool, r: Rect, acts: &mut Vec<Act>) {
@@ -308,6 +313,7 @@ impl Bridge {
         y += high + 2.0;
         let mut facts = vec![e.type_name.clone()];
         if e.online_only { facts.insert(0, "Online only".into()) }
+        facts.splice(0..0, self.folder_of(e));
         if e.kind != Kind::Folder { facts.push(size_text(e.size)) }
         facts.extend(e.modified.and_then(day));
         facts.extend((!t.keywords.is_empty()).then(|| keyword_line(&t.keywords)));
@@ -360,7 +366,7 @@ pub fn rating_buttons(ui: &mut Ui, rating: i8, acts: &mut Vec<Act>) {
     }
 }
 
-fn list_face(ui: &Ui, e: &Entry, t: &Tags, icon: Option<egui::TextureId>, r: Rect) {
+fn list_face(ui: &Ui, e: &Entry, t: &Tags, icon: Option<egui::TextureId>, r: Rect, folder: Option<&str>) {
     for (column, c) in columns(r.shrink2(vec2(6.0, 0.0))) {
         let write = |x: f32, text: &str, tint| {
             let g = cut(ui, text, NAME, tint, c.max.x - x, 1);
@@ -369,7 +375,11 @@ fn list_face(ui: &Ui, e: &Entry, t: &Tags, icon: Option<egui::TextureId>, r: Rec
         match column {
             Column::Name => {
                 small_icon(ui, icon, if e.online_only { Icon::Cloud } else if e.drive.is_some() { Icon::Drive } else { kind_icon(e.kind) }, pos2(c.min.x + 9.0, c.center().y), color::MUTED);
-                write(c.min.x + NAME_INSET, &e.name, name_tint(e));
+                let left = c.min.x + NAME_INSET;
+                write(left, &e.name, name_tint(e));
+                // The name matters more, so the folder only gets what is left.
+                let end = left + cut(ui, &e.name, NAME, name_tint(e), c.max.x - left, 1).size().x + 12.0;
+                if let Some(f) = folder.filter(|_| end + 24.0 < c.max.x) { write(end, f, color::MUTED) }
             }
             Column::Type if e.online_only => write(c.min.x, &format!("Online only · {}", e.type_name), color::MUTED),
             Column::Type => write(c.min.x, &e.type_name, color::MUTED),

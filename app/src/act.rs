@@ -30,7 +30,9 @@ pub enum Act {
     MoveOn(bool), StopMoving,
     /// Copies of the photos that were checked, without what they tell.
     SaveClean,
-    Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
+    /// Adds an app to "Open in", or takes it out.
+    SwitchApp(PathBuf),
+    Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), /** Files of the folders inside too. */ Inside(bool), StopReading, Assistants(bool), Locations(Locations), Streets(bool),
     StartRoom, JoinRoom,
     /// Whether stars that aren't saved may be lost.
     LeaveRoom(bool), SaveRoomStars,
@@ -77,6 +79,8 @@ impl Bridge {
             Act::Ask(Dialog::Download) => self.ask_download(),
             Act::Download => self.download(),
             Act::StopDownload => self.stop_download(),
+            Act::Ask(Dialog::AddApp) => self.ask_app(),
+            Act::SwitchApp(p) => if let Some(app) = self.library.droplets.contains(&p).then(|| crate::adding::named(&p)).or_else(|| handoff::droplet(&p)) { self.forms.dialog = Dialog::None; self.switch_app(app) },
             Act::Ask(Dialog::Sharing) => self.ask_sharing(),
             Act::SaveClean => self.save_clean(),
             Act::Ask(Dialog::Duplicates) => self.ask_duplicates(),
@@ -89,6 +93,8 @@ impl Bridge {
             Act::OldestFirst(on) => { self.files.oldest_first = on; self.files.refilter(); self.look.reveal = !self.files.selected.is_empty(); if !self.look.reveal { self.timeline.leave() } }
             Act::View(v) => { self.set_view(v); self.look.reveal = v != View::Timeline || !self.files.selected.is_empty(); self.remote.moved_on() }
             Act::Hidden(on) => self.show_hidden(on),
+            Act::Inside(on) => self.show_inside(on),
+            Act::StopReading => self.stop_walk(),
             Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
             Act::StartRoom => self.start_room(),
             Act::JoinRoom => self.join_room(),
@@ -154,8 +160,10 @@ impl Bridge {
     /// Files that are online only stay as they are: they may have tags we can't see.
     fn tag(&mut self, edit: Edit) { for p in self.writable("tagged", |_| true) { self.tagger.edit(p, edit.clone()) } }
 
-    /// Where the files can be put in one's own order: not on the map or the timeline, which have their own.
-    pub fn can_arrange(&self) -> bool { !self.review && !self.at_computer() && self.opening.is_none() && !matches!(self.look.view, View::Map | View::Timeline) }
+    /// Where the files can be put in one's own order. That belongs to one folder or collection.
+    pub fn can_arrange(&self) -> bool { self.can_drag() && !self.inside }
+    /// Not on the map or the timeline, which have an order of their own.
+    pub fn can_drag(&self) -> bool { !self.review && !self.at_computer() && self.opening.is_none() && !matches!(self.look.view, View::Map | View::Timeline) }
 
     /// Saves the order that was just made.
     fn arranged(&mut self) {
@@ -222,7 +230,10 @@ impl Bridge {
 
     /// Adds the file at hand to "Open in", or takes it out.
     fn droplet(&mut self) {
-        let Some(app) = self.files.current().and_then(|e| handoff::droplet(&e.path)) else { return };
+        if let Some(app) = self.files.current().and_then(|e| handoff::droplet(&e.path)) { self.switch_app(app) }
+    }
+
+    fn switch_app(&mut self, app: handoff::App) {
         let had = self.library.droplets.contains(&app.path);
         self.message = if had { format!("{} is no longer in \"Open in\"", app.name) } else { format!("Added {0}. Select photos, then \"Open in\" and {0} gives them to it", app.name) };
         self.change_library(move |l| { l.droplets.retain(|d| *d != app.path); if !had { l.droplets.push(app.path.clone()) } });

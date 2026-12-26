@@ -9,7 +9,10 @@ on every file it is given. BridgeCraft can give it the files you select.
    "Add to or take out of "Open in"".
 3. Select your photos. Droplets are at the end of the "Open in" menu.
 
-Any program can be added this way, so add only ones you know. BridgeCraft never runs one
+Other apps can be added too: choose "Open in", then "Add an app…", and pick one by name. The cross before
+an app in that menu takes it out again.
+
+Any program can be added, so add only ones you know. BridgeCraft never runs one
 by itself, and an AI assistant can't add or start one.
 
 ## What we know, and what we don't

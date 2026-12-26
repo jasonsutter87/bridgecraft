@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 mod about;
+mod adding;
 mod drives;
 mod duplicates;
 mod hidden;
@@ -29,6 +30,7 @@ mod online;
 mod remote;
 mod review;
 mod selection;
+mod inside;
 mod share;
 mod sidebar;
 mod streets;

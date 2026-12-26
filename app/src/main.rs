@@ -5,6 +5,7 @@
 
 mod about;
 mod act;
+mod adding;
 mod app;
 mod bars;
 mod closeup;

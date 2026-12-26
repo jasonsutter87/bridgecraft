@@ -2,7 +2,7 @@
 //! same frame. A slow one, such as on a drive that doesn't answer, leaves the window free.
 use crate::app::Bridge;
 use crate::text::{place_name, short};
-use bridgecraft_core::{arranged, background};
+use bridgecraft_core::{arranged, background, deep};
 use bridgecraft_core::clock::Instant;
 use bridgecraft_core::drives::{self, COMPUTER};
 use bridgecraft_core::entry::{self, Entry, Kind};
@@ -11,7 +11,8 @@ use bridgecraft_core::rename::CutOff;
 use eframe::egui;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// How long the window itself waits for a folder's files, for a branch of the tree, and for the library to be saved.
@@ -27,7 +28,10 @@ impl Default for Patience {
 /// The files, a rename that was cut off there, and the order made by dragging.
 type Listed = Result<(Vec<Entry>, Option<CutOff>, Vec<PathBuf>), String>;
 /// A folder or collection that is being listed.
-pub struct Opening { source: Source, with_hidden: bool, since: Instant, answer: Receiver<Listed> }
+pub struct Opening { source: Source, with_hidden: bool, since: Instant, answer: Receiver<Listed>, walk: Option<Walk> }
+/// Going through all folders inside one. It ends when this is dropped.
+struct Walk { stop: Arc<AtomicBool>, so_far: Arc<Mutex<Vec<Entry>>>, stopped: bool }
+impl Drop for Walk { fn drop(&mut self) { self.stop.store(true, SeqCst) } }
 
 /// What is known about a folder in the tree.
 #[derive(Default)]
@@ -66,18 +70,24 @@ impl Bridge {
 
     fn start_opening(&self, source: Source) -> Opening {
         let (drives, with_hidden, what) = (self.drives.source.clone(), self.look.hidden_files, source.clone());
-        let place = match &source { Source::Folder(p) => Some(p.clone()), Source::Files(_) => None };
+        let place = match &source { Source::Folder(p) | Source::Deep(p) => Some(p.clone()), Source::Files(_) => None };
         let root = place.as_ref().and_then(|p| self.drives.root_of(p));
         // This text can stay, also while a picture is taken for an assistant.
         let name = root.as_ref().and_then(|r| self.drives.get(r)).map_or(String::new(), |d| d.plain_label());
         let config = self.config.clone();
+        let walk = matches!(source, Source::Deep(_)).then(|| Walk { stop: Arc::default(), so_far: Arc::default(), stopped: false });
+        let tell = walk.as_ref().map(|w| (w.stop.clone(), w.so_far.clone()));
         let answer = away(&self.ctx, move || {
             let away = |r: &PathBuf| not_ready(&drives, r);
             if root == place && root.as_ref().is_some_and(away) { return Err(not_ready_text(&name)) }
-            let order = match &what { Source::Folder(p) => arranged::read(p).unwrap_or_default(), Source::Files(all) => all.clone() };
-            what.open(with_hidden, &config).map(|(files, cut_off)| (files, cut_off, order)).map_err(|e| if root.as_ref().is_some_and(away) { not_ready_text(&name) } else { format!("Can't open {}: {e}", short(&place.unwrap_or_default().to_string_lossy())) })
+            let order = match &what { Source::Folder(p) => arranged::read(p).unwrap_or_default(), Source::Files(all) => all.clone(), Source::Deep(_) => vec![] };
+            let all = match (&what, tell) {
+                (Source::Deep(p), Some((stop, so_far))) => deep::list(p, with_hidden, &stop, |new| so_far.lock().unwrap().extend_from_slice(new)).map(|all| (all, None)),
+                _ => what.open(with_hidden, &config),
+            };
+            all.map(|(files, cut_off)| (files, cut_off, order)).map_err(|e| if root.as_ref().is_some_and(away) { not_ready_text(&name) } else { format!("Can't open {}: {e}", short(&place.unwrap_or_default().to_string_lossy())) })
         });
-        Opening { source, with_hidden, since: Instant::now(), answer }
+        Opening { source, with_hidden, since: Instant::now(), answer, walk }
     }
 
     /// Lists the open place again and reads everything in it. What was known about
@@ -87,11 +97,12 @@ impl Bridge {
         self.thumbs.clear();
         self.wilt();
         self.trouble = None;
-        self.late.extend(self.opening.take());
+        // A walk through many folders ends here, and starts again if it is asked for again.
+        self.late.extend(self.opening.take().filter(|o| o.walk.is_none()));
         // An answer that nobody waited for is old by now. Those still on their way are not.
         self.late.retain(|o| matches!(o.answer.try_recv(), Err(TryRecvError::Empty)));
         if self.at_computer() { return self.show_drives() }
-        let source = self.history.place.source(&self.library);
+        let source = match &self.history.place { Place::Folder(p) if self.inside => Source::Deep(p.clone()), place => place.source(&self.library) };
         let on_its_way = self.late.iter().position(|o| o.source == source && o.with_hidden == self.look.hidden_files);
         self.opening = Some(match on_its_way {
             Some(i) => Opening { since: Instant::now(), ..self.late.swap_remove(i) },
@@ -110,19 +121,55 @@ impl Bridge {
         let Some(o) = &self.opening else { return };
         let answer = match background::wait(&o.answer, wait) {
             Ok(a) => a,
-            Err(RecvTimeoutError::Timeout) => return self.ctx.request_repaint_after(AGAIN),
+            Err(RecvTimeoutError::Timeout) => { self.show_so_far(); return self.ctx.request_repaint_after(AGAIN) }
             Err(RecvTimeoutError::Disconnected) => Err(format!("Can't open {}", place_name(&self.history.place))),
         };
-        let Some(Opening { source, with_hidden, .. }) = self.opening.take() else { return };
+        let Some(Opening { source, with_hidden, walk, .. }) = self.opening.take() else { return };
+        let stopped = walk.is_some_and(|w| w.stopped);
         self.remote.moved_on();
         self.listed = Some(self.history.place.clone());
         let (files, cut_off, order) = answer.unwrap_or_else(|why| { self.message.clone_from(&why); self.trouble = Some(why); Default::default() });
         self.cut_off = cut_off;
         self.files.order = order;
         self.files.replace(files);
-        self.watcher.watch(source, with_hidden, self.files.entries.clone());
+        // Watching would bring the rest after all.
+        if stopped { self.watcher.rest(); self.message = "Stopped. Refresh reads all folders".into() }
+        else { self.watcher.watch(source, with_hidden, self.files.entries.clone()) }
         self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect());
         self.pick_dropped();
+    }
+
+    /// The files found by now, while the rest of the folders is still read. When the same place
+    /// is read again, what was there stays until all of it is known.
+    fn show_so_far(&mut self) {
+        let Some(w) = self.opening.as_ref().and_then(|o| o.walk.as_ref()) else { return };
+        if self.listed.as_ref() == Some(&self.history.place) { return }
+        let found = w.so_far.lock().unwrap();
+        // Each time costs more, so the steps grow too.
+        if found.len() <= self.files.entries.len() + self.files.entries.len() / 4 { return }
+        let found = found.clone();
+        self.remote.moved_on();
+        self.files.order.clear();
+        self.files.replace(found);
+    }
+
+    /// Shows the files of all folders inside this one too, or only its own again.
+    pub fn show_inside(&mut self, on: bool) {
+        if !self.in_folder() || self.inside == on { return }
+        self.inside = on;
+        self.listed = None;
+        self.message.clear();
+        self.load();
+    }
+    pub fn stop_walk(&mut self) { if let Some(w) = self.opening.as_mut().and_then(|o| o.walk.as_mut()) { w.stopped = true; w.stop.store(true, SeqCst) } }
+    /// How many files a walk has found by now.
+    pub fn walked(&self) -> Option<usize> { self.opening.as_ref()?.walk.as_ref().map(|w| w.so_far.lock().unwrap().len()) }
+
+    /// The folder a file is in, as seen from the open one, when files of several are shown.
+    pub fn folder_of(&self, e: &Entry) -> Option<String> {
+        let (true, Place::Folder(top)) = (self.inside, &self.history.place) else { return None };
+        let p = e.path.parent()?.strip_prefix(top).ok()?;
+        (!p.as_os_str().is_empty()).then(|| bridgecraft_core::fsutil::shown(&p.to_string_lossy()))
     }
 
     /// Why there are no files to see yet, or at all.
