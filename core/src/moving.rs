@@ -54,6 +54,8 @@ pub fn plan(all: &[PathBuf], to: &Path) -> Plan {
         // Most lead to a place seen from where they are.
         if fs::is_symlink(f) { out.problems.push(format!("{}: it is a link", name_of(f))); continue }
         let side = sides.get(f);
+        // Moved, it would lead nowhere, and the tags would seem to be gone.
+        if let Some(s) = side.filter(|s| fs::is_symlink(&s.0)) { out.problems.push(format!("{}: its tags are in {}, which is a link", name_of(f), name_of(&s.0))); continue }
         match side.and_then(|s| place.get(&s.0)) {
             Some(&i) => { let g: &mut (Vec<PathBuf>, _) = &mut groups[i]; g.0.push(f.clone()) }
             None => { if let Some(s) = side { place.insert(&s.0, groups.len()); } groups.push((vec![f.clone()], side.cloned())) }
@@ -65,7 +67,9 @@ pub fn plan(all: &[PathBuf], to: &Path) -> Plan {
     for (files, side) in groups {
         let named = |n: usize| -> Vec<PathBuf> { files.iter().map(|f| to.join(with_number(&f.file_name().unwrap_or_default().to_string_lossy(), n))).collect() };
         // Nor may they get the tags of others, or give them theirs.
-        let fits = |all: &[PathBuf]| all.iter().all(|p| { let s = key(&sidecar(p)); !names.contains(&key(p)) && !names.contains(&s) && !(side.is_some() && used.contains(&s)) });
+        let fits = |all: &[PathBuf]| all.iter().all(|p| { let s = key(&sidecar(p)); !names.contains(&key(p)) && !names.contains(&s) && !(side.is_some() && used.contains(&s))
+            // Only the disk knows which names are the same to it: an é can be written in two ways.
+            && !fsutil::is_taken(p) && !fsutil::is_taken(&sidecar(p)) });
         let Some(n) = (1..100_000).find(|n| fits(&named(*n))) else { continue };
         let new = named(n);
         let side = side.map(|(from, stays)| Side { step: Step { from, to: sidecar(&new[0]) }, stays, is_there: false });
@@ -203,6 +207,27 @@ mod tests {
     /// Without what a Mac puts beside files on disks of other systems.
     fn seen(d: &Path) -> Vec<String> { let mut v: Vec<_> = all_in(d).iter().map(|p| p.file_name().unwrap().to_str().unwrap().to_owned()).collect(); v.sort(); v.retain(|n| !n.starts_with("._")); v }
     fn back(d: &Done) -> Done { run(plan_back(&crate::rename::undo(&d.moved)), false, false) }
+
+    #[test]
+    fn a_name_that_is_the_same_to_the_disk_gets_a_number() {
+        let d = desk(&["caf\u{e9}.jpg"], &["cafe\u{301}.jpg"]);
+        let one_name = d.b.join("caf\u{e9}.jpg").exists();
+        let done = d.go(&["caf\u{e9}.jpg"], false, false);
+        assert!(done.moved.len() == 1 && done.problems.is_empty(), "{:?}", done.problems);
+        assert_eq!((d.see().1.len(), d.b.join("caf\u{e9} 2.jpg").exists()), (2, one_name));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_sidecar_that_is_a_link_stays_with_its_photo() {
+        let d = desk(&["x.jpg", "y.jpg"], &[]);
+        std::fs::create_dir(d.a.join("tags")).unwrap();
+        std::fs::write(d.a.join("tags/x.xmp"), "tags").unwrap();
+        std::os::unix::fs::symlink("tags/x.xmp", d.a.join("x.jpg.xmp")).unwrap();
+        let done = d.go(&["x.jpg", "y.jpg"], false, false);
+        assert_eq!((d.see().1, done.problems.len()), (vec!["y.jpg".to_owned()], 1), "{:?}", done.problems);
+        assert_eq!(std::fs::read_to_string(d.a.join("x.jpg.xmp")).unwrap(), "tags");
+    }
 
     #[test]
     fn files_go_with_their_sidecars_and_come_back() {

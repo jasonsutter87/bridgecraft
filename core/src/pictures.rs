@@ -101,15 +101,27 @@ pub fn jpeg(mut img: RgbaImage, most: usize) -> Result<Vec<u8>, String> {
 const MOST_PIXELS: u64 = if cfg!(target_arch = "wasm32") { 100_000_000 } else { 500_000_000 };
 const MOST_BYTES: u64 = if cfg!(target_arch = "wasm32") { 512 << 20 } else { 2 << 30 };
 
+/// Whether a JPEG of this many bytes can be this large. Even one colour needs a bit for each
+/// 8 by 8 pixels, so more than 512 for a byte is a lie that would cost a lot of memory.
+fn could_hold(bytes: u64, (w, h): (u32, u32)) -> bool {
+    const FOR_A_BYTE: u64 = 2_000;
+    const SMALL: u64 = 10_000_000;
+    let pixels = w as u64 * h as u64;
+    pixels < SMALL || pixels / FOR_A_BYTE < bytes
+}
+
 enum Why { TooLarge, Unreadable }
 
 fn open(path: &Path) -> Result<DynamicImage, Why> {
     let file = files::open(path).map_err(|_| Why::Unreadable)?;
     // Some decoders read all of it first.
     if file.metadata().is_ok_and(|m| m.len() > files::LARGEST) { return Err(Why::TooLarge) }
+    let size = file.metadata().map_or(u64::MAX, |m| m.len());
     let known = ImageReader::new(BufReader::new(file)).with_guessed_format().map_err(|_| Why::Unreadable)?;
+    let is_jpeg = known.format() == Some(image::ImageFormat::Jpeg);
     let mut d = known.into_decoder().map_err(|_| Why::Unreadable)?;
     if d.total_bytes() > MOST_BYTES { return Err(Why::TooLarge) }
+    if is_jpeg && !could_hold(size, d.dimensions()) { return Err(Why::TooLarge) }
     let turn = d.orientation().unwrap_or(Orientation::NoTransforms);
     let mut img = DynamicImage::from_decoder(d).map_err(|_| Why::Unreadable)?;
     img.apply_orientation(turn);
@@ -261,6 +273,23 @@ fn within(program: &mut Command, limit: Duration, memory: u64) -> End {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// 634 bytes that claimed 10,000 by 10,000 pixels took 300 MB and ten seconds.
+    #[test]
+    fn a_tiny_jpeg_that_claims_to_be_huge_is_not_tried() {
+        assert!(!could_hold(634, (10_000, 10_000)) && !could_hold(90_000, (22_000, 22_000)));
+        // The emptiest ones that can be made still open, and so do small ones that were cut off.
+        assert!(could_hold(100_000_000 / 512, (10_000, 10_000)) && could_hold(600, (3_000, 3_000)));
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("a.jpg");
+        image::RgbImage::from_pixel(4000, 4000, image::Rgb([255; 3])).save(&p).unwrap();
+        assert!(open(&p).is_ok(), "one white picture of {} bytes", p.metadata().unwrap().len());
+        let mut b = std::fs::read(&p).unwrap();
+        let at = b.windows(2).position(|w| w == [0xFF, 0xC0]).unwrap();
+        b[at + 5..at + 9].copy_from_slice(&[0xF0, 0, 0xF0, 0]);
+        std::fs::write(&p, b).unwrap();
+        assert!(matches!(open(&p), Err(Why::TooLarge)));
+    }
+
     #[test]
     fn a_jpeg_shrinks_to_fit_and_see_through_is_white() {
         let noise = RgbaImage::from_fn(400, 300, |x, y| image::Rgba([((x * 7919) ^ (y * 104729)) as u8, (x * y) as u8, (x ^ y) as u8, 255]));

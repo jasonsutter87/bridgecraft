@@ -33,9 +33,15 @@ fn a_folder_of_the_tree_goes_to_the_trash_after_a_question() {
     assert!(b.forms.dialog == Dialog::BinFolder && home.join("work").exists());
     assert!(s.rest(&mut b).iter().any(|t| t.text.contains("Move the folder work and everything in it")));
     s.click_text(&mut b, "Cancel");
+    settle_files(&mut b);
     b.act(Act::BinFolder);
+    assert!(home.join("work").exists(), "the answer was no");
     b.act(Act::AskBinFolder(home.join("work")));
-    s.click_text(&mut b, &format!("Move folder to {}", discard::NAME));
+    // The window's title says the same as its button, which comes after it.
+    let words = format!("Move folder to {}", discard::NAME);
+    let button = s.rest(&mut b).iter().rfind(|t| t.text == words).unwrap().at.center();
+    settle_files(&mut b);
+    s.click(&mut b, button);
     assert!(!home.join("work").exists() && home.join("trips/rome/a.png").exists());
     assert_eq!((place(&b), b.message.as_str()), (&*home.join("trips/rome"), &*format!("Moved work to the {}", discard::NAME)), "the open folder stays open");
     assert!(!s.rest(&mut b).iter().any(|t| t.text == "work"), "and the tree knows");
@@ -54,6 +60,30 @@ fn the_open_folder_or_one_around_it_leads_to_one_that_is_still_there() {
     b.act(Act::Back);
     assert_eq!(place(&b), &*home.join("work"));
     assert!(!Command::Back.enabled(&b), "the ones that are gone aren't in the way back");
+}
+
+/// The tree shows links to folders too, and what is behind one has another name there.
+#[cfg(unix)]
+#[test]
+fn nor_can_it_go_through_a_link() {
+    let (home, _s, b) = desk();
+    let up = home.join("trips/oslo/up");
+    std::os::unix::fs::symlink(home.parent().unwrap(), &up).unwrap();
+    let same = up.join(home.file_name().unwrap());
+    for p in [same.clone(), same.join("Pictures"), same.join("config"), up] { assert!(!b.can_bin_folder(&p), "{}", p.display()) }
+    assert!(b.can_bin_folder(&same.join("work")), "others still can");
+    assert!(!b.can_bin_folder(&home.join("gone")));
+    // On disks that ignore case, this is the same folder.
+    assert!(!b.can_bin_folder(&home.join("pictures")));
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn nor_can_the_folder_of_a_cloud() {
+    let (home, _s, b) = desk();
+    let cloud = home.join("Library/CloudStorage/Box");
+    fs::create_dir_all(cloud.join("trip")).unwrap();
+    assert!(!b.can_bin_folder(&cloud) && !b.can_bin_folder(cloud.parent().unwrap().parent().unwrap()) && b.can_bin_folder(&cloud.join("trip")));
 }
 
 #[test]

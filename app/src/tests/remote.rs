@@ -520,3 +520,41 @@ fn a_room_with_a_friend_is_out_of_sight() {
     r.b.act(Act::LeaveRoom(true));
     assert!(r.ask(Request::State).is_ok());
 }
+
+/// A picture asked for, taken a frame later: `go` runs between the question and the picture.
+fn picture_while(r: &mut Room, go: impl FnOnce(&mut Room)) -> Reply {
+    let at = r.windows().pop().unwrap();
+    let asking = std::thread::spawn(move || ask(&at, &Request::Picture));
+    let mut calls = vec![];
+    let start = Instant::now();
+    while calls.is_empty() {
+        if asking.is_finished() { return asking.join().unwrap() }
+        assert!(start.elapsed() < WAIT, "no picture was started");
+        r.b.answer_assistants(&r.s.ctx);
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), r.s.size)), ..Default::default() };
+        let mut out = r.s.ctx.run_ui(input, |ui| r.b.frame(ui));
+        out.textures_delta.clear();
+        for c in out.viewport_output.into_values().flat_map(|v| v.commands) { if let egui::ViewportCommand::Screenshot(call) = c { calls.push(call) } }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    go(r);
+    r.s.rest(&mut r.b);
+    for c in calls { c.complete(std::sync::Arc::new(egui::ColorImage::filled([136, 86], egui::Color32::GRAY))) }
+    while !asking.is_finished() { r.step(); std::thread::sleep(Duration::from_millis(2)) }
+    asking.join().unwrap()
+}
+
+/// Such as "Check before sharing", which says what photos tell about the person.
+#[test]
+fn what_opens_after_a_picture_was_asked_for_is_not_in_it() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    r.b.act(Act::Pick(1));
+    assert!(picture_while(&mut r, |_| {}).is_ok());
+    for d in [Dialog::Sharing, Dialog::MoveFiles, Dialog::AddApp, Dialog::Rename] {
+        let got = picture_while(&mut r, |r| r.b.act(Act::Ask(d)));
+        assert!(r.b.forms.dialog == d && got.unwrap_err().contains("moved on"), "{d:?}");
+        r.b.act(Act::Ask(Dialog::None));
+        r.s.rest(&mut r.b);
+    }
+}

@@ -99,6 +99,7 @@ a star in Bridge and it shows up in BridgeCraft by itself, and the other way rou
   [reviewing together](room/src/line.rs).
 - **Thumbnails stay on your computer.** Finished ones are kept so that a folder opens faster the next time, in a
   place only you can read, and 500 MB at most. Tools, then "Clear saved thumbnails", removes them.
+  Those of a photo also go when you put it in the trash with BridgeCraft.
 - **Nothing is deleted for good.** Files go to the Trash or Recycle Bin, and BridgeCraft asks first.
 - **Files in the cloud stay there** until you ask for them, so looking through a folder shouldn't fill your disk.
   [More about cloud files](docs/CLOUD.md)

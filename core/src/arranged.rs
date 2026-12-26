@@ -4,11 +4,12 @@
 //! Adobe doesn't describe that file. People who looked into theirs found one line for each
 //! file: its name, and right behind it when the file was made, as in `a.jpg20180923184225`.
 //! They also found that Bridge goes by the name, and shows the order with another time as well.
+//! So we don't write one down: whoever gets the folder would learn it.
 use crate::disk as fs;
 use crate::entry::{natural, Entry, Kind};
 use crate::rename::Step;
 use crate::{attributes, files, fsutil};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -16,6 +17,7 @@ pub const NAME: &str = ".BridgeSort";
 const MOST_BYTES: u64 = 16 << 20;
 /// Year to second.
 const TIME: usize = 14;
+const NO_TIME: &str = "19000101000000";
 
 /// The names in order. None if the folder has no order, or not one that can be read.
 pub fn read(dir: &Path) -> Option<Vec<PathBuf>> { names(&dir.join(NAME)).ok().map(|all| all.into_iter().map(|n| dir.join(n)).collect()) }
@@ -38,16 +40,12 @@ fn names(file: &Path) -> io::Result<Vec<String>> {
 
 /// Saves the order of the files in a folder.
 pub fn save(dir: &Path, order: &[PathBuf]) -> io::Result<()> {
-    let made = |p: &Path| -> Option<String> {
-        let t = files::about(p).ok()?.0.created().ok()?;
-        Some(jiff::Timestamp::try_from(t).ok()?.to_zoned_datetime(jiff::tz::TimeZone::system()).strftime("%Y%m%d%H%M%S").to_string())
-    };
     let mut out = String::from("<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n<dirinfo>\n<files>\n");
     for p in order.iter().filter(|p| p.parent() == Some(dir)) {
         // Neither could be written down so that it reads back as it was.
         let Some(name) = p.file_name().and_then(|n| n.to_str()).filter(|n| !n.contains(char::is_control)) else { continue };
         let name = name.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('\'', "&apos;");
-        out += &format!("<item key='{name}{}' />\n", made(p).filter(|t| t.len() == TIME).unwrap_or_else(|| "19000101000000".into()));
+        out += &format!("<item key='{name}{NO_TIME}' />\n");
     }
     out += "</files>\n</dirinfo>\n";
     let file = dir.join(NAME);
@@ -66,6 +64,32 @@ pub fn follow(steps: &[Step]) -> io::Result<()> {
         let Some(all) = read(dir) else { continue };
         if !all.iter().any(|p| moved.contains_key(p)) { continue }
         save(dir, &all.into_iter().map(|p| moved.get(&p).map_or(p, |to| to.to_path_buf())).collect::<Vec<_>>())?;
+    }
+    Ok(())
+}
+
+/// The order of one folder before and after files left it.
+pub struct Left { dir: PathBuf, was: Vec<PathBuf>, is: Vec<PathBuf> }
+
+/// Takes files that left out of the order of their folder. Their names would stay in the hidden
+/// file, for whoever gets the folder later.
+pub fn forget(gone: &[PathBuf]) -> io::Result<Vec<Left>> {
+    let gone: HashSet<&PathBuf> = gone.iter().collect();
+    let mut all = vec![];
+    for dir in gone.iter().filter_map(|p| p.parent()).collect::<HashSet<_>>() {
+        let Some(was) = read(dir) else { continue };
+        let is: Vec<PathBuf> = was.iter().filter(|p| !gone.contains(p)).cloned().collect();
+        if is.len() == was.len() { continue }
+        save(dir, &is)?;
+        all.push(Left { dir: dir.into(), was, is });
+    }
+    Ok(all)
+}
+
+/// Files that came back get their place again, unless the order was changed since.
+pub fn remember(left: &[Left]) -> io::Result<()> {
+    for l in left.iter().filter(|l| read(&l.dir).is_some_and(|now| now == l.is)) {
+        save(&l.dir, &l.was.iter().filter(|p| fsutil::is_taken(p)).cloned().collect::<Vec<_>>())?;
     }
     Ok(())
 }
@@ -91,6 +115,29 @@ mod tests {
         for bad in ["", "<dirinfo>", "<other/>", "\0\0"] { std::fs::write(d.path().join(NAME), bad).unwrap(); assert!(read(d.path()).is_none(), "{bad:?}") }
         assert!(save(d.path(), &[d.path().join("a.jpg")]).is_err(), "and one that isn't understood stays as it is");
         assert_eq!(std::fs::read(d.path().join(NAME)).unwrap(), b"\0\0");
+    }
+
+    #[test]
+    fn what_left_is_not_named_any_more_and_gets_its_place_back() {
+        let d = tempfile::tempdir().unwrap();
+        let all = ["c.jpg", "secret.jpg", "a.jpg"].map(|n| d.path().join(n));
+        for p in &all { std::fs::write(p, "").unwrap() }
+        let text = || std::fs::read_to_string(d.path().join(NAME)).unwrap();
+        save(d.path(), &all).unwrap();
+        assert!(text().contains("'secret.jpg19000101000000'"), "nor is it said when it was made: {}", text());
+        std::fs::remove_file(&all[1]).unwrap();
+        let left = forget(&all[1..2]).unwrap();
+        assert!(!text().contains("secret") && read(d.path()).unwrap() == [all[0].clone(), all[2].clone()]);
+        std::fs::write(&all[1], "").unwrap();
+        remember(&left).unwrap();
+        assert_eq!(read(d.path()).unwrap(), all);
+        // Someone arranged them again meanwhile.
+        let left = forget(&all[1..2]).unwrap();
+        let new = [all[2].clone(), all[0].clone()];
+        save(d.path(), &new).unwrap();
+        remember(&left).unwrap();
+        assert_eq!(read(d.path()).unwrap(), new);
+        assert!(forget(&[d.path().join("other.jpg")]).unwrap().is_empty());
     }
 
     #[test]

@@ -61,6 +61,10 @@ impl Kept {
             if fs::remove_file(&p).is_ok() { total -= len }
         }
     }
+    /// Where those of a photo are. Only a photo that is still there can be asked about, so this
+    /// comes before it goes, and `remove` after.
+    pub fn of(&self, path: &Path, sides: &[u32]) -> Vec<PathBuf> { sides.iter().filter_map(|s| self.file(path, *s)).collect() }
+    pub fn remove(&self, files: &[PathBuf]) { for f in files { let _ = fs::remove_file(f); } }
     /// Removes all of them, and says how many bytes that was.
     pub fn clear(&self) -> u64 { self.all().into_iter().filter(|(_, _, p)| fs::remove_file(p).is_ok()).map(|a| a.1).sum() }
 }
@@ -86,6 +90,11 @@ mod tests {
             let mode = |p: &Path| p.metadata().unwrap().permissions().mode() & 0o777;
             assert_eq!((mode(&d.path().join("kept")), mode(&k.all()[0].2)), (0o700, 0o600));
         }
+        let its = again.of(&p, &[90, 360]);
+        std::fs::remove_file(&p).unwrap();
+        again.remove(&its);
+        assert!(k.all().is_empty(), "nothing of a photo that is gone");
+        photo(&p, 200);
         std::fs::write(&p, [std::fs::read(&p).unwrap(), vec![0]].concat()).unwrap();
         assert!(again.get(&p, 90).is_none());
         k.put(&p, 90, &RgbaImage::new(9, 9));

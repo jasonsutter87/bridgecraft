@@ -75,12 +75,15 @@ def keys(folder):
 def workflow():
     """What another run left in GitHub's cache must not end up in a release. The signing action keeps one unless told."""
     text = (ROOT / ".github/workflows/release.yml").read_text("utf-8")
+    # Only the plain way of writing a step is read here, so there may be no other.
+    plain = len(re.findall(r"^ *(?:- +)?uses: *\S", text, re.M))
+    if plain != len(re.findall(r"\buses\b[\"']? *:", text)): sys.exit("release.yml: a step names its action in another way than on a line of its own")
     for step in re.split(r"^ +- ", text, flags=re.M):
         uses = re.search(r"^(?: *)uses: *(\S+)", step, re.M)
         if not uses: continue
         if "cache@" in uses[1] or uses[1].startswith("azure/artifact-signing-action@") and not re.search(r"^ +cache-dependencies: false\b", step, re.M): sys.exit(f"release.yml: this step uses a cache:\n{step}")
         if not re.search(r"@[0-9a-f]{40}$", uses[1]): sys.exit(f"release.yml: {uses[1]} isn't pinned to a commit")
-    if "secrets.UPDATE" in text: sys.exit("release.yml: the key for updates stays on the owner's computer")
+    if re.search(r"secrets\W+UPDATE|secrets\s*[)\[}]", text): sys.exit("release.yml: the key for updates stays on the owner's computer")
 
 
 def private(*programs):

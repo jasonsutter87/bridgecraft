@@ -17,4 +17,4 @@ impl Remote {
     pub fn share_locations(&self, _: Locations) -> io::Result<()> { Err(io::ErrorKind::Unsupported.into()) }
 }
 
-impl crate::app::Bridge { pub fn answer_assistants(&mut self, _: &egui::Context) {} }
+impl crate::app::Bridge { pub fn answer_assistants(&mut self, _: &egui::Context) {} pub fn guard_pictures(&self, _: &egui::Context) {} }

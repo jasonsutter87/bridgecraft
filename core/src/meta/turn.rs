@@ -118,8 +118,43 @@ fn with_orientation(b: &[u8], change: impl Fn(u16) -> u16) -> Result<(Vec<u8>, u
     Ok((out, new))
 }
 
+/// Whether what its fields hold could all be in it. Each can point at any part, so a small file
+/// can claim the same bytes thousands of times, and reading it would fill the memory.
+pub(crate) fn is_modest(b: &[u8]) -> bool {
+    const MOST_LISTS: usize = 1000;
+    const MOST_TEXT: u64 = 4 << 20;
+    /// Lists that a field leads to: EXIF, GPS, and what cameras need among themselves.
+    const LEADS: [u16; 3] = [0x8769, 0x8825, 0xA005];
+    let big = b.starts_with(b"MM");
+    let short = |at: usize| b.get(at..at.checked_add(2)?).map(|v| { let v = [v[0], v[1]]; if big { u16::from_be_bytes(v) } else { u16::from_le_bytes(v) } });
+    let long = |at: usize| b.get(at..at.checked_add(4)?).map(|v| { let v = [v[0], v[1], v[2], v[3]]; if big { u32::from_be_bytes(v) } else { u32::from_le_bytes(v) } });
+    // A few programs do share a value between two fields.
+    let (mut left, mut text) = (b.len() as u64 * 2 + 65_536, MOST_TEXT);
+    let mut lists: Vec<usize> = long(4).map(|n| n as usize).into_iter().collect();
+    let mut seen = 0;
+    while let Some(at) = lists.pop() {
+        if at == 0 { continue }
+        seen += 1;
+        if seen > MOST_LISTS { return false }
+        let Some(n) = short(at) else { continue };
+        for row in (0..n as usize).map(|i| at + 2 + i * 12) {
+            let (Some(tag), Some(kind), Some(count), Some(value)) = (short(row), short(row + 2), long(row + 4), long(row + 8)) else { break };
+            let size = count as u64 * match kind { 1 | 2 | 6 | 7 => 1, 3 | 8 => 2, 4 | 9 | 11 | 13 => 4, 5 | 10 | 12 => 8, _ => 0 };
+            // More than all of the file isn't read by anyone.
+            if size > b.len() as u64 { continue }
+            let Some(rest) = left.checked_sub(size) else { return false };
+            left = rest;
+            if kind == 2 { let Some(rest) = text.checked_sub(size) else { return false }; text = rest }
+            if LEADS.contains(&tag) { lists.push(value as usize) }
+        }
+        lists.extend(long(at + 2 + n as usize * 12).map(|n| n as usize));
+    }
+    true
+}
+
 /// Reads both the way everyone else will: all fields are there as before, but for this one.
 fn only_turned(old: &[u8], new: &[u8], o: u16) -> bool {
+    if !is_modest(old) { return false }
     let read = |b: &[u8]| exif::Reader::new().continue_on_error(true).read_raw(b.to_vec()).or_else(|e| e.distill_partial_result(|_| {})).ok();
     let (Some(a), Some(b)) = (read(old), read(new)) else { return false };
     let is_it = |f: &&exif::Field| f.tag == exif::Tag::Orientation && f.ifd_num == exif::In::PRIMARY;

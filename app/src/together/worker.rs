@@ -69,7 +69,9 @@ pub fn decode(jpeg: &[u8]) -> Option<egui::ColorImage> {
 
 pub fn start(ctx: egui::Context, plan: Plan, orders: Receiver<Order>, news: Sender<News>) {
     std::thread::spawn(move || {
-        if let Err(why) = talk(&ctx, plan, &orders, &news) { let _ = news.send(News::Over(why)); }
+        let end = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| talk(&ctx, plan, &orders, &news)));
+        // The window must not wait for someone who isn't there any more.
+        if let Err(why) = end.unwrap_or_else(|_| Err("Something went wrong in this room. Please start a new one".into())) { let _ = news.send(News::Over(why)); }
         ctx.request_repaint();
     });
 }

@@ -73,11 +73,15 @@ impl Place {
         // A lock that just ended can be there a moment longer: in a program that is only starting.
         let held = (0..10).find_map(|_| self.hold().inspect_err(|_| std::thread::sleep(Duration::from_millis(20))).ok());
         let turn = held.map_or_else(|| self.hold(), Ok).map(Turn).map_err(|e| match e.kind() {
+            // Someone else's unfinished one is there, and only they can clear it away.
+            _ if self.is_of_another() => "another user of this computer began to update BridgeCraft. When they open it once more, that is finished".to_owned(),
             io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => cant_change(),
             _ => "another copy of BridgeCraft is doing that now".to_owned(),
         })?;
         if is_in_place() { Ok(turn) } else { Err(CHANGED.into()) }
     }
+
+    fn is_of_another(&self) -> bool { fs::symlink_metadata(self.beside()).is_ok_and(|m| m.is_dir() && !crate::attributes::is_only_ours(&m)) }
 
     /// The lock is inside our own folder, so that nobody else can hold it.
     fn hold(&self) -> io::Result<fs::File> {

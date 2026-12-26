@@ -20,7 +20,7 @@ pub struct Host {
     guest: Option<String>, guest_at: String, pub guest_name: String, heard: u64,
     /// The guest's last way in, and whether it still works. If not, nothing is sent: all that
     /// matters goes out again when they are back.
-    tries: u32, open: bool, call: bool,
+    tries: u64, open: bool, call: bool,
     /// The small pictures the guest has already.
     have: Vec<u8>,
     /// Those who left, so that an old message can't bring them back.

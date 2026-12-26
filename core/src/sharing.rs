@@ -1,15 +1,18 @@
 //! What a photo tells about the person who took it, and copies that don't.
 //!
 //! A clean copy is made of the parts that are needed to draw the picture, and nothing else. So
-//! what isn't known here is left out too. The picture's own data is taken over as it is.
+//! what isn't known here is left out too, and what is kept must have the length it should. The
+//! colour profile is made anew. The picture's own data is taken over as it is, so it can't
+//! show whether someone hid a message in the pixels.
 //!
 //! Sources: ITU T.81 for JPEG, the W3C PNG specification, Exif 2.32, the XMP specification part 2,
 //! and the IPTC's Information Interchange Model for Photoshop's block in a JPEG.
 use crate::entry::ext_of;
 use crate::meta::turn;
 use crate::{disk as fs, files, fsutil, xmp};
+mod profile;
 use exif::{Context, Exif, In, Tag};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 /// What a photo can carry, the most private first.
@@ -62,9 +65,7 @@ fn is_png(p: &Path) -> bool { ext_of(p) == "png" }
 pub fn check(path: &Path) -> Result<Report, String> {
     let read = || files::read(path, files::LARGEST).map_err(|e| e.to_string());
     let mut found = Found::new();
-    let clean = if is_jpeg(path) { let b = read()?; for p in jpeg_parts(&b)? { jpeg_part(&b, &p, &mut found) } true }
-        else if is_png(path) { let b = read()?; for p in png_parts(&b)? { png_part(&b, &p, &mut found) } true }
-        else { false };
+    let clean = if is_jpeg(path) { in_jpeg(&read()?, &mut found)?; true } else if is_png(path) { in_png(&read()?, &mut found)?; true } else { false };
     if !clean {
         let facts = crate::facts::read(path);
         if facts.spot.is_some() { note(&mut found, Carries::Place, "") }
@@ -75,8 +76,10 @@ pub fn check(path: &Path) -> Result<Report, String> {
                 use std::io::Read;
                 let mut r = std::io::BufReader::new(f.take(files::LARGEST));
                 let mut b = vec![];
+                let _ = r.read_to_end(&mut b);
+                let is_tiff = b.starts_with(b"II") || b.starts_with(b"MM");
                 // Most of them are a kind of TIFF, and the others keep one inside.
-                let e = exif::Reader::new().continue_on_error(true).read_from_container(&mut std::io::Cursor::new({ let _ = r.read_to_end(&mut b); b }));
+                let e = exif::Reader::new().continue_on_error(true).read_from_container(&mut std::io::Cursor::new(if is_tiff && !turn::is_modest(&b) { vec![] } else { b }));
                 if let Ok(e) = e.or_else(|e| e.distill_partial_result(|_| {})) { from_exif(&e, &mut found) }
             }
         }
@@ -109,6 +112,8 @@ struct Part { at: std::ops::Range<usize>, kind: [u8; 4], body: std::ops::Range<u
 /// Not a marker of a JPEG: the picture's own data, and what comes after its end.
 const PIXELS: [u8; 4] = *b"data";
 const REST: [u8; 4] = *b"rest";
+/// No picture has as many. A file of nothing but tiny ones would fill the memory.
+const MOST_PARTS: usize = 200_000;
 
 fn jpeg_parts(b: &[u8]) -> Result<Vec<Part>, String> {
     const DAMAGED: &str = "it is a damaged JPEG";
@@ -116,6 +121,7 @@ fn jpeg_parts(b: &[u8]) -> Result<Vec<Part>, String> {
     let (mut p, mut all) = (2, vec![]);
     let one = |m: u8| [0, 0, 0, m];
     loop {
+        if all.len() > MOST_PARTS { return Err(DAMAGED.into()) }
         if *b.get(p).ok_or(DAMAGED)? != 0xFF { return Err(DAMAGED.into()) }
         let marker = *b.get(p + 1).ok_or(DAMAGED)?;
         // Any number of these can come before a marker.
@@ -148,23 +154,67 @@ const PHOTOSHOP: &[u8] = b"Photoshop 3.0\0";
 /// The JFIF header without the small preview that it can have.
 const JFIF_ALONE: usize = 14;
 
-/// What a decoder needs: frames, tables, pixels, and what says how to read the colours.
+/// What a decoder needs: frames, tables and pixels. Each only if it is as long as it should be.
 fn jpeg_needs(b: &[u8], p: &Part) -> bool {
     let body = &b[p.body.clone()];
+    let is = |len: usize| body.len() == len;
     match p.kind {
         PIXELS => true,
         REST => false,
-        [.., 0xE0] => body.starts_with(JFIF) && body.len() == JFIF_ALONE,
-        [.., 0xE2] => body.starts_with(ICC),
-        [.., 0xEE] => body.starts_with(ADOBE) && body.len() == 12,
-        [.., m] => matches!(m, 0xC0..=0xCF | 0xD9..=0xDF),
+        [.., 0xE0] => body.starts_with(JFIF) && is(JFIF_ALONE),
+        [.., 0xEE] => body.starts_with(ADOBE) && is(12),
+        // Lengths of tables: 64 numbers of one or two bytes, or 16 counts and what they count.
+        [.., 0xDB] => tables(body, |b| Some(1 + if b[0] >> 4 == 0 { 64 } else { 128 })),
+        [.., 0xC4] => tables(body, |b| Some(17 + b.get(1..17)?.iter().map(|n| *n as usize).sum::<usize>())),
+        [.., 0xCC] => is(2) || is(4) || is(6) || is(8),
+        [.., 0xDD] => is(2),
+        [.., 0xDA] => body.first().is_some_and(|n| is(4 + 2 * *n as usize)),
+        [.., 0xD9] => true,
+        [.., 0xC0..=0xCF] => p.kind[3] != 0xC8 && body.get(5).is_some_and(|n| is(6 + 3 * *n as usize)),
+        _ => false,
     }
+}
+/// Whether it is made of whole tables, one after the other.
+fn tables(mut b: &[u8], len: impl Fn(&[u8]) -> Option<usize>) -> bool {
+    while !b.is_empty() { match len(b).and_then(|n| b.get(n..)) { Some(rest) => b = rest, None => return false } }
+    true
+}
+/// Without one of these there is no picture, or another one.
+fn jpeg_must(p: &Part) -> bool { matches!(p.kind, [0, 0, 0, 0xC0..=0xC7 | 0xC9..=0xCF | 0xDA..=0xDB | 0xDD]) }
+
+/// The colour profile, which can be in several pieces with a number each.
+fn jpeg_profile(b: &[u8], parts: &[Part]) -> Option<Vec<u8>> {
+    let mut all: Vec<&[u8]> = parts.iter().filter(|p| p.kind == [0, 0, 0, 0xE2]).filter_map(|p| b[p.body.clone()].strip_prefix(ICC)).filter(|x| x.len() > 2).collect();
+    all.sort_by_key(|x| x[0]);
+    let whole = !all.is_empty() && all.iter().enumerate().all(|(i, x)| x[0] as usize == i + 1 && x[1] as usize == all.len());
+    whole.then(|| all.iter().flat_map(|x| &x[2..]).copied().collect())
+}
+
+fn in_jpeg(b: &[u8], f: &mut Found) -> Result<(), String> {
+    let parts = jpeg_parts(b)?;
+    let mut had = HashSet::new();
+    for p in &parts {
+        // A header is read once. Another one could say anything.
+        let again = matches!(p.kind, [0, 0, 0, 0xE0 | 0xEE]) && jpeg_needs(b, p) && !had.insert(p.kind);
+        if again { note(f, Carries::Other, "") } else { jpeg_part(b, p, f) }
+    }
+    let pieces = parts.iter().filter(|p| p.kind == [0, 0, 0, 0xE2] && b[p.body.clone()].starts_with(ICC)).count();
+    if pieces > 0 { in_profile(jpeg_profile(b, &parts).as_deref(), true, f) }
+    Ok(())
+}
+
+/// Ours says nothing. What another one says can be a name, or hidden in it.
+fn in_profile(b: Option<&[u8]>, only_ours: bool, f: &mut Found) {
+    if only_ours && b.is_some_and(|b| profile::plain(b).as_deref() == Some(b)) { return }
+    note(f, Carries::Other, b.and_then(profile::name).map_or("a color profile".into(), |n| format!("color profile “{n}”")));
 }
 
 fn jpeg_part(b: &[u8], p: &Part, f: &mut Found) {
     let body = &b[p.body.clone()];
     if jpeg_needs(b, p) { return }
     match p.kind {
+        // It is looked at as a whole.
+        [.., 0xE2] if body.starts_with(ICC) => {}
         REST => note(f, Carries::Behind, crate::entry::size_text(body.len() as u64)),
         [.., 0xE0] if body.starts_with(JFIF) => note(f, Carries::Preview, ""),
         [.., 0xE1] if body.starts_with(EXIF) => exif_block(body.get(6..).unwrap_or_default(), f),
@@ -177,21 +227,28 @@ fn jpeg_part(b: &[u8], p: &Part, f: &mut Found) {
 
 fn clean_jpeg(b: &[u8]) -> Result<Vec<u8>, String> {
     let parts = jpeg_parts(b)?;
+    if parts.iter().any(|p| jpeg_must(p) && !jpeg_needs(b, p)) { return Err("it is an unusual JPEG, and BridgeCraft can't tell what is in it".into()) }
     let up = parts.iter().find(|p| p.kind == [0, 0, 0, 0xE1] && b[p.body.clone()].starts_with(EXIF)).and_then(|p| way_up(b.get(p.body.start + 6..p.body.end)?));
+    let segment = |marker: u8, body: &[u8]| [&[0xFF, marker], (body.len() as u16 + 2).to_be_bytes().as_slice(), body].concat();
     let mut out = vec![0xFF, 0xD8];
-    let mut turned = up.is_none();
+    // The JFIF header stays first, without the columns and rows of a preview.
+    if let Some(p) = parts.iter().find(|p| p.kind == [0, 0, 0, 0xE0] && b[p.body.clone()].starts_with(JFIF) && p.body.len() >= JFIF_ALONE) {
+        out.extend(segment(0xE0, &[&b[p.body.start..p.body.start + 12], &[0, 0]].concat()));
+    }
+    if let Some(o) = up { out.extend(segment(0xE1, &[b"Exif\0\0".as_slice(), &turn::alone(o)].concat())) }
+    if let Some(new) = jpeg_profile(b, &parts).and_then(|p| profile::plain(&p)) {
+        const MOST: usize = 65_000;
+        let all = new.chunks(MOST);
+        let n = u8::try_from(all.len()).map_err(|_| "its color profile is too large")?;
+        for (i, some) in all.enumerate() { out.extend(segment(0xE2, &[ICC, &[i as u8 + 1, n], some].concat())) }
+    }
+    let mut adobe = false;
     for p in &parts {
-        let is_jfif = p.kind == [0, 0, 0, 0xE0] && b[p.body.clone()].starts_with(JFIF) && p.body.len() >= JFIF_ALONE;
-        // The JFIF header stays first.
-        if let (false, false, Some(o)) = (turned, is_jfif, up) {
-            let block = [b"Exif\0\0".as_slice(), &turn::alone(o)].concat();
-            out.extend([&[0xFF, 0xE1], (block.len() as u16 + 2).to_be_bytes().as_slice(), &block].concat());
-            turned = true;
+        match p.kind {
+            [0, 0, 0, 0xE0] => {}
+            [0, 0, 0, 0xEE] if std::mem::replace(&mut adobe, true) => {}
+            _ => if jpeg_needs(b, p) { out.extend(&b[p.at.clone()]) },
         }
-        if is_jfif {
-            // No columns and no rows of a preview.
-            out.extend([&[0xFF, 0xE0, 0, JFIF_ALONE as u8 + 2], &b[p.body.start..p.body.start + 12], &[0, 0]].concat());
-        } else if jpeg_needs(b, p) { out.extend(&b[p.at.clone()]) }
     }
     Ok(out)
 }
@@ -203,6 +260,7 @@ fn png_parts(b: &[u8]) -> Result<Vec<Part>, String> {
     if !b.starts_with(crate::meta::PNG_START) { return Err("it isn't a PNG, whatever its name says".into()) }
     let (mut p, mut all) = (crate::meta::PNG_START.len(), vec![]);
     loop {
+        if all.len() > MOST_PARTS { return Err(DAMAGED.into()) }
         let head = b.get(p..p + 8).ok_or(DAMAGED)?;
         let len = u32::from_be_bytes([head[0], head[1], head[2], head[3]]) as usize;
         let end = p.checked_add(12).and_then(|e| e.checked_add(len)).filter(|e| *e <= b.len()).ok_or(DAMAGED)?;
@@ -216,14 +274,62 @@ fn png_parts(b: &[u8]) -> Result<Vec<Part>, String> {
     }
 }
 
-/// The picture, its colours, and the frames of one that moves.
-fn png_needs(kind: &[u8; 4]) -> bool {
-    [b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS", b"cHRM", b"gAMA", b"iCCP", b"sBIT", b"sRGB", b"cICP", b"mDCV", b"cLLI", b"bKGD", b"pHYs", b"acTL", b"fcTL", b"fdAT"].contains(&kind)
+/// The picture, its colours, and the frames of one that moves. Each has a length of its own.
+fn png_needs(kind: &[u8; 4], len: usize) -> bool {
+    match kind {
+        b"IDAT" => true,
+        b"IHDR" => len == 13,
+        b"PLTE" => len <= 768 && len.is_multiple_of(3),
+        b"tRNS" => len <= 256,
+        b"cHRM" => len == 32,
+        b"gAMA" | b"cICP" => len == 4,
+        b"sBIT" => (1..=4).contains(&len),
+        b"sRGB" => len == 1,
+        b"mDCV" => len == 24,
+        b"cLLI" | b"acTL" => len == 8,
+        b"bKGD" => matches!(len, 1 | 2 | 6),
+        b"pHYs" => len == 9,
+        b"fcTL" => len == 26,
+        b"fdAT" => len > 4,
+        b"IEND" => len == 0,
+        _ => false,
+    }
+}
+/// These come many times. Another one of the rest would only be a place to hide something.
+fn png_many(kind: &[u8; 4]) -> bool { [b"IDAT", b"fcTL", b"fdAT"].contains(&kind) }
+
+/// The colour profile, unpacked: a name, a zero, how it is packed, and the rest.
+fn png_profile(body: &[u8]) -> Option<Vec<u8>> {
+    use std::io::Read;
+    const MOST: u64 = 16 << 20;
+    let packed = body.get(body.iter().position(|x| *x == 0)? + 2..)?;
+    let mut out = vec![];
+    flate2::read::ZlibDecoder::new(packed).take(MOST).read_to_end(&mut out).ok()?;
+    Some(out)
+}
+const PROFILE_NAME: &[u8] = b"profile\0\0";
+
+fn in_png(b: &[u8], f: &mut Found) -> Result<(), String> {
+    let mut had = HashSet::new();
+    let mut frames = 0;
+    for p in png_parts(b)? {
+        let body = &b[p.body.clone()];
+        if p.kind == *b"iCCP" {
+            let held = png_profile(body);
+            // The profile's name beside it can say something too.
+            in_profile(held.as_deref(), body.starts_with(PROFILE_NAME) && !had.contains(&p.kind), f);
+        } else if had.contains(&p.kind) && !png_many(&p.kind) && png_needs(&p.kind, body.len()) { note(f, Carries::Other, "") } else { png_part(b, &p, f) }
+        frames += usize::from(p.kind == *b"fcTL");
+        had.insert(p.kind);
+    }
+    // They are part of a picture that moves, so they stay. But not every app shows them.
+    if frames > 1 || had.contains(b"fdAT") { note(f, Carries::Behind, format!("{frames} frames that move. Some apps show only the first")) }
+    Ok(())
 }
 
 fn png_part(b: &[u8], p: &Part, f: &mut Found) {
     let body = &b[p.body.clone()];
-    if png_needs(&p.kind) { return }
+    if png_needs(&p.kind, body.len()) { return }
     match &p.kind {
         &REST => note(f, Carries::Behind, crate::entry::size_text(body.len() as u64)),
         b"eXIf" => exif_block(body, f),
@@ -246,15 +352,41 @@ fn png_part(b: &[u8], p: &Part, f: &mut Found) {
 
 fn clean_png(b: &[u8]) -> Result<Vec<u8>, String> {
     let parts = png_parts(b)?;
+    let must = |p: &Part| [b"IHDR", b"PLTE", b"tRNS", b"acTL", b"fcTL", b"fdAT"].contains(&&p.kind);
+    if parts.iter().any(|p| must(p) && !png_needs(&p.kind, p.body.len())) { return Err("it is an unusual PNG, and BridgeCraft can't tell what is in it".into()) }
     let up = parts.iter().find(|p| p.kind == *b"eXIf").and_then(|p| way_up(&b[p.body.clone()]));
     let mut out = crate::meta::PNG_START.to_vec();
-    for p in parts.iter().filter(|p| png_needs(&p.kind)) { out.extend(&b[p.at.clone()]) }
+    let mut had = HashSet::new();
+    for p in &parts {
+        if !had.insert(p.kind) && !png_many(&p.kind) { continue }
+        let body = &b[p.body.clone()];
+        if p.kind == *b"IEND" { out.extend(png_chunk(b"IEND", &[])) }
+        else if p.kind == *b"iCCP" { if let Some(new) = png_profile(body).and_then(|x| profile::plain(&x)) { out.extend(png_chunk(b"iCCP", &[PROFILE_NAME, &packed(&new)].concat())) } }
+        // Written anew, so that its checksum is right too.
+        else if png_needs(&p.kind, body.len()) { out.extend(png_chunk(&p.kind, body)) }
+    }
     match up { Some(o) => crate::meta::png_with_exif(&out, &turn::alone(o)), None => Ok(out) }
+}
+
+fn png_chunk(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+    let mut sum = crc32fast::Hasher::new();
+    sum.update(kind);
+    sum.update(body);
+    [&(body.len() as u32).to_be_bytes()[..], kind, body, &sum.finalize().to_be_bytes()].concat()
+}
+fn packed(b: &[u8]) -> Vec<u8> {
+    use std::io::Write;
+    let mut z = flate2::write::ZlibEncoder::new(vec![], flate2::Compression::default());
+    z.write_all(b).and_then(|_| z.finish()).expect("writing to memory")
 }
 
 // What the blocks say
 
-fn read_exif(b: &[u8]) -> Option<Exif> { exif::Reader::new().continue_on_error(true).read_raw(b.to_vec()).or_else(|e| e.distill_partial_result(|_| {})).ok() }
+/// None if it is damaged, or made to fill the memory.
+fn read_exif(b: &[u8]) -> Option<Exif> {
+    if !turn::is_modest(b) { return None }
+    exif::Reader::new().continue_on_error(true).read_raw(b.to_vec()).or_else(|e| e.distill_partial_result(|_| {})).ok()
+}
 
 /// Which way up it goes, unless that is as it is.
 fn way_up(block: &[u8]) -> Option<u16> {

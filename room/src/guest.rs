@@ -1,5 +1,5 @@
 //! The side that was invited. Nothing it is told is trusted: numbers are checked before use.
-use crate::{clean, keys::Keys, messages::{ToGuest, ToHost}, wire::{self, Pen}, MOST_CHAT, MOST_ITEMS, MOST_NAME, MOST_PERSON, MOST_PICTURE, MOST_SMALL, MOST_STARS};
+use crate::{clean, keys::{random, Keys}, messages::{ToGuest, ToHost}, wire::{self, Pen}, MOST_CHAT, MOST_ITEMS, MOST_NAME, MOST_PERSON, MOST_PICTURE, MOST_SMALL, MOST_STARS};
 use std::collections::VecDeque;
 
 /// Say so after this many messages with pictures.
@@ -22,8 +22,9 @@ pub struct Guest {
     keys: Keys, pen: Pen, name: String,
     /// Who the host is, and where the relay knows them now.
     host: Option<String>, host_at: String, pub host_name: String, heard: u64,
-    /// Counts how often we asked to come in. Only the answer to the last one counts.
-    tries: u32, open: bool, away: bool,
+    /// Goes up each time we ask to come in. Only the answer to the last one counts. It begins at
+    /// random, or whoever kept the answers to an earlier guest could give them to this one.
+    tries: u64, open: bool, away: bool,
     pub items: Vec<Seen>, say: VecDeque<ToHost>, got: u32, told: u32,
     /// Whether the host said it, and what. Ours are also kept to be sent again.
     pub chat: Vec<(bool, String)>, said: Vec<String>, heard_chat: usize, pub full: bool, pub over: bool,
@@ -34,7 +35,7 @@ pub(crate) fn named(name: &str) -> String { let n = clean(name, MOST_NAME); if n
 
 impl Guest {
     pub fn new(keys: Keys, name: &str) -> Guest {
-        Guest { pen: Pen::new(&keys.room), keys, name: name.into(), host: None, host_at: String::new(), host_name: String::new(), heard: 0, tries: 0, open: false, away: false, items: vec![],
+        Guest { pen: Pen::new(&keys.room), keys, name: name.into(), host: None, host_at: String::new(), host_name: String::new(), heard: 0, tries: u64::from_be_bytes(random()) >> 1, open: false, away: false, items: vec![],
             say: VecDeque::new(), got: 0, told: 0, chat: vec![], said: vec![], heard_chat: 0, full: false, over: false }
     }
     pub fn room(&self) -> &str { &self.keys.room }
@@ -72,9 +73,10 @@ impl Guest {
             ToGuest::End => self.over |= self.joined(),
             // Unless we are asking already.
             ToGuest::Back => if self.open { self.again(); self.ask() },
-            ToGuest::Welcome { host, items, tries, chat } => if tries == self.tries && !self.open && items <= MOST_ITEMS {
+            ToGuest::Welcome { host, items, tries, chat } => if tries == self.tries && !self.open && items <= MOST_ITEMS && (!self.joined() || items == self.items.len()) {
                 (self.host, self.host_at, self.host_name) = (Some(m.who), m.from, clean(&host, MOST_PERSON));
-                if self.items.len() != items { self.items.clear(); self.items.resize_with(items, Seen::default) }
+                // The host's photos stay the same ones, so another number was refused.
+                self.items.resize_with(items, Seen::default);
                 self.open = true;
                 self.say.clear();
                 for (n, text) in self.said.iter().enumerate().skip(chat) { self.say.push_back(ToHost::Chat { n, text: text.clone() }) }

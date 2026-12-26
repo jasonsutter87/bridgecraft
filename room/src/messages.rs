@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 pub enum ToHost {
     /// For the first time, or after a connection broke. `have` has a bit for each photo whose
     /// small picture arrived, and `chat` counts the lines that did.
-    Join { name: String, tries: u32, have: Vec<u8>, chat: usize },
+    Join { name: String, tries: u64, have: Vec<u8>, chat: usize },
     /// This many messages with pictures have arrived.
     Got(u32),
     Stars { item: usize, stars: u8 },
@@ -18,7 +18,7 @@ pub enum ToHost {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ToGuest {
     /// The answer to the `Join` with this `tries`.
-    Welcome { host: String, items: usize, tries: u32, chat: usize },
+    Welcome { host: String, items: usize, tries: u64, chat: usize },
     /// Names of files, never of folders, with the host's stars and the guest's.
     Items { from: usize, items: Vec<(String, u8, u8)> },
     /// The bytes of these follow each other after the message.
