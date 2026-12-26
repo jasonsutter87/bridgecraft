@@ -30,6 +30,7 @@ mod review;
 mod selection;
 mod streets;
 mod arranged;
+mod droplets;
 mod timeline;
 mod startup;
 mod updates;

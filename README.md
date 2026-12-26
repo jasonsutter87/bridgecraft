@@ -96,6 +96,8 @@ files, and in a small file beside other kinds, so that other apps can read them 
 Rotating changes only the note that says which way up a photo goes. [More about rotating](docs/ROTATING.md)
 Dragging photos into your own order changes none of them. [More about your own order](docs/ORDER.md)
 
+**Can it run my Photoshop actions?** Yes, as droplets, which Photoshop makes from them. [How to add one](docs/DROPLETS.md)
+
 **Is it finished?** No, it's new. People have used it on a Mac and on two Windows PCs. Linux is tested by computers only,
 so far. Try it on copies of your photos first.
 [What works today](https://trybridgecraft.com/docs/what-works/)

@@ -19,7 +19,7 @@ pub enum Act {
     Go(Place), Back, Forward, Up, Refresh,
     Click(usize, Modifiers), Pick(usize), PickAll(Vec<usize>, usize), Step(isize), SelectAll, SelectNone,
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
-    Sort(SortBy, bool), /** Right, or else left. */ Turn(bool), ClearKept, /** The selected files, in front of the one at this place. */ MoveTo(usize), /** One place later, or else earlier. */ Shift(bool), /** The photo in review. */ Zoom(crate::closeup::Zoom), /** On the timeline. */ OldestFirst(bool), Favorite(PathBuf),
+    Sort(SortBy, bool), /** Right, or else left. */ Turn(bool), ClearKept, Droplet, /** The selected files, in front of the one at this place. */ MoveTo(usize), /** One place later, or else earlier. */ Shift(bool), /** The photo in review. */ Zoom(crate::closeup::Zoom), /** On the timeline. */ OldestFirst(bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     /// Look for them, and move those that aren't kept to the trash.
     FindDuplicates, ClearDuplicates,
@@ -92,6 +92,7 @@ impl Bridge {
             Act::OpenIn(i) => self.open_in(i),
             Act::Tag(edit) => self.tag(edit),
             Act::Turn(right) => self.turn(right),
+            Act::Droplet => self.droplet(),
             Act::MoveTo(to) => if self.can_arrange() && self.files.move_to(to) { self.arranged() },
             Act::Shift(later) => if self.can_arrange() && self.files.shift(later) { self.look.reveal = true; self.arranged() },
             Act::ClearKept => if let Some(k) = &self.thumbs.kept { self.message = format!("{} of saved thumbnails cleared. Photos you look at are saved again", size_text(k.clear())) },
@@ -191,9 +192,22 @@ impl Bridge {
         self.open_or_ask(files, None, ask);
     }
 
+    /// Those that were found, and then the person's own droplets.
+    pub fn app_at(&self, i: usize) -> Option<handoff::App> {
+        self.apps.get(i).cloned().or_else(|| handoff::droplet(self.library.droplets.get(i.checked_sub(self.apps.len())?)?))
+    }
+
+    /// Adds the file at hand to "Open in", or takes it out.
+    fn droplet(&mut self) {
+        let Some(app) = self.files.current().and_then(|e| handoff::droplet(&e.path)) else { return };
+        let had = self.library.droplets.contains(&app.path);
+        self.message = if had { format!("{} is no longer in \"Open in\"", app.name) } else { format!("Added {0}. Select photos, then \"Open in\" and {0} gives them to it", app.name) };
+        self.change_library(move |l| { l.droplets.retain(|d| *d != app.path); if !had { l.droplets.push(app.path.clone()) } });
+    }
+
     fn open_in(&mut self, app: usize) {
         let files = self.files.selected_files();
-        let (Some(app), false) = (self.apps.get(app).cloned(), files.is_empty()) else { return };
+        let (Some(app), false) = (self.app_at(app), files.is_empty()) else { return };
         let ask = files.iter().any(|p| handoff::may_run_in_app(p));
         self.open_or_ask(files, Some(app), ask);
     }

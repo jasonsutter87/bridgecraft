@@ -21,6 +21,8 @@ pub struct Library {
     /// Folders opened lately, newest first.
     pub recent: Vec<PathBuf>,
     pub collections: BTreeMap<String, Vec<PathBuf>>,
+    /// Photoshop droplets and other programs that the person added to "Open in".
+    pub droplets: Vec<PathBuf>,
 }
 
 impl Library {
@@ -54,7 +56,7 @@ impl Library {
     /// Keeps collections and favorites pointing at files after a rename.
     pub fn follow(&mut self, steps: &[Step]) {
         let new: HashMap<&PathBuf, &PathBuf> = steps.iter().map(|s| (&s.from, &s.to)).collect();
-        for p in self.favorites.iter_mut().chain(self.collections.values_mut().flatten()) {
+        for p in self.favorites.iter_mut().chain(&mut self.droplets).chain(self.collections.values_mut().flatten()) {
             if let Some(to) = new.get(p) { *p = to.to_path_buf() }
         }
     }
