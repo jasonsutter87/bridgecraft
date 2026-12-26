@@ -11,6 +11,25 @@ fn telling(p: &Path) {
     let crc = !b"iTXt".iter().chain(&body).fold(!0u32, |c, x| (0..8).fold(c ^ *x as u32, |c, _| if c & 1 == 1 { (c >> 1) ^ 0xEDB8_8320 } else { c >> 1 }));
     fs::write(p, [&b[..33], &(body.len() as u32).to_be_bytes(), b"iTXt", &body, &crc.to_be_bytes(), &b[33..]].concat()).unwrap();
 }
+#[test]
+fn the_buttons_stay_in_the_smallest_window() {
+    let home = scratch();
+    let d = home.join("in");
+    fs::create_dir(&d).unwrap();
+    telling(&d.join("a.png"));
+    for n in 0..20 { fs::write(d.join(format!("{n}.nef")), "raw").unwrap(); fs::write(d.join(format!("{n}.jpg")), "no photo").unwrap() }
+    let s = Screen::new(vec2(820.0, 520.0));
+    let mut b = open(&s.ctx, &d, &home);
+    // The damaged ones have no tags to wait for.
+    until(&mut b, "tags", |b| b.tagger.pending == 0);
+    b.act(Act::SelectAll);
+    b.act(Act::Ask(Dialog::Sharing));
+    until(&mut b, "it looked", |b| !b.sharing.is_busy());
+    let t = s.rest(&mut b);
+    let close = t.iter().find(|t| t.text == "Close").unwrap().at;
+    assert!(close.min.y > 0.0 && close.max.y < 520.0, "{close:?}");
+}
+
 fn shows(t: &[Text], what: &str) -> bool { t.iter().any(|t| t.text.contains(what)) }
 
 #[test]

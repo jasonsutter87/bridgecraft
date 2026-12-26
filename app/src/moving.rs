@@ -126,7 +126,7 @@ impl Bridge {
     }
 
     pub fn move_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        const LISTED: usize = 10;
+        const LISTED: usize = 8;
         ui.label(format!("Where should {} go?", count(self.files.selected_files().len(), "file")));
         let line = ui.add(egui::TextEdit::singleline(&mut self.forms.move_to).hint_text("A folder, such as ~/Pictures/Rome").desired_width(f32::INFINITY));
         // Before it gets the keyboard back, which would hide that Enter was pressed.

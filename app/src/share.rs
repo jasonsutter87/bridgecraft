@@ -104,7 +104,9 @@ impl Bridge {
             });
             return;
         }
-        self.report(ui);
+        // For the window's title, its edges and the buttons.
+        const AROUND: f32 = 150.0;
+        ScrollArea::vertical().max_height(ui.ctx().content_rect().height() - AROUND).auto_shrink([false, true]).show(ui, |ui| self.report(ui));
         ui.add_space(6.0);
         let n = self.sharing.cleanable().len();
         ui.horizontal(|ui| {
@@ -114,14 +116,13 @@ impl Bridge {
     }
 
     fn report(&self, ui: &mut Ui) {
-        const TALLEST: f32 = 300.0;
         const SAID: usize = 3;
         let all = &self.sharing.checked;
         let read: Vec<&Report> = all.iter().filter_map(|c| c.1.as_ref().ok()).collect();
         let carry = |c: Carries| read.iter().filter(|r| r.found.contains_key(&c)).count();
         if read.iter().any(|r| !r.found.is_empty()) {
             ui.label(if all.len() == 1 { "Besides the picture, this file tells:".into() } else { format!("Besides the pictures, these {} files tell:", all.len()) });
-            ScrollArea::vertical().max_height(TALLEST).auto_shrink([false, true]).show(ui, |ui| for c in sharing::ALL {
+            for c in sharing::ALL {
                 let n = carry(c);
                 if n == 0 { continue }
                 ui.horizontal(|ui| {
@@ -133,7 +134,7 @@ impl Bridge {
                 // Where it was isn't written out: an assistant that may see the window needn't be allowed to know.
                 let line = if c == Carries::Place { String::new() } else { format!("{}{}", said.iter().take(SAID).copied().collect::<Vec<_>>().join(", "), if said.len() > SAID { format!(", and {} more", said.len() - SAID) } else { String::new() }) };
                 for t in [line.as_str(), c.why()] { if !t.is_empty() { ui.add(egui::Label::new(RichText::new(t).weak()).wrap()); } }
-            });
+            }
         } else if !read.is_empty() { ui.label("BridgeCraft found nothing besides the picture."); }
         let named = |f: &dyn Fn(&Result<Report, String>) -> Option<String>| all.iter().filter_map(|(p, r)| f(r).map(|t| format!("{}{t}", file_name(p)))).collect::<Vec<_>>();
         let cant = named(&|r| r.as_ref().ok().filter(|r| !r.can_clean).map(|_| String::new()));
