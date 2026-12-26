@@ -1,5 +1,5 @@
 //! The conversation with the friend, on its own thread. The window sends orders and gets news.
-use bridgecraft_room::{guest::Guest, host::Host, keys::Keys, line::Line, wire};
+use bridgecraft_room::{guest::Guest, host::Host, keys::Keys, line::{Line, Lost, Relay}, wire};
 use eframe::egui;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, TryRecvError};
@@ -17,13 +17,13 @@ pub enum News {
     Large(usize, Option<egui::ColorImage>),
     NoPicture(usize),
     Said(String),
-    /// Not a problem yet.
-    Note(&'static str),
+    /// What to know about the connection now, or nothing.
+    Note(String),
     Over(String),
 }
 
 pub enum Role { Host(Vec<(PathBuf, u8)>), Guest }
-pub struct Plan { pub role: Role, pub code: String, pub name: String, pub port: u16 }
+pub struct Plan { pub role: Role, pub code: String, pub name: String, pub relay: Relay }
 
 enum Side { Host(Host), Guest(Guest) }
 
@@ -38,6 +38,19 @@ impl Side {
             (Side::Host(_), Order::Closer(_)) => {}
             (Side::Host(h), Order::Say(t)) => h.write(&t),
             (Side::Guest(g), Order::Say(t)) => g.write(&t),
+        }
+    }
+    fn hello(&mut self) -> String { match self { Side::Host(h) => h.hello(), Side::Guest(g) => g.hello() } }
+    fn ask(&mut self) { match self { Side::Host(h) => h.ask(), Side::Guest(g) => g.ask() } }
+    /// Something is wrong at the friend's side, or nobody is there.
+    fn trouble(&self, waited: Duration) -> String {
+        const LONG: Duration = Duration::from_secs(8);
+        let gone = |name: &str| format!("{}'s connection broke. Waiting for them to come back…", if name.is_empty() { "Your friend" } else { name });
+        match self {
+            Side::Host(h) if h.is_away() => gone(&h.guest_name),
+            Side::Guest(g) if g.is_away() => gone(&g.host_name),
+            Side::Guest(g) if !g.joined() && waited > LONG => "Nobody has answered yet. Is the code right, and is the room still open?".into(),
+            _ => String::new(),
         }
     }
     fn leave(&mut self) { match self { Side::Host(h) => h.end(), Side::Guest(g) => g.leave() } }
@@ -63,21 +76,25 @@ pub fn start(ctx: egui::Context, plan: Plan, orders: Receiver<Order>, news: Send
 
 /// What the window was told so far.
 #[derive(Default)]
-struct Told { friend: Option<String>, items: bool, theirs: Vec<u8>, missing: Vec<bool> }
+struct Told { friend: Option<String>, items: bool, theirs: Vec<u8>, missing: Vec<bool>, note: String }
 
 fn talk(ctx: &egui::Context, plan: Plan, orders: &Receiver<Order>, news: &Sender<News>) -> Result<(), String> {
     const ASK_AGAIN: Duration = Duration::from_secs(2);
-    const LONG: Duration = Duration::from_secs(8);
-    const GOODBYE: Duration = Duration::from_millis(600);
+    const LONGEST_REST: Duration = Duration::from_secs(10);
+    const GIVE_UP: Duration = Duration::from_secs(10 * 60);
+    const NAP: Duration = Duration::from_millis(30);
     let keys = Keys::of(&plan.code).ok_or("That isn't a room code")?;
     let room = keys.room.clone();
-    let hello;
     let mut side = match plan.role {
-        Role::Host(photos) => { let mut h = Host::new(keys, &plan.name, &photos); hello = h.hello(); Side::Host(h) }
-        Role::Guest => { let mut g = Guest::new(keys, &plan.name); hello = g.hello(); Side::Guest(g) }
+        Role::Host(photos) => Side::Host(Host::new(keys, &plan.name, &photos)),
+        Role::Guest => Side::Guest(Guest::new(keys, &plan.name)),
     };
-    let mut line = Line::to_this_computer(plan.port, &room, hello)?;
-    let (start, mut asked, mut noted, mut told) = (Instant::now(), None::<Instant>, false, Told::default());
+    let hello = side.hello();
+    // If the first try fails, the person is right there to try again.
+    let mut line = Some(Line::open(plan.relay, &room, hello).map_err(Lost::why)?);
+    let (start, mut asked, mut told) = (Instant::now(), None::<Instant>, Told::default());
+    // Since when there is no connection, when to try again, and how long to rest after that.
+    let (mut since, mut next, mut rest) = (Instant::now(), Instant::now(), Duration::from_secs(1));
     loop {
         loop {
             match orders.try_recv() {
@@ -86,21 +103,36 @@ fn talk(ctx: &egui::Context, plan: Plan, orders: &Receiver<Order>, news: &Sender
                 Err(TryRecvError::Disconnected) => {
                     // The window left. Say so, if that can still be done.
                     side.leave();
-                    let until = Instant::now() + GOODBYE;
-                    while Instant::now() < until { line.turn(|| side.next_frame())?; }
+                    if let Some(l) = line { l.finish(|| side.next_frame()) }
                     return Ok(());
                 }
             }
         }
-        if let Side::Guest(g) = &mut side { if !g.joined() {
-            if asked.is_none_or(|a| a.elapsed() > ASK_AGAIN) { g.join(); asked = Some(Instant::now()) }
-            if !noted && start.elapsed() > LONG { noted = true; let _ = news.send(News::Note("Nobody has answered yet. Is the code right, and is the room still open?")); ctx.request_repaint() }
-        } }
-        let Some(frame) = line.turn(|| side.next_frame())? else { continue };
-        if wire::is_ours(&frame) || frame.contains("presence") {
-            side.take(&frame);
-            for n in what_is_new(&mut side, &mut told)? { let _ = news.send(n); }
-            ctx.request_repaint();
+        let note = if line.is_none() { "The connection broke. Trying again…".into() } else { side.trouble(start.elapsed()) };
+        if note != told.note { told.note = note.clone(); let _ = news.send(News::Note(note)); ctx.request_repaint() }
+        let Some(l) = &mut line else {
+            if since.elapsed() > GIVE_UP { return Err("The connection broke and didn't come back".into()) }
+            if Instant::now() < next { std::thread::sleep(NAP); continue }
+            let hello = side.hello();
+            match Line::open(plan.relay, &room, hello) {
+                Ok(l) => { line = Some(l); asked = None }
+                Err(Lost::Refused(why)) => return Err(why),
+                Err(Lost::Broken(_)) => { rest = (rest * 2).min(LONGEST_REST); next = Instant::now() + rest }
+            }
+            continue;
+        };
+        if asked.is_none_or(|a| a.elapsed() > ASK_AGAIN) { side.ask(); asked = Some(Instant::now()) }
+        match l.turn(|| side.next_frame()) {
+            Ok(None) => {}
+            Ok(Some(frame)) if wire::is_ours(&frame) || frame.contains("presence") => {
+                rest = Duration::from_secs(1);
+                side.take(&frame);
+                for n in what_is_new(&mut side, &mut told)? { let _ = news.send(n); }
+                ctx.request_repaint();
+            }
+            Ok(Some(_)) => {}
+            Err(Lost::Refused(why)) => return Err(why),
+            Err(Lost::Broken(_)) => { line = None; since = Instant::now(); next = since + rest / 4 }
         }
     }
 }

@@ -1,8 +1,9 @@
 //! Two windows that review together, through a small relay on this computer.
 use super::*;
+use bridgecraft_room::line::Relay;
 use egui::{Key, KeyboardShortcut, Modifiers};
 
-struct Two { d: Scratch, _homes: [Scratch; 2], s: Screen, a: Bridge, b: Bridge }
+struct Two { relay: bridgecraft_room::relay::TestRelay, d: Scratch, _homes: [Scratch; 2], s: Screen, a: Bridge, b: Bridge }
 
 fn key(k: Key) -> KeyboardShortcut { KeyboardShortcut::new(Modifiers::NONE, k) }
 fn has(s: &Screen, b: &mut Bridge, what: &str) -> bool { s.rest(b).iter().any(|t| t.text.contains(what)) }
@@ -29,10 +30,10 @@ fn windows() -> Two {
     let s = Screen::new(vec2(1360.0, 860.0));
     let (mut a, mut b) = (open(&s.ctx, &d, &homes[0]), open(&s.ctx, &homes[1], &homes[1]));
     settle(&mut a);
-    let port = bridgecraft_room::relay::start();
-    (a.together.port, b.together.port) = (port, port);
+    let relay = bridgecraft_room::relay::start();
+    (a.together.relay, b.together.relay) = (Relay::Here(relay.port), Relay::Here(relay.port));
     (a.together.name, b.together.name) = ("Ann".into(), "Ben".into());
-    Two { d, _homes: homes, s, a, b }
+    Two { relay, d, _homes: homes, s, a, b }
 }
 
 fn together() -> Two {
@@ -145,7 +146,7 @@ fn what_cannot_be_done() {
     t.b.act(Act::StartRoom);
     assert!(!t.b.in_room());
     // No relay.
-    t.a.together.port = 1;
+    t.a.together.relay = Relay::Here(1);
     t.a.act(Act::StartRoom);
     t.until("a reason", |a, _| room(a).over.as_ref().is_some_and(|w| w.contains("can't be reached")));
     assert!(has(&t.s, &mut t.a, "The room is closed"));
@@ -158,4 +159,40 @@ fn what_cannot_be_done() {
     assert_eq!(t.a.photos_to_share().len(), 3);
     t.a.act(Act::Click(1, Modifiers::COMMAND));
     assert_eq!(t.a.photos_to_share().len(), 2);
+}
+
+#[test]
+fn a_broken_connection_comes_back_by_itself() {
+    let mut t = together();
+    t.a.together.room.as_mut().unwrap().give(0, 3);
+    t.until("before", |_, b| room(b).items[0].theirs == 3);
+    t.relay.break_all();
+    // Given while nothing gets through.
+    t.a.together.room.as_mut().unwrap().give(1, 4);
+    let r = t.b.together.room.as_mut().unwrap();
+    r.give(2, 5);
+    r.typing = "still there?".into();
+    r.say();
+    t.until("after", |a, b| room(b).items[1].theirs == 4 && room(a).items[2].theirs == 5 && room(a).chat == [(false, "still there?".into())]);
+    t.until("quiet again", |a, b| room(a).note.is_empty() && room(b).note.is_empty() && room(a).over.is_none() && room(b).over.is_none());
+}
+
+#[test]
+fn closing_the_window_asks_about_stars_and_says_goodbye() {
+    let mut t = together();
+    t.a.together.room.as_mut().unwrap().give(0, 5);
+    let close = |t: &mut Two| {
+        let mut input = egui::RawInput::default();
+        input.viewports.entry(egui::ViewportId::ROOT).or_default().events.push(egui::ViewportEvent::Close);
+        let ctx = t.s.ctx.clone();
+        let mut out = ctx.run_ui(input, |ui| { let c = ui.ctx().clone(); t.a.mind_closing(&c) });
+        out.textures_delta.clear();
+        out.viewport_output.values().any(|v| v.commands.contains(&egui::ViewportCommand::CancelClose))
+    };
+    assert!(close(&mut t) && t.a.in_room() && t.a.forms.dialog == Dialog::LeaveRoom);
+    t.a.act(Act::SaveRoomStars);
+    t.a.act(Act::Ask(Dialog::None));
+    assert!(!close(&mut t), "nothing would be lost");
+    t.a.say_goodbye();
+    t.until("the friend is told", |_, b| room(b).over.as_deref() == Some("Ann closed the room"));
 }

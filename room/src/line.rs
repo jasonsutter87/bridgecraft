@@ -1,45 +1,124 @@
-//! The connection to the relay. The prototype only goes to a relay on this computer.
-use std::{io::ErrorKind, net::TcpStream, time::{Duration, Instant}};
+//! The connection to the relay: ours over TLS, or one on this computer. Nowhere else.
+use rustls::{pki_types::ServerName, ClientConfig, ClientConnection, RootCertStore, StreamOwned};
+use std::{io::{ErrorKind, Read, Write}, net::{TcpStream, ToSocketAddrs}, sync::Arc, time::{Duration, Instant}};
 use tungstenite::{client::client, Error, Message, WebSocket};
+
+/// partyparrot on Cloudflare's free plan, which SketchCraft uses as well.
+const OURS: &str = "partyparrot.jasonsutter87.workers.dev";
 
 /// The relay drops more than 20 a second, after a first 40.
 const PER_SECOND: f64 = 18.0;
 const AT_ONCE: f64 = 20.0;
 const WAIT: Duration = Duration::from_millis(10);
+/// For connecting, and for sending when the network is stuck.
+const PATIENCE: Duration = Duration::from_secs(10);
+/// When nothing else was heard, ask whether the relay is still there. The relay isn't billed for these.
+const ASK_AFTER: Duration = Duration::from_secs(20);
+const DEAD_AFTER: Duration = Duration::from_secs(45);
 
-pub struct Line { socket: WebSocket<TcpStream>, left: f64, since: Instant, pub sent: (u64, u64) }
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Relay { Ours, Here(u16) }
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Lost { /// It may work again.
+    Broken(String), /// There is no use in trying again.
+    Refused(String) }
+impl Lost { pub fn why(self) -> String { match self { Lost::Broken(s) | Lost::Refused(s) => s } } }
+
+trait Stream: Read + Write + Send {}
+impl<T: Read + Write + Send> Stream for T {}
+
+pub struct Line {
+    socket: WebSocket<Box<dyn Stream>>,
+    /// For setting how long reading waits.
+    left: f64, since: Instant, heard: Instant, asked: Instant, pub sent: (u64, u64),
+}
+
+fn broken(e: impl std::fmt::Display) -> Lost { Lost::Broken(format!("The relay can't be reached: {e}")) }
+
+fn tcp(host: &str, port: u16) -> Result<TcpStream, Lost> {
+    let mut last = "no address".to_owned();
+    for a in (host, port).to_socket_addrs().map_err(broken)? {
+        match TcpStream::connect_timeout(&a, PATIENCE) { Ok(s) => return Ok(s), Err(e) => last = e.to_string() }
+    }
+    Err(broken(last))
+}
+
+// Set aside by its makers for having no post-quantum keys. What matters is sealed before it
+// gets here, with keys that never cross the wire.
+#[allow(deprecated)]
+fn tls(host: &'static str, tcp: TcpStream) -> Result<StreamOwned<ClientConnection, TcpStream>, Lost> {
+    let mut roots = RootCertStore::empty();
+    // The certificates this computer trusts, as for everything else.
+    roots.add_parsable_certificates(rustls_native_certs::load_native_certs().certs);
+    let config = ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+        .with_safe_default_protocol_versions().map_err(broken)?.with_root_certificates(roots).with_no_client_auth();
+    let name = ServerName::try_from(host).map_err(broken)?;
+    Ok(StreamOwned::new(ClientConnection::new(Arc::new(config), name).map_err(broken)?, tcp))
+}
 
 impl Line {
-    pub fn to_this_computer(port: u16, room: &str, hello: String) -> Result<Line, String> {
-        let tcp = TcpStream::connect(("127.0.0.1", port)).map_err(|e| format!("the relay can't be reached: {e}"))?;
-        tcp.set_nodelay(true).map_err(|e| e.to_string())?;
-        let (socket, _) = client(format!("ws://127.0.0.1:{port}/p/{room}"), tcp).map_err(|e| format!("the relay refused: {e}"))?;
-        socket.get_ref().set_read_timeout(Some(WAIT)).map_err(|e| e.to_string())?;
-        let mut line = Line { socket, left: AT_ONCE, since: Instant::now(), sent: (0, 0) };
+    pub fn open(relay: Relay, room: &str, hello: String) -> Result<Line, Lost> {
+        let (host, port, scheme) = match relay { Relay::Ours => (OURS, 443, "wss"), Relay::Here(p) => ("127.0.0.1", p, "ws") };
+        let tcp = tcp(host, port)?;
+        tcp.set_nodelay(true).map_err(broken)?;
+        for set in [TcpStream::set_read_timeout, TcpStream::set_write_timeout] { set(&tcp, Some(PATIENCE)).map_err(broken)? }
+        // The same connection, to change how long it waits after the greeting.
+        let handle = tcp.try_clone().map_err(broken)?;
+        let stream: Box<dyn Stream> = if relay == Relay::Ours { Box::new(tls(host, tcp)?) } else { Box::new(tcp) };
+        let url = if relay == Relay::Ours { format!("{scheme}://{host}/p/{room}") } else { format!("{scheme}://{host}:{port}/p/{room}") };
+        let (socket, _) = client(url, stream).map_err(broken)?;
+        handle.set_read_timeout(Some(WAIT)).map_err(broken)?;
+        let now = Instant::now();
+        let mut line = Line { socket, left: AT_ONCE, since: now, heard: now, asked: now, sent: (0, 0) };
         line.send(hello)?;
         Ok(line)
     }
 
-    fn send(&mut self, frame: String) -> Result<(), String> {
+    fn send(&mut self, frame: String) -> Result<(), Lost> {
         self.sent = (self.sent.0 + 1, self.sent.1 + frame.len() as u64);
-        self.socket.send(Message::text(frame)).map_err(|e| e.to_string())
+        self.socket.send(Message::text(frame)).map_err(broken)
     }
 
     /// Sends what may go now and gives what came in, after a few milliseconds at most.
-    pub fn turn(&mut self, mut next: impl FnMut() -> Option<String>) -> Result<Option<String>, String> {
+    pub fn turn(&mut self, next: impl FnMut() -> Option<String>) -> Result<Option<String>, Lost> {
+        self.send_some(next)?;
+        if self.heard.elapsed() > DEAD_AFTER { return Err(broken("it stopped answering")) }
+        if self.heard.elapsed() > ASK_AFTER && self.asked.elapsed() > ASK_AFTER {
+            self.asked = Instant::now();
+            self.socket.send(Message::Ping(Default::default())).map_err(broken)?;
+        }
+        let m = match self.socket.read() {
+            Err(Error::Io(e)) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => return Ok(None),
+            other => other.map_err(broken)?,
+        };
+        self.heard = Instant::now();
+        match m {
+            Message::Text(t) => Ok(Some(t.as_str().to_owned())),
+            Message::Close(Some(c)) if c.reason.as_str() == "room full" => Err(Lost::Refused("The room is full".into())),
+            Message::Close(c) => Err(broken(c.map_or("it hung up".into(), |c| format!("it hung up ({})", c.reason)))),
+            _ => Ok(None),
+        }
+    }
+
+    /// Whether everything was sent.
+    fn send_some(&mut self, mut next: impl FnMut() -> Option<String>) -> Result<bool, Lost> {
         self.left = (self.left + self.since.elapsed().as_secs_f64() * PER_SECOND).min(AT_ONCE);
         self.since = Instant::now();
         while self.left >= 1.0 {
-            let Some(frame) = next() else { break };
+            let Some(frame) = next() else { return Ok(true) };
             self.send(frame)?;
             self.left -= 1.0;
         }
-        match self.socket.read() {
-            Ok(Message::Text(t)) => Ok(Some(t.as_str().to_owned())),
-            Ok(Message::Close(why)) => Err(format!("the relay hung up: {why:?}")),
-            Ok(_) => Ok(None),
-            Err(Error::Io(e)) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => Ok(None),
-            Err(e) => Err(e.to_string()),
-        }
+        Ok(false)
+    }
+
+    /// Says the last things and hangs up, if that can be done soon.
+    pub fn finish(mut self, mut next: impl FnMut() -> Option<String>) {
+        const SOON: Duration = Duration::from_millis(800);
+        let start = Instant::now();
+        while start.elapsed() < SOON && matches!(self.send_some(&mut next), Ok(false)) { std::thread::sleep(WAIT) }
+        let _ = self.socket.close(None);
+        let _ = self.socket.flush();
     }
 }

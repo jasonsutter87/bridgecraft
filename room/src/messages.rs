@@ -4,26 +4,32 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ToHost {
-    Join { name: String },
+    /// For the first time, or after a connection broke. `have` has a bit for each photo whose
+    /// small picture arrived, and `chat` counts the lines that did.
+    Join { name: String, tries: u32, have: Vec<u8>, chat: usize },
     /// This many messages with pictures have arrived.
     Got(u32),
     Stars { item: usize, stars: u8 },
     Large { item: usize },
-    Chat(String),
+    Chat { n: usize, text: String },
     Leave,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ToGuest {
-    Welcome { host: String, items: usize },
+    /// The answer to the `Join` with this `tries`.
+    Welcome { host: String, items: usize, tries: u32, chat: usize },
     /// Names of files, never of folders, with the host's stars and the guest's.
     Items { from: usize, items: Vec<(String, u8, u8)> },
     /// The bytes of these follow each other after the message.
     Pictures(Vec<Part>),
-    Stars { by_host: bool, item: usize, stars: u8 },
-    Chat { by_host: bool, text: String },
+    /// The host's.
+    Stars { item: usize, stars: u8 },
+    Chat { n: usize, text: String },
     /// This photo has no preview.
     NoPicture { item: usize },
+    /// The host's connection broke, so the guest should join again.
+    Back,
     /// Someone else is here already.
     Full,
     End,

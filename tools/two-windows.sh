@@ -1,5 +1,5 @@
 #!/bin/sh
-# Try "Review with a friend" on one computer: starts a partyparrot relay and two windows.
+# Try "Review with a friend" on one computer, without the internet: starts a partyparrot relay and two windows.
 #   tools/two-windows.sh <partyparrot folder> [photo folder]
 # In one window: Tools > Review with a friend > Start a room. Copy the code, and join with it in the other.
 # The relay stops when both windows are closed.

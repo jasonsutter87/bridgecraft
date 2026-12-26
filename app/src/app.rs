@@ -320,11 +320,12 @@ impl eframe::App for Bridge {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         #[cfg(target_os = "macos")]
         if crate::mac_menu::about_asked() { self.act(crate::act::Act::Ask(Dialog::About)) }
+        self.mind_closing(ctx);
         self.answer_assistants(ctx);
         self.report_start();
     }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
-    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { bridgecraft_core::pictures::stop_converting() }
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { self.say_goodbye(); bridgecraft_core::pictures::stop_converting() }
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] { color::BG.to_normalized_gamma_f32() }
 }
 

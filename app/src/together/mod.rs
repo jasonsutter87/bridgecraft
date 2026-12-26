@@ -7,17 +7,16 @@ use crate::app::{Bridge, Dialog};
 use crate::text::count;
 use crate::theme::color;
 use bridgecraft_core::{meta::Edit, pictures::can_show};
-use bridgecraft_room::{keys, MOST_ITEMS, MOST_STARS};
+use bridgecraft_room::{keys, line::Relay, MOST_ITEMS, MOST_STARS};
 use eframe::egui::{self, Key, Modifiers, TextureHandle, Ui};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::mpsc;
 use worker::{News, Order, Plan, Role};
 
-/// Where partyparrot listens, unless BRIDGECRAFT_RELAY_PORT says otherwise.
-const PORT: u16 = 8787;
-
-pub struct Together { pub room: Option<Room>, pub name: String, pub code: String, pub port: u16 }
+pub struct Together { pub room: Option<Room>, pub name: String, pub code: String, pub relay: Relay,
+    /// The window closes once the room is left.
+    quitting: bool }
 
 pub struct Shown {
     pub name: String,
@@ -50,8 +49,9 @@ pub struct Room {
 
 impl Together {
     pub fn new() -> Together {
-        let port = std::env::var("BRIDGECRAFT_RELAY_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(PORT);
-        Together { room: None, name: String::new(), code: String::new(), port }
+        // To try things out with a partyparrot on this computer.
+        let relay = std::env::var("BRIDGECRAFT_RELAY_PORT").ok().and_then(|p| p.parse().ok()).map_or(Relay::Ours, Relay::Here);
+        Together { room: None, name: String::new(), code: String::new(), relay, quitting: false }
     }
 }
 
@@ -113,7 +113,7 @@ impl Room {
                 News::Large(i, p) => self.keep(ctx, (i, true), p),
                 News::NoPicture(i) => if let Some(i) = self.items.get_mut(i) { i.no_picture = true },
                 News::Said(t) => self.chat.push((false, t)),
-                News::Note(t) => self.note = t.into(),
+                News::Note(t) => self.note = t,
                 News::Over(why) => self.over = Some(why),
             }
         }
@@ -149,15 +149,37 @@ impl Bridge {
         self.message.clear();
         // A picture for an assistant that is on its way must not become one of the room.
         self.remote.moved_on();
-        let plan = Plan { role, code, name: self.together.name.trim().to_owned(), port: self.together.port };
+        let plan = Plan { role, code, name: self.together.name.trim().to_owned(), relay: self.together.relay };
         self.together.room = Some(Room::open(&self.ctx, plan));
     }
 
     /// Asks first if stars would be lost.
     pub fn leave_room(&mut self, sure: bool) {
         let unsaved = self.together.room.as_ref().map_or(0, Room::unsaved);
+        self.together.quitting &= sure;
         self.forms.dialog = if unsaved > 0 && !sure { Dialog::LeaveRoom } else { Dialog::None };
-        if self.forms.dialog == Dialog::None { self.together.room = None; self.remote.moved_on() }
+        if self.forms.dialog == Dialog::None {
+            self.together.room = None;
+            self.remote.moved_on();
+            if self.together.quitting { self.ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
+        }
+    }
+
+    /// Closing the window would lose stars, so that asks first as well.
+    pub fn mind_closing(&mut self, ctx: &egui::Context) {
+        if !ctx.input(|i| i.viewport().close_requested()) || self.together.room.as_ref().is_none_or(|r| r.unsaved() == 0) { return }
+        ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        self.together.quitting = true;
+        self.forms.dialog = Dialog::LeaveRoom;
+    }
+
+    /// Lets the friend know before the app is gone.
+    pub fn say_goodbye(&mut self) {
+        const SOON: std::time::Duration = std::time::Duration::from_millis(1200);
+        let Some(Room { orders, news, .. }) = self.together.room.take() else { return };
+        drop(orders);
+        let start = std::time::Instant::now();
+        while news.recv_timeout(SOON.saturating_sub(start.elapsed())).is_ok() {}
     }
 
     /// Puts the host's own stars in the files, the way any other stars get there.
@@ -211,7 +233,7 @@ impl Bridge {
             if ui.add_enabled(ready, egui::Button::new("Join")).clicked() || ready && enter { acts.push(Act::JoinRoom) }
         });
         ui.add_space(6.0);
-        ui.weak("This is a first try. It only works between two windows on this computer.");
+        ui.weak("Pictures, names and chat are locked with the room code before they leave this computer. BridgeCraft's relay passes them on and can't open them, but it can see your internet address. Give the code only to your friend.");
     }
 
     pub fn leave_room_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {

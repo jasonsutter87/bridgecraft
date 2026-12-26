@@ -75,7 +75,9 @@ a star in Bridge and it shows up in BridgeCraft by itself, and the other way rou
 
 ## Your photos stay yours
 
-- **Nothing is uploaded.** BridgeCraft has no account and doesn't track you.
+- **Nothing is uploaded unless you share it.** BridgeCraft has no account and doesn't track you. Only when you
+  review with a friend does it send small copies, locked so that only the two of you can open them.
+  [More about reviewing together](docs/TOGETHER.md)
 - **The street map is off until you turn it on.** The streets come from OpenStreetMap, so they can then see
   which area you're looking at, but never your photos. [More about the map](docs/MAP.md)
 - **Nothing is deleted for good.** Files go to the Trash or Recycle Bin, and BridgeCraft asks first.

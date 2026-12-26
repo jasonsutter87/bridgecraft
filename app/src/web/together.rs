@@ -12,6 +12,8 @@ impl Bridge {
     pub fn join_room(&mut self) {}
     pub fn leave_room(&mut self, _: bool) {}
     pub fn save_room_stars(&mut self) {}
+    pub fn mind_closing(&mut self, _: &egui::Context) {}
+    pub fn say_goodbye(&mut self) {}
     pub fn collect_room(&mut self) {}
     pub fn room_keys(&mut self, _: &egui::Context, _: &mut [Act]) {}
     pub fn room_screen(&mut self, _: &mut Ui, _: &mut [Act]) {}

@@ -28,9 +28,12 @@ BridgeCraft is young: only the latest version and the `main` branch do. It says 
   [docs/MCP.md](docs/MCP.md) says what it promises and what it can't.
 - An assistant learning where a photo was taken while photo locations are Private, or
   changing that setting.
-- Any use of the network besides two things: asking GitHub for the newest version, as
+- Any use of the network besides three things: asking GitHub for the newest version, as
   [docs/UPDATES.md](docs/UPDATES.md) says, and, while the [street map](docs/MAP.md) is on,
-  asking OpenStreetMap for squares of the area in view. Both can be off, and then there is none.
+  asking OpenStreetMap for squares of the area in view, and [reviewing with a friend](docs/TOGETHER.md)
+  while you are in a room. The first two can be off, and a room only opens when you start or join one.
+- Anyone without the room code seeing the pictures, names, stars or chat of a room, or a friend in
+  it changing your files, or learning more about them than docs/TOGETHER.md says.
 - Installing an update that neither of our two keys signed, that is older than the copy it
   replaces, or that leaves BridgeCraft broken.
 - BridgeCraft downloading a file that is [online only](docs/CLOUD.md) without being asked.

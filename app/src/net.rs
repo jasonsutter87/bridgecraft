@@ -1,6 +1,6 @@
 //! The only way from here to the internet. The street map uses it, which is off until
 //! someone turns it on, and so do updates, which can be turned off. A room to review in
-//! (room/src/line.rs) only reaches a relay on this same computer so far.
+//! has its own way (room/src/line.rs), when someone starts one or joins one.
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
