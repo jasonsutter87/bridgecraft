@@ -27,7 +27,7 @@ pub enum ToGuest {
     Stars { item: usize, stars: u8 },
     Chat { n: usize, text: String },
     /// This photo has no preview.
-    NoPicture { item: usize },
+    NoPicture { item: usize, large: bool },
     /// The host's connection broke, so the guest should join again.
     Back,
     /// Someone else is here already. The answer to the `Join` with this `tries`.

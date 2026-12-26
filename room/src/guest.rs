@@ -31,7 +31,14 @@ pub struct Guest {
     /// Someone else is in the room for now. It can be ourselves: the host doesn't know at once
     /// that a connection broke. So we keep asking.
     pub full: bool, pub over: bool,
+    /// How often we could have asked since the last picture came, and when that is too often.
+    quiet: u32, patience: u32,
 }
+
+/// Times to ask, which is every two seconds. A large RAW photo can take the host half a minute, and
+/// asking again makes it start over. So it is twice as long each time.
+const PATIENCE: u32 = 5;
+const MOST_PATIENCE: u32 = 80;
 
 /// An empty name would mean that it is still to come.
 pub(crate) fn named(name: &str) -> String { let n = clean(name, MOST_NAME); if n.is_empty() { "photo".into() } else { n } }
@@ -39,7 +46,7 @@ pub(crate) fn named(name: &str) -> String { let n = clean(name, MOST_NAME); if n
 impl Guest {
     pub fn new(keys: Keys, name: &str) -> Guest {
         Guest { pen: Pen::new(&keys.room), keys, name: name.into(), host: None, host_at: String::new(), host_name: String::new(), heard: 0, tries: u64::from_be_bytes(random()) >> 1, open: false, away: false, items: vec![],
-            say: VecDeque::new(), got: 0, told: 0, chat: vec![], said: vec![], heard_chat: 0, full: false, over: false }
+            say: VecDeque::new(), got: 0, told: 0, chat: vec![], said: vec![], heard_chat: 0, full: false, over: false, quiet: 0, patience: PATIENCE }
     }
     pub fn room(&self) -> &str { &self.keys.room }
     pub fn joined(&self) -> bool { self.host.is_some() }
@@ -52,14 +59,24 @@ impl Guest {
     /// What was on its way is lost, so we ask to be let in again.
     fn again(&mut self) {
         self.tries += 1;
-        (self.open, self.got, self.told) = (false, 0, 0);
+        (self.open, self.got, self.told, self.quiet) = (false, 0, 0, 0);
         self.say.clear();
         for i in &mut self.items { for p in [&mut i.small, &mut i.large] { if !p.is_here() { *p = Picture::default() } } }
     }
 
+    /// Whether pictures are still to come.
+    fn is_waiting(&self) -> bool { self.items.iter().any(|i| i.wanted || !i.no_picture && !i.small.is_here()) }
+
     /// Every few seconds: the host may come later.
     pub fn ask(&mut self) {
-        if self.open || self.over { return }
+        if self.over { return }
+        if self.open {
+            self.quiet = if self.is_waiting() { self.quiet + 1 } else { 0 };
+            if self.quiet < self.patience { return }
+            // The last thing that was sent can get lost without a gap to tell.
+            self.patience = (self.patience * 2).min(MOST_PATIENCE);
+            self.again();
+        }
         let have = self.items.chunks(8).map(|c| c.iter().enumerate().fold(0, |b, (n, i)| b | u8::from(i.no_picture || i.small.is_here()) << n)).collect();
         self.say.push_back(ToHost::Join { name: self.name.clone(), tries: self.tries, have, chat: self.heard_chat });
     }
@@ -68,7 +85,10 @@ impl Guest {
         if self.host.is_some() && wire::gone(&self.keys.room, frame).is_some_and(|g| g == self.host_at) { self.away = true }
         let Some(m) = wire::open::<ToGuest>(&self.keys.room, &self.keys.host, frame) else { return };
         if m.count <= self.heard || self.host.as_ref().is_some_and(|h| *h != m.who) { return }
+        // Something was lost on the way, and it may have been part of a picture.
+        let lost = self.open && m.count != self.heard + 1;
         self.heard = m.count;
+        if lost { self.again(); self.ask() }
         if self.joined() { (self.host_at, self.away) = (m.from.clone(), false) }
         match m.message {
             // Also when someone else came in while our connection was broken.
@@ -96,6 +116,7 @@ impl Guest {
             },
             ToGuest::Pictures(parts) => {
                 self.got += 1;
+                (self.quiet, self.patience) = (0, PATIENCE);
                 let mut rest = &m.blob[..];
                 for p in parts {
                     let Some((bytes, after)) = rest.split_at_checked(p.len) else { return };
@@ -109,7 +130,7 @@ impl Guest {
                     if p.large && seen.large.is_here() { seen.wanted = false }
                 }
             }
-            ToGuest::NoPicture { item } => if let Some(i) = self.items.get_mut(item) { i.no_picture = true },
+            ToGuest::NoPicture { item, large } => if let Some(i) = self.items.get_mut(item) { if large { i.wanted = false } else { i.no_picture = true } },
             ToGuest::Stars { item, stars } => if let Some(i) = self.items.get_mut(item) { i.theirs = stars.min(MOST_STARS) },
             ToGuest::Chat { n, text } => if n == self.heard_chat { self.heard_chat += 1; self.chat.push((true, clean(&text, MOST_CHAT))) },
         }
