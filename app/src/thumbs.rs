@@ -1,13 +1,14 @@
 //! Pictures are decoded on background threads; the window only uploads them.
 use bridgecraft_core::entry::{ext_of, Entry, Kind};
 use bridgecraft_core::icons::Session;
+use bridgecraft_core::clock::Instant;
 use bridgecraft_core::kept::Kept;
 use bridgecraft_core::pictures::{self, Ours};
 use eframe::egui::{self, ColorImage, Rect, TextureFilter, TextureHandle, TextureOptions};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, Condvar, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 pub const THUMB: u32 = 360;
 /// For large thumbnails and high-density screens.
