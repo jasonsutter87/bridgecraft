@@ -240,13 +240,19 @@ impl Bridge {
             match d.result {
                 Ok(t) => {
                     if let Some((before, after)) = d.stamps { self.watcher.tagged(d.path.clone(), before, after) }
+                    // For a RAW photo, what is asked for beside it says so below, whoever wrote that.
+                    if d.turned && !bridgecraft_core::entry::is_raw(&bridgecraft_core::entry::ext_of(&d.path)) { self.thumbs.refresh(&d.path) }
                     changed |= self.files.take_tags(d.path, d.ticket, t);
                 }
+                Err(e) if d.turned => self.message = format!("Couldn't rotate {}: {e}", fsutil::name_of(&d.path)),
                 Err(e) if d.wrote => self.message = format!("Couldn't tag {}: {e}", fsutil::name_of(&d.path)),
                 Err(e) => self.files.take_problem(d.path, d.ticket, e),
             }
         }
-        while let Ok((p, ticket, f)) = self.tagger.facts.try_recv() { changed |= self.files.take_facts(p, ticket, f) }
+        while let Ok((p, ticket, f)) = self.tagger.facts.try_recv() {
+            if self.files.facts.get(&p).is_some_and(|was| was.turn != f.turn) { self.thumbs.refresh(&p) }
+            changed |= self.files.take_facts(p, ticket, f);
+        }
         self.news |= changed;
         // Filtering a large folder takes a moment. While its files are being read,
         // leave most of the time to the window.

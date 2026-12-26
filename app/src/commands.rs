@@ -11,7 +11,7 @@ use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Command {
     Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys, Update, About,
-    MapIn, MapOut, MapFit, Download, Duplicates, ZoomIn, ZoomOut, ZoomFull,
+    MapIn, MapOut, MapFit, Download, Duplicates, ZoomIn, ZoomOut, ZoomFull, TurnLeft, TurnRight,
 }
 use Command::*;
 
@@ -26,7 +26,7 @@ pub const DIGITS: [KeyboardShortcut; 10] = [digit(Key::Num0), digit(Key::Num1), 
 
 impl Command {
     /// In the order the shortcut window lists them.
-    pub const ALL: [Command; 25] = [Open, Review, ZoomFull, ZoomIn, ZoomOut, Download, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, MapIn, MapOut, MapFit, Keys, Update, About];
+    pub const ALL: [Command; 27] = [Open, Review, ZoomFull, ZoomIn, ZoomOut, TurnLeft, TurnRight, Download, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, MapIn, MapOut, MapFit, Keys, Update, About];
     /// Only for the map.
     pub const MAP: [Command; 3] = [MapIn, MapOut, MapFit];
 
@@ -36,6 +36,7 @@ impl Command {
             Open => "Open", Review => "Review full size", Rename => "Rename…", Bin => return format!("Move to {}…", discard::NAME),
             NewFolder => "New folder…", Undo => "Undo rename", SelectAll => "Select all", SelectNone => "Select none", Find => "Find in this view",
             Up => "Up one folder", Back => "Back", Forward => "Forward", Refresh => "Refresh", TakeOut => "Remove from collection", Duplicates => "Find duplicates…",
+            TurnLeft => "Rotate left", TurnRight => "Rotate right",
             ZoomFull => "In review: show at 100%, or all of it", ZoomIn => "In review: zoom in", ZoomOut => "In review: zoom out",
             MapIn => "Zoom in on the map", MapOut => "Zoom out of the map", MapFit => "Fit all photos on the map", Keys => "Keyboard shortcuts", Download => "Download…", Update => "Check for updates", About => "About BridgeCraft",
         }.into()
@@ -50,6 +51,8 @@ impl Command {
             NewFolder => KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::N),
             Undo => cmd(Key::Z), SelectAll => cmd(Key::A), Find => cmd(Key::F),
             Up => cmd(Key::ArrowUp), Back => cmd(Key::OpenBracket), Forward => cmd(Key::CloseBracket), Refresh => cmd(Key::R),
+            // Bridge uses these with Command, which here goes back and forward.
+            TurnLeft => plain(Key::OpenBracket), TurnRight => plain(Key::CloseBracket),
             ZoomFull => plain(Key::Z), ZoomIn => digit(Key::Plus), ZoomOut => digit(Key::Minus),
             MapIn => plain(Key::Plus), MapOut => plain(Key::Minus), MapFit => plain(Key::Num0),
             SelectNone | TakeOut | Keys | Update | About | Download | Duplicates => return None,
@@ -72,6 +75,7 @@ impl Command {
             Forward => b.history.can_go(true),
             TakeOut => !b.files.selected.is_empty() && matches!(b.history.place, bridgecraft_core::library::Place::Collection(_)),
             ZoomIn | ZoomOut | ZoomFull => b.can_zoom(),
+            TurnLeft | TurnRight => b.files.selection().any(|e| bridgecraft_core::meta::turn::can_turn(&e.path)),
             MapIn | MapOut | MapFit => b.look.view == View::Map && !b.review && !b.at_computer() && !b.files.shown.is_empty(),
             Find | Refresh | Keys | Update | About => true,
         }
@@ -82,6 +86,7 @@ impl Command {
             Open => Act::Open, Review => Act::Review(!b.review), Rename => Act::Ask(Dialog::Rename), Bin => Act::Ask(Dialog::Bin),
             NewFolder => Act::Ask(Dialog::NewFolder), Undo => Act::UndoRename, SelectAll => Act::SelectAll, SelectNone => Act::SelectNone,
             Find => Act::Find, Up => Act::Up, Back => Act::Back, Forward => Act::Forward, Refresh => Act::Refresh,
+            TurnLeft => Act::Turn(false), TurnRight => Act::Turn(true),
             ZoomFull => Act::Zoom(Zoom::Swap), ZoomIn => Act::Zoom(Zoom::In), ZoomOut => Act::Zoom(Zoom::Out),
             MapIn => Act::MapZoom(1.0), MapOut => Act::MapZoom(-1.0), MapFit => Act::MapFit,
             TakeOut => Act::TakeOut, Keys => Act::Ask(Dialog::Keys), Duplicates => Act::Ask(Dialog::Duplicates), Download => Act::Ask(Dialog::Download), Update => Act::LookForUpdates, About => Act::Ask(Dialog::About),
@@ -141,6 +146,10 @@ impl Bridge {
             // As on the map, plus needs no Shift. Taken here, these keys don't make the whole window larger.
             if self.can_zoom() && (i.consume_key(Modifiers::COMMAND, Key::Equals) || i.consume_key(Modifiers::NONE, Key::Equals) || i.consume_key(Modifiers::NONE, Key::Plus)) { acts.push(ZoomIn.act(self)) }
             if self.can_zoom() && i.consume_key(Modifiers::NONE, Key::Minus) { acts.push(ZoomOut.act(self)) }
+            // One photo at a time has no folders to go back to, so there they rotate as in Bridge.
+            for (c, k) in [(TurnLeft, Key::OpenBracket), (TurnRight, Key::CloseBracket)] {
+                if self.review && i.consume_key(Modifiers::COMMAND, k) && c.enabled(self) { acts.push(c.act(self)) }
+            }
             for c in Command::ALL {
                 // Outside review these belong to the window itself.
                 if matches!(c, ZoomIn | ZoomOut) && !c.enabled(self) { continue }

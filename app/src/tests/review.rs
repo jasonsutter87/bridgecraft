@@ -205,3 +205,27 @@ fn review_zooms_the_photo_and_not_the_window() {
     s.rest(&mut b);
     assert!(s.ctx.zoom_factor() > 1.0);
 }
+
+#[test]
+fn rotating_shows_right_away_and_keeps_to_what_can_be_rotated() {
+    let (d, _home, s, mut b) = three();
+    until(&mut b, "sizes", |b| b.files.facts.len() == 4);
+    let size = |b: &Bridge, n: &str| b.files.facts[&d.join(n)].size;
+    b.act(Act::SelectAll);
+    s.press(&mut b, key(Key::CloseBracket));
+    assert_eq!(b.tagger.pending, 3);
+    assert!(b.message.contains("1 file left as they were"), "{}", b.message);
+    until(&mut b, "rotated", |b| b.tagger.pending == 0 && ["a.png", "b.jpg", "c.png"].iter().all(|n| size(b, n) == Some([240, 360])));
+    // In review, Bridge's own keys do it too, and the picture on screen follows.
+    b.act(Act::Pick(1));
+    b.act(Act::Review(true));
+    s.press(&mut b, KeyboardShortcut::new(Modifiers::COMMAND, Key::OpenBracket));
+    assert!(b.review && b.tagger.pending == 1, "it doesn't go back a folder");
+    until(&mut b, "back", |b| b.tagger.pending == 0 && size(b, "b.jpg") == Some([360, 240]));
+    let wide = |b: &mut Bridge| match b.thumbs.get(&d.join("b.jpg"), crate::thumbs::PREVIEW) { crate::thumbs::Pic::Ready(t) => Some(t.aspect_ratio() > 1.0), _ => None };
+    until(&mut b, "the picture", |b| { s.rest(b); wide(b) == Some(true) });
+    fs::write(d.join("b.jpg"), "no longer a photo").unwrap();
+    b.act(Act::Turn(true));
+    until(&mut b, "an answer", |b| b.tagger.pending == 0);
+    assert!(b.message.contains("Couldn't rotate b.jpg"), "{}", b.message);
+}

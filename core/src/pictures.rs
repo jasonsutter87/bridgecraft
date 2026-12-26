@@ -59,6 +59,7 @@ const MOST_FROM_SYSTEM: u32 = 8192;
 pub fn decode_by_system(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
     if files::is_online_only(path) { return None }
     let img = mac_converter(path, side).or_else(|| session.thumbnail(path, side.min(MOST_FROM_SYSTEM)).map(DynamicImage::from))?;
+    let img = match crate::meta::turn::beside(path) { 1 => img.rotate90(), 2 => img.rotate180(), 3 => img.rotate270(), _ => img };
     Some(sized(img, side))
 }
 

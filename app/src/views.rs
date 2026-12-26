@@ -280,6 +280,7 @@ impl Bridge {
             if self.any_absent() { self.row(ui, acts, Command::Download) }
             ui.add_enabled_ui(self.files.has_files(), |ui| {
                 ui.menu_button("Open in", |ui| self.open_menu(ui, acts));
+                for c in [Command::TurnLeft, Command::TurnRight] { self.row(ui, acts, c) }
                 self.row(ui, acts, Command::Rename);
                 ui.menu_button("Add to collection", |ui| self.collection_menu(ui, acts));
             });
