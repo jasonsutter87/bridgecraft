@@ -13,6 +13,7 @@ pub fn may_wait(_: &File) -> io::Result<()> { Ok(()) }
 pub fn as_private(_: &mut OpenOptions, _: &Metadata) {}
 pub fn for_us_only(_: &mut OpenOptions) {}
 pub fn close_to_others(_: &Path) {}
+pub fn make_hidden(_: &Path) -> io::Result<()> { Ok(()) }
 pub fn copy(_: &Path, _: &File) {}
 pub fn swap(new: &Path, old: &Path) -> io::Result<()> { disk::rename(new, old) }
 pub fn rename_new(from: &Path, to: &Path) -> io::Result<()> {

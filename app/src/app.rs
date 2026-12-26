@@ -12,7 +12,7 @@ use crate::saver::{self, Saver};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::streets::internet;
 use crate::streets::{Streets, Web};
-use crate::tagger::Tagger;
+use crate::tagger::{Did, Tagger};
 use crate::opening::{Branch, Opening, Patience};
 use crate::theme::{self, color};
 use crate::thumbs::{SHARP, Thumbs};
@@ -21,6 +21,7 @@ use crate::watch::{News, Watcher};
 use bridgecraft_core::clock::Instant;
 use bridgecraft_core::disk;
 use bridgecraft_core::entry::{Entry, Kind};
+use bridgecraft_core::kept::{self, Kept};
 use bridgecraft_core::library::{Library, Place};
 use bridgecraft_core::drives::{self, Drives};
 use bridgecraft_core::{fsutil, handoff, rename};
@@ -37,7 +38,7 @@ pub use bridgecraft_core::library::View;
 pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, Run, Download, Streets, Keys, About, Duplicates }
 
 /// What the app is told when it starts. Tests use folders of their own.
-pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, pub web: Web, pub drives: Arc<dyn drives::Source>, pub updates: Source }
+pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, /** Where thumbnails are kept, if they are. */ pub thumbnails: Option<PathBuf>, pub web: Web, pub drives: Arc<dyn drives::Source>, pub updates: Source }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl Setup {
@@ -49,7 +50,7 @@ impl Setup {
         let mut drives: Arc<dyn drives::Source> = Arc::new(drives::System::new());
         #[cfg(debug_assertions)]
         if crate::shot::wants_drives() { drives = Arc::new(crate::shot::MadeDrives) }
-        Setup { start, config: places::config(&home), home, web: internet(), drives, updates: Source::real(updated) }
+        Setup { start, config: places::config(&home), thumbnails: Some(places::thumbnails(&home)), home, web: internet(), drives, updates: Source::real(updated) }
     }
 }
 
@@ -65,6 +66,8 @@ pub struct Look {
     pub thumb: u32,
     /// Scroll to the current file in the next frame.
     pub reveal: bool,
+    /// Files are being dragged, and to which place if there is one under the pointer.
+    pub drag: Option<Option<usize>>,
     /// Remembered, unlike the rest here.
     pub hidden_files: bool,
     pub left_open: bool,
@@ -78,7 +81,7 @@ pub struct Look {
 impl Default for Look {
     fn default() -> Look {
         Look {
-            view: View::Thumbnails, cell: 236.0, columns: 1, captions: true, grid_lines: false, thumb: SHARP, reveal: false,
+            view: View::Thumbnails, cell: 170.0, columns: 1, captions: true, grid_lines: false, thumb: SHARP, reveal: false, drag: None,
             hidden_files: false, left_open: true, right_open: true, left_top: 0, left_bottom: 1, right_bottom: 0,
         }
     }
@@ -115,8 +118,10 @@ pub struct Bridge {
     pub files: Listing,
     pub look: Look,
     pub map: MapView,
+    pub timeline: crate::timeline::TimelineView,
     pub forms: Forms,
     pub review: bool,
+    pub closeup: crate::closeup::Closeup,
     pub message: String,
     pub undo: Vec<rename::Step>,
     /// A rename that stopped halfway in the folder last opened.
@@ -137,6 +142,8 @@ pub struct Bridge {
     pub patience: Patience,
     /// The open place, while its files are on their way.
     pub opening: Option<Opening>,
+    /// Files to select once the open place is listed.
+    pub to_pick: Vec<PathBuf>,
     /// Places that were left before they answered.
     pub late: Vec<Opening>,
     /// The place whose files are shown.
@@ -162,7 +169,7 @@ pub struct Bridge {
 impl Bridge {
     pub fn new(ctx: &egui::Context, setup: Setup) -> Self {
         theme::apply(ctx);
-        let Setup { start, home, config, web, drives, updates } = setup;
+        let Setup { start, home, config, thumbnails, web, drives, updates } = setup;
         let repaint = ctx.clone();
         let drives = Drives::new(drives, drives::LIMIT, move || repaint.request_repaint());
         let file = config.join("library.json");
@@ -173,23 +180,29 @@ impl Bridge {
             }
             Err(e) => (Library::default(), None, format!("Favorites and collections won't be saved: {e}")),
         };
-        let start = start.filter(|p| disk::is_dir(p)).unwrap_or_else(|| {
+        let wanted = start.and_then(|p| if disk::is_dir(&p) { Some((p, None)) } else if disk::is_file(&p) { Some((p.parent()?.into(), Some(p))) } else { None });
+        let last = if wanted.is_none() { library.recent.first().cloned() } else { None };
+        let last_answers = last.as_ref().is_some_and(|p| answers(ctx, p));
+        // If the last folder isn't there now, it stays the last one: its drive may be back next time.
+        let gone = last.is_some() && !last_answers;
+        let (start, chosen) = wanted.or(last.filter(|_| last_answers).map(|p| (p, None))).unwrap_or_else(|| {
             let p = home.join("Pictures");
-            if disk::is_dir(&p) { p } else { home.clone() }
+            (if disk::is_dir(&p) { p } else { home.clone() }, None)
         });
         let tagger = Tagger::new(ctx);
         let mut b = Bridge {
             ctx: ctx.clone(),
-            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), forms: Forms::default(),
-            review: false, message, undo: vec![], cut_off: None, putting_back: None, library, saver,
-            standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, late: vec![], listed: None, trouble: None, apps: handoff::installed(),
-            thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
+            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
+            review: false, closeup: Default::default(), message, undo: vec![], cut_off: None, putting_back: None, library, saver,
+            standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, to_pick: vec![], late: vec![], listed: None, trouble: None, apps: handoff::installed(),
+            thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
             streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
-        b.remember();
+        if !gone { b.remember() }
         b.load();
+        if let Some(i) = chosen.and_then(|p| (0..b.files.shown.len()).find(|&i| b.files.at(i).is_some_and(|e| e.path == p))) { b.files.pick(i); b.look.reveal = true }
         b
     }
 
@@ -228,17 +241,25 @@ impl Bridge {
     pub fn collect_tags(&mut self) {
         let mut changed = false;
         while let Ok(d) = self.tagger.done.try_recv() {
-            if d.wrote { self.tagger.pending = self.tagger.pending.saturating_sub(1) }
+            if d.did != Did::Read { self.tagger.pending = self.tagger.pending.saturating_sub(1) }
             match d.result {
+                Ok(_) if d.did == Did::Arranged => {}
+                Err(e) if d.did == Did::Arranged => self.message = format!("Your order is only here until you leave this folder. It couldn't be saved: {e}"),
                 Ok(t) => {
                     if let Some((before, after)) = d.stamps { self.watcher.tagged(d.path.clone(), before, after) }
+                    // For a RAW photo, what is asked for beside it says so below, whoever wrote that.
+                    if d.did == Did::Turned && !bridgecraft_core::entry::is_raw(&bridgecraft_core::entry::ext_of(&d.path)) { self.thumbs.refresh(&d.path) }
                     changed |= self.files.take_tags(d.path, d.ticket, t);
                 }
-                Err(e) if d.wrote => self.message = format!("Couldn't tag {}: {e}", fsutil::name_of(&d.path)),
+                Err(e) if d.did == Did::Turned => self.message = format!("Couldn't rotate {}: {e}", fsutil::name_of(&d.path)),
+                Err(e) if d.did == Did::Tagged => self.message = format!("Couldn't tag {}: {e}", fsutil::name_of(&d.path)),
                 Err(e) => self.files.take_problem(d.path, d.ticket, e),
             }
         }
-        while let Ok((p, ticket, f)) = self.tagger.facts.try_recv() { changed |= self.files.take_facts(p, ticket, f) }
+        while let Ok((p, ticket, f)) = self.tagger.facts.try_recv() {
+            if self.files.facts.get(&p).is_some_and(|was| was.turn != f.turn) { self.thumbs.refresh(&p) }
+            changed |= self.files.take_facts(p, ticket, f);
+        }
         self.news |= changed;
         // Filtering a large folder takes a moment. While its files are being read,
         // leave most of the time to the window.
@@ -294,14 +315,38 @@ impl Bridge {
     /// Shows the place that history now points at.
     pub fn enter(&mut self) {
         self.files.leave();
+        self.to_pick.clear();
         self.map.leave();
+        self.timeline.leave();
         self.look.reveal = true;
         self.review = false;
         self.message.clear();
-        // There is nothing to put on a map there.
-        if self.at_computer() && self.look.view == View::Map { self.look.view = View::Thumbnails }
+        // There is nothing to put on a map or a timeline there.
+        if self.at_computer() && matches!(self.look.view, View::Map | View::Timeline) { self.set_view(View::Thumbnails) }
         self.remember();
         self.load();
+    }
+}
+
+/// Whether this folder can be opened now. A drive that is off or asleep could keep the
+/// window from starting, so it isn't waited for.
+fn answers(ctx: &egui::Context, folder: &Path) -> bool {
+    const PATIENCE: Duration = Duration::from_secs(1);
+    let p = folder.to_path_buf();
+    bridgecraft_core::background::wait(&crate::opening::away(ctx, move || disk::read_dir(&p).is_ok()), PATIENCE).unwrap_or(false)
+}
+
+const CELL: &str = "thumbnail size";
+const SORT: &str = "sort";
+const DOWN: &str = ", descending";
+impl Bridge {
+    /// How things looked when the app was last closed.
+    pub fn recall_look(&mut self, from: &dyn eframe::Storage) {
+        let cell = from.get_string(CELL).and_then(|c| c.parse::<f32>().ok()).filter(|c| c.is_finite());
+        if let Some(c) = cell { self.look.cell = c.clamp(*crate::bars::CELLS.start(), *crate::bars::CELLS.end()) }
+        let sort = from.get_string(SORT).unwrap_or_default();
+        let (name, down) = sort.strip_suffix(DOWN).map_or((sort.as_str(), false), |s| (s, true));
+        if let Some(by) = crate::bars::SORTS.iter().find(|s| s.1 == name) { self.files.sort_by(by.0, down) }
     }
 }
 
@@ -325,6 +370,12 @@ impl eframe::App for Bridge {
     }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { bridgecraft_core::pictures::stop_converting() }
+    fn save(&mut self, to: &mut dyn eframe::Storage) { 
+        to.set_string(CELL, self.look.cell.round().to_string());
+        to.set_string(SORT, format!("{}{}", crate::bars::sort_name(self.files.sort.0), if self.files.sort.1 { DOWN } else { "" }));
+    }
+    /// Only the window and what `save` says. What egui itself keeps isn't worth a file.
+    fn persist_egui_memory(&self) -> bool { false }
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] { color::BG.to_normalized_gamma_f32() }
 }
 
@@ -344,7 +395,8 @@ impl Bridge {
         if self.look.view != View::Map || self.review { self.streets.rest() }
         let mut acts = Vec::new();
         self.keys(&ctx, &mut acts);
-        if self.review { self.review_screen(ui, &mut acts) } else { self.panels(ui, &mut acts) }
+        if self.review { self.review_screen(ui, &mut acts) } else { self.leave_closeup(); self.panels(ui, &mut acts) }
+        self.drops(&ctx, &mut acts);
         self.dialogs(&ctx, &mut acts);
         for a in acts { self.act(a) }
     }

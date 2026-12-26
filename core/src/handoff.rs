@@ -75,6 +75,14 @@ pub fn installed() -> Vec<App> {
     vec![]
 }
 
+/// A small program that Photoshop makes from an action (File > Automate > Create Droplet).
+/// It runs the action on the files it is given. Nothing tells it from other programs, so
+/// the person says which ones to use.
+pub fn droplet(path: &Path) -> Option<App> {
+    let fits = if cfg!(target_os = "macos") { ext_of(path) == "app" && disk::is_dir(path) } else { cfg!(windows) && ext_of(path) == "exe" && disk::is_file(path) };
+    fits.then(|| App { name: path.file_stem().unwrap_or_default().to_string_lossy().into_owned(), path: path.into() })
+}
+
 pub fn open(app: &App, files: &[PathBuf]) -> Result<(), String> {
     if cfg!(target_os = "macos") {
         let at_start = takes_files_at_start(app);

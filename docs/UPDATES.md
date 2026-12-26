@@ -28,7 +28,7 @@ Untick **Help > Check once a day**. BridgeCraft then never asks by itself, also 
 | Mac, `.dmg` | Updates itself. Move it to Applications first: a copy opened from the disk image or straight from Downloads can't, and says so |
 | Windows, setup program | Updates itself, without asking for an administrator |
 | Windows, portable `.zip` | Updates itself in the folder it is in |
-| Linux, AppImage | Tells you that there is a new version, and opens the page to download it |
+| Linux, AppImage | Tells you that there is a new version, and opens the page to download it. Programs that manage AppImages can update it too: they trust GitHub for that, and don't check our signature |
 | Linux, `.deb` or `.rpm` | The same. Install the new package over the old one. BridgeCraft never changes what your system's package manager put there |
 | Built from the source | With `--release` it tells you, like on Linux. Otherwise it never looks |
 

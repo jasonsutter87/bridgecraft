@@ -86,3 +86,21 @@ pub fn with_xmp(b: &[u8], old: Option<Packet>, text: &str) -> Result<Vec<u8>, St
     let crc = crc_of(b"iTXt", &data);
     Ok([&b[..HEADER], &len.to_be_bytes(), b"iTXt", &data, &crc.to_be_bytes(), &b[HEADER..gap.start], &b[gap.end..]].concat())
 }
+
+/// Where the data of the EXIF chunk is. Only for a file that `find` went through.
+pub fn exif(b: &[u8]) -> Option<std::ops::Range<usize>> {
+    let mut at = START.len();
+    loop {
+        let head = b.get(at..at + 8)?;
+        let len = u32::from_be_bytes([head[0], head[1], head[2], head[3]]) as usize;
+        if &head[4..] == b"eXIf" { return Some(at + 8..at + 8 + len).filter(|r| r.end <= b.len()) }
+        at += 12 + len;
+    }
+}
+
+/// The same picture with this EXIF right after its header, in place of what it had.
+pub fn with_exif(b: &[u8], block: &[u8]) -> Result<Vec<u8>, String> {
+    let len = i32::try_from(block.len()).map_err(|_| "this picture's metadata block is full")?;
+    let gap = exif(b).map_or(HEADER..HEADER, |r| r.start - 8..r.end + 4);
+    Ok([&b[..HEADER], &len.to_be_bytes(), b"eXIf", block, &crc_of(b"eXIf", block).to_be_bytes(), &b[HEADER..gap.start], &b[gap.end..]].concat())
+}
