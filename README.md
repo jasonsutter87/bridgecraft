@@ -89,7 +89,7 @@ a star in Bridge and it shows up in BridgeCraft by itself, and the other way rou
 **Will it change my photos?** Not the picture itself. Stars, labels and keywords are saved inside JPEG and PNG
 files, and in a small file beside other kinds, so that other apps can read them too.
 
-**Is it finished?** No, it's new. People have used it on a Mac and on one Windows PC. Linux is tested by computers only,
+**Is it finished?** No, it's new. People have used it on a Mac and on two Windows PCs. Linux is tested by computers only,
 so far. Try it on copies of your photos first.
 [What works today](https://trybridgecraft.com/docs/what-works/)
 
