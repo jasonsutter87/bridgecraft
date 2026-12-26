@@ -2,7 +2,7 @@
 
 What changes for people who use BridgeCraft, newest first.
 
-## Not released yet
+## 0.2.0
 
 - Review with a friend: Tools > "Review with a friend…" opens a room where two people give stars to the same
   photos and chat. Your friend sees small copies, never the files. [How it works](docs/TOGETHER.md)
