@@ -6,6 +6,7 @@ use crate::draw::Icon;
 use crate::text::{file_name, keys_text};
 use crate::theme::color;
 use crate::widgets::{block, bordered, tab, tabs, tinted_row, typed, wide_row};
+use bridgecraft_core::discard;
 use bridgecraft_core::drives::COMPUTER;
 use bridgecraft_core::entry::Kind;
 use bridgecraft_core::library::Place;
@@ -111,9 +112,9 @@ impl Bridge {
 
     fn favorites(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.computer_row(ui, acts);
-        for (icon, p) in self.standard.clone() { self.place_row(ui, icon, &p, acts) }
+        for (icon, p) in self.standard.clone() { self.place_row(ui, icon, &p, false, acts) }
         if !self.library.favorites.is_empty() { ui.separator(); }
-        for p in self.library.favorites.clone() { self.place_row(ui, Icon::Folder, &p, acts) }
+        for p in self.library.favorites.clone() { self.place_row(ui, Icon::Folder, &p, false, acts) }
         if let Place::Folder(p) = &self.history.place {
             if !self.standard.iter().any(|s| s.1 == *p) && !self.library.favorites.contains(p) {
                 ui.add_space(6.0);
@@ -136,8 +137,9 @@ impl Bridge {
         });
     }
 
-    /// A folder with its icon. The whole row is the button.
-    fn place_row(&mut self, ui: &mut Ui, icon: Icon, p: &Path, acts: &mut Vec<Act>) {
+    /// A folder with its icon. The whole row is the button. Only the tree offers to delete one:
+    /// among the favorites it could be taken for taking it off the list.
+    fn place_row(&mut self, ui: &mut Ui, icon: Icon, p: &Path, in_tree: bool, acts: &mut Vec<Act>) {
         let here = self.history.place == Place::Folder(p.to_path_buf());
         let r = if let Some(d) = self.drives.get(p) {
             // The system isn't asked for an icon, because it might have to wait for the drive.
@@ -150,9 +152,17 @@ impl Bridge {
         let r = r.on_hover_text(p.display().to_string());
         if r.clicked() { acts.push(Act::Go(Place::Folder(p.to_path_buf()))) }
         let kept = self.library.favorites.iter().any(|f| f == p);
-        if !kept && self.standard.iter().any(|s| s.1 == p) { return }
+        let can_go = in_tree && self.can_bin_folder(p);
+        // The row has the keyboard after Tab, and then the usual key is about this folder.
+        if can_go && r.has_focus() && Command::Bin.shortcut().is_some_and(|k| ui.input_mut(|i| i.consume_shortcut(&k))) { acts.push(Act::AskBinFolder(p.to_path_buf())) }
+        let can_keep = kept || !self.standard.iter().any(|s| s.1 == p);
+        if !can_keep && !can_go { return }
         r.context_menu(|ui| {
-            if ui.button(if kept { "Remove from Favorites" } else { "Add to Favorites" }).clicked() { acts.push(Act::Favorite(p.to_path_buf())); ui.close() }
+            if can_keep && ui.button(if kept { "Remove from Favorites" } else { "Add to Favorites" }).clicked() { acts.push(Act::Favorite(p.to_path_buf())); ui.close() }
+            if can_go {
+                ui.separator();
+                if ui.button(format!("Move folder to {}…", discard::NAME)).clicked() { acts.push(Act::AskBinFolder(p.to_path_buf())); ui.close() }
+            }
         });
     }
 
@@ -160,7 +170,7 @@ impl Bridge {
         let id = ui.make_persistent_id(p);
         let state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, p == self.home);
         let open = state.is_open();
-        state.show_header(ui, |ui| self.place_row(ui, Icon::Folder, p, acts)).body(|ui| {
+        state.show_header(ui, |ui| self.place_row(ui, Icon::Folder, p, true, acts)).body(|ui| {
             if !open { return }
             let b = self.branch(p);
             let (kids, note) = (b.folders.clone(), b.note);

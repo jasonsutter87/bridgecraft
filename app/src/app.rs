@@ -36,7 +36,7 @@ pub use bridgecraft_core::library::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, Run, Download, Streets, Together, LeaveRoom, Keys, About, Duplicates }
+pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, BinFolder, Run, Download, Streets, Together, LeaveRoom, Keys, About, Duplicates }
 
 /// What the app is told when it starts. Tests use folders of their own.
 pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, /** Where thumbnails are kept, if they are. */ pub thumbnails: Option<PathBuf>, pub web: Web, pub drives: Arc<dyn drives::Source>, pub updates: Source }
@@ -99,6 +99,8 @@ pub struct Forms {
     pub risky: bool,
     /// The app to open them with, or none for each file's usual one.
     pub to_app: Option<handoff::App>,
+    /// The folder of the tree that would go to the trash.
+    pub going: PathBuf,
     /// What would be downloaded, by itself or by opening files.
     pub download: Plan,
     pub rename: RenameBox,
@@ -109,7 +111,7 @@ pub struct Forms {
 
 impl Default for Forms {
     fn default() -> Forms {
-        Forms { dialog: Dialog::None, find: false, to_open: vec![], risky: false, to_app: None, download: Plan::default(), rename: RenameBox::default(), new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
+        Forms { dialog: Dialog::None, find: false, to_open: vec![], risky: false, to_app: None, going: PathBuf::new(), download: Plan::default(), rename: RenameBox::default(), new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
     }
 }
 
@@ -153,6 +155,8 @@ pub struct Bridge {
     pub trouble: Option<String>,
     pub apps: Vec<handoff::App>,
     pub thumbs: Thumbs,
+    /// Moves things to the trash. Tests have one of their own.
+    pub to_bin: fn(&[PathBuf]) -> Result<(), String>,
     pub tagger: Tagger,
     pub watcher: Watcher,
     /// Tags or facts came in that the filter hasn't seen, when it last ran, and how long that took.
@@ -197,7 +201,7 @@ impl Bridge {
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
             review: false, closeup: Default::default(), message, undo: vec![], cut_off: None, putting_back: None, library, saver,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, to_pick: vec![], late: vec![], listed: None, trouble: None, apps: handoff::installed(),
-            thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
+            thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
             streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), together: Together::new(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),

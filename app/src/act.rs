@@ -9,11 +9,11 @@ use bridgecraft_core::library::Place;
 use bridgecraft_core::locations::Locations;
 use bridgecraft_core::map::Flat;
 use bridgecraft_core::meta::{turn::can_turn, Edit};
-use bridgecraft_core::{discard, handoff, rename};
+use bridgecraft_core::{discard, fsutil, handoff, rename};
 use bridgecraft_core::pictures::can_show;
 use eframe::egui::Modifiers;
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub enum Act {
     Go(Place), /** Dragged in from another app. */ Dropped(Vec<PathBuf>), Back, Forward, Up, Refresh,
@@ -23,7 +23,7 @@ pub enum Act {
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     /// Look for them, and move those that aren't kept to the trash.
     FindDuplicates, ClearDuplicates,
-    Rename, UndoRename, PutBack, KeepNames, NewFolder(String), Bin,
+    Rename, UndoRename, PutBack, KeepNames, NewFolder(String), Bin, /** A folder of the tree: ask first, then do it. */ AskBinFolder(PathBuf), BinFolder,
     Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
     StartRoom, JoinRoom,
     /// Whether stars that aren't saved may be lost.
@@ -95,6 +95,8 @@ impl Bridge {
             }
             Act::NewFolder(name) => self.new_folder(&name),
             Act::Bin => self.discard(),
+            Act::AskBinFolder(p) => if self.can_bin_folder(&p) { self.forms.going = p; self.forms.dialog = Dialog::BinFolder },
+            Act::BinFolder => self.discard_folder(),
             Act::Open => self.open(),
             Act::OpenAnyway => if self.forms.download.fits() { self.forms.dialog = Dialog::None; let files = std::mem::take(&mut self.forms.to_open); let app = self.forms.to_app.take(); self.hand_over(&files, app.as_ref()) }
             Act::OpenIn(i) => self.open_in(i),
@@ -255,10 +257,38 @@ impl Bridge {
         if self.at_computer() || self.still_saving() { return }
         let going: Vec<PathBuf> = self.files.selection().map(|e| e.path.clone()).collect();
         if going.is_empty() { return }
-        self.message = discard::to_trash(&going).map_or_else(|e| format!("Couldn't move {e}"), |_| format!("Moved {} to the {}", count(going.len(), "item"), discard::NAME));
+        self.message = (self.to_bin)(&going).map_or_else(|e| format!("Couldn't move {e}"), |_| format!("Moved {} to the {}", count(going.len(), "item"), discard::NAME));
         self.load();
         // While reviewing, carry on with the next picture.
         self.keep_reviewing();
+    }
+
+    /// Not a drive, nor a folder that the person's own things or BridgeCraft's are in.
+    pub fn can_bin_folder(&self, p: &Path) -> bool {
+        let needed = [&self.home, &self.config].into_iter().chain(self.standard.iter().map(|s| &s.1));
+        // What the system itself is made of is at the top of its disk, and on a Mac in the Library.
+        let of_the_system = cfg!(unix) && p.parent().is_some_and(|up| up.parent().is_none()) || cfg!(target_os = "macos") && p == self.home.join("Library");
+        !self.drives.is_root(p) && !of_the_system && !needed.into_iter().any(|n| n.starts_with(p))
+    }
+
+    fn discard_folder(&mut self) {
+        self.forms.dialog = Dialog::None;
+        let going = std::mem::take(&mut self.forms.going);
+        if !self.can_bin_folder(&going) || self.still_saving() { return }
+        // Some systems keep a folder that is being looked at.
+        self.watcher.rest();
+        let done = (self.to_bin)(std::slice::from_ref(&going));
+        let name = fsutil::name_of(&going);
+        if done.is_ok() {
+            self.tree.retain(|p, _| !p.starts_with(&going));
+            let is_gone = |p: &Place| matches!(p, Place::Folder(f) if f.starts_with(&going));
+            self.history.forget(is_gone);
+            if is_gone(&self.history.place) {
+                self.history.place = going.parent().map_or(Place::Computer, |up| Place::Folder(up.into()));
+                self.enter();
+            } else { self.load() }
+        } else { self.load() }
+        self.message = done.map_or_else(|e| format!("Couldn't move {e}"), |_| format!("Moved {name} to the {}", discard::NAME));
     }
 
     pub fn run_rename(&mut self, steps: Vec<rename::Step>, undoing: bool) {
@@ -297,7 +327,7 @@ impl Bridge {
     fn delete_collection(&mut self, name: String) {
         let gone = Place::Collection(name.clone());
         self.change_library(move |l| { l.collections.remove(&name); });
-        self.history.forget(&gone);
+        self.history.forget(|p| *p == gone);
         if self.history.place == gone { self.history.place = Place::Folder(self.home.clone()); self.enter() }
     }
 }
