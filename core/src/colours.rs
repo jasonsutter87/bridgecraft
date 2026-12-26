@@ -93,8 +93,8 @@ mod tests {
     #[test]
     fn the_same_colour_in_other_numbers_looks_the_same() {
         let icc = |p: ColorProfile| Space::Icc(p.encode().unwrap());
-        // A green and a skin tone in sRGB, and what they are in Adobe RGB and Display P3.
-        for (srgb, adobe, p3) in [([60, 160, 80, 255], [97, 159, 85, 255], [90, 158, 89, 255]), ([224, 172, 140, 120], [211, 171, 141, 120], [215, 174, 145, 120])] {
+        // A green and a skin tone in sRGB, and what they are in Adobe RGB and Display P3 by the formulas of those.
+        for (srgb, adobe, p3) in [([60, 160, 80, 255], [102, 159, 86, 255], [89, 158, 89, 255]), ([224, 172, 140, 120], [210, 170, 140, 120], [216, 174, 145, 120])] {
             assert!(near(one(adobe, &icc(ColorProfile::new_adobe_rgb())), srgb), "{:?}", one(adobe, &icc(ColorProfile::new_adobe_rgb())));
             assert!(near(one(adobe, &Space::AdobeRgb), srgb));
             assert!(near(one(p3, &icc(ColorProfile::new_display_p3())), srgb), "{:?}", one(p3, &icc(ColorProfile::new_display_p3())));

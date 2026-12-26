@@ -158,7 +158,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let p = d.path().join("a.cr2");
         std::fs::write(&p, b).unwrap();
-        preview(&p, side).map(|i| (i.width(), i.height()))
+        preview(&p, side).map(|o| (o.img.width(), o.img.height()))
     }
 
     #[test]

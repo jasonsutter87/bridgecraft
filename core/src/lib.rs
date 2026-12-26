@@ -30,6 +30,7 @@ pub mod locations;
 pub mod map;
 pub mod meta;
 pub mod moving;
+pub mod photoshop;
 pub mod pictures;
 pub mod places;
 pub mod rename;

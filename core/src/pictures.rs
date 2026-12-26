@@ -1,7 +1,7 @@
 //! Turns a file into pixels: our own decoders first, then the system's.
 use crate::colours::{self, Space};
 use crate::entry::{ext_of, Kind};
-use crate::files;
+use crate::{files, photoshop};
 use crate::icons::Session;
 use image::codecs::jpeg::JpegEncoder;
 use image::{metadata::Orientation, DynamicImage, ImageDecoder, ImageReader, RgbaImage};
@@ -52,6 +52,10 @@ pub enum Ours { Done(Option<RgbaImage>), AskSystem }
 
 /// The quick part: never waits for another program.
 pub fn decode_ourselves(path: &Path, side: u32) -> Ours {
+    // Posters can have more pixels than we would open. This reads only some of them.
+    if matches!(ext_of(path).as_str(), "psd" | "psb") {
+        if let Some(o) = photoshop::picture(path, side) { return Ours::Done(Some(finished(o, side))) }
+    }
     // Before anything opens it, and whatever its name says it is.
     let Ok(size) = pixels(path) else { return Ours::Done(None) };
     if size.is_some_and(|n| n > MOST_PIXELS) { return Ours::Done(None) }
@@ -74,7 +78,7 @@ const MOST_FROM_SYSTEM: u32 = 8192;
 /// For what our own decoders can't read. This can take many seconds.
 pub fn decode_by_system(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
     if files::is_online_only(path) { return None }
-    let o = converter(path, side).or_else(|| session.thumbnail(path, side.min(MOST_FROM_SYSTEM)).map(|i| Opened { img: i.into(), space: Space::Srgb }))?;
+    let o = converter(path, side).or_else(|| session.thumbnail(path, side.min(MOST_FROM_SYSTEM)).map(|i| Opened { img: i.into(), space: Space::Srgb })).or_else(|| photoshop::small(path))?;
     Some(finished(turned(o, path), side))
 }
 
@@ -324,7 +328,7 @@ mod tests {
         use moxcms::ColorProfile;
         let d = tempfile::tempdir().unwrap();
         let green = [60u8, 160, 80];
-        let all = [("srgb", green, None), ("named", green, Some(ColorProfile::new_srgb())), ("adobe", [97, 159, 85], Some(ColorProfile::new_adobe_rgb())), ("p3", [90, 158, 89], Some(ColorProfile::new_display_p3()))];
+        let all = [("srgb", green, None), ("named", green, Some(ColorProfile::new_srgb())), ("adobe", [102, 159, 86], Some(ColorProfile::new_adobe_rgb())), ("p3", [89, 158, 89], Some(ColorProfile::new_display_p3()))];
         for (name, c, profile) in all {
             let px = c.repeat(64 * 48);
             for ending in ["jpg", "png"] {
