@@ -38,6 +38,11 @@ impl Bridge {
             self.act(Act::Ask(crate::app::Dialog::Duplicates));
             self.act(Act::FindDuplicates);
         }
+        // "share" checks all files, and "move" asks where to.
+        if let (Ok(what), crate::app::Dialog::None) = (std::env::var("BRIDGECRAFT_SHOT_DIALOG"), self.forms.dialog) {
+            self.act(Act::SelectAll);
+            self.act(Act::Ask(if what == "share" { crate::app::Dialog::Sharing } else { crate::app::Dialog::MoveFiles }));
+        }
         if std::env::var_os("BRIDGECRAFT_SHOT_ABOUT").is_some() && self.forms.dialog == crate::app::Dialog::None {
             #[cfg(target_os = "macos")]
             crate::mac_menu::choose_about();

@@ -153,6 +153,21 @@ pub fn spot(text: &str) -> Option<Spot> {
     geo::from_text(&find(LATITUDE)?, &find("GPSLongitude")?)
 }
 
+/// Every property of a packet by its name alone, with what it says.
+pub(crate) fn said(text: &str) -> Result<Vec<(String, String)>, String> {
+    let doc = parse(text)?;
+    let mut all = vec![];
+    for d in descriptions(&doc) {
+        all.extend(d.attributes().filter(|a| a.namespace() != Some(RDF)).map(|a| (a.name().to_owned(), a.value().to_owned())));
+        for c in d.children().filter(Node::is_element) {
+            // A list or a group is said in one go.
+            let words: Vec<&str> = c.descendants().filter(Node::is_text).filter_map(|t| t.text()).map(str::trim).filter(|t| !t.is_empty()).collect();
+            all.push((c.tag_name().name().to_owned(), words.join(", ")));
+        }
+    }
+    Ok(all)
+}
+
 /// The tags a packet holds. `None` means it doesn't say, unlike a rating of 0.
 pub fn present(text: &str) -> Result<Change, String> {
     let doc = parse(text)?;

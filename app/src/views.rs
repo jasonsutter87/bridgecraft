@@ -264,6 +264,11 @@ impl Bridge {
         let (pos, held, dt) = ui.input(|i| (i.pointer.latest_pos(), i.pointer.primary_down(), i.stable_dt.min(0.1)));
         // Escape ends a drag while the button is still down.
         if held && ui.ctx().dragged_id().is_none() || !self.can_arrange() { self.look.drag = None; return }
+        if let Some(folder) = self.look.drag_to.take() {
+            if !held { self.look.drag = None; acts.push(Act::MoveFiles(folder, ui.input(|i| i.modifiers.alt))); return }
+            self.look.drag = Some(None);
+            return self.say_drag(ui, &folder);
+        }
         if !held { self.look.drag = None; if let Some(to) = to { acts.push(Act::MoveTo(to)) } return }
         let (Some(p), clip) = (pos, ui.clip_rect()) else { return };
         if !clip.expand(EDGE).contains(p) { self.look.drag = Some(None); return }
@@ -321,7 +326,7 @@ impl Bridge {
             ui.add_enabled_ui(self.files.has_files(), |ui| {
                 ui.menu_button("Open in", |ui| self.open_menu(ui, acts));
                 for c in [Command::TurnLeft, Command::TurnRight] { self.row(ui, acts, c) }
-                self.row(ui, acts, Command::Rename);
+                for c in [Command::Rename, Command::MoveFiles] { self.row(ui, acts, c) }
                 ui.menu_button("Add to collection", |ui| self.collection_menu(ui, acts));
             });
             if matches!(self.history.place, Place::Collection(_)) { self.row(ui, acts, Command::TakeOut) }

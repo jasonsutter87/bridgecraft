@@ -106,6 +106,13 @@ pub fn read(path: &Path, most: u64) -> io::Result<Vec<u8>> {
     if b.len() as u64 > most { Err(too_large()) } else { Ok(b) }
 }
 
+/// Copies an ordinary file with all that the system keeps about it, and says how many bytes that was.
+/// The new name must be one of our own: what has it already is replaced.
+pub fn copy(from: &Path, to: &Path) -> io::Result<u64> {
+    open(from)?;
+    fs::copy(from, to)
+}
+
 pub fn text(path: &Path, most: u64) -> io::Result<String> {
     String::from_utf8(read(path, most)?).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "it is not readable text"))
 }

@@ -19,6 +19,9 @@ impl Bridge {
             Dialog::PutBack => cut_off::title(self.cut_off_here()).into(),
             Dialog::NewFolder => "New folder".into(),
             Dialog::Bin => format!("Move to {}", discard::NAME),
+            Dialog::BinFolder => format!("Move folder to {}", discard::NAME),
+            Dialog::MoveFiles => "Move or copy to folder".into(),
+            Dialog::Taken => "Names already taken".into(),
             Dialog::Run => if self.forms.risky { "Could run a program" } else { "Online only" }.into(),
             Dialog::Download => "Download".into(),
             Dialog::Streets => "Street map".into(),
@@ -27,6 +30,7 @@ impl Bridge {
             Dialog::Keys => "Keyboard shortcuts".into(),
             Dialog::About => "About BridgeCraft".into(),
             Dialog::Duplicates => "Find duplicates".into(),
+            Dialog::Sharing => "Check before sharing".into(),
         };
         let mut open = true;
         egui::Window::new(title).open(&mut open).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
@@ -36,6 +40,9 @@ impl Bridge {
                 Dialog::PutBack => self.put_back_box(ui, acts),
                 Dialog::NewFolder => self.new_folder_box(ui, acts),
                 Dialog::Bin => self.bin_box(ui, acts),
+                Dialog::BinFolder => self.bin_folder_box(ui, acts),
+                Dialog::MoveFiles => self.move_box(ui, acts),
+                Dialog::Taken => self.taken_box(ui, acts),
                 Dialog::Run => self.run_box(ui, acts),
                 Dialog::Download => self.download_box(ui, acts),
                 Dialog::Streets => streets_box(ui, acts),
@@ -43,6 +50,7 @@ impl Bridge {
                 Dialog::LeaveRoom => self.leave_room_box(ui, acts),
                 Dialog::About => about_box(ui, acts),
                 Dialog::Duplicates => self.duplicates_box(ui, acts),
+                Dialog::Sharing => self.sharing_box(ui, acts),
                 _ => keys_box(ui),
             }
         });
@@ -66,6 +74,18 @@ impl Bridge {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             if ui.button(format!("Move to {}", discard::NAME)).clicked() { acts.push(Act::Bin) }
+            cancel(ui, acts);
+        });
+    }
+
+    fn bin_folder_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let p = &self.forms.going;
+        ui.label(format!("Move the folder {} and everything in it to the {}?", bridgecraft_core::fsutil::name_of(p), discard::NAME));
+        ui.add(egui::Label::new(egui::RichText::new(p.display().to_string()).weak()).truncate());
+        ui.weak(if crate::WEB { "Here that is a folder of this page, next to the samples." } else { "You can restore it from there." });
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            if ui.button(format!("Move folder to {}", discard::NAME)).clicked() { acts.push(Act::BinFolder) }
             cancel(ui, acts);
         });
     }
@@ -100,7 +120,7 @@ impl Bridge {
     }
 }
 
-fn cancel(ui: &mut Ui, acts: &mut Vec<Act>) { if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) } }
+pub fn cancel(ui: &mut Ui, acts: &mut Vec<Act>) { if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) } }
 fn too_large(ui: &mut Ui) { ui.colored_label(color::REJECTED, format!("That doesn't fit. BridgeCraft leaves at least {} free. Select fewer files.", size_text(KEEP_FREE))); }
 
 fn streets_box(ui: &mut Ui, acts: &mut Vec<Act>) {

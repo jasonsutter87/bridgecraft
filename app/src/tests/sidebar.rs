@@ -1,0 +1,97 @@
+//! What can be done with a folder in the sidebar.
+use super::*;
+use bridgecraft_core::discard;
+
+/// Instead of the real trash.
+fn away(all: &[PathBuf]) -> Result<(), String> { all.iter().try_for_each(|p| fs::remove_dir_all(p).map_err(|e| format!("{}: {e}", p.display()))) }
+fn desk() -> (Scratch, Screen, Bridge) {
+    let home = scratch();
+    for n in ["Pictures", "trips/rome/day 1", "trips/oslo", "work"] { fs::create_dir_all(home.join(n)).unwrap() }
+    picture(&home.join("trips/rome/a.png"));
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &home.join("trips/rome"), &home);
+    b.to_bin = away;
+    b.look.left_top = 1;
+    (home, s, b)
+}
+fn place(b: &Bridge) -> &Path { match &b.history.place { Place::Folder(p) => p, p => panic!("{p:?}") } }
+fn menu(s: &Screen, b: &mut Bridge, row: &str) -> Vec<String> {
+    let at = s.rest(b).iter().find(|t| t.text == row && t.at.max.x < 300.0).unwrap_or_else(|| panic!("{row} is not in the sidebar")).at.center();
+    let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed, modifiers: Default::default() };
+    s.frame(b, vec![egui::Event::PointerMoved(at)]);
+    s.frame(b, vec![button(true)]);
+    s.frame(b, vec![button(false)]);
+    s.rest(b).into_iter().map(|t| t.text).collect()
+}
+fn has(all: &[String], what: &str) -> bool { all.iter().any(|t| t.contains(what)) }
+
+#[test]
+fn a_folder_of_the_tree_goes_to_the_trash_after_a_question() {
+    let (home, s, mut b) = desk();
+    assert!(has(&menu(&s, &mut b, "work"), "Move folder to"));
+    s.click_text(&mut b, &format!("Move folder to {}…", discard::NAME));
+    assert!(b.forms.dialog == Dialog::BinFolder && home.join("work").exists());
+    assert!(s.rest(&mut b).iter().any(|t| t.text.contains("Move the folder work and everything in it")));
+    s.click_text(&mut b, "Cancel");
+    b.act(Act::BinFolder);
+    b.act(Act::AskBinFolder(home.join("work")));
+    s.click_text(&mut b, &format!("Move folder to {}", discard::NAME));
+    assert!(!home.join("work").exists() && home.join("trips/rome/a.png").exists());
+    assert_eq!((place(&b), b.message.as_str()), (&*home.join("trips/rome"), &*format!("Moved work to the {}", discard::NAME)), "the open folder stays open");
+    assert!(!s.rest(&mut b).iter().any(|t| t.text == "work"), "and the tree knows");
+}
+
+#[test]
+fn the_open_folder_or_one_around_it_leads_to_one_that_is_still_there() {
+    let (home, _s, mut b) = desk();
+    b.act(Act::Go(Place::Folder(home.join("trips/rome/day 1"))));
+    b.act(Act::Go(Place::Folder(home.join("work"))));
+    b.act(Act::Go(Place::Folder(home.join("trips/rome"))));
+    b.act(Act::AskBinFolder(home.join("trips")));
+    b.act(Act::BinFolder);
+    assert_eq!(place(&b), &**home);
+    assert!(names(&b).contains(&"work") && !names(&b).contains(&"trips"));
+    b.act(Act::Back);
+    assert_eq!(place(&b), &*home.join("work"));
+    assert!(!Command::Back.enabled(&b), "the ones that are gone aren't in the way back");
+}
+
+#[test]
+fn what_is_needed_can_not_go() {
+    let (home, s, mut b) = desk();
+    for p in [home.to_path_buf(), home.join("Pictures"), home.join("config"), home.parent().unwrap().into(), "/".into()] {
+        assert!(!b.can_bin_folder(&p), "{}", p.display());
+        b.act(Act::AskBinFolder(p));
+        assert_eq!(b.forms.dialog, Dialog::None);
+    }
+    #[cfg(unix)]
+    assert!(!b.can_bin_folder(Path::new("/usr")));
+    assert!(!has(&menu(&s, &mut b, "Pictures"), "Move folder to"));
+    // It says so if the system refuses, and nothing else changes.
+    b.to_bin = |_| Err("trips: it is locked".into());
+    b.act(Act::AskBinFolder(home.join("trips")));
+    b.act(Act::BinFolder);
+    assert_eq!((place(&b), names(&b), b.message.as_str()), (&*home.join("trips/rome"), vec!["day 1", "a.png"], "Couldn't move trips: it is locked"));
+}
+
+#[test]
+fn favorites_only_offer_to_take_it_off_the_list() {
+    let (home, s, mut b) = desk();
+    b.act(Act::Favorite(home.join("work")));
+    b.look.left_top = 0;
+    let all = menu(&s, &mut b, "work");
+    assert!(has(&all, "Remove from Favorites") && !has(&all, "Move folder to"));
+}
+
+#[test]
+fn the_keyboard_does_it_too() {
+    let (home, s, mut b) = desk();
+    s.rest(&mut b);
+    for _ in 0..200 {
+        s.press(&mut b, egui::KeyboardShortcut::new(egui::Modifiers::NONE, egui::Key::Tab));
+        s.press(&mut b, keys_of(Command::Bin));
+        if b.forms.dialog != Dialog::None && b.forms.going == home.join("work") { return assert_eq!(b.forms.dialog, Dialog::BinFolder) }
+        b.forms.dialog = Dialog::None;
+    }
+    panic!("the folder never got the keyboard");
+}

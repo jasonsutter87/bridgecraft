@@ -23,6 +23,6 @@ impl History {
         true
     }
     pub fn can_go(&self, forward: bool) -> bool { !if forward { &self.future } else { &self.past }.is_empty() }
-    /// For a place that no longer exists.
-    pub fn forget(&mut self, gone: &Place) { for list in [&mut self.past, &mut self.future] { list.retain(|p| p != gone) } }
+    /// For places that no longer exist.
+    pub fn forget(&mut self, gone: impl Fn(&Place) -> bool) { for list in [&mut self.past, &mut self.future] { list.retain(|p| !gone(p)) } }
 }
