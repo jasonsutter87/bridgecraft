@@ -60,7 +60,30 @@ pub fn find_windows(roots: &[PathBuf]) -> Vec<App> {
     sorted(found)
 }
 
-/// The Craft and Adobe apps on this computer. Linux isn't covered yet.
+/// Linux: a program with a known name, in any case, in each folder and one folder down.
+/// Only the whole name counts: `photocraft-cli` and `photocraft.png` are something else.
+pub fn find_linux(roots: &[PathBuf]) -> Vec<App> {
+    let mut found = Vec::new();
+    for p in roots.iter().flat_map(|r| list(r)) {
+        for c in if disk::is_dir(&p) { list(&p) } else { vec![p] } {
+            let file = c.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
+            let name = file.strip_suffix(".appimage").unwrap_or(&file);
+            let Some(app) = APPS.iter().find(|a| a.to_lowercase() == name) else { continue };
+            if can_run(&c) { found.push(App { name: app.to_string(), path: c }) }
+        }
+    }
+    sorted(found)
+}
+
+#[cfg(unix)]
+fn can_run(p: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    p.metadata().is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}
+#[cfg(not(unix))]
+fn can_run(p: &Path) -> bool { disk::is_file(p) }
+
+/// The Craft and Adobe apps on this computer.
 pub fn installed() -> Vec<App> {
     let var = |k: &str| std::env::var_os(k).map(PathBuf::from);
     if cfg!(target_os = "macos") {
@@ -71,6 +94,11 @@ pub fn installed() -> Vec<App> {
         let files = var("ProgramFiles");
         let own = var("LOCALAPPDATA").map(|d| d.join("Programs"));
         return find_windows(&[files.clone().map(|f| f.join("Adobe")), files, own].into_iter().flatten().collect::<Vec<_>>());
+    }
+    if cfg!(target_os = "linux") {
+        let own = var("HOME").map(|h| h.join(".local"));
+        let own = own.iter().flat_map(|l| [l.join("bin"), l.join("opt")]);
+        return find_linux(&own.chain(["/usr/local/bin".into(), "/usr/bin".into()]).collect::<Vec<_>>());
     }
     vec![]
 }
@@ -278,6 +306,24 @@ mod tests {
         };
         assert_eq!(words("FilmCraft"), ["-a", "/A.app", "--args", "/v 1.mp4"]);
         assert_eq!(words("PhotoCraft"), ["-a", "/A.app", "/v 1.mp4"]);
+    }
+    #[cfg(unix)]
+    #[test]
+    fn linux_apps_are_programs_with_the_whole_name() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = tempfile::tempdir().unwrap();
+        let make = |name: &str, mode: u32| {
+            let p = d.path().join(name);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(&p, "x").unwrap();
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(mode)).unwrap();
+            p
+        };
+        let (photo, film) = (make("opt/photo/photocraft", 0o755), make("bin/FilmCraft.AppImage", 0o755));
+        for n in ["opt/photo/photocraft.png", "opt/photo/photocraft-cli", "opt/light/lightcraft.desktop", "opt/light/lightcraft.svg"] { make(n, 0o755); }
+        make("bin/effectcraft", 0o644);
+        let found = find_linux(&[d.path().join("bin"), d.path().join("opt"), d.path().join("missing")]);
+        assert_eq!(found, [App { name: "FilmCraft".into(), path: film }, App { name: "PhotoCraft".into(), path: photo }]);
     }
     #[test]
     fn a_script_for_a_creative_app_is_known() {
