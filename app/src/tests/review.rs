@@ -60,6 +60,8 @@ fn the_rename_window_previews_refuses_and_renames() {
     assert!(t.iter().any(|t| t.text.contains("already exists")) && !t.iter().any(|t| t.text.starts_with("Rename 2")));
     b.forms.rename.pattern = "{oops}".into();
     assert!(s.rest(&mut b).iter().any(|t| t.text.contains("unknown token")));
+    b.forms.rename.pattern = "trip-".into();
+    for (_, code) in crate::renaming::PIECES { b.forms.rename.pattern.push_str(code); assert!(b.rename_plan().is_ok(), "{code}") }
     b.forms.rename.pattern = "pic {n}".into();
     s.click_text(&mut b, "Rename 2 files");
     assert!(b.forms.dialog == Dialog::None && d.join("pic 5.png").exists() && d.join("pic 6.jpg").exists());
