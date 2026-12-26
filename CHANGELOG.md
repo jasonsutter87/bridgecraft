@@ -6,6 +6,7 @@ What changes for people who use BridgeCraft, newest first.
 
 - Review with a friend: Tools > "Review with a friend…" opens a room where two people give stars to the same
   photos and chat. Your friend sees small copies, never the files. [How it works](docs/TOGETHER.md)
+- PDFs show their first page among the thumbnails and in the preview, on Mac and on Linux. On Windows they do if a PDF app there offers it. Linux needs `pdftoppm`, which most desktops have. Thanks to u/Pendulla on Reddit
 - Help > About says which graphics card draws the window
 - View > "Show files of subfolders" shows the files of all folders inside the open one in one view, each with its folder. Thanks to u/Pendulla on Reddit
 - "Open in" > "Add an app…" adds any app on your computer, by name, and the menu can take it out again. This works on Linux now too. Thanks to u/Pendulla on Reddit

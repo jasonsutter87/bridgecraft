@@ -109,7 +109,7 @@ impl Bridge {
             let side = area.width().min(area.height()) * 0.4;
             return draw::icon(&painter, Icon::Drive, area.center(), side, if is_away(e) { color::BORDER } else { color::MUTED });
         }
-        if has_thumbnail(e.kind) {
+        if has_thumbnail(&e.path, e.kind) {
             let mut coming = false;
             // Show a smaller version while the large one loads.
             let small = self.look.thumb;

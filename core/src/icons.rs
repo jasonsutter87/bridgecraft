@@ -28,6 +28,15 @@ pub(crate) fn memory_of(program: u32) -> u64 {
     }
 }
 
+/// The same on Linux, from the system's own notes on it.
+#[cfg(all(unix, not(target_os = "macos")))]
+pub(crate) fn memory_of(program: u32) -> u64 {
+    const MOST: u64 = 64 * 1024;
+    let notes = crate::files::text(Path::new(&format!("/proc/{program}/status")), MOST).unwrap_or_default();
+    let kb = notes.lines().find_map(|l| l.strip_prefix("VmRSS:")).and_then(|l| l.split_whitespace().next()?.parse::<u64>().ok());
+    kb.unwrap_or(0) * 1024
+}
+
 /// Whether a shortcut or a folder mentions another computer. Windows may contact it just to
 /// draw the icon, and sign in there. Our own card does for such a file.
 #[cfg_attr(not(windows), allow(dead_code))]
