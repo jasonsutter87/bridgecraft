@@ -144,7 +144,7 @@ impl Bridge {
         }
         let bad = named(&|r| r.as_ref().err().map(|e| format!(": {e}")));
         if !bad.is_empty() { ui.colored_label(color::REJECTED, "Couldn't look into:"); first_few(ui, bad.iter().map(RichText::new)); }
-        ui.weak("BridgeCraft can't tell what the picture itself shows, such as a street sign or a face.");
+        ui.weak("BridgeCraft can't tell what the picture itself shows, such as a street sign or a face, or whether a message is hidden in its pixels.");
     }
 }
 

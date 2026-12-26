@@ -15,11 +15,13 @@ fn at_height(height: f32) -> (Scratch, Scratch, Screen, Bridge) {
 #[test]
 fn help_says_what_this_is_and_who_made_it() {
     let (_d, _home, s, mut b) = at_height(860.0);
+    b.graphics = Some("Example Graphics 7".into());
     s.click_text(&mut b, "Help");
     s.click_text(&mut b, "About BridgeCraft");
     let t = s.rest(&mut b);
     let shown = |what: &str| t.iter().any(|t| t.text == what && t.clip.contains_rect(t.at) && Rect::from_min_size(pos2(0.0, 0.0), s.size).contains_rect(t.at));
     assert!(shown("BridgeCraft") && shown(concat!("Version ", env!("CARGO_PKG_VERSION"))));
+    assert!(shown("Drawn by Example Graphics 7"));
     for (name, to) in about::LINKS { assert!(shown(name) && ["https://trybridgecraft.com/", "https://github.com/jasonsutter87/bridgecraft"].iter().any(|ours| to.starts_with(ours)), "{name}") }
     if about::contributors().next().is_some() { assert!(t.iter().any(|t| t.text == "Thank you")) }
     s.click_text(&mut b, "Close");

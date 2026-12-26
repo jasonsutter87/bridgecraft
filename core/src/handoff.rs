@@ -221,6 +221,8 @@ const PROGRAMS: &[&str] = &[
 const PROGRAMS: &[&str] = &[
     "command", "tool", "terminal", "term", "sh", "bash", "zsh", "csh", "ksh", "tcl", "dylib", "app", "pkg", "mpkg", "workflow", "action", "shortcut", "scptd", "jar", "jnlp", "py", "pyw",
     "prefpane", "saver", "qlgenerator", "mobileconfig", "configprofile", "webloc", "url", "fileloc", "inetloc", "ftploc", "afploc",
+    // These connect to another computer, or open a disk that can hold anything.
+    "vncloc", "vnc", "rdp", "dmg", "sparseimage", "sparsebundle", "xip",
 ];
 #[cfg(not(any(windows, target_os = "macos")))]
 const PROGRAMS: &[&str] = &["desktop", "appimage", "run", "bin", "out", "sh", "bash", "zsh", "csh", "ksh", "tcl", "py", "pl", "rb", "jar", "jnlp", "deb", "rpm", "snap", "flatpak", "flatpakref", "flatpakrepo", "exe", "msi", "url"];

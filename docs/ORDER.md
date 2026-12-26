@@ -19,4 +19,8 @@ itself yet: please tell us if an order from one doesn't show in the other.
 - Nothing is written until you move something. Your photos aren't changed.
 - If the file is there and can't be read, or is online only, BridgeCraft leaves it alone
   and says that your order couldn't be saved.
+- The file has the names of your files, so whoever gets the folder can read them. A photo that you
+  move away or put in the trash with BridgeCraft leaves the list. One that you delete with another
+  program stays in it until you arrange the folder again. BridgeCraft doesn't write down when a photo
+  was made. Bridge does.
 - A collection's order is in BridgeCraft's own library.

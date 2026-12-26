@@ -13,6 +13,8 @@ use std::time::Duration;
 pub const THUMB: u32 = 360;
 /// For large thumbnails and high-density screens.
 pub const SHARP: u32 = 720;
+/// Those that are saved for the next time.
+pub const KEPT_SIZES: [u32; 2] = [THUMB, SHARP];
 pub const PREVIEW: u32 = 1800;
 const KEEP_THUMBS: usize = 400;
 const KEEP_SHARP: usize = 100;
@@ -222,7 +224,7 @@ fn work(worker: Worker, queue: &(Mutex<Jobs>, Condvar), results: &mpsc::Sender<M
     let session = Session::start();
     loop {
         let (job, for_system) = next(worker, queue);
-        let kept = kept.zip(match job.0.1 { Want::Picture(side) if side <= SHARP => Some(side), _ => None });
+        let kept = kept.zip(match job.0.1 { Want::Picture(side) if KEPT_SIZES.contains(&side) => Some(side), _ => None });
         let before = kept.filter(|_| !for_system).and_then(|(k, side)| k.get(&job.1, side));
         let (known, start) = (before.is_some(), Instant::now());
         // A strange file can make a decoder panic. That costs only its own picture.

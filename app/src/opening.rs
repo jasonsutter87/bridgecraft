@@ -85,6 +85,7 @@ impl Bridge {
                 (Source::Deep(p), Some((stop, so_far))) => deep::list(p, with_hidden, &stop, |new| so_far.lock().unwrap().extend_from_slice(new)).map(|all| (all, None)),
                 _ => what.open(with_hidden, &config),
             };
+            if let (Source::Folder(p), Ok(_)) = (&what, &all) { bridgecraft_core::fsutil::sweep(p) }
             all.map(|(files, cut_off)| (files, cut_off, order)).map_err(|e| if root.as_ref().is_some_and(away) { not_ready_text(&name) } else { format!("Can't open {}: {e}", short(&place.unwrap_or_default().to_string_lossy())) })
         });
         Opening { source, with_hidden, since: Instant::now(), answer, walk }

@@ -158,6 +158,10 @@ impl Bridge {
         if busy { Err("the person is in the middle of something in this window. Try again later".into()) } else { Ok(()) }
     }
 
+    /// After each frame is laid out: a picture that is on its way must not show what the person
+    /// opened after it was asked for.
+    pub fn guard_pictures(&self, ctx: &egui::Context) { if self.remote.is_posing() && self.undisturbed(ctx).is_err() { self.remote.moved_on() } }
+
     fn on_map(&self) -> bool { self.look.view == View::Map || self.files.from_map }
 
     /// Whether assistants may not know what is selected.

@@ -51,6 +51,41 @@ fn photos_dropped_on_a_folder_move_there_and_come_back() {
 }
 
 #[test]
+fn their_place_in_your_own_order_goes_and_comes_back() {
+    let (home, _s, mut b) = desk();
+    let dir = home.join("in");
+    let order = ["c.png", "b.png", "a.png"].map(|n| dir.join(n));
+    bridgecraft_core::arranged::save(&dir, &order).unwrap();
+    let named = || fs::read_to_string(dir.join(".BridgeSort")).unwrap().contains("b.png");
+    pick(&mut b, &["b.png"]);
+    b.act(Act::MoveFiles(home.join("out"), false));
+    until(&mut b, "it moved", |b| !b.moving.is_busy());
+    assert!(home.join("out/b.png").exists() && !named());
+    b.act(Act::UndoRename);
+    until(&mut b, "it came back", |b| !b.moving.is_busy());
+    assert_eq!(bridgecraft_core::arranged::read(&dir).unwrap(), order);
+}
+
+/// Its name would stay in the hidden file with the order, and its small picture in ours.
+#[test]
+fn a_photo_in_the_trash_leaves_nothing_behind() {
+    use bridgecraft_core::kept::{Kept, MOST};
+    let (home, _s, mut b) = desk();
+    let (dir, saved) = (home.join("in"), home.join("saved"));
+    b.to_bin = |all| all.iter().try_for_each(|p| if p.ends_with("c.png") { Err("c.png: it is locked".into()) } else { fs::remove_file(p).map_err(|e| e.to_string()) });
+    let kept = Kept::new(saved.clone(), MOST);
+    let img = image::RgbaImage::from_pixel(9, 9, image::Rgba([9, 9, 9, 255]));
+    for n in ["b.png", "c.png"] { for side in crate::thumbs::KEPT_SIZES { kept.put(&dir.join(n), side, &img) } }
+    b.thumbs.kept = Some(std::sync::Arc::new(kept));
+    bridgecraft_core::arranged::save(&dir, &["c.png", "b.png", "a.png"].map(|n| dir.join(n))).unwrap();
+    assert_eq!(seen(&saved).len(), 4);
+    pick(&mut b, &["b.png", "c.png"]);
+    b.act(Act::Bin);
+    assert_eq!((names(&b), seen(&saved).len(), b.message.as_str()), (vec!["a.png", "c.png", "raw.cr3"], 2, "Couldn't move c.png: it is locked"));
+    assert_eq!(bridgecraft_core::arranged::read(&dir).unwrap(), ["c.png", "a.png"].map(|n| dir.join(n)));
+}
+
+#[test]
 fn alt_copies_and_their_own_folder_does_nothing() {
     let (home, s, mut b) = desk();
     let t = s.rest(&mut b);

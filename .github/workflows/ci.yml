@@ -47,6 +47,9 @@ jobs:
           restore-keys: cargo-${{ runner.os }}-
       # On every system, because each compiles code the others skip.
       - run: cargo clippy --locked --all-targets -- -D warnings
+      # Draws PDFs, as on most Linux desktops.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq poppler-utils
       - run: cargo test --locked
       # The real Trash or Recycle Bin of a computer that is thrown away afterwards.
       - run: |

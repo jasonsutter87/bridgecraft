@@ -49,7 +49,7 @@ impl Bridge {
                 Dialog::Streets => streets_box(ui, acts),
                 Dialog::Together => self.together_box(ui, acts),
                 Dialog::LeaveRoom => self.leave_room_box(ui, acts),
-                Dialog::About => about_box(ui, acts),
+                Dialog::About => about_box(ui, acts, self.graphics.as_deref()),
                 Dialog::Duplicates => self.duplicates_box(ui, acts),
                 Dialog::Sharing => self.sharing_box(ui, acts),
                 Dialog::AddApp => self.app_box(ui, acts),

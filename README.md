@@ -90,8 +90,16 @@ a star in Bridge and it shows up in BridgeCraft by itself, and the other way rou
   [More about reviewing together](docs/TOGETHER.md)
 - **The street map is off until you turn it on.** The streets come from OpenStreetMap, so they can then see
   which area you're looking at, but never your photos. [More about the map](docs/MAP.md)
+- **It looks for a new version once a day.** It asks GitHub for the newest version. On a Mac and on Windows it also
+  downloads it, and installs it when you say so.
+  GitHub sees your internet address, as any website does, and nothing about you or your files. To turn it off, untick
+  Help, then "Check once a day". [More about updates](docs/UPDATES.md)
+- **Those three are all that goes online:** updates, the street map and reviewing with a friend. You can read the code:
+  [updates](app/src/updates.rs), [the map](app/src/streets.rs), [the way out for both](app/src/net.rs) and
+  [reviewing together](room/src/line.rs).
 - **Thumbnails stay on your computer.** Finished ones are kept so that a folder opens faster the next time, in a
   place only you can read, and 500 MB at most. Tools, then "Clear saved thumbnails", removes them.
+  Those of a photo also go when you put it in the trash with BridgeCraft.
 - **Nothing is deleted for good.** Files go to the Trash or Recycle Bin, and BridgeCraft asks first.
 - **Files in the cloud stay there** until you ask for them, so looking through a folder shouldn't fill your disk.
   [More about cloud files](docs/CLOUD.md)
@@ -106,6 +114,10 @@ Rotating changes only the note that says which way up a photo goes. [More about 
 Dragging photos into your own order changes none of them. [More about your own order](docs/ORDER.md)
 
 **Can it run my Photoshop actions?** Yes, as droplets, which Photoshop makes from them. [How to add one](docs/DROPLETS.md)
+
+**My computer has two graphics cards. Which one does it use?** Your system chooses, and Help, then About, says which one
+it is. On Windows you can choose another in Settings > System > Display > Graphics: add BridgeCraft there. On Linux, start it
+with `DRI_PRIME=1` in front, or for an NVIDIA card with `__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia`.
 
 **Is it finished?** No, it's new. People have used it on a Mac and on two Windows PCs. Linux is tested by computers only,
 so far. Try it on copies of your photos first.

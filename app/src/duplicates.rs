@@ -108,6 +108,8 @@ impl Bridge {
         if !done.moved.is_empty() {
             // Where a duplicate was in a collection, the kept file takes its place.
             let steps: Vec<Step> = done.moved.iter().map(|(from, to)| Step { from: from.clone(), to: to.clone() }).collect();
+            // The order only decides how they are shown.
+            let _ = self.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>());
             self.change_library(move |l| {
                 l.follow(&steps);
                 for c in l.collections.values_mut() { let mut had = HashSet::new(); c.retain(|p| had.insert(p.clone())) }

@@ -16,13 +16,14 @@ pub const LINKS: [(&str, &str); 5] = [
 /// Separated by tabs, which no name can hold.
 pub fn contributors() -> impl Iterator<Item = &'static str> { env!("BRIDGECRAFT_CONTRIBUTORS").split('\t').filter(|n| !n.is_empty()) }
 
-pub fn about_box(ui: &mut Ui, acts: &mut Vec<Act>) {
+pub fn about_box(ui: &mut Ui, acts: &mut Vec<Act>, graphics: Option<&str>) {
     // For the window's title, its edges and the button.
     const AROUND: f32 = 110.0;
     let tallest = ui.ctx().content_rect().height() - AROUND;
     ScrollArea::vertical().max_height(tallest).show(ui, |ui| {
         ui.vertical_centered(|ui| {
             heading(ui);
+            if let Some(card) = graphics { ui.weak(format!("Drawn by {card}")); }
             ui.add_space(12.0);
             for (name, to) in LINKS { ui.hyperlink_to(name, to); }
             thanks(ui, contributors());

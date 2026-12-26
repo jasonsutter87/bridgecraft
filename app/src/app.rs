@@ -131,6 +131,8 @@ pub struct Bridge {
     pub closeup: crate::closeup::Closeup,
     pub message: String,
     pub undo: Vec<rename::Step>,
+    /// The places that moved files had in their folder's own order.
+    pub places: Vec<bridgecraft_core::arranged::Left>,
     /// A rename that stopped halfway in the folder last opened.
     pub cut_off: Option<rename::CutOff>,
     pub putting_back: Option<PuttingBack>,
@@ -175,6 +177,8 @@ pub struct Bridge {
     pub moving: crate::moving::Moving,
     pub sharing: crate::share::Sharing,
     pub adding: crate::adding::Adding,
+    /// What draws the window, if it says so.
+    pub graphics: Option<String>,
     /// The files of all folders inside the open one are shown too. Going elsewhere ends it.
     pub inside: bool,
     #[cfg(debug_assertions)]
@@ -208,10 +212,10 @@ impl Bridge {
         let mut b = Bridge {
             ctx: ctx.clone(),
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
-            review: false, closeup: Default::default(), message, undo: vec![], cut_off: None, putting_back: None, library, saver,
+            review: false, closeup: Default::default(), message, undo: vec![], places: vec![], cut_off: None, putting_back: None, library, saver,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, to_pick: vec![], late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
-            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), inside: false, together: Together::new(),
+            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), graphics: None, inside: false, together: Together::new(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
@@ -421,6 +425,7 @@ impl Bridge {
         // A room stays with the photos it was opened with.
         if !self.in_room() { self.drops(&ctx, &mut acts) }
         self.dialogs(&ctx, &mut acts);
+        self.guard_pictures(&ctx);
         for a in acts { self.act(a) }
     }
 }

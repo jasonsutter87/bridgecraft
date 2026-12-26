@@ -6,6 +6,8 @@ What changes for people who use BridgeCraft, newest first.
 
 - Review with a friend: Tools > "Review with a friend…" opens a room where two people give stars to the same
   photos and chat. Your friend sees small copies, never the files. [How it works](docs/TOGETHER.md)
+- PDFs show their first page among the thumbnails and in the preview, on Mac and on Linux. On Windows they do if a PDF app there offers it. Linux needs `pdftoppm`, which most desktops have. Thanks to u/Pendulla on Reddit
+- Help > About says which graphics card draws the window
 - View > "Show files of subfolders" shows the files of all folders inside the open one in one view, each with its folder. Thanks to u/Pendulla on Reddit
 - "Open in" > "Add an app…" adds any app on your computer, by name, and the menu can take it out again. This works on Linux now too. Thanks to u/Pendulla on Reddit
 - Linux: "Open in" finds Craft apps that are installed as Flatpaks. Thanks to u/Pendulla on Reddit
@@ -28,6 +30,36 @@ What changes for people who use BridgeCraft, newest first.
 - Mac: "Open in" FilmCraft opens it with your files
 - Windows: the list of installed apps shows BridgeCraft's version
 - Linux: AppImage managers can find new versions, and fetch only what changed
+- Windows: an assistant's change to a photo could fail if BridgeCraft was saving the same photo at that moment
+
+### Security review
+
+Before this release we attacked BridgeCraft ourselves, and fixed what turned up. We know of nobody
+who was harmed by any of it.
+
+In 0.1.0:
+
+- An assistant that asked for a picture of the window could get one with a dialog in it that you opened a moment
+  later, such as Rename. Now it gets no picture then
+- A tiny JPEG could claim to be huge, and use a lot of memory and time in a folder you only looked at
+- Mac: BridgeCraft also asks before it opens files that connect to another computer or open a disk, such as
+  `.vncloc`, `.rdp` and `.dmg`
+- After a crash in the middle of saving, a hidden copy of a photo could stay in its folder and go along when you
+  shared that. BridgeCraft now removes such copies after a day
+- Mac: if another user of the computer began an update and didn't finish it, BridgeCraft now says that
+
+In what is new here, before anyone had it:
+
+- Clean copies kept the photo's color profile whole, and that can name a person or a computer. They get a new one
+  with the same colors now, and more places where something could hide are found and left out
+- A folder that you or the system need could be moved to the Trash through a link to it. The main folders of cloud services are safe
+  from that too
+- In a review room, a dishonest friend could freeze the room, and the relay could show you an old visit again.
+  And if your app closed, you couldn't get back in at once
+- The hidden file with your own order named photos that were gone, and when they were made
+- Moving a photo could leave its tags behind if they are in a linked file, or if the computer stopped halfway
+- Small pictures of a photo stayed on your computer after it went to the Trash
+- Small files could use a lot of memory in "Check before sharing" and when rotating
 
 ## 0.1.0
 

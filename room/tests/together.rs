@@ -117,7 +117,7 @@ fn a_third_person_and_old_or_changed_messages_are_ignored() {
     assert!(wire::open::<ToHost>(g.room(), &wrong.guest, &f).is_none());
     // And what a guest writes is never taken for the host's.
     let k = Keys::of(&code).unwrap();
-    let forged = Pen::new(&k.room).seal(&k.guest, &ToGuest::Full, &[]);
+    let forged = Pen::new(&k.room).seal(&k.guest, &ToGuest::Full { tries: 1 }, &[]);
     assert!(wire::open::<ToGuest>(&k.room, &k.host, &forged).is_none());
 }
 
@@ -226,6 +226,66 @@ fn codes() {
     assert!(tidy(&c[1..]).is_none() && tidy("O0O0O0O0O0O0").is_none());
 }
 
+/// What a guest who asks to come in wants to hear back.
+fn asked(keys: &Keys, g: &mut Guest) -> u64 {
+    g.ask();
+    match wire::open::<ToHost>(&keys.room, &keys.guest, &g.next_frame().unwrap()).unwrap().message { ToHost::Join { tries, .. } => tries, m => panic!("{m:?}") }
+}
+
+/// The relay can keep what it passed on, and has all the time it wants.
+#[test]
+fn an_old_visit_can_not_be_played_to_a_new_guest() {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, mut h, mut g) = pair(&photos(dir.path(), 2));
+    g.hello(); g.ask();
+    let old = talk(&mut h, &mut g);
+    assert!(g.joined());
+    let mut again = Guest::new(Keys::of(&code).unwrap(), "Ben");
+    again.hello(); again.ask();
+    for f in &old { again.take(f) }
+    assert!(!again.joined() && again.items.is_empty());
+    // Nor what it told someone who came too late.
+    let mut late = Guest::new(Keys::of(&code).unwrap(), "Eve");
+    late.hello(); late.ask(); h.take(&late.next_frame().unwrap());
+    let full = h.next_frame().unwrap();
+    late.take(&full); again.take(&full);
+    assert!(late.full && !again.full);
+}
+
+/// Their app closed and they opened it again, before the host heard that the first one is gone.
+#[test]
+fn someone_who_starts_again_gets_back_in() {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, mut h, mut g) = pair(&photos(dir.path(), 1));
+    let v: serde_json::Value = serde_json::from_str(&g.hello()).unwrap();
+    g.ask(); talk(&mut h, &mut g);
+    drop(g);
+    let mut again = Guest::new(Keys::of(&code).unwrap(), "Ben");
+    again.hello(); again.ask(); talk(&mut h, &mut again);
+    assert!(again.full && !again.joined());
+    h.take(&gone(h.room(), &"0".repeat(26), v["from"].as_str().unwrap()));
+    again.ask(); talk(&mut h, &mut again);
+    assert!(again.joined() && !again.full && !again.items[0].name.is_empty());
+}
+
+#[test]
+fn a_host_can_not_change_how_many_photos_there_are() {
+    let code = new_code();
+    let keys = Keys::of(&code).unwrap();
+    let mut g = Guest::new(Keys::of(&code).unwrap(), "Ben");
+    let mut pen = Pen::new(&keys.room);
+    g.hello();
+    let tries = asked(&keys, &mut g);
+    let welcome = |items, tries| ToGuest::Welcome { host: "Mallory".into(), items, tries, chat: 0 };
+    g.take(&pen.seal(&keys.host, &welcome(10, tries), &[]));
+    for n in [2000, 3] {
+        g.take(&pen.seal(&keys.host, &ToGuest::Back, &[]));
+        let tries = asked(&keys, &mut g);
+        g.take(&pen.seal(&keys.host, &welcome(n, tries), &[]));
+        assert_eq!(g.items.len(), 10);
+    }
+}
+
 #[test]
 fn a_host_cannot_fill_the_guests_memory() {
     use bridgecraft_room::{messages::Part, MOST_SMALL};
@@ -233,11 +293,12 @@ fn a_host_cannot_fill_the_guests_memory() {
     let keys = Keys::of(&code).unwrap();
     let mut g = Guest::new(Keys::of(&code).unwrap(), "Ben");
     g.hello();
+    let tries = asked(&keys, &mut g);
     let mut pen = Pen::new(&keys.room);
     pen.hello();
     let mut tell = |g: &mut Guest, m: ToGuest, blob: &[u8]| g.take(&pen.seal(&keys.host, &m, blob));
     let part = |large, total| ToGuest::Pictures(vec![Part { item: 0, large, at: 0, len: 100, total }]);
-    tell(&mut g, ToGuest::Welcome { host: "Mallory".into(), items: 1, tries: 1, chat: 0 }, &[]);
+    tell(&mut g, ToGuest::Welcome { host: "Mallory".into(), items: 1, tries, chat: 0 }, &[]);
     tell(&mut g, ToGuest::Items { from: 0, items: vec![("\u{200b}\u{202e}".into(), 0, 0)] }, &[]);
     assert_eq!(g.items[0].name, "photo", "a name of nothing doesn't keep the guest waiting");
     tell(&mut g, part(true, 100), &[1; 100]);
