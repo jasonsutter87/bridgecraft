@@ -92,7 +92,7 @@ The first public version must already have both. A copy without them can't updat
 These are on, and should stay on. They are on the [settings page](https://github.com/jasonsutter87/bridgecraft/settings):
 
 - **Immutable releases**, under General > Releases. The files and the tag of a published release can't be changed any more. The signing script looks whether this is on.
-- **`main` is protected**, under Branches. Every change comes in through a pull request, also yours, and nobody can overwrite what is there.
+- **`main`, `staging` and `develop` are protected**, under Rules (`main` also under Branches). Every change comes in through a pull request, also yours, and nobody can overwrite what is there.
 - **Only you make, move or delete tags** that start with `v`, under Rules.
 - **Private vulnerability reporting**, under Advanced Security. People can tell you about a security fault without telling everyone.
 
