@@ -1,13 +1,12 @@
 //! Two sides and a relay that is only a loop, so the rules can be tried without a network.
-use bridgecraft_core::meta;
 use bridgecraft_room::{guest::Guest, host::Host, keys::{new_code, tidy, Keys}, messages::{ToGuest, ToHost}, wire::{self, Pen, MOST_FRAME}};
 use std::path::{Path, PathBuf};
 
-fn photos(dir: &Path, n: usize) -> Vec<PathBuf> {
+fn photos(dir: &Path, n: usize) -> Vec<(PathBuf, u8)> {
     (0..n).map(|i| {
         let p = dir.join(format!("secret-client-{i}.jpg"));
         image::RgbImage::from_fn(900, 600, |x, y| image::Rgb([(x * 7 + i as u32) as u8, (y * 5) as u8, (x * y) as u8])).save(&p).unwrap();
-        p
+        (p, 0)
     }).collect()
 }
 
@@ -16,13 +15,16 @@ fn talk(h: &mut Host, g: &mut Guest) -> Vec<String> {
     let mut all = vec![];
     loop {
         let (a, b) = (h.next_frame(), g.next_frame());
-        if a.is_none() && b.is_none() { return all }
+        if a.is_none() && b.is_none() {
+            if !h.is_busy() { return all }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
         if let Some(f) = a { g.take(&f); all.push(f) }
         if let Some(f) = b { h.take(&f); all.push(f) }
     }
 }
 
-fn pair(photos: &[PathBuf]) -> (String, Host, Guest) {
+fn pair(photos: &[(PathBuf, u8)]) -> (String, Host, Guest) {
     let code = new_code();
     let (h, g) = (Host::new(Keys::of(&code).unwrap(), "Annabelle", photos), Guest::new(Keys::of(&code).unwrap(), "Ben"));
     assert_eq!(h.room(), g.room());
@@ -33,7 +35,7 @@ fn pair(photos: &[PathBuf]) -> (String, Host, Guest) {
 fn two_people_pick_photos() {
     let dir = tempfile::tempdir().unwrap();
     let files = photos(dir.path(), 5);
-    let before = std::fs::read(&files[1]).unwrap();
+    let before = std::fs::read(&files[1].0).unwrap();
     let (_, mut h, mut g) = pair(&files);
     g.join();
     let mut wire = talk(&mut h, &mut g);
@@ -58,23 +60,21 @@ fn two_people_pick_photos() {
         // Long enough not to turn up by chance in what is sealed.
         for word in ["secret-client", "Annabelle", "the second"] { assert!(!f.contains(word), "{word}") }
     }
-    // Nothing is written until the host says so, and then it is the host's stars.
-    assert_eq!(std::fs::read(&files[1]).unwrap(), before);
-    h.save(1).unwrap();
-    assert_eq!(meta::read(&files[1]).unwrap().rating, 5);
+    // Nothing is ever written from here.
+    assert_eq!(std::fs::read(&files[1].0).unwrap(), before);
 }
 
 #[test]
 fn places_stay_at_home() {
     let dir = tempfile::tempdir().unwrap();
-    let p = photos(dir.path(), 1).remove(0);
+    let p = photos(dir.path(), 1).remove(0).0;
     // An Exif block, as a camera writes one.
     let mut b = std::fs::read(&p).unwrap();
     let exif = b"Exif\0\0MM\0*\0\0\0\x08\0\0GPS-MARKER";
     let mut seg = vec![0xff, 0xe1]; seg.extend((exif.len() as u16 + 2).to_be_bytes()); seg.extend(exif);
     b.splice(2..2, seg);
     std::fs::write(&p, b).unwrap();
-    let (_, mut h, mut g) = pair(&[p]);
+    let (_, mut h, mut g) = pair(&[(p, 3)]);
     g.join(); talk(&mut h, &mut g); g.look_closer(0); talk(&mut h, &mut g);
     for jpeg in [g.items[0].small.whole().unwrap(), g.items[0].large.whole().unwrap()] {
         assert!(!jpeg.windows(4).any(|w| w == b"Exif" || w == b"GPS-"));
@@ -118,6 +118,38 @@ fn a_third_person_and_old_or_changed_messages_are_ignored() {
     let k = Keys::of(&code).unwrap();
     let forged = Pen::new(&k.room).seal(&k.guest, &ToGuest::Full, &[]);
     assert!(wire::open::<ToGuest>(&k.room, &k.host, &forged).is_none());
+}
+
+#[test]
+fn the_next_friend_can_come_when_one_left() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut files = photos(dir.path(), 2);
+    std::fs::write(&files[1].0, "not a picture").unwrap();
+    files[0].1 = 4;
+    let (code, mut h, mut g) = pair(&files);
+    g.join();
+    let hello = g.next_frame().unwrap();
+    h.take(&hello);
+    g.give_stars(0, 5);
+    talk(&mut h, &mut g);
+    assert!(g.items[0].theirs == 4 && !g.items[0].no_picture && g.items[1].no_picture);
+    g.leave(); talk(&mut h, &mut g);
+    assert!(!h.has_guest());
+    h.take(&hello);
+    assert!(!h.has_guest(), "an old message brought someone back");
+
+    // Someone else begins anew, and gets the pictures too.
+    let mut next = Guest::new(Keys::of(&code).unwrap(), "Cam");
+    next.join(); talk(&mut h, &mut next);
+    assert_eq!((h.guest_name.as_str(), h.items()[0].theirs, next.items[0].mine), ("Cam", 0, 0));
+    assert!(next.items[0].small.collect().is_some() && next.items[0].small.collect().is_none());
+    // The relay says so when a connection breaks. Nobody else can.
+    let gone = |from: &str, who: &str| serde_json::json!({ "type": "presence", "room": h.room(), "from": from, "payload": { "userId": who, "joined": false } }).to_string();
+    let mut v: serde_json::Value = serde_json::from_str(&next.hello()).unwrap();
+    let who = v["from"].take(); let who = who.as_str().unwrap();
+    let (forged, real) = (gone(who, who), gone(&"0".repeat(26), who));
+    h.take(&forged); assert!(h.has_guest());
+    h.take(&real); assert!(!h.has_guest());
 }
 
 #[test]

@@ -107,7 +107,7 @@ fn nothing_else_in_the_project_opens_files() {
     const WAYS: [&str; 8] = ["File::open(", "fs::read(", "fs::read_to_string(", "image::open(", "ImageReader::open(", "fs::copy(", "imagesize::size(", ".read(true)"];
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let (mut looked, mut found) = (0, vec![]);
-    for part in ["core/src", "core/src/meta", "core/src/update", "app/src", "mcp/src"] {
+    for part in ["core/src", "core/src/meta", "core/src/update", "app/src", "app/src/together", "mcp/src", "room/src"] {
         for f in fs::read_dir(root.join(part)).unwrap().flatten().map(|f| f.path()).filter(|f| f.extension().is_some_and(|e| e == "rs")) {
             // Git may have given it the line endings of Windows.
             let text = fs::read_to_string(&f).unwrap().replace("\r\n", "\n");

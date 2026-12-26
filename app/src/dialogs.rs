@@ -22,6 +22,8 @@ impl Bridge {
             Dialog::Run => if self.forms.risky { "Could run a program" } else { "Online only" }.into(),
             Dialog::Download => "Download".into(),
             Dialog::Streets => "Street map".into(),
+            Dialog::Together => "Review with a friend".into(),
+            Dialog::LeaveRoom => "Leave the room".into(),
             Dialog::Keys => "Keyboard shortcuts".into(),
             Dialog::About => "About BridgeCraft".into(),
         };
@@ -36,6 +38,8 @@ impl Bridge {
                 Dialog::Run => self.run_box(ui, acts),
                 Dialog::Download => self.download_box(ui, acts),
                 Dialog::Streets => streets_box(ui, acts),
+                Dialog::Together => self.together_box(ui, acts),
+                Dialog::LeaveRoom => self.leave_room_box(ui, acts),
                 Dialog::About => about_box(ui, acts),
                 _ => keys_box(ui),
             }

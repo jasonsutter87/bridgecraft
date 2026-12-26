@@ -39,6 +39,9 @@ impl Bridge {
             #[cfg(not(target_os = "macos"))]
             { self.forms.dialog = crate::app::Dialog::About }
         }
+        // "start:<file>" writes the room's code there, and "join:<file>" waits for it. "large" shows one photo.
+        #[cfg(not(target_arch = "wasm32"))]
+        self.shot_room();
         match std::env::var("BRIDGECRAFT_SHOT_VIEW").as_deref() { Ok("details") => self.look.view = View::Details, Ok("list") => self.look.view = View::List, Ok("map") => self.look.view = View::Map, _ => {} }
         // A layout width such as 1920, whatever the size of this screen.
         if let Some(w) = std::env::var("BRIDGECRAFT_SHOT_WIDTH").ok().and_then(|w| w.parse::<f32>().ok()) {
@@ -62,5 +65,34 @@ impl Bridge {
             })));
         }
         ctx.request_repaint_after(std::time::Duration::from_millis(200));
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Bridge {
+    fn shot_room(&mut self) {
+        let Ok(how) = std::env::var("BRIDGECRAFT_SHOT_ROOM") else { return };
+        if how == "ask" { self.forms.dialog = crate::app::Dialog::Together; return }
+        let Some((what, file)) = how.split_once(':') else { return };
+        // Two windows in one place: the covered one would never be drawn.
+        let at = if what == "start" { egui::pos2(0.0, 40.0) } else { egui::pos2(160.0, 140.0) };
+        if !self.in_room() { for c in [egui::ViewportCommand::OuterPosition(at), egui::ViewportCommand::Focus] { self.ctx.send_viewport_cmd(c) } }
+        if self.in_room() {
+            let both = std::env::var_os("BRIDGECRAFT_SHOT_BOTH").is_some();
+            let Some(r) = self.together.room.as_mut().filter(|r| r.friend.is_some() && !r.items.is_empty() && r.chat.iter().all(|c| !c.0)) else { return };
+            for (i, n) in if what == "start" { [(0, 5), (1, 3), (3, 4), (5, 2)] } else { [(0, 4), (2, 5), (3, 5), (4, 1)] } { r.give(i, n) }
+            r.typing = if what == "start" { "What do you think of the first one?" } else { "Love it. The fourth is my favourite" }.into();
+            r.say();
+            if both { r.both = Some(4) }
+            r.large = std::env::var_os("BRIDGECRAFT_SHOT_LARGE").is_some();
+        } else if what == "start" && !self.photos_to_share().is_empty() {
+            self.together.name = "Ann".into();
+            self.files.selected.clear();
+            self.start_room();
+            if let Some(r) = &self.together.room { let _ = std::fs::write(file, &r.code); }
+        } else if let ("join", Ok(code)) = (what, bridgecraft_core::files::text(std::path::Path::new(file), 100)) {
+            (self.together.name, self.together.code) = ("Ben".into(), code);
+            self.join_room();
+        }
     }
 }

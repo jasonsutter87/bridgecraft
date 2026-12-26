@@ -12,6 +12,8 @@ pub mod color {
     pub const MUTED: Color32 = Color32::from_rgb(171, 171, 177);
     pub const CONTROL: Color32 = Color32::from_rgb(133, 133, 141);
     pub const GOLD: Color32 = Color32::from_rgb(243, 200, 119);
+    /// The other person's stars, when two review together.
+    pub const FRIEND: Color32 = Color32::from_rgb(108, 205, 212);
     pub const TEAL: Color32 = Color32::from_rgb(15, 107, 114);
     /// The map. Quiet, so that photos and names stand out.
     pub const WATER: Color32 = Color32::from_rgb(21, 32, 36);

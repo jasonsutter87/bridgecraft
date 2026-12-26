@@ -16,6 +16,7 @@ use crate::tagger::Tagger;
 use crate::opening::{Branch, Opening, Patience};
 use crate::theme::{self, color};
 use crate::thumbs::{SHARP, Thumbs};
+use crate::together::Together;
 use crate::updates::{Source, Updates};
 use crate::watch::{News, Watcher};
 use bridgecraft_core::clock::Instant;
@@ -34,7 +35,7 @@ pub use bridgecraft_core::library::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, Run, Download, Streets, Keys, About }
+pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, Run, Download, Streets, Together, LeaveRoom, Keys, About }
 
 /// What the app is told when it starts. Tests use folders of their own.
 pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, pub web: Web, pub drives: Arc<dyn drives::Source>, pub updates: Source }
@@ -154,6 +155,7 @@ pub struct Bridge {
     pub streets: Streets,
     pub fetching: Option<Fetching>,
     pub updates: Updates,
+    pub together: Together,
     #[cfg(debug_assertions)]
     pub shot: Option<(PathBuf, Instant)>,
 }
@@ -183,7 +185,7 @@ impl Bridge {
             review: false, message, undo: vec![], cut_off: None, putting_back: None, library, saver,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
-            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None,
+            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, together: Together::new(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
@@ -336,13 +338,14 @@ impl Bridge {
         self.collect_tags();
         self.collect_downloads();
         self.collect_updates();
+        self.collect_room();
         self.drives.watch(self.at_computer() || self.look.left_open && self.look.left_top == 1);
         if self.news { ctx.request_repaint_after(self.filtered.1) }
         self.remote.note_use(&ctx);
-        if self.look.view != View::Map || self.review { self.streets.rest() }
+        if self.look.view != View::Map || self.review || self.in_room() { self.streets.rest() }
         let mut acts = Vec::new();
-        self.keys(&ctx, &mut acts);
-        if self.review { self.review_screen(ui, &mut acts) } else { self.panels(ui, &mut acts) }
+        if self.in_room() { self.room_keys(&ctx, &mut acts) } else { self.keys(&ctx, &mut acts) }
+        if self.in_room() { self.room_screen(ui, &mut acts) } else if self.review { self.review_screen(ui, &mut acts) } else { self.panels(ui, &mut acts) }
         self.dialogs(&ctx, &mut acts);
         for a in acts { self.act(a) }
     }

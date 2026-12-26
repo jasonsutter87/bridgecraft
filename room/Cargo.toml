@@ -6,7 +6,10 @@ license.workspace = true
 rust-version.workspace = true
 publish = false
 
-# A prototype. The app doesn't use it yet.
+[features]
+# A relay for tests, on this computer only.
+test-relay = []
+
 [dependencies]
 base64 = "0.22"
 bridgecraft-core = { path = "../core" }

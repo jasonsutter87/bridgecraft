@@ -6,8 +6,8 @@ fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
     let [_, port, folder] = &args[..] else { return Err("two <port> <folder>".into()) };
     let port: u16 = port.parse().map_err(|_| "not a port")?;
-    let mut photos: Vec<PathBuf> = std::fs::read_dir(folder).map_err(|e| e.to_string())?.flatten().map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("jpg"))).collect();
+    let mut photos: Vec<(PathBuf, u8)> = std::fs::read_dir(folder).map_err(|e| e.to_string())?.flatten().map(|e| (e.path(), 0))
+        .filter(|(p, _)| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("jpg"))).collect();
     photos.sort();
     let code = new_code();
     let start = Instant::now();

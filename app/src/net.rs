@@ -1,5 +1,6 @@
 //! The only way from here to the internet. The street map uses it, which is off until
-//! someone turns it on, and so do updates, which can be turned off.
+//! someone turns it on, and so do updates, which can be turned off. A room to review in
+//! (room/src/line.rs) only reaches a relay on this same computer so far.
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
@@ -68,9 +69,9 @@ mod tests {
     #[test]
     fn nothing_else_uses_the_network() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let (mut folders, mut files) = (["core/src", "app/src", "mcp/src"].map(|p| root.join(p)).to_vec(), 0);
+        let (mut folders, mut files) = (["core/src", "app/src", "mcp/src", "room/src"].map(|p| root.join(p)).to_vec(), 0);
         while let Some(d) = folders.pop() {
-            for f in std::fs::read_dir(d).unwrap().map(|f| f.unwrap().path()).filter(|f| !f.ends_with("net.rs") && !f.ends_with("app/src/streets.rs")) {
+            for f in std::fs::read_dir(d).unwrap().map(|f| f.unwrap().path()).filter(|f| !f.ends_with("net.rs") && !f.ends_with("app/src/streets.rs") && !f.ends_with("room/src/line.rs") && !f.ends_with("room/src/relay.rs")) {
                 if f.is_dir() { folders.push(f); continue }
                 let text = std::fs::read_to_string(&f).unwrap();
                 for way in ["ureq", "TcpStream", "UdpSocket", "to_socket_addrs", "rustls"] { assert!(!text.contains(way), "{way} in {}", f.display()) }

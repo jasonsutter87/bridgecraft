@@ -5,7 +5,7 @@ use tungstenite::{client::client, Error, Message, WebSocket};
 /// The relay drops more than 20 a second, after a first 40.
 const PER_SECOND: f64 = 18.0;
 const AT_ONCE: f64 = 20.0;
-const WAIT: Duration = Duration::from_millis(5);
+const WAIT: Duration = Duration::from_millis(10);
 
 pub struct Line { socket: WebSocket<TcpStream>, left: f64, since: Instant, pub sent: (u64, u64) }
 

@@ -455,6 +455,7 @@ name = "bridgecraft"
 version = "0.1.0"
 dependencies = [
  "bridgecraft-core",
+ "bridgecraft-room",
  "eframe",
  "image",
  "objc2 0.6.5",

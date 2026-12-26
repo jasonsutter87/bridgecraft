@@ -10,6 +10,7 @@ pub enum ToHost {
     Stars { item: usize, stars: u8 },
     Large { item: usize },
     Chat(String),
+    Leave,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -21,8 +22,11 @@ pub enum ToGuest {
     Pictures(Vec<Part>),
     Stars { by_host: bool, item: usize, stars: u8 },
     Chat { by_host: bool, text: String },
+    /// This photo has no preview.
+    NoPicture { item: usize },
     /// Someone else is here already.
     Full,
+    End,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

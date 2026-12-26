@@ -56,6 +56,17 @@ impl Pen {
     }
 }
 
+/// Whether it is worth opening.
+pub fn is_ours(frame: &str) -> bool { frame.contains(PROP) }
+
+/// Who the relay says has left this room. That is the only thing it is believed about.
+pub fn gone(room: &str, frame: &str) -> Option<String> {
+    if frame.len() > MOST_FRAME || !frame.contains("presence") { return None }
+    let v: Value = serde_json::from_str(frame).ok()?;
+    let left = v["type"] == "presence" && v["room"] == room && v["from"] == "0".repeat(26) && v["payload"]["joined"] == false;
+    left.then(|| v["payload"]["userId"].as_str().map(str::to_owned)).flatten()
+}
+
 fn aad(room: &str, from: &str) -> Vec<u8> { format!("{room}/{from}").into_bytes() }
 
 pub struct Opened<M> { pub from: String, pub count: u64, pub message: M, pub blob: Vec<u8> }

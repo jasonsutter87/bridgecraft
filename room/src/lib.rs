@@ -1,11 +1,14 @@
 //! Review with friends, a prototype: two people go through one folder together.
 //! The host's computer keeps the photos and has the last word. The guest gets small copies,
 //! without names of folders or places. A partyparrot relay passes the messages on and can't read them.
+mod copies;
 pub mod guest;
 pub mod host;
 pub mod keys;
 pub mod line;
 pub mod messages;
+#[cfg(feature = "test-relay")]
+pub mod relay;
 pub mod wire;
 
 /// Most photos in a room.
@@ -13,6 +16,7 @@ pub const MOST_ITEMS: usize = 2000;
 /// Most bytes of one picture, on either side.
 pub const MOST_PICTURE: usize = 700_000;
 pub const MOST_STARS: u8 = 5;
+pub const MOST_PERSON: usize = 24;
 const MOST_NAME: usize = 120;
 const MOST_CHAT: usize = 300;
 
