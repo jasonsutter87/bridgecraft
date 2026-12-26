@@ -29,6 +29,7 @@ mod online;
 mod remote;
 mod review;
 mod selection;
+mod share;
 mod sidebar;
 mod streets;
 mod together;

@@ -113,7 +113,7 @@ impl Bridge {
 
     fn tools_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.row_named(ui, acts, Command::Rename, "Batch rename…");
-        self.row(ui, acts, Command::Duplicates);
+        for c in [Command::Duplicates, Command::Sharing] { self.row(ui, acts, c) }
         self.row(ui, acts, Command::Droplet);
         self.row(ui, acts, Command::ClearKept);
         ui.separator();

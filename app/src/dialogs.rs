@@ -30,6 +30,7 @@ impl Bridge {
             Dialog::Keys => "Keyboard shortcuts".into(),
             Dialog::About => "About BridgeCraft".into(),
             Dialog::Duplicates => "Find duplicates".into(),
+            Dialog::Sharing => "Check before sharing".into(),
         };
         let mut open = true;
         egui::Window::new(title).open(&mut open).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
@@ -49,6 +50,7 @@ impl Bridge {
                 Dialog::LeaveRoom => self.leave_room_box(ui, acts),
                 Dialog::About => about_box(ui, acts),
                 Dialog::Duplicates => self.duplicates_box(ui, acts),
+                Dialog::Sharing => self.sharing_box(ui, acts),
                 _ => keys_box(ui),
             }
         });

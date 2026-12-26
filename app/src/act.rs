@@ -28,6 +28,8 @@ pub enum Act {
     MoveFiles(PathBuf, bool),
     /// Some names are taken there: whether to leave those files, or else give them a number.
     MoveOn(bool), StopMoving,
+    /// Copies of the photos that were checked, without what they tell.
+    SaveClean,
     Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
     StartRoom, JoinRoom,
     /// Whether stars that aren't saved may be lost.
@@ -75,11 +77,13 @@ impl Bridge {
             Act::Ask(Dialog::Download) => self.ask_download(),
             Act::Download => self.download(),
             Act::StopDownload => self.stop_download(),
+            Act::Ask(Dialog::Sharing) => self.ask_sharing(),
+            Act::SaveClean => self.save_clean(),
             Act::Ask(Dialog::Duplicates) => self.ask_duplicates(),
             Act::FindDuplicates => self.find_duplicates(),
             Act::ClearDuplicates => self.clear_duplicates(),
             Act::Ask(Dialog::MoveFiles) => { self.forms.move_to.clear(); self.forms.dialog = Dialog::MoveFiles }
-            Act::Ask(d) => { self.leave_duplicates(); self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
+            Act::Ask(d) => { self.leave_duplicates(); self.leave_sharing(); self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
             Act::Find => self.forms.find = true,
             Act::View(View::Map | View::Timeline) if self.at_computer() => {}
             Act::OldestFirst(on) => { self.files.oldest_first = on; self.files.refilter(); self.look.reveal = !self.files.selected.is_empty(); if !self.look.reveal { self.timeline.leave() } }

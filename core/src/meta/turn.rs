@@ -80,7 +80,7 @@ fn turned_block(exif: Option<&[u8]>, quarters: usize) -> Result<(Vec<u8>, u16), 
 }
 
 /// EXIF that says nothing but this.
-fn alone(o: u16) -> Vec<u8> { [&b"MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01"[..], &o.to_be_bytes(), &[0; 6]].concat() }
+pub(crate) fn alone(o: u16) -> Vec<u8> { [&b"MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01"[..], &o.to_be_bytes(), &[0; 6]].concat() }
 
 const TAG: u16 = 0x0112;
 const DAMAGED: &str = "its details are damaged, so it can't be rotated safely";

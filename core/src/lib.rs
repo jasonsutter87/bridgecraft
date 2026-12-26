@@ -30,6 +30,7 @@ pub mod moving;
 pub mod pictures;
 pub mod places;
 pub mod rename;
+pub mod sharing;
 pub mod timeline;
 #[cfg(not(target_arch = "wasm32"))] // a page is new each time it is loaded
 pub mod update;

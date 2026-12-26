@@ -44,6 +44,8 @@ pub fn by_sidecar_of(all: &[PathBuf]) -> HashMap<PathBuf, Vec<PathBuf>> {
     users
 }
 
+pub(crate) use png::{with_exif as png_with_exif, START as PNG_START};
+
 fn is_jpeg(path: &Path) -> bool { matches!(ext_of(path).as_str(), "jpg" | "jpeg") }
 
 fn is_png(path: &Path) -> bool { ext_of(path) == "png" }

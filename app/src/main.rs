@@ -26,6 +26,7 @@ mod map;
 mod net;
 mod moving;
 mod opening;
+mod share;
 mod panels;
 #[cfg_attr(target_arch = "wasm32", path = "web/remote.rs")]
 mod remote;
