@@ -33,6 +33,7 @@ impl Bridge {
             self.files.cursor = first;
         }
         if std::env::var_os("BRIDGECRAFT_SHOT_REVIEW").is_some() { self.review = true }
+        if std::env::var_os("BRIDGECRAFT_SHOT_CLOSE").is_some() && self.closeup.says.is_empty() { self.closeup.asked = Some(crate::closeup::Zoom::Swap) }
         if std::env::var_os("BRIDGECRAFT_SHOT_DUPLICATES").is_some() && self.forms.dialog == crate::app::Dialog::None {
             self.act(Act::Ask(crate::app::Dialog::Duplicates));
             self.act(Act::FindDuplicates);

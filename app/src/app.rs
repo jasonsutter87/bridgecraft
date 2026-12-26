@@ -118,6 +118,7 @@ pub struct Bridge {
     pub timeline: crate::timeline::TimelineView,
     pub forms: Forms,
     pub review: bool,
+    pub closeup: crate::closeup::Closeup,
     pub message: String,
     pub undo: Vec<rename::Step>,
     /// A rename that stopped halfway in the folder last opened.
@@ -187,7 +188,7 @@ impl Bridge {
         let mut b = Bridge {
             ctx: ctx.clone(),
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
-            review: false, message, undo: vec![], cut_off: None, putting_back: None, library, saver,
+            review: false, closeup: Default::default(), message, undo: vec![], cut_off: None, putting_back: None, library, saver,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
             streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(),
@@ -372,7 +373,7 @@ impl Bridge {
         if self.look.view != View::Map || self.review { self.streets.rest() }
         let mut acts = Vec::new();
         self.keys(&ctx, &mut acts);
-        if self.review { self.review_screen(ui, &mut acts) } else { self.panels(ui, &mut acts) }
+        if self.review { self.review_screen(ui, &mut acts) } else { self.leave_closeup(); self.panels(ui, &mut acts) }
         self.dialogs(&ctx, &mut acts);
         for a in acts { self.act(a) }
     }

@@ -22,6 +22,19 @@ pub fn decode(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
     match decode_ourselves(path, side) { Ours::Done(img) => img, Ours::AskSystem => decode_by_system(session, path, side) }
 }
 
+/// Asked for as a `side`: as large as the picture itself is.
+pub const OWN_SIZE: u32 = u32::MAX;
+/// Even then no larger than this many pixels, which take 600 MB.
+const MOST_AT_ONCE: u64 = 150_000_000;
+
+fn sized(img: DynamicImage, side: u32) -> RgbaImage {
+    let (w, h) = (img.width() as u64, img.height() as u64);
+    if side != OWN_SIZE { return img.thumbnail(side, side).to_rgba8() }
+    if w * h <= MOST_AT_ONCE { return img.into_rgba8() }
+    let k = (MOST_AT_ONCE as f64 / (w * h) as f64).sqrt();
+    img.thumbnail((w as f64 * k) as u32, (h as f64 * k) as u32).to_rgba8()
+}
+
 /// What came of trying our own decoders.
 pub enum Ours { Done(Option<RgbaImage>), AskSystem }
 
@@ -33,17 +46,20 @@ pub fn decode_ourselves(path: &Path, side: u32) -> Ours {
     let ours = Kind::of(path) == Kind::Image && !matches!(ext_of(path).as_str(), "heic" | "avif" | "jxl" | "svg" | "exr" | "hdr");
     let own = if ours { open(path) } else { Err(Why::Unreadable) };
     match own {
-        Ok(img) => Ours::Done(Some(img.thumbnail(side, side).to_rgba8())),
+        Ok(img) => Ours::Done(Some(sized(img, side))),
         Err(Why::TooLarge) => Ours::Done(None),
         Err(Why::Unreadable) => Ours::AskSystem,
     }
 }
 
+/// Windows may enlarge what it has to the size it is asked for.
+const MOST_FROM_SYSTEM: u32 = 8192;
+
 /// For what our own decoders can't read. This can take many seconds.
 pub fn decode_by_system(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
     if files::is_online_only(path) { return None }
-    let img = mac_converter(path, side).or_else(|| session.thumbnail(path, side).map(DynamicImage::from))?;
-    Some(img.thumbnail(side, side).to_rgba8())
+    let img = mac_converter(path, side).or_else(|| session.thumbnail(path, side.min(MOST_FROM_SYSTEM)).map(DynamicImage::from))?;
+    Some(sized(img, side))
 }
 
 /// How many pixels a file claims to have, going by what is in it. `None` if
@@ -101,7 +117,9 @@ fn mac_converter(path: &Path, side: u32) -> Option<DynamicImage> {
     let place = tempfile::Builder::new().prefix("bridgecraft-").permissions(only_us).tempdir().ok()?;
     let made = place.path().join("picture.png");
     let mut sips = Command::new("/usr/bin/sips");
-    sips.args(["-s", "format", "png", "-Z", &side.to_string()]).arg(path).arg("--out").arg(&made);
+    sips.args(["-s", "format", "png"]);
+    if side != OWN_SIZE { sips.args(["-Z", &side.to_string()]); }
+    sips.arg(path).arg("--out").arg(&made);
     let time = longest(path);
     match within(limit_work(&mut sips, time), time, MOST_MEMORY) {
         End::Worked => open(&made).ok(),

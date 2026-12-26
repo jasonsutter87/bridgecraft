@@ -17,7 +17,7 @@ pub enum Act {
     Go(Place), Back, Forward, Up, Refresh,
     Click(usize, Modifiers), Pick(usize), PickAll(Vec<usize>, usize), Step(isize), SelectAll, SelectNone,
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
-    Sort(SortBy, bool), /** On the timeline. */ OldestFirst(bool), Favorite(PathBuf),
+    Sort(SortBy, bool), /** The photo in review. */ Zoom(crate::closeup::Zoom), /** On the timeline. */ OldestFirst(bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     /// Look for them, and move those that aren't kept to the trash.
     FindDuplicates, ClearDuplicates,
@@ -89,6 +89,7 @@ impl Bridge {
             Act::OpenAnyway => if self.forms.download.fits() { self.forms.dialog = Dialog::None; let files = std::mem::take(&mut self.forms.to_open); let app = self.forms.to_app.take(); self.hand_over(&files, app.as_ref()) }
             Act::OpenIn(i) => self.open_in(i),
             Act::Tag(edit) => self.tag(edit),
+            Act::Zoom(z) => self.closeup.asked = Some(z),
             Act::Review(on) => { self.review = on && self.can_review(); self.look.reveal = true }
             Act::Sort(by, down) => self.files.sort_by(by, down),
             Act::Favorite(p) => self.toggle_favorite(p),

@@ -154,3 +154,54 @@ fn the_rename_window_refuses_to_mix_raw_tags() {
     let t = s.rest(&mut b);
     assert!(t.iter().any(|t| t.text.contains("would share its tags")) && !t.iter().any(|t| t.text == "Rename 1 file"));
 }
+
+#[test]
+fn review_zooms_the_photo_and_not_the_window() {
+    let (d, home) = (scratch(), scratch());
+    // Larger than a piece, and than a preview.
+    image::RgbImage::from_fn(5000, 2500, |x, y| image::Rgb([(x / 20) as u8, (y / 10) as u8, 90])).save(d.join("a.png")).unwrap();
+    picture(&d.join("b.png"));
+    let s = Screen::new(vec2(1000.0, 700.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    until(&mut b, "sizes", |b| b.files.facts.len() == 2);
+    b.act(Act::Pick(0));
+    b.act(Act::Review(true));
+    // Pictures are plain meshes or rectangles with a texture. This gives where they are.
+    let drawn = |b: &mut Bridge| { s.rest(b); s.shapes(b, vec![]).into_iter().filter(|c| c.shape.texture_id() != egui::TextureId::default()).map(|c| c.shape.visual_bounding_rect()).collect::<Vec<_>>() };
+    let says = |b: &mut Bridge, what: &str| s.rest(b).iter().any(|t| t.text == what);
+    let middle = pos2(500.0, 330.0);
+    s.click(&mut b, middle);
+    for _ in 0..2000 { if says(&mut b, "100%") { break } std::thread::sleep(Duration::from_millis(5)) }
+    assert!(says(&mut b, "100%"));
+    let all = drawn(&mut b);
+    assert!(all.iter().any(|r| r.width() == 2048.0), "its own pixels, in pieces: {all:?}");
+    // Dragging moves it, and a drag is no click.
+    let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    s.frame(&mut b, vec![egui::Event::PointerMoved(middle), button(middle, true)]);
+    let to = middle + vec2(120.0, -40.0);
+    s.frame(&mut b, vec![egui::Event::PointerMoved(to)]);
+    s.frame(&mut b, vec![button(to, false)]);
+    let moved = drawn(&mut b);
+    let same = |a: &[Rect], b: &[Rect]| a.iter().any(|r| b.iter().any(|q| (r.translate(vec2(120.0, -40.0)).min - q.min).length() < 0.6 && r.size() == q.size()));
+    assert!(same(&all, &moved), "{all:?} {moved:?}");
+    // The keys step the photo. The window's own zoom stays.
+    let cmd = |k| KeyboardShortcut::new(Modifiers::COMMAND, k);
+    for (k, says_so) in [(Key::Plus, "150%"), (Key::Equals, "200%"), (Key::Minus, "150%")] {
+        s.press(&mut b, cmd(k));
+        assert!(says(&mut b, says_so), "{k:?}");
+    }
+    assert_eq!(s.ctx.zoom_factor(), 1.0);
+    s.press(&mut b, key(Key::Z));
+    assert!(!says(&mut b, "150%") && !says(&mut b, "100%"), "all of it again");
+    // Another photo starts as a whole.
+    s.press(&mut b, key(Key::Z));
+    s.press(&mut b, key(Key::ArrowRight));
+    assert_eq!(current(&b), "b.png");
+    assert!(!s.rest(&mut b).iter().any(|t| t.text.ends_with('%')));
+    // Outside review, the same keys make the window's text larger, as before.
+    b.act(Act::Review(false));
+    s.press(&mut b, cmd(Key::Plus));
+    s.rest(&mut b);
+    assert!(s.ctx.zoom_factor() > 1.0);
+}

@@ -5,6 +5,7 @@ What changes for people who use BridgeCraft, newest first.
 ## Not released yet
 
 - BridgeCraft opens where you left off: in the last folder, with the same window and thumbnail size. Thumbnails start out smaller
+- Full-size review zooms: click for 100% and again for all of it, or use the wheel, a pinch, Cmd or Ctrl with + and -, or Z. Drag to move around
 - View > Timeline shows photos and videos by the day they were taken, with the years beside them to jump to
 - Tools > "Find duplicates…" shows exact copies side by side, in a folder and those inside it. You choose
   which to keep, and the others go to the Trash or Recycle Bin

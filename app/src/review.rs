@@ -18,15 +18,16 @@ impl Bridge {
                 ui.colored_label(color::GOLD, facet_text(Facet::Rating, &t.rating.to_string()));
                 if let Some(c) = label_color(&t.label) { ui.colored_label(c, &t.label); }
             }
+            if !self.closeup.says.is_empty() { ui.label(&self.closeup.says); }
             ui.weak(&self.message);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.button("Close").clicked() { acts.push(Act::Review(false)) }
-                ui.weak("Arrow keys move   1–5 stars   0 clears   6–9 labels");
+                ui.weak("Click zooms   Arrow keys move   1–5 stars   0 clears   6–9 labels");
             });
         }));
         egui::CentralPanel::default().show(ui, |ui| {
             let area = ui.available_rect_before_wrap();
-            if let Some(e) = self.files.current().cloned() { self.picture(ui, &e, PREVIEW, area) }
+            if let Some(e) = self.files.current().cloned() { self.reviewed(ui, &e, area) }
             // Load the neighbours early so flipping feels instant.
             for at in [self.files.cursor.wrapping_sub(1), self.files.cursor + 1] {
                 if let Some(e) = self.files.shown.get(at).map(|&i| self.files.entries[i].clone()) { if can_show(e.kind) && !e.online_only { self.thumbs.get(&e.path, PREVIEW); } }

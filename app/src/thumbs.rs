@@ -2,7 +2,7 @@
 use bridgecraft_core::entry::{ext_of, Entry, Kind};
 use bridgecraft_core::icons::Session;
 use bridgecraft_core::pictures::{self, Ours};
-use eframe::egui::{self, ColorImage, TextureFilter, TextureHandle, TextureOptions};
+use eframe::egui::{self, ColorImage, Rect, TextureFilter, TextureHandle, TextureOptions};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, Condvar, Mutex};
@@ -14,6 +14,9 @@ pub const PREVIEW: u32 = 1800;
 const KEEP_THUMBS: usize = 400;
 const KEEP_SHARP: usize = 100;
 const KEEP_PREVIEWS: usize = 6;
+pub use bridgecraft_core::pictures::OWN_SIZE;
+/// Graphics cards have a largest size, so a full-size picture comes in pieces.
+const PIECE: usize = 2048;
 /// The size system icons are fetched at.
 const ICON: u32 = 256;
 const KEEP_ICONS: usize = 200;
@@ -30,7 +33,9 @@ type Key = (PathBuf, Want);
 /// A picture to make, the file to make it from, and which request it answers.
 type Job = (Key, PathBuf, u64);
 /// What came of a job, and which request it answers.
-type Made = (Key, u64, Option<ColorImage>);
+type Made = (Key, u64, Option<Vec<Piece>>);
+/// Part of a picture, and where in it that begins. Small ones are one piece.
+type Piece = ([usize; 2], ColorImage);
 /// Two workers keep memory in check: one large photo can need over 100 MB. Only
 /// one of them asks the system for pictures. That can be slow, and our own
 /// decoders go on in the other.
@@ -45,7 +50,19 @@ struct Jobs {
 }
 type Queue = Arc<(Mutex<Jobs>, Condvar)>;
 
-pub enum Pic { Loading, Failed, Ready(TextureHandle) }
+#[derive(Clone)]
+pub enum Pic { Loading, Failed, Ready(TextureHandle), /** One in its own size, which is the first of these. */ Pieces(egui::Vec2, Arc<Vec<(Rect, TextureHandle)>>) }
+
+/// In the thread that decodes, since a large one takes a moment.
+fn cut(img: ColorImage, want: Want) -> Vec<Piece> {
+    let [w, h] = img.resolution();
+    if want != Want::Picture(OWN_SIZE) { return vec![([0, 0], img)] }
+    let all = (0..h).step_by(PIECE).flat_map(|y| (0..w).step_by(PIECE).map(move |x| [x, y]));
+    all.map(|[x, y]| {
+        let (wide, high) = (PIECE.min(w - x), PIECE.min(h - y));
+        ([x, y], ColorImage::new([wide, high], (y..y + high).flat_map(|row| img.pixels()[row * w + x..][..wide].iter().copied()).collect()))
+    }).collect()
+}
 struct Slot { pic: Pic, used: u64, request: u64 }
 
 pub struct Thumbs {
@@ -126,18 +143,32 @@ impl Thumbs {
         while let Ok((key, request, img)) = self.results.try_recv() {
             let Some(slot) = self.slots.get_mut(&key).filter(|s| s.request == request) else { continue };
             // A picture that can't be made again is better old than missing.
-            if img.is_none() && matches!(slot.pic, Pic::Ready(_)) { continue }
+            if img.is_none() && matches!(slot.pic, Pic::Ready(_) | Pic::Pieces(..)) { continue }
             // Icons are often drawn far smaller than they are; mipmaps keep them smooth.
             let how = if key.1 == Want::Icon { TextureOptions::LINEAR.with_mipmap_mode(Some(TextureFilter::Linear)) } else { TextureOptions::LINEAR };
-            slot.pic = img.map_or(Pic::Failed, |i| Pic::Ready(ctx.load_texture("picture", i, how)));
+            slot.pic = match img {
+                None => Pic::Failed,
+                Some(all) if key.1 == Want::Picture(OWN_SIZE) => {
+                    // Enlarged, each pixel shows as it is.
+                    let how = TextureOptions { magnification: TextureFilter::Nearest, ..TextureOptions::LINEAR };
+                    let mut size = egui::Vec2::ZERO;
+                    let pieces = all.into_iter().map(|([x, y], i)| {
+                        let r = Rect::from_min_size(egui::pos2(x as f32, y as f32), egui::vec2(i.resolution()[0] as f32, i.resolution()[1] as f32));
+                        size = size.max(r.max.to_vec2());
+                        (r, ctx.load_texture("part of a picture", i, how))
+                    }).collect();
+                    Pic::Pieces(size, Arc::new(pieces))
+                }
+                Some(mut all) => all.pop().map_or(Pic::Failed, |(_, i)| Pic::Ready(ctx.load_texture("picture", i, how))),
+            };
         }
-        for (want, keep) in [(Want::Picture(THUMB), KEEP_THUMBS), (Want::Picture(SHARP), KEEP_SHARP), (Want::Icon, KEEP_ICONS), (Want::Picture(PREVIEW), KEEP_PREVIEWS)] { self.evict(want, keep) }
+        for (want, keep) in [(Want::Picture(THUMB), KEEP_THUMBS), (Want::Picture(SHARP), KEEP_SHARP), (Want::Icon, KEEP_ICONS), (Want::Picture(PREVIEW), KEEP_PREVIEWS), (Want::Picture(OWN_SIZE), 1)] { self.evict(want, keep) }
     }
 
     /// Lets go of the ones not seen for longest, but never of what is on screen.
     fn evict(&mut self, want: Want, keep: usize) {
         let mut ready: Vec<(u64, Key)> = self.slots.iter()
-            .filter(|(k, s)| k.1 == want && matches!(s.pic, Pic::Ready(_)))
+            .filter(|(k, s)| k.1 == want && matches!(s.pic, Pic::Ready(_) | Pic::Pieces(..)))
             .map(|(k, s)| (s.used, k.clone())).collect();
         ready.sort_by_key(|(used, _)| *used);
         let extra = ready.len().saturating_sub(keep);
@@ -146,6 +177,7 @@ impl Thumbs {
         }
     }
 
+    pub fn drop_whole(&mut self) { self.slots.retain(|k, _| k.1 != Want::Picture(OWN_SIZE)) }
     /// Drops the pictures. Icons that are ready stay, since folders share them.
     pub fn clear(&mut self) {
         *self.queue.0.lock().unwrap() = Jobs::default();
@@ -171,7 +203,7 @@ fn start_workers(queue: &Queue, results: &mpsc::Sender<Made>, ctx: &egui::Contex
         if !crate::web::decoder::is_free() { return Next::Rest }
         let Some((key, from, request)) = queue.0.lock().unwrap().new.pop_back() else { return Next::Rest };
         let (results, ctx, want) = (results.clone(), ctx.clone(), key.1);
-        let answer = move |img| { let _ = results.send((key, request, img)); ctx.request_repaint() };
+        let answer = move |img: Option<ColorImage>| { let _ = results.send((key, request, img.map(|i| cut(i, want)))); ctx.request_repaint() };
         match want { Want::Icon => answer(None), Want::Picture(side) => crate::web::decoder::decode(&from, side, answer) }
         Next::Again
     });
@@ -193,7 +225,7 @@ fn work(worker: Worker, queue: &(Mutex<Jobs>, Condvar), results: &mpsc::Sender<M
             queue.1.notify_all();
             continue;
         };
-        let img = img.map(|i| ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i.as_raw()));
+        let img = img.map(|i| ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i.as_raw())).map(|i| cut(i, job.0.1));
         if results.send((job.0, job.2, img)).is_err() { return }
         ctx.request_repaint();
     }

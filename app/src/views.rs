@@ -120,7 +120,7 @@ impl Bridge {
                         return;
                     }
                     Pic::Loading => coming = true,
-                    Pic::Failed => {}
+                    Pic::Failed | Pic::Pieces(..) => {}
                 }
             }
             if coming { return }
