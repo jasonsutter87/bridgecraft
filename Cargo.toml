@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "app", "mcp"]
+members = ["core", "app", "mcp", "room"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,6 +12,10 @@ rust-version = "1.95" # what egui needs
 [profile.dev]
 debug = 0
 incremental = false
+
+# Makes keys slowly on purpose. Without this, tests would wait for it.
+[profile.dev.package.ring]
+opt-level = 3
 
 # The browser version has to be downloaded each time, so it is made small.
 [profile.web]

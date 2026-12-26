@@ -18,6 +18,7 @@ eframe = { version = "0.38", default-features = false, features = ["accesskit", 
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff", "tga", "ico"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+bridgecraft-room = { path = "../room" }
 # For src/net.rs, the only part of the app that uses the network: HTTPS, and the
 # certificates this computer trusts.
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
@@ -38,6 +39,9 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 # Only to build on Windows: gives the .exe its icon and version.
 [target.'cfg(windows)'.build-dependencies]
 winresource = { version = "0.1.34", default-features = false }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+bridgecraft-room = { path = "../room", features = ["test-relay"] }
 
 [dev-dependencies]
 tempfile = "3"

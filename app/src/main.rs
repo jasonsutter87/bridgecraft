@@ -38,6 +38,8 @@ mod squares;
 mod streets;
 mod tagger;
 mod text;
+#[cfg_attr(target_arch = "wasm32", path = "web/together.rs")]
+mod together;
 mod theme;
 mod thumbs;
 mod timeline;

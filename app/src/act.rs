@@ -25,6 +25,9 @@ pub enum Act {
     FindDuplicates, ClearDuplicates,
     Rename, UndoRename, PutBack, KeepNames, NewFolder(String), Bin,
     Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
+    StartRoom, JoinRoom,
+    /// Whether stars that aren't saved may be lost.
+    LeaveRoom(bool), SaveRoomStars,
     /// Look for a new version now, install it, or look by itself from now on.
     LookForUpdates, UpdateNow, AutoUpdates(bool),
     /// The photos of a hotspot and where it is, and whether they come on top of those picked before.
@@ -78,6 +81,10 @@ impl Bridge {
             Act::View(v) => { self.set_view(v); self.look.reveal = v != View::Timeline || !self.files.selected.is_empty(); self.remote.moved_on() }
             Act::Hidden(on) => self.show_hidden(on),
             Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
+            Act::StartRoom => self.start_room(),
+            Act::JoinRoom => self.join_room(),
+            Act::LeaveRoom(sure) => self.leave_room(sure),
+            Act::SaveRoomStars => self.save_room_stars(),
             Act::LookForUpdates => self.look_for_updates(),
             Act::UpdateNow => self.update_now(),
             Act::AutoUpdates(on) => self.update_by_itself(on),

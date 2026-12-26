@@ -16,6 +16,7 @@ use crate::tagger::{Did, Tagger};
 use crate::opening::{Branch, Opening, Patience};
 use crate::theme::{self, color};
 use crate::thumbs::{SHARP, Thumbs};
+use crate::together::Together;
 use crate::updates::{Source, Updates};
 use crate::watch::{News, Watcher};
 use bridgecraft_core::clock::Instant;
@@ -35,7 +36,7 @@ pub use bridgecraft_core::library::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, Run, Download, Streets, Keys, About, Duplicates }
+pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, Run, Download, Streets, Together, LeaveRoom, Keys, About, Duplicates }
 
 /// What the app is told when it starts. Tests use folders of their own.
 pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, /** Where thumbnails are kept, if they are. */ pub thumbnails: Option<PathBuf>, pub web: Web, pub drives: Arc<dyn drives::Source>, pub updates: Source }
@@ -161,6 +162,7 @@ pub struct Bridge {
     pub streets: Streets,
     pub fetching: Option<Fetching>,
     pub updates: Updates,
+    pub together: Together,
     pub duplicates: crate::duplicates::Duplicates,
     #[cfg(debug_assertions)]
     pub shot: Option<(PathBuf, Instant)>,
@@ -196,7 +198,7 @@ impl Bridge {
             review: false, closeup: Default::default(), message, undo: vec![], cut_off: None, putting_back: None, library, saver,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, to_pick: vec![], late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
-            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(),
+            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), together: Together::new(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
@@ -365,11 +367,12 @@ impl eframe::App for Bridge {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         #[cfg(target_os = "macos")]
         if crate::mac_menu::about_asked() { self.act(crate::act::Act::Ask(Dialog::About)) }
+        self.mind_closing(ctx);
         self.answer_assistants(ctx);
         self.report_start();
     }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
-    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { bridgecraft_core::pictures::stop_converting() }
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { self.say_goodbye(); bridgecraft_core::pictures::stop_converting() }
     fn save(&mut self, to: &mut dyn eframe::Storage) { 
         to.set_string(CELL, self.look.cell.round().to_string());
         to.set_string(SORT, format!("{}{}", crate::bars::sort_name(self.files.sort.0), if self.files.sort.1 { DOWN } else { "" }));
@@ -389,14 +392,17 @@ impl Bridge {
         self.collect_tags();
         self.collect_downloads();
         self.collect_updates();
+        self.collect_room();
         self.drives.watch(self.at_computer() || self.look.left_open && self.look.left_top == 1);
         if self.news { ctx.request_repaint_after(self.filtered.1) }
         self.remote.note_use(&ctx);
-        if self.look.view != View::Map || self.review { self.streets.rest() }
+        if self.look.view != View::Map || self.review || self.in_room() { self.streets.rest() }
         let mut acts = Vec::new();
-        self.keys(&ctx, &mut acts);
-        if self.review { self.review_screen(ui, &mut acts) } else { self.leave_closeup(); self.panels(ui, &mut acts) }
-        self.drops(&ctx, &mut acts);
+        if self.in_room() { self.room_keys(&ctx, &mut acts) } else { self.keys(&ctx, &mut acts) }
+        if !self.review || self.in_room() { self.leave_closeup() }
+        if self.in_room() { self.room_screen(ui, &mut acts) } else if self.review { self.review_screen(ui, &mut acts) } else { self.panels(ui, &mut acts) }
+        // A room stays with the photos it was opened with.
+        if !self.in_room() { self.drops(&ctx, &mut acts) }
         self.dialogs(&ctx, &mut acts);
         for a in acts { self.act(a) }
     }

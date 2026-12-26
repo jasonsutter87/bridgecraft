@@ -120,6 +120,7 @@ impl Bridge {
         ui.add_enabled_ui(self.files.has_files(), |ui| ui.menu_button("Add to collection", |ui| self.collection_menu(ui, acts)));
         self.row(ui, acts, Command::TakeOut);
         ui.separator();
+        if !crate::WEB { self.row(ui, acts, Command::Together); ui.separator(); }
         outlined(ui, |ui| ui.checkbox(&mut self.files.keep_filter, "Keep filters when changing folder"));
         self.clear_filter_row(ui);
     }

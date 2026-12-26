@@ -8,7 +8,7 @@ impl egui::DroppedFile for Item {
     fn path(&self) -> &Path { &self.0 }
     fn bytes(&self) -> Result<Vec<u8>, String> { panic!("only where it is matters") }
 }
-fn frame(s: &Screen, b: &mut Bridge, held: &[&Path], dropped: &[&Path]) -> Vec<String> {
+pub fn frame(s: &Screen, b: &mut Bridge, held: &[&Path], dropped: &[&Path]) -> Vec<String> {
     let input = egui::RawInput {
         screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), s.size)),
         hovered_files: held.iter().map(|p| egui::HoveredFile { path: Some(p.to_path_buf()), ..Default::default() }).collect(),

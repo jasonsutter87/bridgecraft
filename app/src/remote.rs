@@ -118,6 +118,8 @@ impl Bridge {
             self.collect_news();
             self.collect_tags();
             let answer = match c.request {
+                // The friend didn't agree to be seen by an assistant.
+                _ if self.in_room() => Err("the person is reviewing photos with a friend. Try again later".into()),
                 Request::State => Ok((self.state(), None)),
                 Request::Show(s) => self.show(ctx, *s).map(|_| (self.state(), None)),
                 // It would give away where photos were taken.

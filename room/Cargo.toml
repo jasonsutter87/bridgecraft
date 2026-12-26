@@ -1,0 +1,28 @@
+[package]
+name = "bridgecraft-room"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[features]
+# A relay for tests, on this computer only.
+test-relay = []
+
+[dependencies]
+base64 = "0.22"
+bridgecraft-core = { path = "../core" }
+imagesize = "0.15"
+jiff = "1"
+ring = "0.17"
+# As in the app: HTTPS, and the certificates this computer trusts.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-native-certs = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tungstenite = { version = "0.28", default-features = false, features = ["handshake"] }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+tempfile = "3"
