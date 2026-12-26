@@ -20,7 +20,7 @@ fn panels_sit_where_people_look_for_them() {
     assert!(left.x < header.x && header.x < right.x && right.y < find("Metadata").y);
     let count = find("3 items");
     assert!(count.x > left.x + 100.0 && count.x < right.x && count.y > 1000.0, "the item count belongs to the middle column");
-    assert_eq!(b.look.columns, 3);
+    assert_eq!(b.look.columns, 4);
 }
 
 #[test]

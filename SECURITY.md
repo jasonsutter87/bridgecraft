@@ -32,9 +32,10 @@ BridgeCraft is young: only the latest version and the `main` branch do. It says 
   [docs/UPDATES.md](docs/UPDATES.md) says, and, while the [street map](docs/MAP.md) is on,
   asking OpenStreetMap for squares of the area in view. Both can be off, and then there is none.
 - Installing an update that neither of our two keys signed, that is older than the copy it
-  replaces, or that leaves BridgeCraft broken.
+  replaces, or that leaves BridgeCraft broken. This is about BridgeCraft's own updates. A package
+  manager or a program that manages AppImages has its own rules.
 - BridgeCraft downloading a file that is [online only](docs/CLOUD.md) without being asked.
-- Another user of the same computer reading your library or using your window.
+- Another user of the same computer reading your library or your saved thumbnails, or using your window.
 
 Not included: what other programs running as you can do, and text in your files
 that misleads an assistant without getting past the limits above.

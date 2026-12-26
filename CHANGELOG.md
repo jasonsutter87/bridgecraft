@@ -4,6 +4,14 @@ What changes for people who use BridgeCraft, newest first.
 
 ## Not released yet
 
+- Drag a folder from the Finder or File Explorer onto the window to open it. Dropped photos open their folder and are selected in it. On Linux this doesn't work under Wayland yet
+- BridgeCraft opens where you left off: in the last folder, with the same window and thumbnail size. Thumbnails start out smaller
+- Run a Photoshop action on the selected files: make a droplet of it in Photoshop, add it with Tools > Add to or take out of "Open in", and give it your photos
+- Drag photos into your own order, or move them with Alt and the left and right arrows. It is saved in the folder the way Adobe Bridge does, and batch rename numbers files in that order
+- RAW photos show much sooner: BridgeCraft uses the picture that the camera put in the file, and keeps finished thumbnails for the next time. Tools > "Clear saved thumbnails" removes them
+- Rotate photos with [ and ], or from the Edit menu. The pixels stay as they are, and RAW files are never written to
+- Full-size review zooms: click for 100% and again for all of it, or use the wheel, a pinch, Cmd or Ctrl with + and -, or Z. Drag to move around
+- View > Timeline shows photos and videos by the day they were taken, with the years beside them to jump to
 - Tools > "Find duplicates…" shows exact copies side by side, in a folder and those inside it. You choose
   which to keep, and the others go to the Trash or Recycle Bin
 - Filter by color mode: RGB, CMYK, Grayscale and others. Assistants can filter on it too

@@ -11,6 +11,7 @@ const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 const XMP: &str = "http://ns.adobe.com/xap/1.0/";
 const DC: &str = "http://purl.org/dc/elements/1.1/";
 const EXIF: &str = "http://ns.adobe.com/exif/1.0/";
+const TIFF: &str = "http://ns.adobe.com/tiff/1.0/";
 
 pub const EMPTY: &str = "<?xpacket begin=\"\u{feff}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\"></rdf:Description></rdf:RDF></x:xmpmeta>\n<?xpacket end=\"w\"?>";
 
@@ -219,6 +220,17 @@ pub fn edit(text: &str, change: &Change) -> Result<String, String> {
     }
 
     splice(text, &gone, add)
+}
+
+/// Which way up the picture goes, 1 to 8, if the packet says so.
+pub fn orientation(text: &str) -> Option<u16> {
+    if !text.contains("Orientation") { return None }
+    let doc = parse(text).ok()?;
+    let said = descriptions(&doc).iter().find_map(|d| simple(d, TIFF, "Orientation"));
+    said?.parse().ok().filter(|o| (1..=8).contains(o))
+}
+pub fn with_orientation(text: &str, o: u16) -> Result<String, String> {
+    splice(text, &[(TIFF, "Orientation")], format!("<tiff:Orientation xmlns:tiff=\"{TIFF}\">{o}</tiff:Orientation>"))
 }
 
 /// Takes ratings, labels and keywords out, and leaves everything else.

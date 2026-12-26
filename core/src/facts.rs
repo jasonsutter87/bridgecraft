@@ -27,6 +27,8 @@ pub struct Facts {
     /// Pixels per inch, across and down.
     pub dpi: Option<[f64; 2]>,
     pub taken: Option<String>,
+    /// Quarter turns to the right that were asked for beside a RAW photo.
+    pub turn: u8,
     pub camera: Named,
     /// Title, description, creator and copyright.
     pub credits: Named,
@@ -58,6 +60,12 @@ pub fn read(path: &Path) -> Facts { read_and_place(path, true) }
 /// takes depends on whether there is one.
 pub fn read_without_place(path: &Path) -> Facts { Facts { spot: None, ..read_and_place(path, false) } }
 
+/// Which way up a RAW photo was taken, 1 to 8. None if there is no telling.
+pub(crate) fn orientation(raw: &Path) -> Option<u16> {
+    let e = tiff(BufReader::new(files::open(raw).ok()?))?;
+    Some(number(&e, Tag::Orientation).map(|o| o as u16).filter(|o| (1..=8).contains(o)).unwrap_or(1))
+}
+
 fn read_and_place(path: &Path, place: bool) -> Facts {
     let kind = Kind::of(path);
     let mut f = Facts::default();
@@ -80,6 +88,8 @@ fn read_and_place(path: &Path, place: bool) -> Facts {
         }
     }
     if let Some(e) = &exif { from_exif(e, kind, &ext_of(path), &mut f) }
+    f.turn = meta::turn::beside(path);
+    if f.turn % 2 == 1 { if let Some(s) = &mut f.size { s.reverse() } }
     let (credits, spot) = meta::credits_and_spot(path, place && f.spot.is_none());
     f.spot = f.spot.or(spot);
     for (name, value) in credits {

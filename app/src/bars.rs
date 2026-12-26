@@ -18,9 +18,11 @@ use eframe::egui::{self, vec2, Align, Button, FontId, Layout, Popup, PopupCloseB
 use std::path::Path;
 
 pub const CELLS: std::ops::RangeInclusive<f32> = 100.0..=480.0;
-const SORTS: [(SortBy, &str); 4] = [(SortBy::Name, "Name"), (SortBy::Modified, "Date modified"), (SortBy::Size, "Size"), (SortBy::Type, "Type")];
+pub const SORTS: [(SortBy, &str); 5] = [(SortBy::Manual, "Your own order"), (SortBy::Name, "Name"), (SortBy::Modified, "Date modified"), (SortBy::Size, "Size"), (SortBy::Type, "Type")];
+/// How the timeline can go.
+const TIMES: [(&str, bool); 2] = [("Newest first", false), ("Oldest first", true)];
 pub fn sort_name(by: SortBy) -> &'static str { SORTS.iter().find(|s| s.0 == by).map_or("", |s| s.1) }
-pub const VIEWS: [(View, Icon, &str); 4] = [(View::Thumbnails, Icon::Grid, "Thumbnails"), (View::Details, Icon::Details, "Details"), (View::List, Icon::List, "List"), (View::Map, Icon::Map, "Map")];
+pub const VIEWS: [(View, Icon, &str); 5] = [(View::Thumbnails, Icon::Grid, "Thumbnails"), (View::Details, Icon::Details, "Details"), (View::List, Icon::List, "List"), (View::Timeline, Icon::Timeline, "Timeline"), (View::Map, Icon::Map, "Map")];
 
 impl Bridge {
     pub fn menu_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -49,6 +51,10 @@ impl Bridge {
     fn edit_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.row(ui, acts, Command::Undo);
         ui.separator();
+        for c in [Command::TurnLeft, Command::TurnRight] { self.row(ui, acts, c) }
+        ui.separator();
+        for c in [Command::Earlier, Command::Later] { self.row(ui, acts, c) }
+        ui.separator();
         for c in [Command::SelectAll, Command::SelectNone] { self.row(ui, acts, c) }
         ui.separator();
         self.row(ui, acts, Command::Find);
@@ -56,7 +62,7 @@ impl Bridge {
 
     fn view_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         for (v, _, name) in VIEWS {
-            let can = v != View::Map || !self.at_computer();
+            let can = !matches!(v, View::Map | View::Timeline) || !self.at_computer();
             if outlined(ui, |ui| ui.add_enabled(can, egui::RadioButton::new(self.look.view == v, name))).clicked() { acts.push(Act::View(v)); ui.close() }
         }
         ui.separator();
@@ -83,11 +89,15 @@ impl Bridge {
     }
 
     fn sort_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        if self.look.view == View::Timeline {
+            for (name, on) in TIMES { if outlined(ui, |ui| ui.radio(self.files.oldest_first == on, name)).clicked() { acts.push(Act::OldestFirst(on)) } }
+            return;
+        }
         let (by, down) = self.files.sort;
         for (s, name) in SORTS { if outlined(ui, |ui| ui.radio(by == s, name)).clicked() { acts.push(Act::Sort(s, down)) } }
         ui.separator();
         let mut flip = down;
-        if outlined(ui, |ui| ui.checkbox(&mut flip, "Descending")).changed() { acts.push(Act::Sort(by, flip)) }
+        if outlined(ui, |ui| ui.add_enabled(by != SortBy::Manual, egui::Checkbox::new(&mut flip, "Descending"))).changed() { acts.push(Act::Sort(by, flip)) }
     }
 
     fn label_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -104,6 +114,8 @@ impl Bridge {
     fn tools_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.row_named(ui, acts, Command::Rename, "Batch rename…");
         self.row(ui, acts, Command::Duplicates);
+        self.row(ui, acts, Command::Droplet);
+        self.row(ui, acts, Command::ClearKept);
         ui.separator();
         ui.add_enabled_ui(self.files.has_files(), |ui| ui.menu_button("Add to collection", |ui| self.collection_menu(ui, acts)));
         self.row(ui, acts, Command::TakeOut);
@@ -155,7 +167,13 @@ impl Bridge {
         for (i, a) in self.apps.iter().enumerate() {
             if ui.button(&a.name).clicked() { acts.push(Act::OpenIn(i)); ui.close() }
         }
-        if self.apps.is_empty() { ui.weak("No Craft or Adobe apps found"); }
+        for (i, p) in self.library.droplets.iter().enumerate() {
+            let name = p.file_stem().unwrap_or_default().to_string_lossy();
+            let there = bridgecraft_core::handoff::droplet(p).is_some();
+            let r = ui.add_enabled(there, Button::new(name).truncate()).on_hover_text(p.display().to_string()).on_disabled_hover_text(format!("{} isn't there now", p.display()));
+            if r.clicked() { acts.push(Act::OpenIn(self.apps.len() + i)); ui.close() }
+        }
+        if self.apps.is_empty() && self.library.droplets.is_empty() { ui.weak("No Craft or Adobe apps found"); }
         else { ui.separator(); ui.weak("Opens every selected file"); }
     }
 
@@ -206,9 +224,17 @@ impl Bridge {
     }
 
     fn sort_controls(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        if self.look.view == View::Timeline {
+            let old = self.files.oldest_first;
+            if icon_button(ui, if old { Icon::Up } else { Icon::Down }, false, "Click to reverse").clicked() { acts.push(Act::OldestFirst(!old)) }
+            egui::ComboBox::from_id_salt("sort").width(112.0).selected_text(TIMES[old as usize].0).show_ui(ui, |ui| for (name, on) in TIMES {
+                if ui.selectable_label(old == on, name).clicked() { acts.push(Act::OldestFirst(on)) }
+            }).response.on_hover_text("Sort by date taken");
+            return;
+        }
         let (by, down) = self.files.sort;
         let (arrow, tip) = if down { (Icon::Down, "Descending. Click to reverse") } else { (Icon::Up, "Ascending. Click to reverse") };
-        if icon_button(ui, arrow, false, tip).clicked() { acts.push(Act::Sort(by, !down)) }
+        if ui.add_enabled_ui(by != SortBy::Manual, |ui| icon_button(ui, arrow, false, tip)).inner.clicked() { acts.push(Act::Sort(by, !down)) }
         egui::ComboBox::from_id_salt("sort").width(112.0).selected_text(sort_name(by)).show_ui(ui, |ui| for (s, name) in SORTS {
             if ui.selectable_label(by == s, name).clicked() { acts.push(Act::Sort(s, down)) }
         }).response.on_hover_text("Sort by");
@@ -283,7 +309,7 @@ impl Bridge {
                 ui.add_space(6.0);
             }
             for (v, what, name) in VIEWS.into_iter().rev() {
-                let can = v != View::Map || !self.at_computer();
+                let can = !matches!(v, View::Map | View::Timeline) || !self.at_computer();
                 if ui.add_enabled_ui(can, |ui| icon_button(ui, what, self.look.view == v, name)).inner.clicked() { acts.push(Act::View(v)) }
             }
             if icon_button(ui, Icon::Lines, self.look.grid_lines, "Grid lines").clicked() { self.look.grid_lines = !self.look.grid_lines }
@@ -303,7 +329,7 @@ impl Bridge {
         let mut to = self.look.cell;
         if icon_button(ui, Icon::Plus, false, "Larger").clicked() { to += STEP }
         ui.spacing_mut().slider_width = if ui.available_width() > NARROW { 80.0 } else { 50.0 };
-        ui.add(egui::Slider::new(&mut to, CELLS).show_value(false)).on_hover_text("Thumbnail size");
+        ui.add(egui::Slider::new(&mut to, CELLS).show_value(false)).on_hover_text(format!("Thumbnail size: {:.0}", to));
         if icon_button(ui, Icon::Minus, false, "Smaller").clicked() { to -= STEP }
         self.look.cell = to.clamp(*CELLS.start(), *CELLS.end());
     }
@@ -316,7 +342,8 @@ impl Bridge {
         if let Some(t) = self.download_text() { text += &format!("{t} ") }
         if !self.message.is_empty() { text += &format!("{}. ", self.message.trim_end_matches('.')) }
         text += &count(f.shown.len(), "item");
-        let hidden = f.entries.len() - f.shown.len();
+        if f.left_out > 0 { text += &format!(", {} not on the timeline", f.left_out) }
+        let hidden = f.entries.len() - f.shown.len() - f.left_out;
         if hidden > 0 { text += &format!(", {hidden} hidden by filters") }
         if !f.selected.is_empty() {
             text += &format!(", {} selected", f.selected.len());

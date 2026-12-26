@@ -1,6 +1,7 @@
 //! Where tags live: inside JPEGs and PNGs, in an `.xmp` sidecar for everything else.
 mod jpeg;
 pub(crate) mod png;
+pub mod turn;
 
 use crate::entry::{ext_of, is_raw, stamp, Stamp};
 use crate::geo::Spot;

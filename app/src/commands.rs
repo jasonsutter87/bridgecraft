@@ -2,6 +2,7 @@
 //! and what it does. Menus, buttons, keys and the shortcut window all use it.
 use crate::act::Act;
 use crate::app::{Bridge, Dialog, View};
+use crate::closeup::Zoom;
 use crate::text::keys_text;
 use crate::theme::LABELS;
 use bridgecraft_core::{discard, meta::Edit};
@@ -10,7 +11,7 @@ use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Command {
     Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys, Update, About,
-    MapIn, MapOut, MapFit, Download, Duplicates,
+    MapIn, MapOut, MapFit, Download, Duplicates, ZoomIn, ZoomOut, ZoomFull, TurnLeft, TurnRight, ClearKept, Earlier, Later, Droplet,
 }
 use Command::*;
 
@@ -25,7 +26,7 @@ pub const DIGITS: [KeyboardShortcut; 10] = [digit(Key::Num0), digit(Key::Num1), 
 
 impl Command {
     /// In the order the shortcut window lists them.
-    pub const ALL: [Command; 22] = [Open, Review, Download, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, MapIn, MapOut, MapFit, Keys, Update, About];
+    pub const ALL: [Command; 31] = [Open, Review, ZoomFull, ZoomIn, ZoomOut, TurnLeft, TurnRight, Earlier, Later, Download, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, Droplet, ClearKept, MapIn, MapOut, MapFit, Keys, Update, About];
     /// Only for the map.
     pub const MAP: [Command; 3] = [MapIn, MapOut, MapFit];
 
@@ -35,6 +36,11 @@ impl Command {
             Open => "Open", Review => "Review full size", Rename => "Rename…", Bin => return format!("Move to {}…", discard::NAME),
             NewFolder => "New folder…", Undo => "Undo rename", SelectAll => "Select all", SelectNone => "Select none", Find => "Find in this view",
             Up => "Up one folder", Back => "Back", Forward => "Forward", Refresh => "Refresh", TakeOut => "Remove from collection", Duplicates => "Find duplicates…",
+            Earlier => "Move one place earlier", Later => "Move one place later",
+            Droplet => "Add to or take out of \"Open in\"",
+            ClearKept => "Clear saved thumbnails",
+            TurnLeft => "Rotate left", TurnRight => "Rotate right",
+            ZoomFull => "In review: show at 100%, or all of it", ZoomIn => "In review: zoom in", ZoomOut => "In review: zoom out",
             MapIn => "Zoom in on the map", MapOut => "Zoom out of the map", MapFit => "Fit all photos on the map", Keys => "Keyboard shortcuts", Download => "Download…", Update => "Check for updates", About => "About BridgeCraft",
         }.into()
     }
@@ -43,13 +49,17 @@ impl Command {
         Some(match self {
             Open => plain(Key::Enter), Review => plain(Key::Space), Rename => plain(Key::F2),
             // A browser would open a private window, or load the page again.
-            NewFolder | Refresh if crate::WEB => return None,
+            NewFolder | Refresh | Earlier | Later if crate::WEB => return None,
+            Earlier => KeyboardShortcut::new(Modifiers::ALT, Key::ArrowLeft), Later => KeyboardShortcut::new(Modifiers::ALT, Key::ArrowRight),
             Bin => if cfg!(target_os = "macos") { cmd(Key::Backspace) } else { plain(Key::Delete) },
             NewFolder => KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::N),
             Undo => cmd(Key::Z), SelectAll => cmd(Key::A), Find => cmd(Key::F),
             Up => cmd(Key::ArrowUp), Back => cmd(Key::OpenBracket), Forward => cmd(Key::CloseBracket), Refresh => cmd(Key::R),
+            // Bridge uses these with Command, which here goes back and forward.
+            TurnLeft => plain(Key::OpenBracket), TurnRight => plain(Key::CloseBracket),
+            ZoomFull => plain(Key::Z), ZoomIn => digit(Key::Plus), ZoomOut => digit(Key::Minus),
             MapIn => plain(Key::Plus), MapOut => plain(Key::Minus), MapFit => plain(Key::Num0),
-            SelectNone | TakeOut | Keys | Update | About | Download | Duplicates => return None,
+            SelectNone | TakeOut | Keys | Update | About | Download | Duplicates | ClearKept | Droplet => return None,
         })
     }
 
@@ -68,6 +78,11 @@ impl Command {
             Back => b.history.can_go(false),
             Forward => b.history.can_go(true),
             TakeOut => !b.files.selected.is_empty() && matches!(b.history.place, bridgecraft_core::library::Place::Collection(_)),
+            Earlier | Later => b.can_arrange() && b.files.has_files(),
+            Droplet => b.files.current().is_some_and(|e| bridgecraft_core::handoff::droplet(&e.path).is_some()),
+            ClearKept => b.thumbs.kept.is_some(),
+            ZoomIn | ZoomOut | ZoomFull => b.can_zoom(),
+            TurnLeft | TurnRight => b.files.selection().any(|e| bridgecraft_core::meta::turn::can_turn(&e.path)),
             MapIn | MapOut | MapFit => b.look.view == View::Map && !b.review && !b.at_computer() && !b.files.shown.is_empty(),
             Find | Refresh | Keys | Update | About => true,
         }
@@ -78,6 +93,9 @@ impl Command {
             Open => Act::Open, Review => Act::Review(!b.review), Rename => Act::Ask(Dialog::Rename), Bin => Act::Ask(Dialog::Bin),
             NewFolder => Act::Ask(Dialog::NewFolder), Undo => Act::UndoRename, SelectAll => Act::SelectAll, SelectNone => Act::SelectNone,
             Find => Act::Find, Up => Act::Up, Back => Act::Back, Forward => Act::Forward, Refresh => Act::Refresh,
+            ClearKept => Act::ClearKept, Droplet => Act::Droplet, Earlier => Act::Shift(false), Later => Act::Shift(true),
+            TurnLeft => Act::Turn(false), TurnRight => Act::Turn(true),
+            ZoomFull => Act::Zoom(Zoom::Swap), ZoomIn => Act::Zoom(Zoom::In), ZoomOut => Act::Zoom(Zoom::Out),
             MapIn => Act::MapZoom(1.0), MapOut => Act::MapZoom(-1.0), MapFit => Act::MapFit,
             TakeOut => Act::TakeOut, Keys => Act::Ask(Dialog::Keys), Duplicates => Act::Ask(Dialog::Duplicates), Download => Act::Ask(Dialog::Download), Update => Act::LookForUpdates, About => Act::Ask(Dialog::About),
         }
@@ -100,7 +118,7 @@ impl Bridge {
     pub fn row(&self, ui: &mut Ui, acts: &mut Vec<Act>, c: Command) { self.row_named(ui, acts, c, &c.name()) }
     pub fn row_named(&self, ui: &mut Ui, acts: &mut Vec<Act>, c: Command, name: &str) {
         // Nothing in a page is online only.
-        if crate::WEB && matches!(c, Download | Duplicates) { return }
+        if crate::WEB && matches!(c, Download | Duplicates | ClearKept | Droplet) { return }
         item(ui, acts, c.enabled(self), name, c.shortcut(), c.act(self))
     }
 
@@ -124,6 +142,7 @@ impl Bridge {
             return;
         }
         let row = if self.review { 1 } else { self.look.columns as isize };
+        let (up, down) = if self.look.view == View::Timeline && !self.review && !self.files.selected.is_empty() { (self.timeline.steps(self.files.cursor, false), self.timeline.steps(self.files.cursor, true)) } else { (-row, row) };
         ctx.input_mut(|i| {
             for (n, s) in DIGITS.iter().enumerate() {
                 // This one fits the map.
@@ -132,14 +151,23 @@ impl Bridge {
                 if i.consume_shortcut(s) || (self.review && i.consume_key(Modifiers::NONE, s.logical_key)) { acts.push(digit_act(n)) }
             }
             if on_map { self.map_keys(i, acts) }
+            // As on the map, plus needs no Shift. Taken here, these keys don't make the whole window larger.
+            if self.can_zoom() && (i.consume_key(Modifiers::COMMAND, Key::Equals) || i.consume_key(Modifiers::NONE, Key::Equals) || i.consume_key(Modifiers::NONE, Key::Plus)) { acts.push(ZoomIn.act(self)) }
+            if self.can_zoom() && i.consume_key(Modifiers::NONE, Key::Minus) { acts.push(ZoomOut.act(self)) }
+            // One photo at a time has no folders to go back to, so there they rotate as in Bridge.
+            for (c, k) in [(TurnLeft, Key::OpenBracket), (TurnRight, Key::CloseBracket)] {
+                if self.review && i.consume_key(Modifiers::COMMAND, k) && c.enabled(self) { acts.push(c.act(self)) }
+            }
             for c in Command::ALL {
+                // Outside review these belong to the window itself.
+                if matches!(c, ZoomIn | ZoomOut) && !c.enabled(self) { continue }
                 if c.shortcut().is_some_and(|s| i.consume_shortcut(&s)) && c.enabled(self) { acts.push(c.act(self)) }
             }
             for (k, x, y) in [(Key::ArrowLeft, 1.0, 0.0), (Key::ArrowRight, -1.0, 0.0), (Key::ArrowUp, 0.0, 1.0), (Key::ArrowDown, 0.0, -1.0)] {
                 const STEP: f64 = 90.0;
                 if on_map && i.consume_key(Modifiers::NONE, k) { acts.push(Act::MapPan([x * STEP, y * STEP])) }
             }
-            for (k, by) in [(Key::ArrowLeft, -1), (Key::ArrowRight, 1), (Key::ArrowUp, -row), (Key::ArrowDown, row)] {
+            for (k, by) in [(Key::ArrowLeft, -1), (Key::ArrowRight, 1), (Key::ArrowUp, up), (Key::ArrowDown, down)] {
                 if i.consume_key(Modifiers::NONE, k) { acts.push(Act::Step(by)) }
             }
             if i.consume_key(Modifiers::NONE, Key::Escape) { acts.push(Act::Review(false)) }

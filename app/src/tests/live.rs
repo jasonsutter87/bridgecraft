@@ -106,11 +106,11 @@ fn our_own_edits_win_and_then_all_is_quiet() {
     b.act(Act::Tag(Edit::Rating(4)));
     settle(&mut b);
     // A read that began before the edit was saved, but arrives after it.
-    b.tagger.reports.tags.send(Done { path: p.clone(), ticket: 0, result: Ok(Default::default()), wrote: false, stamps: None }).unwrap();
+    b.tagger.reports.tags.send(Done { path: p.clone(), ticket: 0, result: Ok(Default::default()), did: crate::tagger::Did::Read, stamps: None }).unwrap();
     throughout(&mut b, "an old read must not undo the edit", |b| b.files.tags_of(&p).rating == 4);
     assert_eq!(shown(&mut b), before, "tagging doesn't decode the picture again");
 
-    b.tagger.reports.tags.send(Done { path: p.clone(), ticket: 0, result: Err("the disk is full".into()), wrote: true, stamps: None }).unwrap();
+    b.tagger.reports.tags.send(Done { path: p.clone(), ticket: 0, result: Err("the disk is full".into()), did: crate::tagger::Did::Tagged, stamps: None }).unwrap();
     let name = crate::text::file_name(&p);
     until(&mut b, "why it failed, without the whole path", |b| b.message == format!("Couldn't tag {name}: the disk is full"));
 

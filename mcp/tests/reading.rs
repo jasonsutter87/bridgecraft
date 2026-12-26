@@ -136,7 +136,7 @@ fn a_pipe_among_the_files_holds_nothing_up() {
 fn the_library_shows_only_what_is_allowed() {
     let p = place();
     let (a, secret) = (p.picture("a.jpg"), picture(&p.outside.join("secret.jpg")));
-    p.save(&Library { favorites: vec![p.inside.clone(), p.outside.clone()], recent: vec![p.outside.clone()], collections: [("Best".into(), vec![a.clone(), secret, p.inside.join("gone.jpg")])].into() });
+    p.save(&Library { favorites: vec![p.inside.clone(), p.outside.clone()], recent: vec![p.outside.clone()], droplets: vec![], collections: [("Best".into(), vec![a.clone(), secret, p.inside.join("gone.jpg")])].into() });
     let mut c = p.start(OLD);
     let l = c.tool("library", json!({}));
     assert_eq!(l["structuredContent"]["collections"], json!([{ "name": "Best", "files": 1, "left_out": 2 }]));

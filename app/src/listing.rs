@@ -6,6 +6,8 @@ use bridgecraft_core::entry::{self, Entry, Kind, SortBy};
 use bridgecraft_core::facts::Facts;
 use bridgecraft_core::filter::{Counts, Filter};
 use bridgecraft_core::rename::Step;
+use bridgecraft_core::arranged;
+use bridgecraft_core::timeline;
 use bridgecraft_core::xmp::Tags;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -13,7 +15,7 @@ use std::path::{Path, PathBuf};
 #[derive(Default)]
 pub struct Listing {
     pub entries: Vec<Entry>,
-    /// Indexes into `entries` that pass the filter, in order.
+    /// Indexes into `entries` that pass the filter, in order. By time, only photos and videos.
     pub shown: Vec<usize>,
     pub tags: HashMap<PathBuf, Tags>,
     pub facts: HashMap<PathBuf, Facts>,
@@ -37,6 +39,13 @@ pub struct Listing {
     /// Where a Shift-click selects from.
     anchor: usize,
     pub sort: (SortBy, bool),
+    /// The order made by dragging, if this place has one.
+    pub order: Vec<PathBuf>,
+    /// For the timeline: by when they were taken instead, and whether the oldest comes first.
+    pub by_time: bool,
+    pub oldest_first: bool,
+    /// What passes the filter and has no place on the timeline.
+    pub left_out: usize,
     pub filter: Filter,
     pub counts: Counts,
     /// Keeps the filter when the folder changes.
@@ -134,20 +143,21 @@ impl Listing {
         self.tags.clear();
         self.facts.clear();
         self.problems.clear();
+        self.order.clear();
         self.selected.clear();
         (self.cursor, self.anchor, self.from_map, self.map_trace) = (0, 0, false, false);
         if !self.keep_filter { self.filter.clear() }
     }
 
     /// Takes in what is in the place now, in any order.
-    pub fn replace(&mut self, mut entries: Vec<Entry>) {
+    pub fn replace(&mut self, entries: Vec<Entry>) {
         let here: HashSet<&PathBuf> = entries.iter().map(|e| &e.path).collect();
         self.tags.retain(|p, _| here.contains(p));
         self.facts.retain(|p, _| here.contains(p));
         self.problems.retain(|p, _| here.contains(p));
-        entry::sort(&mut entries, self.sort.0, self.sort.1);
         let at = self.marks();
         self.entries = entries;
+        self.put_in_order();
         self.version += 1;
         self.show(at);
     }
@@ -160,13 +170,47 @@ impl Listing {
         moved(&mut self.tags, steps);
         moved(&mut self.facts, steps);
         moved(&mut self.problems, steps);
+        let to: HashMap<&PathBuf, &PathBuf> = steps.iter().map(|s| (&s.from, &s.to)).collect();
+        for p in &mut self.order { if let Some(new) = to.get(p) { *p = new.to_path_buf() } }
     }
     pub fn sort_by(&mut self, by: SortBy, down: bool) {
         self.sort = (by, down);
         self.version += 1;
         let at = self.marks();
-        entry::sort(&mut self.entries, by, down);
+        self.put_in_order();
         self.show(at);
+    }
+    fn put_in_order(&mut self) {
+        // One's own order goes one way.
+        if self.sort.0 == SortBy::Manual { self.sort.1 = false; arranged::sort(&mut self.entries, &self.order) } else { entry::sort(&mut self.entries, self.sort.0, self.sort.1) }
+    }
+
+    /// Moves the selected files in front of the one at this place in the view, or behind the
+    /// last. Files that a filter hides keep their neighbours. Says whether anything moved.
+    pub fn move_to(&mut self, to: usize) -> bool {
+        let is_file = |e: &Entry| e.kind != Kind::Folder;
+        let going: Vec<PathBuf> = self.selected_files();
+        let set: HashSet<&PathBuf> = going.iter().collect();
+        let stays = |i: &usize| self.at(*i).filter(|e| is_file(e) && !set.contains(&e.path));
+        if going.is_empty() || self.by_time { return false }
+        let next = (to..self.shown.len()).find_map(|i| stays(&i)).map(|e| &e.path);
+        let before = (0..to.min(self.shown.len())).rev().find_map(|i| stays(&i)).map(|e| &e.path);
+        let now: Vec<&PathBuf> = self.entries.iter().filter(|e| is_file(e)).map(|e| &e.path).collect();
+        let mut new: Vec<&PathBuf> = now.iter().copied().filter(|p| !set.contains(p)).collect();
+        let find = |p: &PathBuf| new.iter().position(|n| *n == p);
+        let at = next.and_then(find).or(before.and_then(find).map(|i| i + 1)).unwrap_or(new.len());
+        new.splice(at..at, &going);
+        if new == now { return false }
+        self.order = new.into_iter().cloned().collect();
+        self.sort_by(SortBy::Manual, false);
+        true
+    }
+    /// The same by one place, earlier or later.
+    pub fn shift(&mut self, later: bool) -> bool {
+        let mut chosen = (0..self.shown.len()).filter(|&i| self.at(i).is_some_and(|e| e.kind != Kind::Folder && self.selected.contains(&e.path)));
+        let Some(first) = chosen.next() else { return false };
+        let to = if later { chosen.next_back().unwrap_or(first) + 2 } else { first.saturating_sub(1) };
+        self.move_to(to)
     }
     /// Ask for this after the filter changes, and after tags do, since they decide what passes.
     pub fn refilter(&mut self) { let at = self.marks(); self.show(at) }
@@ -186,6 +230,15 @@ impl Listing {
         self.facts.insert(path, facts.clone()) != Some(facts)
     }
 
+    fn order_by_time(&mut self) {
+        let all = self.shown.len();
+        let mut dated: Vec<_> = self.shown.iter().map(|&i| (i, &self.entries[i])).filter(|(_, e)| timeline::belongs(e.kind)).map(|(i, e)| (timeline::when(e, self.facts.get(&e.path)).0, i)).collect();
+        // Pictures of the same second keep the order of their names, which is how a burst went.
+        dated.sort_by(|(a, i), (b, j)| (if self.oldest_first { a.cmp(b) } else { b.cmp(a) }).then_with(|| entry::natural(&self.entries[*i].name, &self.entries[*j].name)));
+        self.shown = dated.into_iter().map(|d| d.1).collect();
+        self.left_out = all - self.shown.len();
+    }
+
     /// The files at the cursor and at the anchor, and how many that aren't hidden come
     /// before the cursor. Ask before reordering `entries`.
     fn marks(&self) -> ([Option<PathBuf>; 2], usize) {
@@ -200,6 +253,8 @@ impl Listing {
             let e = &self.entries[i];
             self.filter.allows(e, self.tags.get(&e.path).unwrap_or(&none), self.facts.get(&e.path).unwrap_or(&unread))
         }).collect();
+        self.left_out = 0;
+        if self.by_time { self.order_by_time() }
         if self.shown != before { self.version += 1 }
         let visible: HashSet<&PathBuf> = self.shown.iter().map(|&i| &self.entries[i].path).collect();
         self.selected.retain(|p| visible.contains(p));

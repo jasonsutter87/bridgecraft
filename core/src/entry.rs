@@ -215,7 +215,7 @@ pub fn list_all(dir: &Path, with_hidden: bool) -> io::Result<(Vec<Entry>, Vec<St
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum SortBy { #[default] Name, Size, Modified, Type }
+pub enum SortBy { #[default] Name, Size, Modified, Type, /** The person's own order, which only `arranged` knows. Here it is that of the names. */ Manual }
 
 /// Folders always come first; ties fall back to the name.
 pub fn sort(items: &mut [Entry], by: SortBy, descending: bool) {
@@ -224,7 +224,7 @@ pub fn sort(items: &mut [Entry], by: SortBy, descending: bool) {
         // Drives stay in the order of their letters, also while their names arrive.
         let names = if a.drive.is_some() && b.drive.is_some() { natural(&a.path.to_string_lossy(), &b.path.to_string_lossy()) } else { natural(&a.name, &b.name) };
         let key = match by {
-            SortBy::Name => names,
+            SortBy::Name | SortBy::Manual => names,
             SortBy::Size => a.size.cmp(&b.size),
             SortBy::Modified => a.modified.cmp(&b.modified),
             SortBy::Type => ext_of(&a.path).cmp(&ext_of(&b.path)),
