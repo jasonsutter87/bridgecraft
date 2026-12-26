@@ -24,10 +24,11 @@ impl Bridge {
             Dialog::Streets => "Street map".into(),
             Dialog::Keys => "Keyboard shortcuts".into(),
             Dialog::About => "About BridgeCraft".into(),
+            Dialog::Duplicates => "Find duplicates".into(),
         };
         let mut open = true;
         egui::Window::new(title).open(&mut open).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
-            ui.set_width(430.0);
+            ui.set_width(if self.forms.dialog == Dialog::Duplicates && self.duplicates.is_wide() { crate::duplicates::WIDE } else { 430.0 });
             match self.forms.dialog {
                 Dialog::Rename => self.rename_box(ui, acts),
                 Dialog::PutBack => self.put_back_box(ui, acts),
@@ -37,6 +38,7 @@ impl Bridge {
                 Dialog::Download => self.download_box(ui, acts),
                 Dialog::Streets => streets_box(ui, acts),
                 Dialog::About => about_box(ui, acts),
+                Dialog::Duplicates => self.duplicates_box(ui, acts),
                 _ => keys_box(ui),
             }
         });

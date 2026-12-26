@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 
 mod about;
 mod drives;
+mod duplicates;
 mod hidden;
 mod keys;
 mod layout;

@@ -33,6 +33,10 @@ impl Bridge {
             self.files.cursor = first;
         }
         if std::env::var_os("BRIDGECRAFT_SHOT_REVIEW").is_some() { self.review = true }
+        if std::env::var_os("BRIDGECRAFT_SHOT_DUPLICATES").is_some() && self.forms.dialog == crate::app::Dialog::None {
+            self.act(Act::Ask(crate::app::Dialog::Duplicates));
+            self.act(Act::FindDuplicates);
+        }
         if std::env::var_os("BRIDGECRAFT_SHOT_ABOUT").is_some() && self.forms.dialog == crate::app::Dialog::None {
             #[cfg(target_os = "macos")]
             crate::mac_menu::choose_about();

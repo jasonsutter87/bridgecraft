@@ -19,6 +19,8 @@ pub enum Act {
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
     Sort(SortBy, bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
+    /// Look for them, and move those that aren't kept to the trash.
+    FindDuplicates, ClearDuplicates,
     Rename, UndoRename, PutBack, KeepNames, NewFolder(String), Bin,
     Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
     /// Look for a new version now, install it, or look by itself from now on.
@@ -63,7 +65,10 @@ impl Bridge {
             Act::Ask(Dialog::Download) => self.ask_download(),
             Act::Download => self.download(),
             Act::StopDownload => self.stop_download(),
-            Act::Ask(d) => { self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
+            Act::Ask(Dialog::Duplicates) => self.ask_duplicates(),
+            Act::FindDuplicates => self.find_duplicates(),
+            Act::ClearDuplicates => self.clear_duplicates(),
+            Act::Ask(d) => { self.leave_duplicates(); self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
             Act::Find => self.forms.find = true,
             Act::View(View::Map) if self.at_computer() => {}
             Act::View(v) => { (self.look.view, self.look.reveal) = (v, true); self.remote.moved_on() }
