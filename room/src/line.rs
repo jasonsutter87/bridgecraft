@@ -1,7 +1,8 @@
 //! The connection to the relay: ours over TLS, or one on this computer. Nowhere else.
+use crate::wire::MOST_FRAME;
 use rustls::{pki_types::ServerName, ClientConfig, ClientConnection, RootCertStore, StreamOwned};
 use std::{io::{ErrorKind, Read, Write}, net::{TcpStream, ToSocketAddrs}, sync::Arc, time::{Duration, Instant}};
-use tungstenite::{client::client, Error, Message, WebSocket};
+use tungstenite::{client::client_with_config, protocol::WebSocketConfig, Error, Message, WebSocket};
 
 /// partyparrot on Cloudflare's free plan, which SketchCraft uses as well.
 const OURS: &str = "partyparrot.jasonsutter87.workers.dev";
@@ -67,7 +68,9 @@ impl Line {
         let handle = tcp.try_clone().map_err(broken)?;
         let stream: Box<dyn Stream> = if relay == Relay::Ours { Box::new(tls(host, tcp)?) } else { Box::new(tcp) };
         let url = if relay == Relay::Ours { format!("{scheme}://{host}/p/{room}") } else { format!("{scheme}://{host}:{port}/p/{room}") };
-        let (socket, _) = client(url, stream).map_err(broken)?;
+        // The relay lets nothing longer through, so it has no reason to send it.
+        let config = WebSocketConfig::default().max_message_size(Some(MOST_FRAME)).max_frame_size(Some(MOST_FRAME));
+        let (socket, _) = client_with_config(url, stream, Some(config)).map_err(broken)?;
         handle.set_read_timeout(Some(WAIT)).map_err(broken)?;
         let now = Instant::now();
         let mut line = Line { socket, left: AT_ONCE, since: now, heard: now, asked: now, sent: (0, 0) };

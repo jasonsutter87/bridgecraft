@@ -1,5 +1,5 @@
 //! The side with the photos. It never writes to a file: saving stars is up to the app.
-use crate::{clean, copies::Copies, keys::Keys, messages::{Part, ToGuest, ToHost}, wire::{self, Pen, MOST_PLAIN}, MOST_CHAT, MOST_ITEMS, MOST_NAME, MOST_PERSON, MOST_STARS};
+use crate::{clean, copies::Copies, guest::named, keys::Keys, messages::{Part, ToGuest, ToHost}, wire::{self, Pen, MOST_PLAIN}, MOST_CHAT, MOST_ITEMS, MOST_PERSON, MOST_STARS};
 use std::{collections::VecDeque, path::PathBuf};
 
 /// Messages with pictures on their way at once. The relay hangs up on a guest who falls 1 MB behind.
@@ -37,7 +37,7 @@ impl Host {
     /// The photos, with the stars they have now.
     pub fn new(keys: Keys, name: &str, photos: &[(PathBuf, u8)]) -> Host {
         let items = photos.iter().take(MOST_ITEMS).map(|(p, stars)| Item {
-            name: clean(&p.file_name().unwrap_or_default().to_string_lossy(), MOST_NAME), path: p.clone(), mine: (*stars).min(MOST_STARS), theirs: 0 }).collect::<Vec<_>>();
+            name: named(&p.file_name().unwrap_or_default().to_string_lossy()), path: p.clone(), mine: (*stars).min(MOST_STARS), theirs: 0 }).collect::<Vec<_>>();
         Host { pen: Pen::new(&keys.room), keys, name: clean(name, MOST_PERSON), next_small: items.len(), items, copies: Copies::new(), guest: None, guest_at: String::new(), guest_name: String::new(), heard: 0, tries: 0, open: false, call: false, have: vec![],
             left: vec![], round: 0, say: VecDeque::new(), large: VecDeque::new(), ready: VecDeque::new(), sent: 0, got: 0, chat: vec![], said: vec![], heard_chat: 0, refuse: false }
     }

@@ -508,3 +508,15 @@ fn a_picture_asked_for_under_the_old_choice_is_not_sent() {
     while !asking.is_finished() { r.step() }
     assert!(asking.join().unwrap().is_err());
 }
+
+#[test]
+fn a_room_with_a_friend_is_out_of_sight() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    assert!(r.ask(Request::State).is_ok());
+    r.b.together.relay = bridgecraft_room::line::Relay::Here(1);
+    r.b.act(Act::StartRoom);
+    for q in [Request::State, Request::Picture] { assert!(r.ask(q).unwrap_err().contains("with a friend")) }
+    r.b.act(Act::LeaveRoom(true));
+    assert!(r.ask(Request::State).is_ok());
+}

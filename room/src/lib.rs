@@ -15,6 +15,8 @@ pub mod wire;
 pub const MOST_ITEMS: usize = 2000;
 /// Most bytes of one picture, on either side.
 pub const MOST_PICTURE: usize = 700_000;
+/// The same for the small ones, which a guest keeps for all photos at once.
+pub const MOST_SMALL: usize = 40_000;
 pub const MOST_STARS: u8 = 5;
 pub const MOST_PERSON: usize = 24;
 const MOST_NAME: usize = 120;

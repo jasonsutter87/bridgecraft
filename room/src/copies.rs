@@ -1,9 +1,9 @@
 //! Makes the small copies away from the conversation: a RAW photo can take seconds.
-use crate::MOST_PICTURE;
+use crate::{MOST_PICTURE, MOST_SMALL};
 use bridgecraft_core::{files, icons::Session, pictures::{self, Ours}};
 use std::{io::BufReader, path::{Path, PathBuf}, sync::mpsc, thread};
 
-const SMALL: (u32, usize) = (320, 40_000);
+const SMALL: (u32, usize) = (320, MOST_SMALL);
 const LARGE: (u32, usize) = (1600, MOST_PICTURE);
 
 pub struct Made { pub round: u32, pub item: usize, pub large: bool, pub bytes: Option<Vec<u8>> }

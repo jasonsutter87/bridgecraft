@@ -1,5 +1,5 @@
 //! The side that was invited. Nothing it is told is trusted: numbers are checked before use.
-use crate::{clean, keys::Keys, messages::{ToGuest, ToHost}, wire::{self, Pen}, MOST_CHAT, MOST_ITEMS, MOST_NAME, MOST_PERSON, MOST_PICTURE, MOST_STARS};
+use crate::{clean, keys::Keys, messages::{ToGuest, ToHost}, wire::{self, Pen}, MOST_CHAT, MOST_ITEMS, MOST_NAME, MOST_PERSON, MOST_PICTURE, MOST_SMALL, MOST_STARS};
 use std::collections::VecDeque;
 
 /// Say so after this many messages with pictures.
@@ -28,6 +28,9 @@ pub struct Guest {
     /// Whether the host said it, and what. Ours are also kept to be sent again.
     pub chat: Vec<(bool, String)>, said: Vec<String>, heard_chat: usize, pub full: bool, pub over: bool,
 }
+
+/// An empty name would mean that it is still to come.
+pub(crate) fn named(name: &str) -> String { let n = clean(name, MOST_NAME); if n.is_empty() { "photo".into() } else { n } }
 
 impl Guest {
     pub fn new(keys: Keys, name: &str) -> Guest {
@@ -84,7 +87,7 @@ impl Guest {
                 if seen.name.is_empty() { seen.mine = mine.min(MOST_STARS) }
                 // Given while there was no connection.
                 else if seen.mine != mine { self.say.push_back(ToHost::Stars { item: from + n, stars: seen.mine }) }
-                seen.name = clean(&name, MOST_NAME);
+                seen.name = named(&name);
             },
             ToGuest::Pictures(parts) => {
                 self.got += 1;
@@ -93,9 +96,11 @@ impl Guest {
                     let Some((bytes, after)) = rest.split_at_checked(p.len) else { return };
                     rest = after;
                     let Some(seen) = self.items.get_mut(p.item) else { continue };
-                    let pic = if p.large { &mut seen.large } else { &mut seen.small };
+                    // Only what was asked for, and once. Else a host could fill this computer's memory.
+                    if if p.large { !seen.wanted } else { seen.small.is_here() } { continue }
+                    let (pic, most) = if p.large { (&mut seen.large, MOST_PICTURE) } else { (&mut seen.small, MOST_SMALL) };
                     if p.at == 0 { *pic = Picture { bytes: vec![], total: p.total, had: false } }
-                    if p.total <= MOST_PICTURE && p.total == pic.total && p.at == pic.bytes.len() && p.at.checked_add(p.len).is_some_and(|end| end <= p.total) { pic.bytes.extend(bytes) }
+                    if p.total <= most && p.total == pic.total && p.at == pic.bytes.len() && p.at.checked_add(p.len).is_some_and(|end| end <= p.total) { pic.bytes.extend(bytes) }
                     if p.large && seen.large.is_here() { seen.wanted = false }
                 }
             }

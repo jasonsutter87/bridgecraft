@@ -225,3 +225,33 @@ fn codes() {
     assert_eq!(tidy(&format!(" {}-{} ", c[..4].to_lowercase(), &c[4..])), Some(c.clone()));
     assert!(tidy(&c[1..]).is_none() && tidy("O0O0O0O0O0O0").is_none());
 }
+
+#[test]
+fn a_host_cannot_fill_the_guests_memory() {
+    use bridgecraft_room::{messages::Part, MOST_SMALL};
+    let code = new_code();
+    let keys = Keys::of(&code).unwrap();
+    let mut g = Guest::new(Keys::of(&code).unwrap(), "Ben");
+    g.hello();
+    let mut pen = Pen::new(&keys.room);
+    pen.hello();
+    let mut tell = |g: &mut Guest, m: ToGuest, blob: &[u8]| g.take(&pen.seal(&keys.host, &m, blob));
+    let part = |large, total| ToGuest::Pictures(vec![Part { item: 0, large, at: 0, len: 100, total }]);
+    tell(&mut g, ToGuest::Welcome { host: "Mallory".into(), items: 1, tries: 1, chat: 0 }, &[]);
+    tell(&mut g, ToGuest::Items { from: 0, items: vec![("\u{200b}\u{202e}".into(), 0, 0)] }, &[]);
+    assert_eq!(g.items[0].name, "photo", "a name of nothing doesn't keep the guest waiting");
+    tell(&mut g, part(true, 100), &[1; 100]);
+    assert!(g.items[0].large.whole().is_none(), "nobody asked for it");
+    g.look_closer(0);
+    tell(&mut g, part(true, 100), &[1; 100]);
+    assert_eq!(g.items[0].large.collect().unwrap(), [1; 100]);
+    tell(&mut g, part(true, 100), &[2; 100]);
+    assert!(g.items[0].large.whole().is_none(), "nor for a second one");
+    tell(&mut g, part(false, MOST_SMALL + 1), &[3; 100]);
+    tell(&mut g, ToGuest::Pictures(vec![Part { item: 0, large: false, at: 100, len: 100, total: MOST_SMALL + 1 }]), &[3; 100]);
+    assert!(g.items[0].small.whole().is_none());
+    tell(&mut g, part(false, 100), &[4; 100]);
+    assert_eq!(g.items[0].small.collect().unwrap(), [4; 100]);
+    tell(&mut g, part(false, 100), &[5; 100]);
+    assert!(g.items[0].small.whole().is_none(), "it has that one");
+}
