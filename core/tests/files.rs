@@ -137,7 +137,7 @@ fn filters_count_and_combine() {
     let entries = entry::scan(&d).unwrap();
     let tag = |rating, label: &str, word: &str| Tags { rating, label: label.into(), keywords: vec![word.into()] };
     let tags = HashMap::from([(d.join("a.png"), tag(4, "Red", "sea")), (d.join("c.docx"), tag(-1, "Red", "land"))]);
-    let facts = HashMap::from([(d.join("a.png"), Facts { size: Some([400, 600]), credits: vec![("Copyright", "Ann".into())], ..Default::default() })]);
+    let facts = HashMap::from([(d.join("a.png"), Facts { size: Some([400, 600]), credits: vec![("Copyright", "Ann".into())], mode: Some("CMYK"), ..Default::default() })]);
     let shown = |f: &Filter| entries.iter().filter(|e| f.allows(e, tags.get(&e.path).unwrap_or(&Tags::default()), facts.get(&e.path).unwrap_or(&Facts::default()))).map(|e| e.name.clone()).collect::<Vec<_>>();
     let text = |v: &[(&str, usize)]| v.iter().map(|(a, n)| (a.to_string(), *n)).collect::<Vec<_>>();
 
@@ -150,6 +150,8 @@ fn filters_count_and_combine() {
 
     assert_eq!(counts[&Facet::Orientation], text(&[("Portrait", 1)]));
     assert_eq!((&counts[&Facet::Aspect], &counts[&Facet::Copyright]), (&text(&[("3:2", 1)]), &text(&[("Ann", 1)])));
+    assert_eq!(counts[&Facet::Mode], text(&[("", 1), ("CMYK", 1)]), "a picture whose mode isn't known is counted, a document has none");
+    for (mode, name) in [("CMYK", "a.png"), ("", "b.png")] { f.toggle(Facet::Mode, mode); assert_eq!(shown(&f), [name]); f.toggle(Facet::Mode, mode) }
     f.toggle(Facet::Aspect, "3:2");
     assert_eq!(shown(&f), ["a.png"]);
     f.toggle(Facet::Aspect, "3:2");
