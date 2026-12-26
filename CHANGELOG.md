@@ -30,6 +30,7 @@ What changes for people who use BridgeCraft, newest first.
 - Mac: "Open in" FilmCraft opens it with your files
 - Windows: the list of installed apps shows BridgeCraft's version
 - Linux: AppImage managers can find new versions, and fetch only what changed
+- Windows: an assistant's change to a photo could fail if BridgeCraft was saving the same photo at that moment
 
 ### Security review
 

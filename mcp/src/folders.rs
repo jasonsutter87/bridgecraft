@@ -120,7 +120,17 @@ fn resolve(path: &Path) -> Option<PathBuf> {
     if !cfg!(windows) { return Some(real) }
     // Windows answers `\\?\C:\...`. The library and other apps use the plain form.
     let plain = real.to_str()?.strip_prefix(r"\\?\").filter(|p| is_drive_path(p)).map(PathBuf::from)?;
+    if is_passing(path, &plain) { return None }
     (fs::canonicalize(&plain).ok()? == real).then_some(plain)
+}
+
+/// Whether this is the name that Windows gives a file for a moment while another one takes its
+/// place: `a.jpg~RF1b2c.TMP`. It is gone right after, so whoever asked has to look again.
+fn is_passing(asked: &Path, real: &Path) -> bool {
+    let name = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let real = name(real);
+    let number = real.strip_suffix(".tmp").and_then(|n| n.rsplit_once("~rf")).map(|(_, n)| n);
+    name(asked) != real && number.is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 fn has_hidden(root: &Path, rest: &Path) -> bool {
@@ -172,6 +182,15 @@ mod tests {
         (Place { _keep: keep, root, allowed }, folders)
     }
     
+    #[test]
+    fn a_name_that_windows_gives_for_a_moment_is_not_taken_for_the_file() {
+        let is = |asked: &str, real: &str| is_passing(Path::new(asked), Path::new(real));
+        assert!(is("8.jpg", "8.jpg~RF8dfe9.TMP"));
+        // Someone's own file with such a name is what they asked for.
+        assert!(!is("8.jpg~RF8dfe9.TMP", "8.jpg~RF8dfe9.TMP") && !is("8.JPG~rf8dfe9.tmp", "8.jpg~RF8dfe9.TMP"));
+        for other in ["8.jpg", "8.tmp", "8.jpg~RF.TMP", "8.jpg~RFxyz.TMP", "8.jpg~RF8dfe9.jpg"] { assert!(!is("short~1.jpg", other), "{other}") }
+    }
+
     #[test]
     fn only_what_is_inside_is_found() {
         let (p, f) = place();
