@@ -112,7 +112,7 @@ pub enum View { Thumbnails, Details, List, Map, Timeline }
 
 /// What a place shows: all of a folder, or the files a collection points at.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Source { Folder(PathBuf), Files(Vec<PathBuf>) }
+pub enum Source { Folder(PathBuf), Files(Vec<PathBuf>), /** A folder with the files of all folders inside it. */ Deep(PathBuf) }
 
 impl Place {
     /// Nothing for the computer. Its drives come from `drives`, and only to the window.
@@ -137,6 +137,7 @@ impl Source {
     pub fn list(&self, with_hidden: bool) -> io::Result<Vec<Entry>> {
         match self {
             Source::Folder(p) => entry::list(p, with_hidden),
+            Source::Deep(p) => crate::deep::list(p, with_hidden, &Default::default(), |_| {}),
             Source::Files(files) => Ok(files.iter().filter_map(|p| entry::load(p)).filter(|e| with_hidden || !e.hidden).collect()),
         }
     }

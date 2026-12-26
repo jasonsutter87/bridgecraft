@@ -72,6 +72,8 @@ impl Bridge {
         if outlined(ui, |ui| ui.checkbox(&mut sharp, "Sharp thumbnails")).changed() { self.look.thumb = if sharp { SHARP } else { THUMB } }
         let mut hidden = self.look.hidden_files;
         if outlined(ui, |ui| ui.checkbox(&mut hidden, "Show hidden files")).changed() { acts.push(Act::Hidden(hidden)) }
+        let mut inside = self.inside;
+        if outlined(ui, |ui| ui.add_enabled(self.in_folder(), egui::Checkbox::new(&mut inside, "Show files of subfolders"))).changed() { acts.push(Act::Inside(inside)); ui.close() }
         ui.menu_button("Sort by", |ui| self.sort_menu(ui, acts));
         if self.look.view == View::Map {
             ui.separator();
@@ -278,6 +280,7 @@ impl Bridge {
         const MENU: f32 = 34.0;
         const ARROW: f32 = 16.0;
         paint_icon(ui, what);
+        if self.inside && ui.button(RichText::new("With subfolders").color(color::GOLD)).on_hover_text("Files of all folders inside this one are shown. Click to show only its own").clicked() { acts.push(Act::Inside(false)) }
         let root = p.and_then(|p| self.drives.root_of(p));
         let mut parts: Vec<Place> = p.into_iter().flat_map(Path::ancestors).take_while(|a| root.as_ref().is_none_or(|r| a.starts_with(r))).map(|a| Place::Folder(a.into())).collect();
         parts.push(Place::Computer);
@@ -324,6 +327,7 @@ impl Bridge {
             ui.add_enabled_ui(!matches!(self.look.view, View::List | View::Map), |ui| self.size_controls(ui));
             ui.add_space(6.0);
             if self.fetching.is_some() && icon_button(ui, Icon::Clear, false, "Stop downloading").clicked() { acts.push(Act::StopDownload) }
+            if self.walked().is_some() && icon_button(ui, Icon::Clear, false, "Stop reading folders").clicked() { acts.push(Act::StopReading) }
             if self.moving.is_busy() && icon_button(ui, Icon::Clear, false, "Stop moving files").clicked() { acts.push(Act::StopMoving) }
             self.update_button(ui, acts);
             let text = RichText::new(self.status_text()).font(FontId::proportional(13.0));
@@ -348,6 +352,7 @@ impl Bridge {
         // What matters most comes first, so that a narrow window doesn't cut it off.
         let mut text = if self.remote.is_on() { "Assistants allowed. ".to_owned() } else { String::new() };
         if let Some(t) = self.download_text() { text += &format!("{t} ") }
+        if let Some(n) = self.walked() { text += &format!("Reading folders: {} so far. ", count(n, "file")) }
         if let Some(t) = self.moving.text() { text += &format!("{t} ") }
         if !self.message.is_empty() { text += &format!("{}. ", self.message.trim_end_matches('.')) }
         text += &count(f.shown.len(), "item");

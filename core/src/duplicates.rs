@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 
 /// Folders that belong to an app and look like one file to people. Taking a file out would break them.
-const PACKAGES: &[&str] = &["photoslibrary", "photolibrary", "migratedphotolibrary", "aplibrary", "lrdata", "lrlibrary", "cocatalog", "cosessiondb", "imovielibrary", "fcpbundle", "tvlibrary", "musiclibrary", "app", "bundle", "framework"];
+pub(crate) const PACKAGES: &[&str] = &["photoslibrary", "photolibrary", "migratedphotolibrary", "aplibrary", "lrdata", "lrlibrary", "cocatalog", "cosessiondb", "imovielibrary", "fcpbundle", "tvlibrary", "musiclibrary", "app", "bundle", "framework"];
 const PIECE: usize = 256 * 1024;
 
 #[derive(Clone, Debug)]

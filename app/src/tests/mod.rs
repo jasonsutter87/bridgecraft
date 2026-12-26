@@ -30,6 +30,7 @@ mod online;
 mod remote;
 mod review;
 mod selection;
+mod inside;
 mod share;
 mod sidebar;
 mod streets;

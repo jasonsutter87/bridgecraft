@@ -230,6 +230,8 @@ pub fn sort(items: &mut [Entry], by: SortBy, descending: bool) {
             SortBy::Type => ext_of(&a.path).cmp(&ext_of(&b.path)),
         };
         folders.then(if descending { key.reverse() } else { key }).then(names)
+            // Files of several folders can have one name, and mustn't change places by themselves.
+            .then_with(|| a.path.cmp(&b.path))
     });
 }
 

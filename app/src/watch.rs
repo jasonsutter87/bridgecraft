@@ -16,6 +16,8 @@ const BETWEEN: Duration = Duration::from_millis(800);
 /// After a slow check, rest this many times as long as it took.
 const REST: u32 = 10;
 const LONGEST_REST: Duration = Duration::from_secs(30);
+/// Going through a whole tree is more work for the disk.
+const LONGEST_REST_DEEP: Duration = Duration::from_secs(600);
 /// A check that takes longer than this may never end, so the next place doesn't wait for it.
 const STUCK: Duration = Duration::from_secs(1);
 /// How often to retry a file that stays unreadable and doesn't change.
@@ -119,7 +121,8 @@ fn watching(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Rep
                 *busy.lock().unwrap() = Some(start);
                 if let Some(w) = &mut watched { w.check(&news, &reports, &latest) }
                 *busy.lock().unwrap() = None;
-                next = Instant::now() + (start.elapsed() * REST).clamp(BETWEEN, LONGEST_REST);
+                let longest = if watched.as_ref().is_some_and(|w| matches!(w.source, Source::Deep(_))) { LONGEST_REST_DEEP } else { LONGEST_REST };
+                next = Instant::now() + (start.elapsed() * REST).clamp(BETWEEN, longest);
             }
         }
         Next::Again

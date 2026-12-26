@@ -32,7 +32,7 @@ pub enum Act {
     SaveClean,
     /// Adds an app to "Open in", or takes it out.
     SwitchApp(PathBuf),
-    Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
+    Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), /** Files of the folders inside too. */ Inside(bool), StopReading, Assistants(bool), Locations(Locations), Streets(bool),
     StartRoom, JoinRoom,
     /// Whether stars that aren't saved may be lost.
     LeaveRoom(bool), SaveRoomStars,
@@ -93,6 +93,8 @@ impl Bridge {
             Act::OldestFirst(on) => { self.files.oldest_first = on; self.files.refilter(); self.look.reveal = !self.files.selected.is_empty(); if !self.look.reveal { self.timeline.leave() } }
             Act::View(v) => { self.set_view(v); self.look.reveal = v != View::Timeline || !self.files.selected.is_empty(); self.remote.moved_on() }
             Act::Hidden(on) => self.show_hidden(on),
+            Act::Inside(on) => self.show_inside(on),
+            Act::StopReading => self.stop_walk(),
             Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
             Act::StartRoom => self.start_room(),
             Act::JoinRoom => self.join_room(),
@@ -158,8 +160,10 @@ impl Bridge {
     /// Files that are online only stay as they are: they may have tags we can't see.
     fn tag(&mut self, edit: Edit) { for p in self.writable("tagged", |_| true) { self.tagger.edit(p, edit.clone()) } }
 
-    /// Where the files can be put in one's own order: not on the map or the timeline, which have their own.
-    pub fn can_arrange(&self) -> bool { !self.review && !self.at_computer() && self.opening.is_none() && !matches!(self.look.view, View::Map | View::Timeline) }
+    /// Where the files can be put in one's own order. That belongs to one folder or collection.
+    pub fn can_arrange(&self) -> bool { self.can_drag() && !self.inside }
+    /// Not on the map or the timeline, which have an order of their own.
+    pub fn can_drag(&self) -> bool { !self.review && !self.at_computer() && self.opening.is_none() && !matches!(self.look.view, View::Map | View::Timeline) }
 
     /// Saves the order that was just made.
     fn arranged(&mut self) {
