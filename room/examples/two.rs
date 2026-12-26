@@ -9,7 +9,7 @@ fn main() -> Result<(), String> {
     let relay = if relay == "ours" { Relay::Ours } else { Relay::Here(relay.parse().map_err(|_| "not a port")?) };
     let still = Duration::from_secs(rest.first().and_then(|s| s.parse().ok()).unwrap_or(0));
     let mut photos: Vec<(PathBuf, u8)> = std::fs::read_dir(folder).map_err(|e| e.to_string())?.flatten().map(|e| (e.path(), 0))
-        .filter(|(p, _)| p.extension().is_some_and(|x| ["jpg", "webp", "heic", "psd"].iter().any(|e| x.eq_ignore_ascii_case(e)))).collect();
+        .filter(|(p, _)| p.extension().is_some_and(|x| ["jpg", "webp", "heic", "psd", "dng", "cr2", "cr3", "nef", "arw", "raf"].iter().any(|e| x.eq_ignore_ascii_case(e)))).collect();
     photos.sort();
     let code = new_code();
     let mut host = Host::new(Keys::of(&code).ok_or("code")?, "Host", &photos);
