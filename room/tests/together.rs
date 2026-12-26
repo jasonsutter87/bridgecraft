@@ -1,0 +1,142 @@
+//! Two sides and a relay that is only a loop, so the rules can be tried without a network.
+use bridgecraft_core::meta;
+use bridgecraft_room::{guest::Guest, host::Host, keys::{new_code, tidy, Keys}, messages::{ToGuest, ToHost}, wire::{self, Pen, MOST_FRAME}};
+use std::path::{Path, PathBuf};
+
+fn photos(dir: &Path, n: usize) -> Vec<PathBuf> {
+    (0..n).map(|i| {
+        let p = dir.join(format!("secret-client-{i}.jpg"));
+        image::RgbImage::from_fn(900, 600, |x, y| image::Rgb([(x * 7 + i as u32) as u8, (y * 5) as u8, (x * y) as u8])).save(&p).unwrap();
+        p
+    }).collect()
+}
+
+/// Everything that went over the wire.
+fn talk(h: &mut Host, g: &mut Guest) -> Vec<String> {
+    let mut all = vec![];
+    loop {
+        let (a, b) = (h.next_frame(), g.next_frame());
+        if a.is_none() && b.is_none() { return all }
+        if let Some(f) = a { g.take(&f); all.push(f) }
+        if let Some(f) = b { h.take(&f); all.push(f) }
+    }
+}
+
+fn pair(photos: &[PathBuf]) -> (String, Host, Guest) {
+    let code = new_code();
+    let (h, g) = (Host::new(Keys::of(&code).unwrap(), "Annabelle", photos), Guest::new(Keys::of(&code).unwrap(), "Ben"));
+    assert_eq!(h.room(), g.room());
+    (code, h, g)
+}
+
+#[test]
+fn two_people_pick_photos() {
+    let dir = tempfile::tempdir().unwrap();
+    let files = photos(dir.path(), 5);
+    let before = std::fs::read(&files[1]).unwrap();
+    let (_, mut h, mut g) = pair(&files);
+    g.join();
+    let mut wire = talk(&mut h, &mut g);
+    assert_eq!((g.host_name.as_str(), h.guest_name.as_str(), g.items.len()), ("Annabelle", "Ben", 5));
+    for (i, seen) in g.items.iter().enumerate() {
+        assert_eq!(seen.name, format!("secret-client-{i}.jpg"));
+        let img = image::load_from_memory(seen.small.whole().unwrap()).unwrap();
+        assert!(img.width() <= 320 && img.width() > 100);
+    }
+    g.look_closer(2);
+    h.give_stars(1, 5); h.give_stars(2, 4); g.give_stars(1, 4); g.give_stars(3, 5);
+    g.write("the second one!"); h.write("yes\u{202e}\n");
+    wire.extend(talk(&mut h, &mut g));
+    assert_eq!(image::load_from_memory(g.items[2].large.whole().unwrap()).unwrap().width(), 900);
+    assert_eq!(h.both(4), [1]);
+    assert_eq!((g.items[1].theirs, h.items()[3].theirs), (5, 5));
+    // Both wrote before either had arrived, so each sees their own line first.
+    let (ann, ben) = ((true, "yes".to_owned()), (false, "the second one!".to_owned()));
+    assert_eq!((&h.chat, &g.chat), (&vec![ann.clone(), ben.clone()], &vec![ben, ann]));
+    for f in &wire {
+        assert!(f.len() <= MOST_FRAME, "{}", f.len());
+        // Long enough not to turn up by chance in what is sealed.
+        for word in ["secret-client", "Annabelle", "the second"] { assert!(!f.contains(word), "{word}") }
+    }
+    // Nothing is written until the host says so, and then it is the host's stars.
+    assert_eq!(std::fs::read(&files[1]).unwrap(), before);
+    h.save(1).unwrap();
+    assert_eq!(meta::read(&files[1]).unwrap().rating, 5);
+}
+
+#[test]
+fn places_stay_at_home() {
+    let dir = tempfile::tempdir().unwrap();
+    let p = photos(dir.path(), 1).remove(0);
+    // An Exif block, as a camera writes one.
+    let mut b = std::fs::read(&p).unwrap();
+    let exif = b"Exif\0\0MM\0*\0\0\0\x08\0\0GPS-MARKER";
+    let mut seg = vec![0xff, 0xe1]; seg.extend((exif.len() as u16 + 2).to_be_bytes()); seg.extend(exif);
+    b.splice(2..2, seg);
+    std::fs::write(&p, b).unwrap();
+    let (_, mut h, mut g) = pair(&[p]);
+    g.join(); talk(&mut h, &mut g); g.look_closer(0); talk(&mut h, &mut g);
+    for jpeg in [g.items[0].small.whole().unwrap(), g.items[0].large.whole().unwrap()] {
+        assert!(!jpeg.windows(4).any(|w| w == b"Exif" || w == b"GPS-"));
+    }
+}
+
+#[test]
+fn a_third_person_and_old_or_changed_messages_are_ignored() {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, mut h, mut g) = pair(&photos(dir.path(), 2));
+    g.join(); talk(&mut h, &mut g);
+    g.give_stars(0, 3);
+    let old = g.next_frame().unwrap(); h.take(&old);
+    g.give_stars(0, 1);
+    talk(&mut h, &mut g);
+    h.take(&old);
+    assert_eq!(h.items()[0].theirs, 1, "an old message was played again");
+
+    g.give_stars(0, 5);
+    let f = g.next_frame().unwrap();
+    let mut v: serde_json::Value = serde_json::from_str(&f).unwrap();
+    let value = v["payload"]["value"].as_str().unwrap().to_owned();
+    let flipped = if value.as_bytes()[40] == b'A' { "B" } else { "A" };
+    v["payload"]["value"] = format!("{}{flipped}{}", &value[..40], &value[41..]).into();
+    h.take(&v.to_string());
+    let mut other = serde_json::from_str::<serde_json::Value>(&f).unwrap();
+    other["from"] = "0".repeat(26).into();
+    h.take(&other.to_string());
+    assert_eq!(h.items()[0].theirs, 1);
+
+    let mut third = Guest::new(Keys::of(&code).unwrap(), "Eve");
+    third.join(); h.take(&third.next_frame().unwrap());
+    let no = h.next_frame().unwrap();
+    third.take(&no); g.take(&no);
+    assert!(third.full && !third.joined() && !g.full);
+
+    // Another code opens nothing, even in the same room.
+    let wrong = Keys::of(&new_code()).unwrap();
+    assert!(wire::open::<ToHost>(g.room(), &wrong.guest, &f).is_none());
+    // And what a guest writes is never taken for the host's.
+    let k = Keys::of(&code).unwrap();
+    let forged = Pen::new(&k.room).seal(&k.guest, &ToGuest::Full, &[]);
+    assert!(wire::open::<ToGuest>(&k.room, &k.host, &forged).is_none());
+}
+
+#[test]
+fn nonsense_does_no_harm() {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, mut h, mut g) = pair(&photos(dir.path(), 1));
+    g.join(); talk(&mut h, &mut g);
+    g.give_stars(9, 5); g.give_stars(0, 9); g.look_closer(9);
+    assert!(g.next_frame().is_none());
+    for f in ["", "{}", "[]", "null", r#"{"type":"nudge"}"#] { h.take(f); g.take(f) }
+    let k = Keys::of(&code).unwrap();
+    let sealed = Pen::new(&k.room).seal(&k.guest, &ToHost::Stars { item: usize::MAX, stars: 255 }, &[]);
+    h.take(&sealed);
+    assert_eq!(h.items()[0].theirs, 0);
+}
+
+#[test]
+fn codes() {
+    let c = new_code();
+    assert_eq!(tidy(&format!(" {}-{} ", c[..4].to_lowercase(), &c[4..])), Some(c.clone()));
+    assert!(tidy(&c[1..]).is_none() && tidy("O0O0O0O0O0O0").is_none());
+}
