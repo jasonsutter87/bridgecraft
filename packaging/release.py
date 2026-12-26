@@ -33,7 +33,7 @@ def expected(v):
     """The files that each job hands over."""
     names = {"files-mac": ["mac-universal.dmg", "mac-universal.update.tar.gz"],
              "files-windows": ["windows-x64-setup.exe", "windows-x64-portable.zip", "windows-x64.update.tar.gz"],
-             **{f"files-linux-{cpu}": [f"linux-{cpu}.{kind}" for kind in ("AppImage", "deb", "rpm")] for cpu in ("x64", "arm64")}}
+             **{f"files-linux-{cpu}": [f"linux-{cpu}.{kind}" for kind in ("AppImage", "AppImage.zsync", "deb", "rpm")] for cpu in ("x64", "arm64")}}
     return {job: {f"BridgeCraft-{v}-{n}" for n in files} for job, files in names.items()}
 
 

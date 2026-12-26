@@ -8,6 +8,7 @@ What changes for people who use BridgeCraft, newest first.
 - Rename has buttons that add a number or the current name
 - Mac: "Open in" FilmCraft opens it with your files
 - Windows: the list of installed apps shows BridgeCraft's version
+- Linux: AppImage managers can find new versions, and fetch only what changed
 
 ## 0.1.0
 

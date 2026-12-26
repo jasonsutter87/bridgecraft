@@ -10,7 +10,7 @@ from before they were packed. Of each file the name, kind, mode and contents cou
 """
 import hashlib, io, os, pathlib, re, stat, struct, subprocess, sys, tarfile, tempfile, zipfile
 
-import release
+import appimage, release
 
 ROOT = release.ROOT
 # Compiled in for tests only, by the feature `test-updates`.
@@ -110,23 +110,36 @@ def in_rpm(file):
     return in_tar(file.name, tarfile.open(fileobj=io.BytesIO(tar.stdout)))
 
 
-def runtime(file):
-    """How long the small program is that an AppImage starts with. It has to be the one that linux.sh fetched."""
+def runtime(file, cpu):
+    """How long the small program is that an AppImage starts with. It has to be the one that linux.sh fetched,
+    and only say besides where our updates are."""
     held = file.read_bytes()
     if held[:4] != b"\x7fELF" or len(held) < 64: refuse(f"{file.name} isn't an AppImage")
     headers, = struct.unpack_from("<Q", held, 0x28)
     size, count = struct.unpack_from("<HH", held, 0x3A)
     start = headers + size * count
-    if sha(held[:start]) not in re.findall(r"runtime_sum=(\w+)", (ROOT / "packaging/linux.sh").read_text("utf-8")): refuse(f"{file.name} starts with another program")
+    try: plain, updates = appimage.split(held[:start])
+    except (ValueError, struct.error): refuse(f"{file.name} doesn't say where updates are")
+    if updates != appimage.where(cpu): refuse(f"{file.name} gets its updates from {updates!r}")
+    if sha(plain) not in re.findall(r"runtime_sum=(\w+)", (ROOT / "packaging/linux.sh").read_text("utf-8")): refuse(f"{file.name} starts with another program")
     return start
 
 
-def in_appimage(file):
-    start = runtime(file)
+def in_appimage(file, cpu):
+    start = runtime(file, cpu)
     with tempfile.TemporaryDirectory() as work:
         out = pathlib.Path(work) / "out"
         if subprocess.run(["unsquashfs", "-quiet", "-no-progress", "-no-xattrs", "-offset", str(start), "-dest", out, file]).returncode: refuse(f"{file.name} can't be opened")
         return in_folder(out)
+
+
+def zsync(file, whole):
+    """Lines about the AppImage, an empty one, and then the sums of its parts, which only save time."""
+    lines = file.read_bytes().split(b"\n\n", 1)[0].decode("ascii", "replace").split("\n")
+    said = dict(line.split(": ", 1) for line in lines if ": " in line)
+    held = whole.read_bytes()
+    wanted = {"Filename": whole.name, "URL": whole.name, "Length": str(len(held)), "SHA-1": hashlib.sha1(held).hexdigest()}
+    if len(said) != len(lines) or {k: said.get(k) for k in wanted} != wanted or set(said) - set(wanted) - {"zsync", "MTime", "Blocksize", "Hash-Lengths"}: refuse(f"{file.name} isn't about {whole.name}")
 
 
 def same(name, found, wanted):
@@ -135,7 +148,7 @@ def same(name, found, wanted):
     refuse(f"{name} doesn't hold what was built: {', '.join(differ[:20])}")
 
 
-def linux(file):
+def linux(file, cpu):
     """Two programs and their licences were built, and are the same in all three. The rest is in the source."""
     deb = in_deb(file("deb"))
     built = {f"usr/{n}": ("file", mode, deb.get(f"usr/{n}", " ")[-1]) for n, mode in (("bin/bridgecraft", PROGRAM), ("bin/bridgecraft-mcp", PROGRAM), ("share/doc/bridgecraft/THIRD-PARTY.txt", TEXT))}
@@ -144,7 +157,8 @@ def linux(file):
     installed = {**wanted, "usr/share/applications/bridgecraft.desktop": desktop, "usr/share/icons/hicolor/256x256/apps/bridgecraft.png": icon}
     same(file("deb").name, deb, installed)
     same(file("rpm").name, in_rpm(file("rpm")), installed)
-    same(file("AppImage").name, in_appimage(file("AppImage")), {**wanted, "AppRun": source("packaging/AppRun", PROGRAM), "bridgecraft.desktop": desktop, "bridgecraft.png": icon, ".DirIcon": icon})
+    same(file("AppImage").name, in_appimage(file("AppImage"), cpu), {**wanted, "AppRun": source("packaging/AppRun", PROGRAM), "bridgecraft.desktop": ("file", TEXT, sha(appimage.desktop(cpu).encode())), "bridgecraft.png": icon, ".DirIcon": icon})
+    zsync(file("AppImage.zsync"), file("AppImage"))
 
 
 def updater(file, keys):
@@ -170,7 +184,7 @@ def check(jobs, keys, built):
     same("the update for Windows", without_modes(windows), without_modes(in_folder(pathlib.Path(built) / "windows-app")))
     for update in updates: updater(update, keys)
     same("the portable .zip", in_zip(file("windows", "windows-x64-portable.zip")), without_modes(windows))
-    for cpu in ("x64", "arm64"): linux(lambda kind: file(f"linux-{cpu}", f"linux-{cpu}.{kind}"))
+    for cpu in ("x64", "arm64"): linux(lambda kind: file(f"linux-{cpu}", f"linux-{cpu}.{kind}"), cpu)
     return "".join(f"{sha(f.read_bytes())}  {f.name}\n" for f in sorted(jobs.glob("*/*")))
 
 
