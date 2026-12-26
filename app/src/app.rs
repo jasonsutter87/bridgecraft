@@ -142,6 +142,8 @@ pub struct Bridge {
     pub patience: Patience,
     /// The open place, while its files are on their way.
     pub opening: Option<Opening>,
+    /// Files to select once the open place is listed.
+    pub to_pick: Vec<PathBuf>,
     /// Places that were left before they answered.
     pub late: Vec<Opening>,
     /// The place whose files are shown.
@@ -192,7 +194,7 @@ impl Bridge {
             ctx: ctx.clone(),
             history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
             review: false, closeup: Default::default(), message, undo: vec![], cut_off: None, putting_back: None, library, saver,
-            standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, late: vec![], listed: None, trouble: None, apps: handoff::installed(),
+            standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, to_pick: vec![], late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
             streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(),
             #[cfg(debug_assertions)]
@@ -313,6 +315,7 @@ impl Bridge {
     /// Shows the place that history now points at.
     pub fn enter(&mut self) {
         self.files.leave();
+        self.to_pick.clear();
         self.map.leave();
         self.timeline.leave();
         self.look.reveal = true;
@@ -393,6 +396,7 @@ impl Bridge {
         let mut acts = Vec::new();
         self.keys(&ctx, &mut acts);
         if self.review { self.review_screen(ui, &mut acts) } else { self.leave_closeup(); self.panels(ui, &mut acts) }
+        self.drops(&ctx, &mut acts);
         self.dialogs(&ctx, &mut acts);
         for a in acts { self.act(a) }
     }

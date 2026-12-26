@@ -122,6 +122,7 @@ impl Bridge {
         self.files.replace(files);
         self.watcher.watch(source, with_hidden, self.files.entries.clone());
         self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect());
+        self.pick_dropped();
     }
 
     /// Why there are no files to see yet, or at all.

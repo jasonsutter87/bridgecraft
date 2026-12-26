@@ -16,7 +16,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 pub enum Act {
-    Go(Place), Back, Forward, Up, Refresh,
+    Go(Place), /** Dragged in from another app. */ Dropped(Vec<PathBuf>), Back, Forward, Up, Refresh,
     Click(usize, Modifiers), Pick(usize), PickAll(Vec<usize>, usize), Step(isize), SelectAll, SelectNone,
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
     Sort(SortBy, bool), /** Right, or else left. */ Turn(bool), ClearKept, Droplet, /** The selected files, in front of the one at this place. */ MoveTo(usize), /** One place later, or else earlier. */ Shift(bool), /** The photo in review. */ Zoom(crate::closeup::Zoom), /** On the timeline. */ OldestFirst(bool), Favorite(PathBuf),
@@ -43,6 +43,7 @@ impl Bridge {
         self.note_origin(&a);
         match a {
             Act::Go(p) => if self.history.go(p) { self.enter() },
+            Act::Dropped(all) => self.take_dropped(all),
             Act::Back => if self.history.back() { self.enter() },
             Act::Forward => if self.history.forward() { self.enter() },
             Act::Up => self.up(),

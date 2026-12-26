@@ -31,6 +31,7 @@ mod selection;
 mod streets;
 mod arranged;
 mod droplets;
+mod dropped;
 mod timeline;
 mod startup;
 mod updates;

@@ -4,6 +4,7 @@ What changes for people who use BridgeCraft, newest first.
 
 ## Not released yet
 
+- Drag a folder from the Finder or File Explorer onto the window to open it. Dropped photos open their folder and are selected in it. On Linux this doesn't work under Wayland yet
 - BridgeCraft opens where you left off: in the last folder, with the same window and thumbnail size. Thumbnails start out smaller
 - Run a Photoshop action on the selected files: make a droplet of it in Photoshop, add it with Tools > Add to or take out of "Open in", and give it your photos
 - Drag photos into your own order, or move them with Alt and the left and right arrows. It is saved in the folder the way Adobe Bridge does, and batch rename numbers files in that order

@@ -12,6 +12,7 @@ mod commands;
 mod cut_off;
 mod dialogs;
 mod draw;
+mod dropped;
 mod duplicates;
 mod fetch;
 mod filters;

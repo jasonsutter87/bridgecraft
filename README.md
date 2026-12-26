@@ -73,6 +73,7 @@ PhotoCraft, LightCraft, EffectCraft or FilmCraft.
 ## Coming from Adobe Bridge?
 
 You'll know your way around: folders on the left, thumbnails in the middle, preview and details on the right.
+Drag a folder from the Finder or File Explorer onto the window, and it opens.
 Your stars, labels and keywords are saved in the same open format, so you can use both. Give a photo
 a star in Bridge and it shows up in BridgeCraft by itself, and the other way round.
 
