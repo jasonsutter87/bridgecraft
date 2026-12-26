@@ -1,0 +1,108 @@
+//! Photos that go to another folder, with the real pointer events.
+use super::*;
+use egui::{Event, Modifiers, PointerButton, Pos2};
+
+fn desk() -> (Scratch, Screen, Bridge) {
+    let home = scratch();
+    for n in ["Pictures", "in", "out"] { fs::create_dir(home.join(n)).unwrap() }
+    for n in ["a.png", "b.png", "c.png"] { picture(&home.join("in").join(n)) }
+    fs::write(home.join("in/raw.cr3"), "raw").unwrap();
+    meta::edit(&home.join("in/raw.cr3"), &[Edit::Rating(4)]).unwrap();
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &home.join("in"), &home);
+    b.look.left_top = 1;
+    settle_files(&mut b);
+    s.rest(&mut b);
+    (home, s, b)
+}
+fn at(t: &[Text], what: &str, left: bool) -> Pos2 { t.iter().find(|t| t.text == what && if left { t.at.max.x < 200.0 } else { t.at.min.x > 200.0 && t.at.max.x < 960.0 }).unwrap_or_else(|| panic!("{what} isn't shown")).at.center() }
+fn button(pos: Pos2, pressed: bool, modifiers: Modifiers) -> Event { Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers } }
+/// Held over the place, but not let go yet.
+fn hold(s: &Screen, b: &mut Bridge, from: Pos2, to: Pos2) -> Vec<Text> {
+    s.frame(b, vec![Event::PointerMoved(from)]);
+    s.frame(b, vec![button(from, true, Modifiers::NONE)]);
+    for n in 1..=5 { s.frame(b, vec![Event::PointerMoved(from + (to - from) * (n as f32 / 5.0))]); }
+    s.frame(b, vec![])
+}
+fn seen(d: &Path) -> Vec<String> { let mut v: Vec<_> = fs::read_dir(d).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect(); v.sort(); v }
+fn pick(b: &mut Bridge, all: &[&str]) { let i: Vec<usize> = all.iter().map(|n| names(b).iter().position(|x| x == n).unwrap()).collect(); b.act(Act::PickAll(i.clone(), i[0])) }
+
+#[test]
+fn photos_dropped_on_a_folder_move_there_and_come_back() {
+    let (home, s, mut b) = desk();
+    let raw = home.join("in/raw.cr3");
+    b.act(Act::NewCollection("Best".into()));
+    pick(&mut b, &["b.png", "raw.cr3"]);
+    b.act(Act::NewCollection("Best".into()));
+    let t = s.rest(&mut b);
+    let (from, to) = (at(&t, "b.png", false), at(&t, "out", true));
+    assert!(hold(&s, &mut b, from, to).iter().any(|t| t.text == "Move 2 files to out"));
+    assert_eq!(seen(&home.join("out")), [""; 0], "not before it is let go");
+    s.frame(&mut b, vec![button(to, false, Modifiers::NONE)]);
+    until(&mut b, "they moved", |b| !b.moving.is_busy());
+    assert_eq!((names(&b), b.message.as_str()), (vec!["a.png", "c.png"], "Moved 2 files to out"));
+    assert_eq!(seen(&home.join("out")), ["b.png", "raw.cr3", "raw.xmp"]);
+    assert_eq!(meta::read(&home.join("out/raw.cr3")).unwrap().rating, 4);
+    assert!(b.library.collections["Best"].contains(&home.join("out/raw.cr3")) && !b.library.collections["Best"].contains(&raw));
+    b.act(Act::UndoRename);
+    until(&mut b, "they came back", |b| !b.moving.is_busy());
+    assert_eq!((names(&b), picked(&b)), (vec!["a.png", "b.png", "c.png", "raw.cr3"], vec!["b.png", "raw.cr3"]));
+    assert!(b.library.collections["Best"].contains(&raw) && seen(&home.join("out")).is_empty() && !Command::Undo.enabled(&b));
+}
+
+#[test]
+fn alt_copies_and_their_own_folder_does_nothing() {
+    let (home, s, mut b) = desk();
+    let t = s.rest(&mut b);
+    let (from, to, own) = (at(&t, "a.png", false), at(&t, "out", true), at(&t, "in", true));
+    assert!(!hold(&s, &mut b, from, own).iter().any(|t| t.text.starts_with("Move 1 file")));
+    s.frame(&mut b, vec![button(own, false, Modifiers::NONE)]);
+    assert_eq!((names(&b).len(), b.message.as_str()), (4, ""));
+    hold(&s, &mut b, from, to);
+    s.frame(&mut b, vec![Event::ModifiersChanged(Modifiers::ALT)]);
+    assert!(s.frame(&mut b, vec![]).iter().any(|t| t.text == "Copy 1 file to out"));
+    s.frame(&mut b, vec![button(to, false, Modifiers::ALT)]);
+    until(&mut b, "it was copied", |b| !b.moving.is_busy());
+    assert_eq!((names(&b).len(), b.message.as_str(), seen(&home.join("out"))), (4, "Copied 1 file to out", vec!["a.png".into()]));
+    assert!(!Command::Undo.enabled(&b), "there is nothing to take back");
+}
+
+#[test]
+fn a_taken_name_is_asked_about() {
+    let (home, s, mut b) = desk();
+    fs::write(home.join("out/a.png"), "other").unwrap();
+    pick(&mut b, &["a.png", "b.png"]);
+    b.act(Act::MoveFiles(home.join("out"), false));
+    assert_eq!((b.forms.dialog, names(&b).len()), (Dialog::Taken, 4), "nothing moved yet");
+    s.click_text(&mut b, "Cancel");
+    assert_eq!(names(&b).len(), 4);
+    b.act(Act::MoveFiles(home.join("out"), false));
+    s.click_text(&mut b, "Leave that one here");
+    assert_eq!((names(&b), b.message.as_str()), (vec!["a.png", "c.png", "raw.cr3"], "Moved 1 file to out. Left 1 file here"));
+    pick(&mut b, &["a.png"]);
+    b.act(Act::MoveFiles(home.join("out"), false));
+    s.click_text(&mut b, "Keep both");
+    assert_eq!(seen(&home.join("out")), ["a 2.png", "a.png", "b.png"]);
+    assert_eq!(fs::read_to_string(home.join("out/a.png")).unwrap(), "other");
+}
+
+#[test]
+fn the_keyboard_can_do_it_and_problems_are_named() {
+    let (home, s, mut b) = desk();
+    pick(&mut b, &["c.png"]);
+    s.press(&mut b, keys_of(Command::MoveFiles));
+    assert_eq!(b.forms.dialog, Dialog::MoveFiles);
+    s.rest(&mut b);
+    s.frame(&mut b, vec![Event::Text("~/out".into())]);
+    s.press(&mut b, egui::KeyboardShortcut::new(Modifiers::NONE, egui::Key::Enter));
+    until(&mut b, "it moved", |b| !b.moving.is_busy());
+    assert_eq!((seen(&home.join("out")), b.forms.dialog), (vec!["c.png".into()], Dialog::None));
+    pick(&mut b, &["a.png"]);
+    b.act(Act::MoveFiles(home.join("nowhere"), false));
+    assert_eq!((b.message.as_str(), names(&b).len()), ("Couldn't move nowhere: that folder isn't there", 3));
+    // What is gone doesn't keep the others.
+    pick(&mut b, &["a.png", "b.png"]);
+    fs::remove_file(home.join("in/a.png")).unwrap();
+    b.act(Act::MoveFiles(home.join("out"), false));
+    assert_eq!(b.message, "Moved 1 file to out. Couldn't move a.png: it isn't there any more");
+}

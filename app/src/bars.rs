@@ -42,7 +42,7 @@ impl Bridge {
         ui.add_enabled_ui(self.files.has_files(), |ui| ui.menu_button("Open in", |ui| self.open_menu(ui, acts)));
         self.row(ui, acts, Command::Download);
         ui.separator();
-        for c in [Command::NewFolder, Command::Rename, Command::Bin] { self.row(ui, acts, c) }
+        for c in [Command::NewFolder, Command::Rename, Command::MoveFiles, Command::Bin] { self.row(ui, acts, c) }
         if crate::WEB { return }
         ui.separator();
         if ui.button("Quit").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close) }
@@ -318,6 +318,7 @@ impl Bridge {
             ui.add_enabled_ui(!matches!(self.look.view, View::List | View::Map), |ui| self.size_controls(ui));
             ui.add_space(6.0);
             if self.fetching.is_some() && icon_button(ui, Icon::Clear, false, "Stop downloading").clicked() { acts.push(Act::StopDownload) }
+            if self.moving.is_busy() && icon_button(ui, Icon::Clear, false, "Stop moving files").clicked() { acts.push(Act::StopMoving) }
             self.update_button(ui, acts);
             let text = RichText::new(self.status_text()).font(FontId::proportional(13.0));
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| ui.add(egui::Label::new(text).truncate()));
@@ -341,6 +342,7 @@ impl Bridge {
         // What matters most comes first, so that a narrow window doesn't cut it off.
         let mut text = if self.remote.is_on() { "Assistants allowed. ".to_owned() } else { String::new() };
         if let Some(t) = self.download_text() { text += &format!("{t} ") }
+        if let Some(t) = self.moving.text() { text += &format!("{t} ") }
         if !self.message.is_empty() { text += &format!("{}. ", self.message.trim_end_matches('.')) }
         text += &count(f.shown.len(), "item");
         if f.left_out > 0 { text += &format!(", {} not on the timeline", f.left_out) }

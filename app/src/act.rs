@@ -24,6 +24,10 @@ pub enum Act {
     /// Look for them, and move those that aren't kept to the trash.
     FindDuplicates, ClearDuplicates,
     Rename, UndoRename, PutBack, KeepNames, NewFolder(String), Bin, /** A folder of the tree: ask first, then do it. */ AskBinFolder(PathBuf), BinFolder,
+    /// The selected files to this folder, as copies if asked for.
+    MoveFiles(PathBuf, bool),
+    /// Some names are taken there: whether to leave those files, or else give them a number.
+    MoveOn(bool), StopMoving,
     Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
     StartRoom, JoinRoom,
     /// Whether stars that aren't saved may be lost.
@@ -74,6 +78,7 @@ impl Bridge {
             Act::Ask(Dialog::Duplicates) => self.ask_duplicates(),
             Act::FindDuplicates => self.find_duplicates(),
             Act::ClearDuplicates => self.clear_duplicates(),
+            Act::Ask(Dialog::MoveFiles) => { self.forms.move_to.clear(); self.forms.dialog = Dialog::MoveFiles }
             Act::Ask(d) => { self.leave_duplicates(); self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
             Act::Find => self.forms.find = true,
             Act::View(View::Map | View::Timeline) if self.at_computer() => {}
@@ -97,6 +102,9 @@ impl Bridge {
             Act::Bin => self.discard(),
             Act::AskBinFolder(p) => if self.can_bin_folder(&p) { self.forms.going = p; self.forms.dialog = Dialog::BinFolder },
             Act::BinFolder => self.discard_folder(),
+            Act::MoveFiles(to, copy) => self.move_files(to, copy),
+            Act::MoveOn(skip) => self.move_on(skip),
+            Act::StopMoving => self.moving.stop(),
             Act::Open => self.open(),
             Act::OpenAnyway => if self.forms.download.fits() { self.forms.dialog = Dialog::None; let files = std::mem::take(&mut self.forms.to_open); let app = self.forms.to_app.take(); self.hand_over(&files, app.as_ref()) }
             Act::OpenIn(i) => self.open_in(i),
@@ -117,7 +125,7 @@ impl Bridge {
             Act::Rename => self.rename_selected(),
             Act::PutBack => self.put_names_back(),
             Act::KeepNames => self.keep_names(),
-            Act::UndoRename => if !self.undo.is_empty() { self.run_rename(self.undo.clone(), true) },
+            Act::UndoRename => if self.undo.iter().any(|s| s.from.parent() != s.to.parent()) { self.move_back() } else if !self.undo.is_empty() { self.run_rename(self.undo.clone(), true) },
         }
     }
 
@@ -170,7 +178,7 @@ impl Bridge {
 
     /// The selected files that can be written to now. Says so if some can't.
     fn writable(&mut self, what: &str, wanted: impl Fn(&std::path::Path) -> bool) -> Vec<PathBuf> {
-        if self.putting_back.is_some() && self.still_saving() { return vec![] }
+        if (self.putting_back.is_some() || self.moving.is_busy()) && self.still_saving() { return vec![] }
         let files: Vec<(PathBuf, bool)> = self.files.selection().filter(|e| e.kind != Kind::Folder && wanted(&e.path)).map(|e| (e.path.clone(), e.online_only || e.sidecar_online_only)).collect();
         let away = files.iter().filter(|f| f.1).count();
         if away > 0 { self.message = format!("{} online only and can't be {what}. Download {} first", if away == 1 { "1 file is".into() } else { format!("{away} files are") }, if away == 1 { "it" } else { "them" }) }
@@ -180,6 +188,7 @@ impl Bridge {
     /// Files mustn't move while their tags are being saved, nor while they move already.
     pub fn still_saving(&mut self) -> bool {
         if self.putting_back.is_some() { self.message = "The old names are still being put back. Try again in a moment.".into(); return true }
+        if self.moving.is_busy() { self.message = "Files are still being moved. Try again in a moment.".into(); return true }
         let saving = self.tagger.pending > 0;
         if saving { self.message = "Still saving tags. Try again in a moment.".into() }
         saving

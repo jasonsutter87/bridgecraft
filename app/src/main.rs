@@ -24,6 +24,7 @@ mod mac_menu;
 mod map;
 #[cfg(not(target_arch = "wasm32"))]
 mod net;
+mod moving;
 mod opening;
 mod panels;
 #[cfg_attr(target_arch = "wasm32", path = "web/remote.rs")]

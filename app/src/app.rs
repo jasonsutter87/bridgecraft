@@ -36,7 +36,7 @@ pub use bridgecraft_core::library::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, BinFolder, Run, Download, Streets, Together, LeaveRoom, Keys, About, Duplicates }
+pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, BinFolder, MoveFiles, Taken, Run, Download, Streets, Together, LeaveRoom, Keys, About, Duplicates }
 
 /// What the app is told when it starts. Tests use folders of their own.
 pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, /** Where thumbnails are kept, if they are. */ pub thumbnails: Option<PathBuf>, pub web: Web, pub drives: Arc<dyn drives::Source>, pub updates: Source }
@@ -69,6 +69,8 @@ pub struct Look {
     pub reveal: bool,
     /// Files are being dragged, and to which place if there is one under the pointer.
     pub drag: Option<Option<usize>>,
+    /// The folder in the sidebar that they are held over.
+    pub drag_to: Option<PathBuf>,
     /// Remembered, unlike the rest here.
     pub hidden_files: bool,
     pub left_open: bool,
@@ -82,7 +84,7 @@ pub struct Look {
 impl Default for Look {
     fn default() -> Look {
         Look {
-            view: View::Thumbnails, cell: 170.0, columns: 1, captions: true, grid_lines: false, thumb: SHARP, reveal: false, drag: None,
+            view: View::Thumbnails, cell: 170.0, columns: 1, captions: true, grid_lines: false, thumb: SHARP, reveal: false, drag: None, drag_to: None,
             hidden_files: false, left_open: true, right_open: true, left_top: 0, left_bottom: 1, right_bottom: 0,
         }
     }
@@ -105,13 +107,15 @@ pub struct Forms {
     pub download: Plan,
     pub rename: RenameBox,
     pub new_folder: String,
+    /// Where the selected files should go.
+    pub move_to: String,
     pub new_keyword: String,
     pub new_collection: String,
 }
 
 impl Default for Forms {
     fn default() -> Forms {
-        Forms { dialog: Dialog::None, find: false, to_open: vec![], risky: false, to_app: None, going: PathBuf::new(), download: Plan::default(), rename: RenameBox::default(), new_folder: String::new(), new_keyword: String::new(), new_collection: String::new() }
+        Forms { dialog: Dialog::None, find: false, to_open: vec![], risky: false, to_app: None, going: PathBuf::new(), download: Plan::default(), rename: RenameBox::default(), new_folder: String::new(), move_to: String::new(), new_keyword: String::new(), new_collection: String::new() }
     }
 }
 
@@ -168,6 +172,7 @@ pub struct Bridge {
     pub updates: Updates,
     pub together: Together,
     pub duplicates: crate::duplicates::Duplicates,
+    pub moving: crate::moving::Moving,
     #[cfg(debug_assertions)]
     pub shot: Option<(PathBuf, Instant)>,
 }
@@ -202,7 +207,7 @@ impl Bridge {
             review: false, closeup: Default::default(), message, undo: vec![], cut_off: None, putting_back: None, library, saver,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, to_pick: vec![], late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
-            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), together: Together::new(),
+            streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), together: Together::new(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         };
@@ -293,6 +298,7 @@ impl Bridge {
         self.take_opened(Duration::ZERO);
         self.take_put_back(Duration::ZERO);
         self.take_duplicates(Duration::ZERO);
+        self.take_moved(Duration::ZERO);
         let mut listing = None;
         while let Ok(n) = self.watcher.news.try_recv() {
             match n {

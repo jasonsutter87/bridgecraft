@@ -20,6 +20,8 @@ impl Bridge {
             Dialog::NewFolder => "New folder".into(),
             Dialog::Bin => format!("Move to {}", discard::NAME),
             Dialog::BinFolder => format!("Move folder to {}", discard::NAME),
+            Dialog::MoveFiles => "Move or copy to folder".into(),
+            Dialog::Taken => "Names already taken".into(),
             Dialog::Run => if self.forms.risky { "Could run a program" } else { "Online only" }.into(),
             Dialog::Download => "Download".into(),
             Dialog::Streets => "Street map".into(),
@@ -38,6 +40,8 @@ impl Bridge {
                 Dialog::NewFolder => self.new_folder_box(ui, acts),
                 Dialog::Bin => self.bin_box(ui, acts),
                 Dialog::BinFolder => self.bin_folder_box(ui, acts),
+                Dialog::MoveFiles => self.move_box(ui, acts),
+                Dialog::Taken => self.taken_box(ui, acts),
                 Dialog::Run => self.run_box(ui, acts),
                 Dialog::Download => self.download_box(ui, acts),
                 Dialog::Streets => streets_box(ui, acts),
@@ -114,7 +118,7 @@ impl Bridge {
     }
 }
 
-fn cancel(ui: &mut Ui, acts: &mut Vec<Act>) { if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) } }
+pub fn cancel(ui: &mut Ui, acts: &mut Vec<Act>) { if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) } }
 fn too_large(ui: &mut Ui) { ui.colored_label(color::REJECTED, format!("That doesn't fit. BridgeCraft leaves at least {} free. Select fewer files.", size_text(KEEP_FREE))); }
 
 fn streets_box(ui: &mut Ui, acts: &mut Vec<Act>) {

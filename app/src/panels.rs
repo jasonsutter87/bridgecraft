@@ -32,6 +32,7 @@ fn rolling(id: impl egui::AsIdSalt) -> egui::ScrollArea { egui::ScrollArea::vert
 
 impl Bridge {
     pub fn panels(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        self.look.drag_to = None;
         let wide = ui.available_width();
         let bar = |name| Panel::top(name).frame(block(Margin::symmetric(8, 3))).show_separator_line(false);
         let side = |p: Panel| p.frame(Frame::NONE).show_separator_line(false).resizable(true);
@@ -149,6 +150,7 @@ impl Bridge {
             let system = self.thumbs.icon(p, Kind::Folder);
             wide_row(ui, (icon, system), &file_name(p), "", here)
         };
+        if self.drives.get(p).is_none_or(|d| !d.is_away()) { self.drop_here(ui, &r, p) }
         let r = r.on_hover_text(p.display().to_string());
         if r.clicked() { acts.push(Act::Go(Place::Folder(p.to_path_buf()))) }
         let kept = self.library.favorites.iter().any(|f| f == p);

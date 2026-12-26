@@ -11,7 +11,7 @@ use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Command {
     Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys, Update, About,
-    MapIn, MapOut, MapFit, Download, Duplicates, ZoomIn, ZoomOut, ZoomFull, TurnLeft, TurnRight, ClearKept, Earlier, Later, Droplet, Together,
+    MapIn, MapOut, MapFit, Download, Duplicates, ZoomIn, ZoomOut, ZoomFull, TurnLeft, TurnRight, ClearKept, Earlier, Later, Droplet, Together, MoveFiles,
 }
 use Command::*;
 
@@ -26,7 +26,7 @@ pub const DIGITS: [KeyboardShortcut; 10] = [digit(Key::Num0), digit(Key::Num1), 
 
 impl Command {
     /// In the order the shortcut window lists them.
-    pub const ALL: [Command; 32] = [Open, Review, ZoomFull, ZoomIn, ZoomOut, TurnLeft, TurnRight, Earlier, Later, Download, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, Droplet, ClearKept, Together, MapIn, MapOut, MapFit, Keys, Update, About];
+    pub const ALL: [Command; 33] = [Open, Review, ZoomFull, ZoomIn, ZoomOut, TurnLeft, TurnRight, Earlier, Later, Download, Rename, MoveFiles, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, Droplet, ClearKept, Together, MapIn, MapOut, MapFit, Keys, Update, About];
     /// Only for the map.
     pub const MAP: [Command; 3] = [MapIn, MapOut, MapFit];
 
@@ -34,7 +34,7 @@ impl Command {
     pub fn name(self) -> String {
         match self {
             Open => "Open", Review => "Review full size", Rename => "Rename…", Bin => return format!("Move to {}…", discard::NAME),
-            NewFolder => "New folder…", Undo => "Undo rename", SelectAll => "Select all", SelectNone => "Select none", Find => "Find in this view",
+            NewFolder => "New folder…", Undo => "Undo rename or move", MoveFiles => "Move or copy to folder…", SelectAll => "Select all", SelectNone => "Select none", Find => "Find in this view",
             Up => "Up one folder", Back => "Back", Forward => "Forward", Refresh => "Refresh", TakeOut => "Remove from collection", Duplicates => "Find duplicates…", Together => "Review with a friend…",
             Earlier => "Move one place earlier", Later => "Move one place later",
             Droplet => "Add to or take out of \"Open in\"",
@@ -49,10 +49,11 @@ impl Command {
         Some(match self {
             Open => plain(Key::Enter), Review => plain(Key::Space), Rename => plain(Key::F2),
             // A browser would open a private window, or load the page again.
-            NewFolder | Refresh | Earlier | Later if crate::WEB => return None,
+            NewFolder | MoveFiles | Refresh | Earlier | Later if crate::WEB => return None,
             Earlier => KeyboardShortcut::new(Modifiers::ALT, Key::ArrowLeft), Later => KeyboardShortcut::new(Modifiers::ALT, Key::ArrowRight),
             Bin => if cfg!(target_os = "macos") { cmd(Key::Backspace) } else { plain(Key::Delete) },
             NewFolder => KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::N),
+            MoveFiles => KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::M),
             Undo => cmd(Key::Z), SelectAll => cmd(Key::A), Find => cmd(Key::F),
             Up => cmd(Key::ArrowUp), Back => cmd(Key::OpenBracket), Forward => cmd(Key::CloseBracket), Refresh => cmd(Key::R),
             // Bridge uses these with Command, which here goes back and forward.
@@ -68,12 +69,13 @@ impl Command {
             Open => b.files.current().is_some(),
             Review => b.review || b.can_review(),
             Rename => b.files.has_files(),
+            MoveFiles => b.files.has_files() && !b.at_computer() && !b.moving.is_busy(),
             Download => b.fetching.is_none() && b.any_absent(),
             Bin => !b.files.selected.is_empty() && !b.at_computer(),
             SelectNone => !b.files.selected.is_empty(),
             NewFolder | Duplicates => b.can_add_folder(),
             Up => b.in_folder(),
-            Undo => !b.undo.is_empty(),
+            Undo => !b.undo.is_empty() && !b.moving.is_busy(),
             SelectAll => !b.files.shown.is_empty(),
             Back => b.history.can_go(false),
             Forward => b.history.can_go(true),
@@ -91,7 +93,7 @@ impl Command {
 
     pub fn act(self, b: &Bridge) -> Act {
         match self {
-            Open => Act::Open, Review => Act::Review(!b.review), Rename => Act::Ask(Dialog::Rename), Bin => Act::Ask(Dialog::Bin),
+            Open => Act::Open, Review => Act::Review(!b.review), Rename => Act::Ask(Dialog::Rename), MoveFiles => Act::Ask(Dialog::MoveFiles), Bin => Act::Ask(Dialog::Bin),
             NewFolder => Act::Ask(Dialog::NewFolder), Undo => Act::UndoRename, SelectAll => Act::SelectAll, SelectNone => Act::SelectNone,
             Find => Act::Find, Up => Act::Up, Back => Act::Back, Forward => Act::Forward, Refresh => Act::Refresh,
             ClearKept => Act::ClearKept, Droplet => Act::Droplet, Earlier => Act::Shift(false), Later => Act::Shift(true),

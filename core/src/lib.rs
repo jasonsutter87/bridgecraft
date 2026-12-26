@@ -26,6 +26,7 @@ pub mod link;
 pub mod locations;
 pub mod map;
 pub mod meta;
+pub mod moving;
 pub mod pictures;
 pub mod places;
 pub mod rename;

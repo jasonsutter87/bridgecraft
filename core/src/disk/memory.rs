@@ -111,6 +111,13 @@ pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
     }
     Ok(())
 }
+/// Reports how many bytes that was.
+pub fn copy(from: &Path, to: &Path) -> io::Result<u64> {
+    let mut b = vec![];
+    File::open(from)?.read_to_end(&mut b)?;
+    write(to, &b)?;
+    Ok(b.len() as u64)
+}
 /// A file has one name here.
 pub fn hard_link(_: &Path, _: &Path) -> io::Result<()> { Err(ErrorKind::Unsupported.into()) }
 

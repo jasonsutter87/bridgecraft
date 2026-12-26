@@ -24,6 +24,7 @@ mod keys;
 mod layout;
 mod live;
 mod map;
+mod moving;
 mod online;
 mod remote;
 mod review;

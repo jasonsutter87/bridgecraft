@@ -6,6 +6,7 @@ What changes for people who use BridgeCraft, newest first.
 
 - Review with a friend: Tools > "Review with a friend…" opens a room where two people give stars to the same
   photos and chat. Your friend sees small copies, never the files. [How it works](docs/TOGETHER.md)
+- Move photos to another folder: drag them onto it in the sidebar, or File > "Move or copy to folder…". Their tags go along, nothing is replaced, and a move can be undone. Hold Alt or Option to copy. To another disk they are always copied
 - Move a folder to the Trash or Recycle Bin right in the folder tree: right-click it, or press the usual key when it has the keyboard
 - Drag a folder from the Finder or File Explorer onto the window to open it. Dropped photos open their folder and are selected in it. On Linux this doesn't work under Wayland yet
 - BridgeCraft opens where you left off: in the last folder, with the same window and thumbnail size. Thumbnails start out smaller
