@@ -7,7 +7,7 @@ use std::f32::consts::PI;
 #[derive(Clone, Copy, PartialEq)]
 pub enum Icon {
     Back, Forward, Up, Refresh, Down, Folder, NewFolder, Recent, Home, Screen, Page, Download, Film, Sound, Picture,
-    Collection, Filter, Bin, Grid, Details, List, Lines, Plus, Minus, Pin, Clear, Quick, Map, Fit, Cloud, Streets, Computer, Drive,
+    Collection, Filter, Bin, Grid, Details, List, Lines, Plus, Minus, Pin, Clear, Quick, Map, Fit, Cloud, Streets, Computer, Drive, Timeline,
 }
 
 type Line = &'static [(f32, f32)];
@@ -60,6 +60,7 @@ fn lines(icon: Icon) -> &'static [Line] {
         Icon::Computer => &[&[(2.5, 5.0), (14.5, 5.0), (14.5, 14.0), (2.5, 14.0), (2.5, 5.0)], &[(8.5, 14.0), (8.5, 19.0)], &[(5.0, 19.0), (12.0, 19.0)],
             &[(17.5, 4.0), (22.0, 4.0), (22.0, 19.0), (17.5, 19.0), (17.5, 4.0)], &[(19.0, 8.0), (20.5, 8.0)]],
         Icon::Drive => &[&[(6.0, 5.0), (18.0, 5.0), (21.0, 13.0), (21.0, 19.0), (3.0, 19.0), (3.0, 13.0), (6.0, 5.0)], &[(3.0, 13.0), (21.0, 13.0)], &[(16.0, 16.0), (17.5, 16.0)]],
+        Icon::Timeline => &[&[(5.0, 3.0), (5.0, 21.0)], &[(3.5, 7.0), (6.5, 7.0)], &[(3.5, 16.0), (6.5, 16.0)], &[(10.0, 4.0), (21.0, 4.0), (21.0, 10.0), (10.0, 10.0), (10.0, 4.0)], &[(10.0, 13.0), (18.0, 13.0), (18.0, 19.0), (10.0, 19.0), (10.0, 13.0)]],
         Icon::Quick => &[&[(13.0, 3.0), (5.0, 14.0), (12.0, 14.0), (11.0, 21.0), (19.0, 10.0), (12.0, 10.0), (13.0, 3.0)]],
     }
 }

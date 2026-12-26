@@ -96,7 +96,7 @@ try {
     await page.waitForTimeout(3000);
   });
   await step('sets stars and a label', async () => {
-    await click(400, 250);
+    await click(300, 250);
     await until('a click selects', /1 selected.*Now at Boats at sunset\.webp: 5 stars, Green, sea/);
     await press('3');
     await until('three stars', /Now at Boats at sunset\.webp: 3 stars, Green/);
@@ -114,19 +114,19 @@ try {
     await press('Escape');
   });
   await step('renames with a preview and takes it back', async () => {
-    await click(400, 250);
+    await click(300, 250);
     await press('ControlOrMeta+a');
     await until('all', /9 selected/);
     await press('F2');
     await page.waitForTimeout(400);
     await shot('rename-box');
-    await click(513, 556);
+    await click(513, 569);
     await until('the new names', /Renamed 9 files.*_001/);
     await press('ControlOrMeta+z');
     await until('the old names', /Restored 9 files/);
   });
   await step('reviews one at a time', async () => {
-    await click(400, 250);
+    await click(300, 250);
     await press('Space');
     await until('review', /, Review\./);
     await press('ArrowRight');
@@ -163,7 +163,7 @@ try {
     await until('a later file', /Added 1 picture\. 5 items/);
   });
   await step('downloads a copy', async () => {
-    await click(400, 250);
+    await click(300, 250);
     await press('5');
     await until('five stars', /<img src=x onerror=alert\(1\)>\.png: 5 stars/);
     await openMenu();
@@ -183,7 +183,7 @@ try {
     await page.locator('#cover').waitFor({ state: 'visible' });
     await page.locator('#cover').waitFor({ state: 'hidden', timeout: 60_000 });
     await until('the samples', /^World trip, Thumbnails\. 9 items/);
-    await click(400, 250);
+    await click(300, 250);
     await until('as they were', /5 stars, Green/);
   });
   await step('opens a link in a tab of its own', async () => {

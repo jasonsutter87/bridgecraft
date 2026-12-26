@@ -33,6 +33,11 @@ impl Bridge {
             self.files.cursor = first;
         }
         if std::env::var_os("BRIDGECRAFT_SHOT_REVIEW").is_some() { self.review = true }
+        if std::env::var_os("BRIDGECRAFT_SHOT_CLOSE").is_some() && self.closeup.says.is_empty() { self.closeup.asked = Some(crate::closeup::Zoom::Swap) }
+        if std::env::var_os("BRIDGECRAFT_SHOT_DUPLICATES").is_some() && self.forms.dialog == crate::app::Dialog::None {
+            self.act(Act::Ask(crate::app::Dialog::Duplicates));
+            self.act(Act::FindDuplicates);
+        }
         if std::env::var_os("BRIDGECRAFT_SHOT_ABOUT").is_some() && self.forms.dialog == crate::app::Dialog::None {
             #[cfg(target_os = "macos")]
             crate::mac_menu::choose_about();
@@ -42,7 +47,7 @@ impl Bridge {
         // "start:<file>" writes the room's code there, and "join:<file>" waits for it. "large" shows one photo.
         #[cfg(not(target_arch = "wasm32"))]
         self.shot_room();
-        match std::env::var("BRIDGECRAFT_SHOT_VIEW").as_deref() { Ok("details") => self.look.view = View::Details, Ok("list") => self.look.view = View::List, Ok("map") => self.look.view = View::Map, _ => {} }
+        match std::env::var("BRIDGECRAFT_SHOT_VIEW").as_deref() { Ok("details") => self.look.view = View::Details, Ok("list") => self.look.view = View::List, Ok("map") => self.look.view = View::Map, Ok("timeline") => self.set_view(View::Timeline), _ => {} }
         // A layout width such as 1920, whatever the size of this screen.
         if let Some(w) = std::env::var("BRIDGECRAFT_SHOT_WIDTH").ok().and_then(|w| w.parse::<f32>().ok()) {
             let now = ctx.content_rect().width() * ctx.zoom_factor();

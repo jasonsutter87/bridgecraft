@@ -3,22 +3,26 @@ use crate::app::{Bridge, Dialog, View};
 use crate::fetch::Plan;
 use crate::map::Strip;
 use crate::text::count;
-use bridgecraft_core::entry::{Kind, SortBy};
+use bridgecraft_core::arranged;
+use bridgecraft_core::entry::{size_text, Kind, SortBy};
 use bridgecraft_core::library::Place;
 use bridgecraft_core::locations::Locations;
 use bridgecraft_core::map::Flat;
-use bridgecraft_core::meta::Edit;
+use bridgecraft_core::meta::{turn::can_turn, Edit};
 use bridgecraft_core::{discard, handoff, rename};
 use bridgecraft_core::pictures::can_show;
 use eframe::egui::Modifiers;
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 pub enum Act {
-    Go(Place), Back, Forward, Up, Refresh,
+    Go(Place), /** Dragged in from another app. */ Dropped(Vec<PathBuf>), Back, Forward, Up, Refresh,
     Click(usize, Modifiers), Pick(usize), PickAll(Vec<usize>, usize), Step(isize), SelectAll, SelectNone,
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
-    Sort(SortBy, bool), Favorite(PathBuf),
+    Sort(SortBy, bool), /** Right, or else left. */ Turn(bool), ClearKept, Droplet, /** The selected files, in front of the one at this place. */ MoveTo(usize), /** One place later, or else earlier. */ Shift(bool), /** The photo in review. */ Zoom(crate::closeup::Zoom), /** On the timeline. */ OldestFirst(bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
+    /// Look for them, and move those that aren't kept to the trash.
+    FindDuplicates, ClearDuplicates,
     Rename, UndoRename, PutBack, KeepNames, NewFolder(String), Bin,
     Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
     StartRoom, JoinRoom,
@@ -42,6 +46,7 @@ impl Bridge {
         self.note_origin(&a);
         match a {
             Act::Go(p) => if self.history.go(p) { self.enter() },
+            Act::Dropped(all) => self.take_dropped(all),
             Act::Back => if self.history.back() { self.enter() },
             Act::Forward => if self.history.forward() { self.enter() },
             Act::Up => self.up(),
@@ -66,10 +71,14 @@ impl Bridge {
             Act::Ask(Dialog::Download) => self.ask_download(),
             Act::Download => self.download(),
             Act::StopDownload => self.stop_download(),
-            Act::Ask(d) => { self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
+            Act::Ask(Dialog::Duplicates) => self.ask_duplicates(),
+            Act::FindDuplicates => self.find_duplicates(),
+            Act::ClearDuplicates => self.clear_duplicates(),
+            Act::Ask(d) => { self.leave_duplicates(); self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
             Act::Find => self.forms.find = true,
-            Act::View(View::Map) if self.at_computer() => {}
-            Act::View(v) => { (self.look.view, self.look.reveal) = (v, true); self.remote.moved_on() }
+            Act::View(View::Map | View::Timeline) if self.at_computer() => {}
+            Act::OldestFirst(on) => { self.files.oldest_first = on; self.files.refilter(); self.look.reveal = !self.files.selected.is_empty(); if !self.look.reveal { self.timeline.leave() } }
+            Act::View(v) => { self.set_view(v); self.look.reveal = v != View::Timeline || !self.files.selected.is_empty(); self.remote.moved_on() }
             Act::Hidden(on) => self.show_hidden(on),
             Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
             Act::StartRoom => self.start_room(),
@@ -90,6 +99,12 @@ impl Bridge {
             Act::OpenAnyway => if self.forms.download.fits() { self.forms.dialog = Dialog::None; let files = std::mem::take(&mut self.forms.to_open); let app = self.forms.to_app.take(); self.hand_over(&files, app.as_ref()) }
             Act::OpenIn(i) => self.open_in(i),
             Act::Tag(edit) => self.tag(edit),
+            Act::Turn(right) => self.turn(right),
+            Act::Droplet => self.droplet(),
+            Act::MoveTo(to) => if self.can_arrange() && self.files.move_to(to) { self.arranged() },
+            Act::Shift(later) => if self.can_arrange() && self.files.shift(later) { self.look.reveal = true; self.arranged() },
+            Act::ClearKept => if let Some(k) = &self.thumbs.kept { self.message = format!("{} of saved thumbnails cleared. Photos you look at are saved again", size_text(k.clear())) },
+            Act::Zoom(z) => self.closeup.asked = Some(z),
             Act::Review(on) => { self.review = on && self.can_review(); self.look.reveal = true }
             Act::Sort(by, down) => self.files.sort_by(by, down),
             Act::Favorite(p) => self.toggle_favorite(p),
@@ -123,12 +138,41 @@ impl Bridge {
     pub fn can_add_folder(&self) -> bool { self.in_folder() && self.opening.is_none() && self.trouble.is_none() }
 
     /// Files that are online only stay as they are: they may have tags we can't see.
-    fn tag(&mut self, edit: Edit) {
-        if self.putting_back.is_some() && self.still_saving() { return }
-        let files: Vec<(PathBuf, bool)> = self.files.selection().filter(|e| e.kind != Kind::Folder).map(|e| (e.path.clone(), e.online_only || e.sidecar_online_only)).collect();
+    fn tag(&mut self, edit: Edit) { for p in self.writable("tagged", |_| true) { self.tagger.edit(p, edit.clone()) } }
+
+    /// Where the files can be put in one's own order: not on the map or the timeline, which have their own.
+    pub fn can_arrange(&self) -> bool { !self.review && !self.at_computer() && self.opening.is_none() && !matches!(self.look.view, View::Map | View::Timeline) }
+
+    /// Saves the order that was just made.
+    fn arranged(&mut self) {
+        let order = self.files.order.clone();
+        match self.history.place.clone() {
+            Place::Folder(p) => self.tagger.arrange(p, order),
+            // A collection is a list already. What it has that isn't there now goes last.
+            Place::Collection(n) => self.change_library(move |l| if let Some(all) = l.collections.get_mut(&n) {
+                let place: HashMap<&PathBuf, usize> = order.iter().enumerate().map(|(i, p)| (p, i)).collect();
+                all.sort_by_key(|p| place.get(p).copied().unwrap_or(usize::MAX));
+            }),
+            Place::Computer => {}
+        }
+        self.message.clear();
+    }
+
+    fn turn(&mut self, right: bool) {
+        let all = self.files.selection().filter(|e| e.kind != Kind::Folder).count();
+        let can = self.files.selection().filter(|e| can_turn(&e.path)).count();
+        self.message.clear();
+        for p in self.writable("rotated", can_turn) { self.tagger.turn(p, right) }
+        if can < all && self.message.is_empty() { self.message = format!("{} left as they were. Only JPEG, PNG, TIFF and RAW photos can be rotated", crate::text::count(all - can, "file")) }
+    }
+
+    /// The selected files that can be written to now. Says so if some can't.
+    fn writable(&mut self, what: &str, wanted: impl Fn(&std::path::Path) -> bool) -> Vec<PathBuf> {
+        if self.putting_back.is_some() && self.still_saving() { return vec![] }
+        let files: Vec<(PathBuf, bool)> = self.files.selection().filter(|e| e.kind != Kind::Folder && wanted(&e.path)).map(|e| (e.path.clone(), e.online_only || e.sidecar_online_only)).collect();
         let away = files.iter().filter(|f| f.1).count();
-        if away > 0 { self.message = format!("{} online only and can't be tagged. Download {} first", if away == 1 { "1 file is".into() } else { format!("{away} files are") }, if away == 1 { "it" } else { "them" }) }
-        for (p, away) in files { if !away { self.tagger.edit(p, edit.clone()) } }
+        if away > 0 { self.message = format!("{} online only and can't be {what}. Download {} first", if away == 1 { "1 file is".into() } else { format!("{away} files are") }, if away == 1 { "it" } else { "them" }) }
+        files.into_iter().filter(|f| !f.1).map(|f| f.0).collect()
     }
 
     /// Files mustn't move while their tags are being saved, nor while they move already.
@@ -156,9 +200,22 @@ impl Bridge {
         self.open_or_ask(files, None, ask);
     }
 
+    /// Those that were found, and then the person's own droplets.
+    pub fn app_at(&self, i: usize) -> Option<handoff::App> {
+        self.apps.get(i).cloned().or_else(|| handoff::droplet(self.library.droplets.get(i.checked_sub(self.apps.len())?)?))
+    }
+
+    /// Adds the file at hand to "Open in", or takes it out.
+    fn droplet(&mut self) {
+        let Some(app) = self.files.current().and_then(|e| handoff::droplet(&e.path)) else { return };
+        let had = self.library.droplets.contains(&app.path);
+        self.message = if had { format!("{} is no longer in \"Open in\"", app.name) } else { format!("Added {0}. Select photos, then \"Open in\" and {0} gives them to it", app.name) };
+        self.change_library(move |l| { l.droplets.retain(|d| *d != app.path); if !had { l.droplets.push(app.path.clone()) } });
+    }
+
     fn open_in(&mut self, app: usize) {
         let files = self.files.selected_files();
-        let (Some(app), false) = (self.apps.get(app).cloned(), files.is_empty()) else { return };
+        let (Some(app), false) = (self.app_at(app), files.is_empty()) else { return };
         let ask = files.iter().any(|p| handoff::may_run_in_app(p));
         self.open_or_ask(files, Some(app), ask);
     }
@@ -208,12 +265,14 @@ impl Bridge {
         if self.still_saving() { return }
         if let Err(e) = rename::apply(&steps, &self.config) { self.load(); self.message = e; return }
         self.files.follow(&steps);
+        let lost = arranged::follow(&steps).err();
         self.files.selected = steps.iter().map(|s| s.to.clone()).collect();
         self.message = format!("{} {}", if undoing { "Restored" } else { "Renamed" }, count(steps.len(), "file"));
         self.undo = if undoing { vec![] } else { rename::undo(&steps) };
         self.change_library(move |l| l.follow(&steps));
         self.forms.dialog = Dialog::None;
         self.load();
+        if let Some(e) = lost { self.message += &format!(". Your own order couldn't be saved: {e}") }
     }
 
     fn toggle_favorite(&mut self, p: PathBuf) {

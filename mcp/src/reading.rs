@@ -78,6 +78,9 @@ pub struct Wanted {
     pub orientation: Vec<String>,
     /// Such as "3:2".
     pub aspect: Vec<String>,
+    /// Color modes, such as "RGB", "CMYK" or "Grayscale". "" is a picture whose mode isn't known.
+    #[serde(default)]
+    pub color_mode: Vec<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -160,7 +163,7 @@ impl Wanted {
         (f.text, f.all_keywords) = (self.text.clone(), self.all_keywords);
         let ratings = self.ratings.iter().map(i8::to_string).collect();
         let lists = [(Facet::Rating, &ratings), (Facet::Label, &self.labels), (Facet::Type, &self.types), (Facet::Keyword, &self.keywords), (Facet::Copyright, &self.copyright),
-            (Facet::Created, &self.created), (Facet::Modified, &self.modified), (Facet::Orientation, &self.orientation), (Facet::Aspect, &self.aspect)];
+            (Facet::Created, &self.created), (Facet::Modified, &self.modified), (Facet::Orientation, &self.orientation), (Facet::Aspect, &self.aspect), (Facet::Mode, &self.color_mode)];
         for (facet, values) in lists { for v in values { if !f.has(facet, v) { f.toggle(facet, v) } } }
         f
     }

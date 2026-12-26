@@ -37,10 +37,14 @@ dir=target/linux/AppDir
 mkdir -p "$dir/usr/bin" "$dir/usr/share/doc/bridgecraft"
 cp target/linux/bridgecraft target/linux/bridgecraft-mcp "$dir/usr/bin/"
 cp LICENSE app/assets/OFL.txt target/linux/THIRD-PARTY.txt "$dir/usr/share/doc/bridgecraft/"
-cp packaging/bridgecraft.desktop "$dir/"
+python3 packaging/appimage.py desktop "$cpu" > "$dir/bridgecraft.desktop"; chmod 644 "$dir/bridgecraft.desktop"
 cp app/assets/icon.png "$dir/bridgecraft.png"; cp app/assets/icon.png "$dir/.DirIcon"
 cp packaging/AppRun "$dir/"; chmod 755 "$dir/AppRun"
 fetch "$runtime" "$tools/runtime" "$runtime_sum"
+python3 packaging/appimage.py mark "$tools/runtime" "$cpu"
 mksquashfs "$dir" "$tools/files" -root-owned -noappend -comp zstd -quiet
 cat "$tools/runtime" "$tools/files" > "$name.AppImage"
 chmod 755 "$name.AppImage"
+# For AppImageUpdate: which parts of the file are new. It looks for the AppImage beside it.
+file=$(basename "$name.AppImage")
+(cd "$out" && zsyncmake -u "$file" -f "$file" -o "$file.zsync" "$file")

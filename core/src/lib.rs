@@ -1,4 +1,5 @@
 //! BridgeCraft's engine. No UI here: everything can run headless.
+pub mod arranged;
 #[cfg(not(target_arch = "wasm32"))]
 mod attributes;
 #[cfg(target_arch = "wasm32")]
@@ -8,6 +9,8 @@ pub mod clock;
 pub mod discard;
 pub mod disk;
 pub mod drives;
+pub mod duplicates;
+pub mod embedded;
 pub mod entry;
 pub mod facts;
 pub mod files;
@@ -16,6 +19,7 @@ pub mod fsutil;
 pub mod geo;
 pub mod handoff;
 pub mod icons;
+pub mod kept;
 pub mod library;
 #[cfg(not(target_arch = "wasm32"))] // no other program can reach a page
 pub mod link;
@@ -25,6 +29,7 @@ pub mod meta;
 pub mod pictures;
 pub mod places;
 pub mod rename;
+pub mod timeline;
 #[cfg(not(target_arch = "wasm32"))] // a page is new each time it is loaded
 pub mod update;
 #[cfg(target_arch = "wasm32")]

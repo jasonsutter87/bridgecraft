@@ -196,3 +196,12 @@ fn closing_the_window_asks_about_stars_and_says_goodbye() {
     t.a.say_goodbye();
     t.until("the friend is told", |_, b| room(b).over.as_deref() == Some("Ann closed the room"));
 }
+
+#[test]
+fn a_room_stays_when_something_is_dropped() {
+    let (mut t, there) = (together(), scratch());
+    let was = t.a.history.place.clone();
+    assert!(!dropped::frame(&t.s, &mut t.a, &[&there], &[]).iter().any(|x| x == "Drop to open"));
+    dropped::frame(&t.s, &mut t.a, &[], &[&there]);
+    assert!(t.a.in_room() && t.a.history.place == was);
+}

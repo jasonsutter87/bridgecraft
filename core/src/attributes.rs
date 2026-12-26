@@ -200,6 +200,13 @@ pub fn as_private(new: &mut OpenOptions, old: &Metadata) {
     const HIDDEN_SYSTEM_ARCHIVE: u32 = 0x2 | 0x4 | 0x20;
     new.attributes(old.file_attributes() & HIDDEN_SYSTEM_ARCHIVE);
 }
+/// Makes an empty file that the system's own windows don't show. Where a dot in front of the name does that, there is nothing to do.
+pub fn make_hidden(file: &Path) -> io::Result<()> {
+    #[cfg(windows)]
+    { use std::os::windows::fs::OpenOptionsExt; const HIDDEN: u32 = 0x2; OpenOptions::new().write(true).create_new(true).attributes(HIDDEN).open(file)?; }
+    let _ = file;
+    Ok(())
+}
 /// For what only this user should read. On Windows the user's own folder sees to that.
 pub fn for_us_only(new: &mut OpenOptions) {
     #[cfg(unix)]

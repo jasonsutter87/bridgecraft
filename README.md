@@ -61,6 +61,9 @@ You see the new names first, and you can undo it.
 
 ![The rename window, listing each old name beside its new one](docs/images/rename.webp)
 
+**Go back in time.** The timeline shows your photos by the day they were taken, with the years beside them
+to jump to. [More about the timeline](docs/TIMELINE.md)
+
 **Keep things together.** Add keywords and colour labels, and gather files from different folders in a
 collection without moving them.
 
@@ -70,6 +73,7 @@ PhotoCraft, LightCraft, EffectCraft or FilmCraft.
 ## Coming from Adobe Bridge?
 
 You'll know your way around: folders on the left, thumbnails in the middle, preview and details on the right.
+Drag a folder from the Finder or File Explorer onto the window, and it opens.
 Your stars, labels and keywords are saved in the same open format, so you can use both. Give a photo
 a star in Bridge and it shows up in BridgeCraft by itself, and the other way round.
 
@@ -80,6 +84,8 @@ a star in Bridge and it shows up in BridgeCraft by itself, and the other way rou
   [More about reviewing together](docs/TOGETHER.md)
 - **The street map is off until you turn it on.** The streets come from OpenStreetMap, so they can then see
   which area you're looking at, but never your photos. [More about the map](docs/MAP.md)
+- **Thumbnails stay on your computer.** Finished ones are kept so that a folder opens faster the next time, in a
+  place only you can read, and 500 MB at most. Tools, then "Clear saved thumbnails", removes them.
 - **Nothing is deleted for good.** Files go to the Trash or Recycle Bin, and BridgeCraft asks first.
 - **Files in the cloud stay there** until you ask for them, so looking through a folder shouldn't fill your disk.
   [More about cloud files](docs/CLOUD.md)
@@ -90,6 +96,10 @@ a star in Bridge and it shows up in BridgeCraft by itself, and the other way rou
 
 **Will it change my photos?** Not the picture itself. Stars, labels and keywords are saved inside JPEG and PNG
 files, and in a small file beside other kinds, so that other apps can read them too.
+Rotating changes only the note that says which way up a photo goes. [More about rotating](docs/ROTATING.md)
+Dragging photos into your own order changes none of them. [More about your own order](docs/ORDER.md)
+
+**Can it run my Photoshop actions?** Yes, as droplets, which Photoshop makes from them. [How to add one](docs/DROPLETS.md)
 
 **Is it finished?** No, it's new. People have used it on a Mac and on two Windows PCs. Linux is tested by computers only,
 so far. Try it on copies of your photos first.

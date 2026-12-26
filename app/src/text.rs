@@ -26,6 +26,7 @@ pub fn facet_text(f: Facet, value: &str) -> String {
         (Facet::Rating, "0") => "No rating".into(),
         (Facet::Rating, n) => count(n.parse().unwrap_or(0), "star"),
         (Facet::Label, "") => "No label".into(),
+        (Facet::Mode, "") => "Not known".into(),
         (_, v) => v.into(),
     }
 }

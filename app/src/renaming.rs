@@ -13,6 +13,9 @@ type Plan = Result<Vec<Step>, String>;
 pub struct RenameBox { pub pattern: String, pub start: usize, preview: Option<Preview> }
 impl Default for RenameBox { fn default() -> Self { RenameBox { pattern: "{name}_{n:3}".into(), start: 1, preview: None } } }
 
+/// What the buttons put at the end of the new name.
+pub const PIECES: [(&str, &str); 2] = [("Add number", "{n:3}"), ("Add current name", "{name}")];
+
 /// The plan on screen, and what it was made from.
 struct Preview { files: Vec<PathBuf>, pattern: String, start: usize, version: u64, plan: Plan }
 
@@ -43,6 +46,7 @@ impl Bridge {
     pub fn rename_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         ui.horizontal(|ui| { ui.label("New name"); ui.text_edit_singleline(&mut self.forms.rename.pattern); });
         ui.horizontal(|ui| { ui.label("Start at"); ui.add(egui::DragValue::new(&mut self.forms.rename.start).range(0..=999_999)); });
+        ui.horizontal(|ui| for (what, code) in PIECES { if ui.button(what).clicked() { self.forms.rename.pattern.push_str(code) } });
         ui.weak("{name} is the current name, {n} counts up, {n:3} counts 001, 002…");
         ui.separator();
         match self.shown_plan() {

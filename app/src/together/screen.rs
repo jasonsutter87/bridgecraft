@@ -174,7 +174,7 @@ impl Bridge {
         let mut coming = !r.items[i].no_picture;
         if let Some(path) = r.items[i].path.clone() {
             for size in if large { vec![PREVIEW, THUMB] } else { vec![THUMB] } {
-                match self.thumbs.get(&path, size) { Pic::Ready(t) => return paint(ui, &t.clone(), area), Pic::Failed => coming = false, Pic::Loading => {} }
+                match self.thumbs.get(&path, size) { Pic::Ready(t) => return paint(ui, &t.clone(), area), Pic::Failed | Pic::Pieces(..) => coming = false, Pic::Loading => {} }
             }
         } else if let Some(t) = r.friends_picture(&ctx, i, large) { return paint(ui, &t, area) }
         ui.painter().text(area.center(), Align2::CENTER_CENTER, if coming { "…" } else { "No preview" }, FontId::proportional(13.0), color::MUTED);

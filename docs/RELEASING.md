@@ -152,6 +152,7 @@ Copies that have installed it stay on it, because no copy ever goes back to an o
 | `BridgeCraft-…-windows-x64-setup.exe` | Windows, for one person, without an administrator |
 | `BridgeCraft-…-windows-x64-portable.zip` | Windows, to unpack anywhere |
 | `BridgeCraft-…-linux-x64` and `-arm64`, each `.AppImage`, `.deb`, `.rpm` | Linux from 2022 or later |
+| Beside each `.AppImage`, a `.AppImage.zsync` | AppImage managers, to fetch only what changed. They trust GitHub for it, not our signature |
 | `…update.tar.gz`, `update.json`, `update.json.minisig` | The app's own updater. The names must stay as they are |
 | `SHA256SUMS`, `SHA256SUMS.minisig` | To check a download |
 

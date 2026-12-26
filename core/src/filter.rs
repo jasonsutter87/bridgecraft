@@ -8,14 +8,15 @@ use std::path::PathBuf;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Facet { Label, Rating, Type, Keyword, Copyright, Created, Modified, Orientation, Aspect }
+pub enum Facet { Label, Rating, Type, Keyword, Copyright, Created, Modified, Orientation, Aspect, Mode }
 
 impl Facet {
     /// In the order the panel lists them.
-    pub const ALL: [Facet; 9] = [Facet::Label, Facet::Rating, Facet::Type, Facet::Keyword, Facet::Copyright,
+    pub const ALL: [Facet; 10] = [Facet::Label, Facet::Rating, Facet::Type, Facet::Mode, Facet::Keyword, Facet::Copyright,
         Facet::Created, Facet::Modified, Facet::Orientation, Facet::Aspect];
 
-    /// Ratings are numbers and dates are days, both as text. An empty label means none.
+    /// Ratings are numbers and dates are days, both as text. An empty label means none,
+    /// and an empty colour mode that a picture doesn't say, or hasn't been read.
     fn values(self, e: &Entry, t: &Tags, x: &Facts) -> Vec<String> {
         if e.kind == Kind::Folder && matches!(self, Facet::Label | Facet::Rating | Facet::Keyword) { return vec![] }
         // Its tags are not "none" but unknown.
@@ -28,6 +29,8 @@ impl Facet {
             Facet::Copyright => named(&x.credits, "Copyright").map(str::to_owned).into_iter().collect(),
             Facet::Orientation => x.orientation().map(str::to_owned).into_iter().collect(),
             Facet::Aspect => x.aspect().map(str::to_owned).into_iter().collect(),
+            Facet::Mode if matches!(e.kind, Kind::Image | Kind::Raw | Kind::Layered) => vec![x.mode.unwrap_or_default().to_owned()],
+            Facet::Mode => vec![],
             Facet::Created => e.created.and_then(day).into_iter().collect(),
             Facet::Modified => e.modified.and_then(day).into_iter().collect(),
         }

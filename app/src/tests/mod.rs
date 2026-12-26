@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 
 mod about;
 mod drives;
+mod duplicates;
 mod hidden;
 mod keys;
 mod layout;
@@ -29,6 +30,11 @@ mod review;
 mod selection;
 mod streets;
 mod together;
+mod arranged;
+mod droplets;
+mod dropped;
+mod timeline;
+mod startup;
 mod updates;
 mod window;
 mod work;
@@ -45,7 +51,7 @@ fn scratch() -> Scratch {
 
 /// The app on `start`, with its home and its library in `home`, away from the real ones.
 fn open(ctx: &egui::Context, start: &Path, home: &Path) -> Bridge {
-    Bridge::new(ctx, Setup { start: Some(start.into()), home: home.into(), config: home.join("config"), web: no_web(), drives: std::sync::Arc::new(NoDrives), updates: updates::none() })
+    Bridge::new(ctx, Setup { start: Some(start.into()), home: home.into(), config: home.join("config"), thumbnails: None, web: no_web(), drives: std::sync::Arc::new(NoDrives), updates: updates::none() })
 }
 /// Most tests are about other things than drives.
 struct NoDrives;
