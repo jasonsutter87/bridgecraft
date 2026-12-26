@@ -15,9 +15,15 @@ where they are. Free and open source, with no account and no subscription, on Ma
 
 ## Download
 
-**The first release is almost ready.** It will be on the
-[releases page](https://github.com/jasonsutter87/bridgecraft/releases). To hear about it, click
-**Watch** at the top of this page, then **Custom** and **Releases**.
+| Your computer | Get this | Or |
+| --- | --- | --- |
+| **Mac**, macOS 11 or later | [Mac download (.dmg)](https://github.com/jasonsutter87/bridgecraft/releases/download/v0.1.0/BridgeCraft-0.1.0-mac-universal.dmg) | |
+| **Windows**, 64-bit | [Windows setup (.exe)](https://github.com/jasonsutter87/bridgecraft/releases/download/v0.1.0/BridgeCraft-0.1.0-windows-x64-setup.exe) | [without installing (.zip)](https://github.com/jasonsutter87/bridgecraft/releases/download/v0.1.0/BridgeCraft-0.1.0-windows-x64-portable.zip) |
+| **Linux** | [AppImage](https://github.com/jasonsutter87/bridgecraft/releases/download/v0.1.0/BridgeCraft-0.1.0-linux-x64.AppImage) | [.deb](https://github.com/jasonsutter87/bridgecraft/releases/download/v0.1.0/BridgeCraft-0.1.0-linux-x64.deb), [.rpm](https://github.com/jasonsutter87/bridgecraft/releases/download/v0.1.0/BridgeCraft-0.1.0-linux-x64.rpm) |
+| **Linux on ARM** | [AppImage](https://github.com/jasonsutter87/bridgecraft/releases/download/v0.1.0/BridgeCraft-0.1.0-linux-arm64.AppImage) | [.deb](https://github.com/jasonsutter87/bridgecraft/releases/download/v0.1.0/BridgeCraft-0.1.0-linux-arm64.deb), [.rpm](https://github.com/jasonsutter87/bridgecraft/releases/download/v0.1.0/BridgeCraft-0.1.0-linux-arm64.rpm) |
+
+This is version 0.1.0. [Every version and its files](https://github.com/jasonsutter87/bridgecraft/releases) are on the releases page.
+BridgeCraft tells you when there's a newer one. [How updates work](docs/UPDATES.md)
 
 **Just curious?** [Try it in your browser](https://trybridgecraft.com/try/) with sample photos. Nothing to install.
 
@@ -83,7 +89,7 @@ a star in Bridge and it shows up in BridgeCraft by itself, and the other way rou
 **Will it change my photos?** Not the picture itself. Stars, labels and keywords are saved inside JPEG and PNG
 files, and in a small file beside other kinds, so that other apps can read them too.
 
-**Is it finished?** No, it's new. People have used it on a Mac and on one Windows PC. Linux is tested by computers only,
+**Is it finished?** No, it's new. People have used it on a Mac and on two Windows PCs. Linux is tested by computers only,
 so far. Try it on copies of your photos first.
 [What works today](https://trybridgecraft.com/docs/what-works/)
 
