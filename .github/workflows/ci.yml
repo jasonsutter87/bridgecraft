@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [develop, staging, main]
   pull_request:
   schedule:
     - cron: "17 6 * * 1" # Mondays: new security advisories appear without any change here
@@ -12,6 +12,21 @@ concurrency:
   cancel-in-progress: true
 # Actions are pinned to a commit, because a tag can be moved.
 jobs:
+  # feature/* -> develop -> staging -> main, see CONTRIBUTING.md
+  flow:
+    if: github.event_name == 'pull_request' && (github.base_ref == 'staging' || github.base_ref == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          BASE: ${{ github.base_ref }}
+          FROM: ${{ github.event.pull_request.head.repo.full_name }}:${{ github.head_ref }}
+        run: |
+          case "$BASE" in staging) want=develop ;; main) want=staging ;; esac
+          [ "$FROM" = "$GITHUB_REPOSITORY:$want" ] && exit
+          echo "::error::A pull request into $BASE comes from $want, and this one from $FROM. Open it against develop."
+          exit 1
   test:
     if: github.event_name != 'schedule'
     strategy:

@@ -113,6 +113,7 @@ cargo run --release -p bridgecraft -- ~/Pictures
 ```
 
 - **Tests:** `cargo test`
+- **Want to help?** [CONTRIBUTING.md](CONTRIBUTING.md) says where to begin
 - **Mac app:** `packaging/mac.sh` makes `target/BridgeCraft.app`, signed for your own Mac only. It needs `rsvg-convert` (`brew install librsvg`).
 - **Browser version:** `web/build.sh`. [How it is built and tested](docs/WEB.md)
 - **Where things are:** `core/` reads and writes files and tags, `app/` is the window, and `mcp/` is for AI assistants.
