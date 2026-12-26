@@ -8,6 +8,7 @@ pub mod clock;
 pub mod discard;
 pub mod disk;
 pub mod drives;
+pub mod duplicates;
 pub mod entry;
 pub mod facts;
 pub mod files;

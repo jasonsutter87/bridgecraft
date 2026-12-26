@@ -2,6 +2,16 @@
 
 What changes for people who use BridgeCraft, newest first.
 
+## Not released yet
+
+- Tools > "Find duplicates…" shows exact copies side by side, in a folder and those inside it. You choose
+  which to keep, and the others go to the Trash or Recycle Bin
+- Filter by color mode: RGB, CMYK, Grayscale and others. Assistants can filter on it too
+- Rename has buttons that add a number or the current name
+- Mac: "Open in" FilmCraft opens it with your files
+- Windows: the list of installed apps shows BridgeCraft's version
+- Linux: AppImage managers can find new versions, and fetch only what changed
+
 ## 0.1.0
 
 The first public release.

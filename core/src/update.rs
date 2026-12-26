@@ -13,6 +13,7 @@ use std::fmt;
 use std::path::Path;
 
 pub mod archive;
+pub mod listed;
 pub mod place;
 
 const PRODUCT: &str = "BridgeCraft";

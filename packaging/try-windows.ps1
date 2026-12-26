@@ -33,10 +33,15 @@ foreach ($n in 'BridgeCraft.exe', 'bridgecraft-mcp.exe', 'LICENSE.txt', 'OFL.txt
 Must 'the app has its icon and version' ((Get-Item $app).VersionInfo.ProductVersion -like "$Version*")
 Must 'the Start menu has it' ((New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath -eq $app)
 Must 'Windows lists it' ((Get-ItemProperty "HKCU:\$listed").DisplayName -eq 'BridgeCraft')
+Must 'with its version' ((Get-ItemProperty "HKCU:\$listed").DisplayVersion -eq $Version)
 Must 'for this person only' (-not (Test-Path "HKLM:\$listed"))
 Copy-Item "$Mesa\*.dll" $folder; Copy-Item "$Mesa\*.dll" "$scratch\BridgeCraft"
-Starts $app
+# As after an update, which changes only the programs.
+Set-ItemProperty "HKCU:\$listed" DisplayVersion 0.0.1
 Starts "$scratch\BridgeCraft\BridgeCraft.exe"
+Must 'the portable copy leaves the list alone' ((Get-ItemProperty "HKCU:\$listed").DisplayVersion -eq '0.0.1')
+Starts $app
+Must 'the installed one corrects it' ((Get-ItemProperty "HKCU:\$listed").DisplayVersion -eq $Version)
 
 $open = Runs $app "`"$pictures`""; $assistant = Runs $server "--folder `"$pictures`""
 Must 'a new version goes in while both run' ((Silently $setup) -eq 0 -and (Test-Path $app) -and (Test-Path $server))

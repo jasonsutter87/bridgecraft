@@ -11,6 +11,7 @@ mod commands;
 mod cut_off;
 mod dialogs;
 mod draw;
+mod duplicates;
 mod fetch;
 mod filters;
 mod history;
@@ -66,6 +67,7 @@ fn main() -> eframe::Result {
     let mut args = std::env::args_os().skip(1).peekable();
     let updated = args.next_if(|a| a == bridgecraft_core::update::place::UPDATED).is_some();
     let start = args.next().map(std::path::PathBuf::from).and_then(|p| std::path::absolute(p).ok());
+    std::thread::spawn(|| if let Ok(exe) = std::env::current_exe() { bridgecraft_core::update::listed::say_version(&exe, env!("CARGO_PKG_VERSION")) });
     let setup = app::Setup::on_this_computer(start, updated);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([views::USUAL_WINDOW, 860.0]).with_min_inner_size([820.0, 520.0]).with_icon(app_icon()),
