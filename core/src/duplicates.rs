@@ -32,10 +32,11 @@ impl Set {
     fn new(mut copies: Vec<Copy>) -> Set {
         copies.sort_by(|a, b| natural(&a.entry.path.to_string_lossy(), &b.entry.path.to_string_lossy()));
         // The one with the most work in it, then the one that looks most like the original.
+        // Other apps keep how a RAW photo was developed in its `.xmp` file.
         let worth = |c: &Copy| c.tags.as_ref().map_or(0, |t| usize::from(t.rating != 0) + usize::from(!t.label.is_empty()) + t.keywords.len());
         let keep = (0..copies.len()).min_by_key(|&i| {
             let c = &copies[i];
-            (std::cmp::Reverse(worth(c)), c.entry.path.components().count(), c.entry.name.chars().count(), i)
+            (std::cmp::Reverse((worth(c), c.entry.sidecar.map_or(0, |s| s.0))), c.entry.path.components().count(), c.entry.name.chars().count(), i)
         }).unwrap_or(0);
         Set { copies, keep }
     }
@@ -207,6 +208,9 @@ mod tests {
         let kept = |f: &Found| f.sets[0].copies[f.sets[0].kept()].entry.name.clone();
         let found = all(d.path(), true);
         assert!(kept(&found) == "a.cr2" && !found.sets[0].tags_differ());
+        // How another app developed it is work as well.
+        put(d.path(), "b copy.xmp", crate::xmp::EMPTY.as_bytes());
+        assert_eq!(kept(&all(d.path(), true)), "b copy.cr2");
         meta::edit(&d.path().join("in/c.cr2"), &[Edit::Rating(5)]).unwrap();
         let mut found = all(d.path(), true);
         assert!(kept(&found) == "c.cr2" && found.sets[0].tags_differ());

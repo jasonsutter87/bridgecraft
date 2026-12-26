@@ -51,6 +51,8 @@ pub fn save(dir: &Path, order: &[PathBuf]) -> io::Result<()> {
     }
     out += "</files>\n</dirinfo>\n";
     let file = dir.join(NAME);
+    // In a shared folder it could lead to a file of someone else's choice.
+    if fs::is_symlink(&file) { return Err(io::Error::other("its .BridgeSort is a link")) }
     // An order from Bridge that can't be read, or isn't on this computer, isn't ours to replace.
     if !fs::there_is(&file) { attributes::make_hidden(&file)? } else if files::about(&file)?.0.len() > 0 { names(&file)?; }
     fsutil::replace(&file, out.as_bytes())
@@ -106,6 +108,14 @@ mod tests {
         for s in &steps { std::fs::rename(&s.from, &s.to).unwrap() }
         follow(&steps).unwrap();
         assert_eq!(listed()[4..], ["z.jpg", "new 3.jpg", "new 10.jpg"]);
+        #[cfg(unix)]
+        {
+            let (away, file) = (d.path().join("empty.txt"), d.path().join(NAME));
+            std::fs::write(&away, "").unwrap();
+            std::fs::remove_file(&file).unwrap();
+            std::os::unix::fs::symlink(&away, &file).unwrap();
+            assert!(save(d.path(), &order).is_err() && std::fs::read(&away).unwrap().is_empty());
+        }
         // One without an order doesn't get one.
         let other = tempfile::tempdir().unwrap();
         follow(&[Step { from: other.path().join("a"), to: other.path().join("b") }]).unwrap();

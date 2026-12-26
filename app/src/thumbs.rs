@@ -237,7 +237,8 @@ fn work(worker: Worker, queue: &(Mutex<Jobs>, Condvar), results: &mpsc::Sender<M
             queue.1.notify_all();
             continue;
         };
-        let keep = kept.filter(|_| slow).zip(img.clone());
+        // A photo at its own size would need twice the memory with a second copy.
+        let keep = kept.filter(|_| slow).and_then(|k| Some((k, img.clone()?)));
         let from = job.1;
         let img = img.map(|i| ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i.as_raw())).map(|i| cut(i, job.0.1));
         if results.send((job.0, job.2, img)).is_err() { return }

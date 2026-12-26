@@ -39,6 +39,8 @@ pub struct Rows { pub all: Vec<Row>, pub high: f32 }
 
 /// Places files that are in order. `about` gives the day and the shape of each.
 pub fn rows(count: usize, m: Measures, about: impl Fn(usize) -> (Date, f32)) -> Rows {
+    // At least one picture goes in a row, also when a window has no room at all.
+    let m = Measures { wide: m.wide.max(1.0), ..m };
     let (mut out, mut top, mut first) = (Rows::default(), 0.0, 0);
     while first < count {
         let day = about(first).0;
@@ -93,6 +95,14 @@ mod tests {
     use std::time::{Duration, SystemTime};
     fn day(n: i8) -> Date { Date::constant(2025, 6, n) }
     const M: Measures = Measures { wide: 1000.0, high: 200.0, gap: 10.0, heading: 40.0 };
+
+    #[test]
+    fn no_room_is_no_trouble() {
+        for wide in [0.0, -50.0, f32::NAN, f32::NEG_INFINITY] {
+            let r = rows(3, Measures { wide, high: 60.0, gap: 4.0, heading: 20.0 }, |_| (Date::constant(2025, 6, 1), 1.5));
+            assert_eq!((r.all.len(), r.high.is_finite()), (4, true), "{wide}");
+        }
+    }
 
     #[test]
     fn rows_fill_the_width_and_keep_every_shape() {
