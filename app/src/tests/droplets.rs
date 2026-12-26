@@ -1,7 +1,7 @@
 //! Photoshop droplets in "Open in". A stand-in takes the place of a real one.
+#![cfg(target_os = "macos")]
 use super::*;
 
-#[cfg(target_os = "macos")]
 #[test]
 fn a_droplet_is_added_once_taken_out_again_and_kept_when_it_moves() {
     let (d, home) = (scratch(), scratch());
