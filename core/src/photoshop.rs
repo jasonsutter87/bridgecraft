@@ -251,11 +251,11 @@ mod tests {
 
     #[test]
     fn a_large_one_is_read_in_part() {
-        let b = File { size: [3000, 2000], ..file(RGB) }.write(3, |x, y| vec![(x / 12) as u8, (y / 8) as u8, 0]);
+        let b = File { size: [3000, 2100], ..file(RGB) }.write(3, |x, y| vec![(x / 12) as u8, (y / 9) as u8, 0]);
         let o = shown(&b, 100).unwrap();
-        assert!((200..=300).contains(&o.img.width()) && o.img.width() * 2 == o.img.height() * 3, "{} {}", o.img.width(), o.img.height());
+        assert_eq!((o.img.width(), o.img.height()), (200, 140));
         let (right, low) = (o.img.width() - 1, o.img.height() - 1);
-        assert!(at(&o, 0, 0) == [0; 3] && at(&o, right, 0)[0] > 240 && at(&o, right, 0)[1] == 0 && at(&o, 0, low)[1] > 240);
+        assert!(at(&o, 0, 0) == [0; 3] && at(&o, right, 0)[0] > 240 && at(&o, right, 0)[1] == 0 && at(&o, 0, low)[1] > 225);
     }
 
     #[test]
