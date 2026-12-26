@@ -1,5 +1,6 @@
 //! BridgeCraft's engine. No UI here: everything can run headless.
 #[cfg(not(target_arch = "wasm32"))]
+pub mod arranged;
 mod attributes;
 #[cfg(target_arch = "wasm32")]
 use web::attributes;

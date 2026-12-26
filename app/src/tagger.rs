@@ -1,4 +1,5 @@
 //! Reads and writes ratings, labels and keywords away from the window.
+use bridgecraft_core::arranged;
 use bridgecraft_core::background::{self, Next, Worker};
 use bridgecraft_core::facts::{self, Facts};
 use bridgecraft_core::entry::{self, Stamp};
@@ -14,16 +15,17 @@ use std::sync::{mpsc, Arc};
 pub type Ticket = u64;
 
 /// What to do to a file. All of it waits in one line, so that two never write one file at once.
-pub enum Work { Edit(Edit), /** A quarter turn, to the right or else to the left. */ Turn(bool) }
+pub enum Work { Edit(Edit), /** A quarter turn, to the right or else to the left. */ Turn(bool), /** The path is that of the folder. */ Arrange(Vec<PathBuf>) }
+
+/// What was done.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Did { Read, Tagged, /** So its picture has to be made again. */ Turned, Arranged }
 
 pub struct Done {
     pub path: PathBuf,
     pub ticket: Ticket,
     pub result: Result<Tags, String>,
-    /// Only for our own edits.
-    pub wrote: bool,
-    /// It was rotated, so its picture has to be made again.
-    pub turned: bool,
+    pub did: Did,
     /// The file before and after a write that worked.
     pub stamps: Option<(Stamp, Stamp)>,
 }
@@ -42,7 +44,7 @@ impl Reports {
         let result = guarded(|| meta::read(path));
         let ok = result.is_ok();
         if ok || last_try {
-            let _ = self.tags.send(Done { path: path.into(), ticket, result, wrote: false, turned: false, stamps: None });
+            let _ = self.tags.send(Done { path: path.into(), ticket, result, did: Did::Read, stamps: None });
             self.repaint();
         }
         ok
@@ -81,12 +83,12 @@ impl Tagger {
         let writer = background::keep(move || {
             let (path, work) = match background::take(&inbox) { Ok(e) => e, Err(next) => return next };
             let before = entry::stamp(&path);
-            let turned = matches!(work, Work::Turn(_));
-            let result = guarded(|| match work { Work::Edit(e) => meta::edit(&path, &[e]), Work::Turn(right) => meta::turn::turn(&path, right).and_then(|_| meta::read(&path)) });
+            let did = match work { Work::Edit(_) => Did::Tagged, Work::Turn(_) => Did::Turned, Work::Arrange(_) => Did::Arranged };
+            let result = guarded(|| match work { Work::Edit(e) => meta::edit(&path, &[e]), Work::Turn(right) => meta::turn::turn(&path, right).and_then(|_| meta::read(&path)), Work::Arrange(all) => arranged::save(&path, &all).map(|_| Tags::default()).map_err(|e| e.to_string()) });
             // Its size, and for a RAW photo which way up it goes.
-            if turned && result.is_ok() { out.read_facts(&path) }
+            if did == Did::Turned && result.is_ok() { out.read_facts(&path) }
             let stamps = if result.is_ok() { before.zip(entry::stamp(&path)) } else { None };
-            let _ = out.tags.send(Done { path, ticket: out.ticket(), result, wrote: true, turned, stamps });
+            let _ = out.tags.send(Done { path, ticket: out.ticket(), result, did, stamps });
             out.repaint();
             Next::Again
         });
@@ -95,6 +97,7 @@ impl Tagger {
 
     pub fn edit(&mut self, path: PathBuf, edit: Edit) { self.work(path, Work::Edit(edit)) }
     pub fn turn(&mut self, path: PathBuf, right: bool) { self.work(path, Work::Turn(right)) }
+    pub fn arrange(&mut self, folder: PathBuf, order: Vec<PathBuf>) { self.work(folder, Work::Arrange(order)) }
     fn work(&mut self, path: PathBuf, work: Work) {
         if self.edits.as_ref().is_some_and(|e| e.send((path, work)).is_ok()) { self.pending += 1 }
     }

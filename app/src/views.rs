@@ -189,10 +189,13 @@ impl Bridge {
             let row = (self.files.cursor / self.look.columns) as f32 * (cell.y + gap);
             scroll = scroll.vertical_scroll_offset((row - (ui.available_height() - cell.y) * 0.5).max(0.0));
         }
-        scroll.show_rows(ui, cell.y, rows, |ui, range| for row in range {
-            ui.horizontal(|ui| for at in row * self.look.columns..((row + 1) * self.look.columns).min(self.files.shown.len()) {
-                self.item(ui, at, cell, acts);
-            });
+        scroll.show_rows(ui, cell.y, rows, |ui, range| {
+            for row in range {
+                ui.horizontal(|ui| for at in row * self.look.columns..((row + 1) * self.look.columns).min(self.files.shown.len()) {
+                    self.item(ui, at, cell, acts);
+                });
+            }
+            self.drag_on(ui, acts);
         });
     }
 
@@ -216,7 +219,8 @@ impl Bridge {
         let e = self.files.entries[self.files.shown[at]].clone();
         let t = self.files.tags_to_show(&e.path);
         let on = self.files.selected.contains(&e.path);
-        let (r, resp) = ui.allocate_exact_size(size, Sense::click());
+        let arrange = self.can_arrange();
+        let (r, resp) = ui.allocate_exact_size(size, if arrange { Sense::click_and_drag() } else { Sense::click() });
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, told(&e)));
         if self.look.grid_lines {
             let line = Stroke::new(1.0, color::BORDER);
@@ -229,7 +233,43 @@ impl Bridge {
             View::List | View::Map | View::Timeline => { let icon = self.thumbs.icon_of(&e); list_face(ui, &e, &t, icon, r) }
         }
         self.outline(ui, if self.look.view == View::Thumbnails { picture_cell(r) } else { r }, on, &resp);
+        if arrange { self.dragging(ui, at, on, &e, r, &resp, acts) }
         self.item_events(ui, at, on, resp.on_hover_text(told(&e)), acts);
+    }
+
+    /// Dragging files to another place in the view, with a line where they would go.
+    #[allow(clippy::too_many_arguments)]
+    fn dragging(&mut self, ui: &Ui, at: usize, on: bool, e: &Entry, r: Rect, resp: &Response, acts: &mut Vec<Act>) {
+        if resp.drag_started_by(egui::PointerButton::Primary) && e.kind != Kind::Folder {
+            if !on { acts.push(Act::Pick(at)) }
+            self.look.drag = Some(None);
+        }
+        let Some(to) = &mut self.look.drag else { return };
+        let Some(p) = ui.input(|i| i.pointer.latest_pos()) else { return };
+        let grid = self.look.view == View::Thumbnails;
+        let near = r.expand2(if grid { vec2(GAP / 2.0, GAP / 2.0) } else { vec2(0.0, GAP / 2.0) });
+        if !near.contains(p) || !ui.clip_rect().contains(p) || e.kind == Kind::Folder { return }
+        let after = if grid { p.x > r.center().x } else { p.y > r.center().y };
+        *to = Some(at + after as usize);
+        let line = Stroke::new(3.0, color::GOLD);
+        if grid { ui.painter().vline(if after { near.max.x } else { near.min.x }, r.y_range(), line); }
+        else { ui.painter().hline(r.x_range(), if after { r.max.y } else { r.min.y }, line); }
+    }
+
+    /// Scrolls while something is held near an edge, and lets go of it.
+    fn drag_on(&mut self, ui: &Ui, acts: &mut Vec<Act>) {
+        const EDGE: f32 = 40.0;
+        const SPEED: f32 = 900.0;
+        let Some(to) = self.look.drag else { return };
+        let (pos, held, dt) = ui.input(|i| (i.pointer.latest_pos(), i.pointer.primary_down(), i.stable_dt.min(0.1)));
+        // Escape ends a drag while the button is still down.
+        if held && ui.ctx().dragged_id().is_none() || !self.can_arrange() { self.look.drag = None; return }
+        if !held { self.look.drag = None; if let Some(to) = to { acts.push(Act::MoveTo(to)) } return }
+        let (Some(p), clip) = (pos, ui.clip_rect()) else { return };
+        if !clip.expand(EDGE).contains(p) { self.look.drag = Some(None); return }
+        let push = ((clip.min.y + EDGE - p.y).max(0.0) - (p.y - clip.max.y + EDGE).max(0.0)) / EDGE;
+        if push != 0.0 { ui.scroll_with_delta(vec2(0.0, push * SPEED * dt)); ui.ctx().request_repaint() }
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
     }
 
     /// An outline marks the item, never a fill, so pictures keep their surroundings.

@@ -18,7 +18,7 @@ use eframe::egui::{self, vec2, Align, Button, FontId, Layout, Popup, PopupCloseB
 use std::path::Path;
 
 pub const CELLS: std::ops::RangeInclusive<f32> = 100.0..=480.0;
-const SORTS: [(SortBy, &str); 4] = [(SortBy::Name, "Name"), (SortBy::Modified, "Date modified"), (SortBy::Size, "Size"), (SortBy::Type, "Type")];
+pub const SORTS: [(SortBy, &str); 5] = [(SortBy::Manual, "Your own order"), (SortBy::Name, "Name"), (SortBy::Modified, "Date modified"), (SortBy::Size, "Size"), (SortBy::Type, "Type")];
 /// How the timeline can go.
 const TIMES: [(&str, bool); 2] = [("Newest first", false), ("Oldest first", true)];
 pub fn sort_name(by: SortBy) -> &'static str { SORTS.iter().find(|s| s.0 == by).map_or("", |s| s.1) }
@@ -52,6 +52,8 @@ impl Bridge {
         self.row(ui, acts, Command::Undo);
         ui.separator();
         for c in [Command::TurnLeft, Command::TurnRight] { self.row(ui, acts, c) }
+        ui.separator();
+        for c in [Command::Earlier, Command::Later] { self.row(ui, acts, c) }
         ui.separator();
         for c in [Command::SelectAll, Command::SelectNone] { self.row(ui, acts, c) }
         ui.separator();
@@ -95,7 +97,7 @@ impl Bridge {
         for (s, name) in SORTS { if outlined(ui, |ui| ui.radio(by == s, name)).clicked() { acts.push(Act::Sort(s, down)) } }
         ui.separator();
         let mut flip = down;
-        if outlined(ui, |ui| ui.checkbox(&mut flip, "Descending")).changed() { acts.push(Act::Sort(by, flip)) }
+        if outlined(ui, |ui| ui.add_enabled(by != SortBy::Manual, egui::Checkbox::new(&mut flip, "Descending"))).changed() { acts.push(Act::Sort(by, flip)) }
     }
 
     fn label_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -225,7 +227,7 @@ impl Bridge {
         }
         let (by, down) = self.files.sort;
         let (arrow, tip) = if down { (Icon::Down, "Descending. Click to reverse") } else { (Icon::Up, "Ascending. Click to reverse") };
-        if icon_button(ui, arrow, false, tip).clicked() { acts.push(Act::Sort(by, !down)) }
+        if ui.add_enabled_ui(by != SortBy::Manual, |ui| icon_button(ui, arrow, false, tip)).inner.clicked() { acts.push(Act::Sort(by, !down)) }
         egui::ComboBox::from_id_salt("sort").width(112.0).selected_text(sort_name(by)).show_ui(ui, |ui| for (s, name) in SORTS {
             if ui.selectable_label(by == s, name).clicked() { acts.push(Act::Sort(s, down)) }
         }).response.on_hover_text("Sort by");

@@ -2,7 +2,7 @@
 //! same frame. A slow one, such as on a drive that doesn't answer, leaves the window free.
 use crate::app::Bridge;
 use crate::text::{place_name, short};
-use bridgecraft_core::background;
+use bridgecraft_core::{arranged, background};
 use bridgecraft_core::clock::Instant;
 use bridgecraft_core::drives::{self, COMPUTER};
 use bridgecraft_core::entry::{self, Entry, Kind};
@@ -24,7 +24,8 @@ impl Default for Patience {
     }
 }
 
-type Listed = Result<(Vec<Entry>, Option<CutOff>), String>;
+/// The files, a rename that was cut off there, and the order made by dragging.
+type Listed = Result<(Vec<Entry>, Option<CutOff>, Vec<PathBuf>), String>;
 /// A folder or collection that is being listed.
 pub struct Opening { source: Source, with_hidden: bool, since: Instant, answer: Receiver<Listed> }
 
@@ -73,7 +74,8 @@ impl Bridge {
         let answer = away(&self.ctx, move || {
             let away = |r: &PathBuf| not_ready(&drives, r);
             if root == place && root.as_ref().is_some_and(away) { return Err(not_ready_text(&name)) }
-            what.open(with_hidden, &config).map_err(|e| if root.as_ref().is_some_and(away) { not_ready_text(&name) } else { format!("Can't open {}: {e}", short(&place.unwrap_or_default().to_string_lossy())) })
+            let order = match &what { Source::Folder(p) => arranged::read(p).unwrap_or_default(), Source::Files(all) => all.clone() };
+            what.open(with_hidden, &config).map(|(files, cut_off)| (files, cut_off, order)).map_err(|e| if root.as_ref().is_some_and(away) { not_ready_text(&name) } else { format!("Can't open {}: {e}", short(&place.unwrap_or_default().to_string_lossy())) })
         });
         Opening { source, with_hidden, since: Instant::now(), answer }
     }
@@ -114,8 +116,9 @@ impl Bridge {
         let Some(Opening { source, with_hidden, .. }) = self.opening.take() else { return };
         self.remote.moved_on();
         self.listed = Some(self.history.place.clone());
-        let (files, cut_off) = answer.unwrap_or_else(|why| { self.message.clone_from(&why); self.trouble = Some(why); Default::default() });
+        let (files, cut_off, order) = answer.unwrap_or_else(|why| { self.message.clone_from(&why); self.trouble = Some(why); Default::default() });
         self.cut_off = cut_off;
+        self.files.order = order;
         self.files.replace(files);
         self.watcher.watch(source, with_hidden, self.files.entries.clone());
         self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect());

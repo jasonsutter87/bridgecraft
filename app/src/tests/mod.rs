@@ -29,6 +29,7 @@ mod remote;
 mod review;
 mod selection;
 mod streets;
+mod arranged;
 mod timeline;
 mod startup;
 mod updates;

@@ -1,0 +1,114 @@
+//! A folder's own order, made by dragging. It is kept where Adobe Bridge keeps it, in a
+//! hidden file `.BridgeSort` in the folder, so that both show the same.
+//!
+//! Adobe doesn't describe that file. People who looked into theirs found one line for each
+//! file: its name, and right behind it when the file was made, as in `a.jpg20180923184225`.
+//! They also found that Bridge goes by the name, and shows the order with another time as well.
+use crate::disk as fs;
+use crate::entry::{natural, Entry, Kind};
+use crate::rename::Step;
+use crate::{attributes, files, fsutil};
+use std::collections::{BTreeMap, HashMap};
+use std::io;
+use std::path::{Path, PathBuf};
+
+pub const NAME: &str = ".BridgeSort";
+const MOST_BYTES: u64 = 16 << 20;
+/// Year to second.
+const TIME: usize = 14;
+
+/// The names in order. None if the folder has no order, or not one that can be read.
+pub fn read(dir: &Path) -> Option<Vec<PathBuf>> { names(&dir.join(NAME)).ok().map(|all| all.into_iter().map(|n| dir.join(n)).collect()) }
+
+fn names(file: &Path) -> io::Result<Vec<String>> {
+    let text = files::text(file, MOST_BYTES)?;
+    let damaged = || io::Error::new(io::ErrorKind::InvalidData, "its order can't be read");
+    // As with XMP: more than this is no list of files, and would take long.
+    const MOST_NAMES: usize = 500_000;
+    if text.matches('<').take(MOST_NAMES + 1).count() > MOST_NAMES { return Err(damaged()) }
+    let doc = roxmltree::Document::parse(&text).map_err(|_| damaged())?;
+    let list = doc.root_element().children().find(|n| n.has_tag_name("files")).ok_or_else(damaged)?;
+    Ok(list.children().filter(|n| n.has_tag_name("item")).filter_map(|n| n.attribute("key")).filter_map(|key| {
+        let at = key.len().checked_sub(TIME).filter(|at| key.is_char_boundary(*at) && key[*at..].bytes().all(|b| b.is_ascii_digit()));
+        let name = &key[..at.unwrap_or(key.len())];
+        // Only names, never a way to somewhere else.
+        (!name.is_empty() && !name.contains(['/', '\\']) && name != "..").then(|| name.to_owned())
+    }).collect())
+}
+
+/// Saves the order of the files in a folder.
+pub fn save(dir: &Path, order: &[PathBuf]) -> io::Result<()> {
+    let made = |p: &Path| -> Option<String> {
+        let t = files::about(p).ok()?.0.created().ok()?;
+        Some(jiff::Timestamp::try_from(t).ok()?.to_zoned_datetime(jiff::tz::TimeZone::system()).strftime("%Y%m%d%H%M%S").to_string())
+    };
+    let mut out = String::from("<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n<dirinfo>\n<files>\n");
+    for p in order.iter().filter(|p| p.parent() == Some(dir)) {
+        // Neither could be written down so that it reads back as it was.
+        let Some(name) = p.file_name().and_then(|n| n.to_str()).filter(|n| !n.contains(char::is_control)) else { continue };
+        let name = name.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('\'', "&apos;");
+        out += &format!("<item key='{name}{}' />\n", made(p).filter(|t| t.len() == TIME).unwrap_or_else(|| "19000101000000".into()));
+    }
+    out += "</files>\n</dirinfo>\n";
+    let file = dir.join(NAME);
+    // An order from Bridge that can't be read, or isn't on this computer, isn't ours to replace.
+    if !fs::there_is(&file) { attributes::make_hidden(&file)? } else if files::about(&file)?.0.len() > 0 { names(&file)?; }
+    fsutil::replace(&file, out.as_bytes())
+}
+
+/// Renamed files keep their place.
+pub fn follow(steps: &[Step]) -> io::Result<()> {
+    let mut by_folder: BTreeMap<&Path, HashMap<&PathBuf, &PathBuf>> = BTreeMap::new();
+    for s in steps { if let Some(d) = s.from.parent() { by_folder.entry(d).or_default().insert(&s.from, &s.to); } }
+    for (dir, moved) in by_folder {
+        let Some(all) = read(dir) else { continue };
+        if !all.iter().any(|p| moved.contains_key(p)) { continue }
+        save(dir, &all.into_iter().map(|p| moved.get(&p).map_or(p, |to| to.to_path_buf())).collect::<Vec<_>>())?;
+    }
+    Ok(())
+}
+
+/// Folders first, by name. Files that the order doesn't have yet come last, by name.
+pub fn sort(items: &mut [Entry], order: &[PathBuf]) {
+    let place: HashMap<&PathBuf, usize> = order.iter().enumerate().map(|(n, p)| (p, n)).collect();
+    let of = |e: &Entry| if e.kind == Kind::Folder { None } else { Some(place.get(&e.path).copied().unwrap_or(usize::MAX)) };
+    items.sort_by(|a, b| of(a).cmp(&of(b)).then_with(|| natural(&a.name, &b.name)));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::entry;
+
+    #[test]
+    fn bridges_own_file_is_understood() {
+        let d = tempfile::tempdir().unwrap();
+        // As people have shown theirs.
+        std::fs::write(d.path().join(NAME), "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n<dirinfo>\n<files>\n<item key='5D_L0218.CR220180923184225' />\n<item key='a &amp; b.jpg19000101000000' />\n<item key='../x.jpg20180923183949' />\n<item key='plain.jpg' />\n<item />\n</files>\n</dirinfo>").unwrap();
+        assert_eq!(read(d.path()).unwrap(), ["5D_L0218.CR2", "a & b.jpg", "plain.jpg"].map(|n| d.path().join(n)));
+        for bad in ["", "<dirinfo>", "<other/>", "\0\0"] { std::fs::write(d.path().join(NAME), bad).unwrap(); assert!(read(d.path()).is_none(), "{bad:?}") }
+        assert!(save(d.path(), &[d.path().join("a.jpg")]).is_err(), "and one that isn't understood stays as it is");
+        assert_eq!(std::fs::read(d.path().join(NAME)).unwrap(), b"\0\0");
+    }
+
+    #[test]
+    fn an_order_is_there_again_and_follows_a_rename() {
+        let d = tempfile::tempdir().unwrap();
+        let names = ["b.jpg", "it's <odd> & é 2.png", "c.jpg", "a.jpg"].map(|n| if cfg!(windows) { n.replace(['<', '>'], "") } else { n.into() });
+        for n in names.iter().map(String::as_str).chain(["new 10.jpg", "new 2.jpg"]) { std::fs::write(d.path().join(n), n).unwrap() }
+        std::fs::create_dir(d.path().join("folder")).unwrap();
+        let order = names.clone().map(|n| d.path().join(n));
+        save(d.path(), &order).unwrap();
+        assert_eq!(read(d.path()).unwrap(), order);
+        let listed = || { let mut all = entry::scan(d.path()).unwrap(); sort(&mut all, &read(d.path()).unwrap()); all.into_iter().map(|e| e.path.file_name().unwrap().to_str().unwrap().to_owned()).collect::<Vec<_>>() };
+        assert_eq!(listed(), [["folder"].map(String::from).as_slice(), &names, &["new 2.jpg", "new 10.jpg"].map(String::from)].concat(), "and the file itself stays out of sight");
+        let steps = [("a.jpg", "z.jpg"), ("new 2.jpg", "new 3.jpg")].map(|(a, b)| Step { from: d.path().join(a), to: d.path().join(b) });
+        for s in &steps { std::fs::rename(&s.from, &s.to).unwrap() }
+        follow(&steps).unwrap();
+        assert_eq!(listed()[4..], ["z.jpg", "new 3.jpg", "new 10.jpg"]);
+        // One without an order doesn't get one.
+        let other = tempfile::tempdir().unwrap();
+        follow(&[Step { from: other.path().join("a"), to: other.path().join("b") }]).unwrap();
+        assert!(!other.path().join(NAME).exists());
+    }
+}

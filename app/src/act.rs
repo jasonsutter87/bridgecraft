@@ -3,6 +3,7 @@ use crate::app::{Bridge, Dialog, View};
 use crate::fetch::Plan;
 use crate::map::Strip;
 use crate::text::count;
+use bridgecraft_core::arranged;
 use bridgecraft_core::entry::{size_text, Kind, SortBy};
 use bridgecraft_core::library::Place;
 use bridgecraft_core::locations::Locations;
@@ -11,13 +12,14 @@ use bridgecraft_core::meta::{turn::can_turn, Edit};
 use bridgecraft_core::{discard, handoff, rename};
 use bridgecraft_core::pictures::can_show;
 use eframe::egui::Modifiers;
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 pub enum Act {
     Go(Place), Back, Forward, Up, Refresh,
     Click(usize, Modifiers), Pick(usize), PickAll(Vec<usize>, usize), Step(isize), SelectAll, SelectNone,
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
-    Sort(SortBy, bool), /** Right, or else left. */ Turn(bool), ClearKept, /** The photo in review. */ Zoom(crate::closeup::Zoom), /** On the timeline. */ OldestFirst(bool), Favorite(PathBuf),
+    Sort(SortBy, bool), /** Right, or else left. */ Turn(bool), ClearKept, /** The selected files, in front of the one at this place. */ MoveTo(usize), /** One place later, or else earlier. */ Shift(bool), /** The photo in review. */ Zoom(crate::closeup::Zoom), /** On the timeline. */ OldestFirst(bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     /// Look for them, and move those that aren't kept to the trash.
     FindDuplicates, ClearDuplicates,
@@ -90,6 +92,8 @@ impl Bridge {
             Act::OpenIn(i) => self.open_in(i),
             Act::Tag(edit) => self.tag(edit),
             Act::Turn(right) => self.turn(right),
+            Act::MoveTo(to) => if self.can_arrange() && self.files.move_to(to) { self.arranged() },
+            Act::Shift(later) => if self.can_arrange() && self.files.shift(later) { self.look.reveal = true; self.arranged() },
             Act::ClearKept => if let Some(k) = &self.thumbs.kept { self.message = format!("{} of saved thumbnails cleared. Photos you look at are saved again", size_text(k.clear())) },
             Act::Zoom(z) => self.closeup.asked = Some(z),
             Act::Review(on) => { self.review = on && self.can_review(); self.look.reveal = true }
@@ -126,6 +130,24 @@ impl Bridge {
 
     /// Files that are online only stay as they are: they may have tags we can't see.
     fn tag(&mut self, edit: Edit) { for p in self.writable("tagged", |_| true) { self.tagger.edit(p, edit.clone()) } }
+
+    /// Where the files can be put in one's own order: not on the map or the timeline, which have their own.
+    pub fn can_arrange(&self) -> bool { !self.review && !self.at_computer() && self.opening.is_none() && !matches!(self.look.view, View::Map | View::Timeline) }
+
+    /// Saves the order that was just made.
+    fn arranged(&mut self) {
+        let order = self.files.order.clone();
+        match self.history.place.clone() {
+            Place::Folder(p) => self.tagger.arrange(p, order),
+            // A collection is a list already. What it has that isn't there now goes last.
+            Place::Collection(n) => self.change_library(move |l| if let Some(all) = l.collections.get_mut(&n) {
+                let place: HashMap<&PathBuf, usize> = order.iter().enumerate().map(|(i, p)| (p, i)).collect();
+                all.sort_by_key(|p| place.get(p).copied().unwrap_or(usize::MAX));
+            }),
+            Place::Computer => {}
+        }
+        self.message.clear();
+    }
 
     fn turn(&mut self, right: bool) {
         let all = self.files.selection().filter(|e| e.kind != Kind::Folder).count();
@@ -221,12 +243,14 @@ impl Bridge {
         if self.still_saving() { return }
         if let Err(e) = rename::apply(&steps, &self.config) { self.load(); self.message = e; return }
         self.files.follow(&steps);
+        let lost = arranged::follow(&steps).err();
         self.files.selected = steps.iter().map(|s| s.to.clone()).collect();
         self.message = format!("{} {}", if undoing { "Restored" } else { "Renamed" }, count(steps.len(), "file"));
         self.undo = if undoing { vec![] } else { rename::undo(&steps) };
         self.change_library(move |l| l.follow(&steps));
         self.forms.dialog = Dialog::None;
         self.load();
+        if let Some(e) = lost { self.message += &format!(". Your own order couldn't be saved: {e}") }
     }
 
     fn toggle_favorite(&mut self, p: PathBuf) {

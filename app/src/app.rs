@@ -12,7 +12,7 @@ use crate::saver::{self, Saver};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::streets::internet;
 use crate::streets::{Streets, Web};
-use crate::tagger::Tagger;
+use crate::tagger::{Did, Tagger};
 use crate::opening::{Branch, Opening, Patience};
 use crate::theme::{self, color};
 use crate::thumbs::{SHARP, Thumbs};
@@ -66,6 +66,8 @@ pub struct Look {
     pub thumb: u32,
     /// Scroll to the current file in the next frame.
     pub reveal: bool,
+    /// Files are being dragged, and to which place if there is one under the pointer.
+    pub drag: Option<Option<usize>>,
     /// Remembered, unlike the rest here.
     pub hidden_files: bool,
     pub left_open: bool,
@@ -79,7 +81,7 @@ pub struct Look {
 impl Default for Look {
     fn default() -> Look {
         Look {
-            view: View::Thumbnails, cell: 170.0, columns: 1, captions: true, grid_lines: false, thumb: SHARP, reveal: false,
+            view: View::Thumbnails, cell: 170.0, columns: 1, captions: true, grid_lines: false, thumb: SHARP, reveal: false, drag: None,
             hidden_files: false, left_open: true, right_open: true, left_top: 0, left_bottom: 1, right_bottom: 0,
         }
     }
@@ -237,16 +239,18 @@ impl Bridge {
     pub fn collect_tags(&mut self) {
         let mut changed = false;
         while let Ok(d) = self.tagger.done.try_recv() {
-            if d.wrote { self.tagger.pending = self.tagger.pending.saturating_sub(1) }
+            if d.did != Did::Read { self.tagger.pending = self.tagger.pending.saturating_sub(1) }
             match d.result {
+                Ok(_) if d.did == Did::Arranged => {}
+                Err(e) if d.did == Did::Arranged => self.message = format!("Your order is only here until you leave this folder. It couldn't be saved: {e}"),
                 Ok(t) => {
                     if let Some((before, after)) = d.stamps { self.watcher.tagged(d.path.clone(), before, after) }
                     // For a RAW photo, what is asked for beside it says so below, whoever wrote that.
-                    if d.turned && !bridgecraft_core::entry::is_raw(&bridgecraft_core::entry::ext_of(&d.path)) { self.thumbs.refresh(&d.path) }
+                    if d.did == Did::Turned && !bridgecraft_core::entry::is_raw(&bridgecraft_core::entry::ext_of(&d.path)) { self.thumbs.refresh(&d.path) }
                     changed |= self.files.take_tags(d.path, d.ticket, t);
                 }
-                Err(e) if d.turned => self.message = format!("Couldn't rotate {}: {e}", fsutil::name_of(&d.path)),
-                Err(e) if d.wrote => self.message = format!("Couldn't tag {}: {e}", fsutil::name_of(&d.path)),
+                Err(e) if d.did == Did::Turned => self.message = format!("Couldn't rotate {}: {e}", fsutil::name_of(&d.path)),
+                Err(e) if d.did == Did::Tagged => self.message = format!("Couldn't tag {}: {e}", fsutil::name_of(&d.path)),
                 Err(e) => self.files.take_problem(d.path, d.ticket, e),
             }
         }
@@ -330,11 +334,16 @@ fn answers(ctx: &egui::Context, folder: &Path) -> bool {
 }
 
 const CELL: &str = "thumbnail size";
+const SORT: &str = "sort";
+const DOWN: &str = ", descending";
 impl Bridge {
     /// How things looked when the app was last closed.
     pub fn recall_look(&mut self, from: &dyn eframe::Storage) {
         let cell = from.get_string(CELL).and_then(|c| c.parse::<f32>().ok()).filter(|c| c.is_finite());
         if let Some(c) = cell { self.look.cell = c.clamp(*crate::bars::CELLS.start(), *crate::bars::CELLS.end()) }
+        let sort = from.get_string(SORT).unwrap_or_default();
+        let (name, down) = sort.strip_suffix(DOWN).map_or((sort.as_str(), false), |s| (s, true));
+        if let Some(by) = crate::bars::SORTS.iter().find(|s| s.1 == name) { self.files.sort_by(by.0, down) }
     }
 }
 
@@ -358,7 +367,10 @@ impl eframe::App for Bridge {
     }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { bridgecraft_core::pictures::stop_converting() }
-    fn save(&mut self, to: &mut dyn eframe::Storage) { to.set_string(CELL, self.look.cell.round().to_string()) }
+    fn save(&mut self, to: &mut dyn eframe::Storage) { 
+        to.set_string(CELL, self.look.cell.round().to_string());
+        to.set_string(SORT, format!("{}{}", crate::bars::sort_name(self.files.sort.0), if self.files.sort.1 { DOWN } else { "" }));
+    }
     /// Only the window and what `save` says. What egui itself keeps isn't worth a file.
     fn persist_egui_memory(&self) -> bool { false }
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] { color::BG.to_normalized_gamma_f32() }

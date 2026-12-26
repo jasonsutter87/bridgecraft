@@ -5,6 +5,7 @@ What changes for people who use BridgeCraft, newest first.
 ## Not released yet
 
 - BridgeCraft opens where you left off: in the last folder, with the same window and thumbnail size. Thumbnails start out smaller
+- Drag photos into your own order, or move them with Alt and the left and right arrows. It is saved in the folder the way Adobe Bridge does, and batch rename numbers files in that order
 - RAW photos show much sooner: BridgeCraft uses the picture that the camera put in the file, and keeps finished thumbnails for the next time. Tools > "Clear saved thumbnails" removes them
 - Rotate photos with [ and ], or from the Edit menu. The pixels stay as they are, and RAW files are never written to
 - Full-size review zooms: click for 100% and again for all of it, or use the wheel, a pinch, Cmd or Ctrl with + and -, or Z. Drag to move around
