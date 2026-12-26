@@ -1,6 +1,6 @@
 //! "About BridgeCraft" in the Mac's own menu opens our window. Without this it
 //! opens the system's, which can only show a name and a version.
-//! All unsafe code of the app is in this file.
+//! All unsafe code of the app is in this file and in graphics.rs.
 use eframe::egui;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObject};
