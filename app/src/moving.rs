@@ -10,6 +10,7 @@ use crate::widgets::{first_few, wide_row};
 use bridgecraft_core::moving::{self, Done, Plan};
 use bridgecraft_core::{arranged, background, disk, fsutil::name_of, rename};
 use eframe::egui::{self, Align2, FontId, Id, LayerId, Order, Response, RichText, Stroke, StrokeKind, Ui};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -91,11 +92,15 @@ impl Bridge {
 
     fn after_moving(&mut self, g: &Going, done: Done) {
         if !done.moved.is_empty() {
-            self.undo = if g.back { vec![] } else { rename::undo(&done.moved) };
+            if g.back {
+                // If it stopped halfway, the rest can still come back.
+                let came: HashSet<&PathBuf> = done.moved.iter().map(|s| &s.from).collect();
+                self.undo.retain(|s| !came.contains(&s.from));
+            } else { self.undo = rename::undo(&done.moved) }
             let steps = done.moved.clone();
             let left = self.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>());
             // The order only decides how they are shown, so it can't make a move fail.
-            if g.back { let _ = arranged::remember(&std::mem::take(&mut self.places)); } else { self.places = left.unwrap_or_default() }
+            self.places = if g.back { arranged::remember(std::mem::take(&mut self.places)) } else { left }.unwrap_or_default();
             self.change_library(move |l| l.follow(&steps));
         }
         // Those that came back are what one wants to see.

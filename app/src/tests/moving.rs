@@ -66,6 +66,28 @@ fn their_place_in_your_own_order_goes_and_comes_back() {
     assert_eq!(bridgecraft_core::arranged::read(&dir).unwrap(), order);
 }
 
+#[test]
+fn those_that_could_not_come_back_can_try_again() {
+    let (home, _s, mut b) = desk();
+    let dir = home.join("in");
+    let order = ["c.png", "b.png", "a.png"].map(|n| dir.join(n));
+    bridgecraft_core::arranged::save(&dir, &order).unwrap();
+    pick(&mut b, &["b.png", "c.png"]);
+    b.act(Act::MoveFiles(home.join("out"), false));
+    until(&mut b, "they moved", |b| !b.moving.is_busy());
+    // Something else has the name of one of them now.
+    fs::write(dir.join("c.png"), "another").unwrap();
+    b.act(Act::UndoRename);
+    until(&mut b, "one came back", |b| !b.moving.is_busy());
+    assert_eq!((seen(&home.join("out")), fs::read(dir.join("c.png")).unwrap()), (vec!["c.png".to_owned()], b"another".to_vec()));
+    assert!(dir.join("b.png").exists() && Command::Undo.enabled(&b), "{}", b.message);
+    fs::remove_file(dir.join("c.png")).unwrap();
+    b.act(Act::UndoRename);
+    until(&mut b, "the other came back", |b| !b.moving.is_busy());
+    assert!(seen(&home.join("out")).is_empty() && !Command::Undo.enabled(&b), "{}", b.message);
+    assert_eq!(bridgecraft_core::arranged::read(&dir).unwrap(), order);
+}
+
 /// Its name would stay in the hidden file with the order, and its small picture in ours.
 #[test]
 fn a_photo_in_the_trash_leaves_nothing_behind() {
