@@ -6,6 +6,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
+    branches: [staging] # a trial of the whole release
   workflow_dispatch:
   pull_request:
     paths: [".github/workflows/release.yml", "packaging/**", "core/keys/**", "core/src/update*", "core/src/update/**", "app/src/net.rs", "app/src/updates.rs", "app/build.rs", "Cargo.*"]
