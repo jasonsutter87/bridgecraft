@@ -6,6 +6,7 @@ use bridgecraft_core::entry::{self, Entry, Kind, SortBy};
 use bridgecraft_core::facts::Facts;
 use bridgecraft_core::filter::{Counts, Filter};
 use bridgecraft_core::rename::Step;
+use bridgecraft_core::timeline;
 use bridgecraft_core::xmp::Tags;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -13,7 +14,7 @@ use std::path::{Path, PathBuf};
 #[derive(Default)]
 pub struct Listing {
     pub entries: Vec<Entry>,
-    /// Indexes into `entries` that pass the filter, in order.
+    /// Indexes into `entries` that pass the filter, in order. By time, only photos and videos.
     pub shown: Vec<usize>,
     pub tags: HashMap<PathBuf, Tags>,
     pub facts: HashMap<PathBuf, Facts>,
@@ -37,6 +38,11 @@ pub struct Listing {
     /// Where a Shift-click selects from.
     anchor: usize,
     pub sort: (SortBy, bool),
+    /// For the timeline: by when they were taken instead, and whether the oldest comes first.
+    pub by_time: bool,
+    pub oldest_first: bool,
+    /// What passes the filter and has no place on the timeline.
+    pub left_out: usize,
     pub filter: Filter,
     pub counts: Counts,
     /// Keeps the filter when the folder changes.
@@ -186,6 +192,15 @@ impl Listing {
         self.facts.insert(path, facts.clone()) != Some(facts)
     }
 
+    fn order_by_time(&mut self) {
+        let all = self.shown.len();
+        let mut dated: Vec<_> = self.shown.iter().map(|&i| (i, &self.entries[i])).filter(|(_, e)| timeline::belongs(e.kind)).map(|(i, e)| (timeline::when(e, self.facts.get(&e.path)).0, i)).collect();
+        // Pictures of the same second keep the order of their names, which is how a burst went.
+        dated.sort_by(|(a, i), (b, j)| (if self.oldest_first { a.cmp(b) } else { b.cmp(a) }).then_with(|| entry::natural(&self.entries[*i].name, &self.entries[*j].name)));
+        self.shown = dated.into_iter().map(|d| d.1).collect();
+        self.left_out = all - self.shown.len();
+    }
+
     /// The files at the cursor and at the anchor, and how many that aren't hidden come
     /// before the cursor. Ask before reordering `entries`.
     fn marks(&self) -> ([Option<PathBuf>; 2], usize) {
@@ -200,6 +215,8 @@ impl Listing {
             let e = &self.entries[i];
             self.filter.allows(e, self.tags.get(&e.path).unwrap_or(&none), self.facts.get(&e.path).unwrap_or(&unread))
         }).collect();
+        self.left_out = 0;
+        if self.by_time { self.order_by_time() }
         if self.shown != before { self.version += 1 }
         let visible: HashSet<&PathBuf> = self.shown.iter().map(|&i| &self.entries[i].path).collect();
         self.selected.retain(|p| visible.contains(p));

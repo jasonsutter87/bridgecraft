@@ -163,11 +163,12 @@ impl Bridge {
     pub fn content(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         if self.files.shown.is_empty() {
             let empty = if self.files.entries.is_empty() { "Nothing here yet" } else { "No files match your filters" };
-            let text = self.opening_text().unwrap_or_else(|| empty.into());
+            let text = self.opening_text().or_else(|| self.nothing_for_timeline()).unwrap_or_else(|| empty.into());
             ui.centered_and_justified(|ui| ui.weak(text));
             return;
         }
         if self.look.view == View::Map { return self.map_view(ui, acts) }
+        if self.look.view == View::Timeline { return self.timeline_view(ui, acts) }
         if self.look.view == View::List { self.list_header(ui, acts) }
         let gap = if self.look.view == View::List { 0.0 } else { GAP };
         ui.spacing_mut().item_spacing = vec2(gap, gap);
@@ -180,7 +181,7 @@ impl Bridge {
         let cell = vec2(wide, match self.look.view {
             View::Thumbnails => wide + if self.look.captions { RATING_ROW + NAME_ROWS + 4.0 } else { 0.0 },
             View::Details => (self.look.cell * 0.45).max(84.0),
-            View::List | View::Map => LIST_ROW,
+            View::List | View::Map | View::Timeline => LIST_ROW,
         });
         let rows = self.files.shown.len().div_ceil(self.look.columns);
         let mut scroll = egui::ScrollArea::vertical().id_salt(("files", self.look.view as u8)).auto_shrink(false);
@@ -225,7 +226,7 @@ impl Bridge {
         match self.look.view {
             View::Thumbnails => self.cell_face(ui, &e, &t, on, r, acts),
             View::Details => self.details_face(ui, &e, &t, on, r, acts),
-            View::List | View::Map => { let icon = self.thumbs.icon_of(&e); list_face(ui, &e, &t, icon, r) }
+            View::List | View::Map | View::Timeline => { let icon = self.thumbs.icon_of(&e); list_face(ui, &e, &t, icon, r) }
         }
         self.outline(ui, if self.look.view == View::Thumbnails { picture_cell(r) } else { r }, on, &resp);
         self.item_events(ui, at, on, resp.on_hover_text(told(&e)), acts);

@@ -124,6 +124,7 @@ impl Bridge {
             return;
         }
         let row = if self.review { 1 } else { self.look.columns as isize };
+        let (up, down) = if self.look.view == View::Timeline && !self.review && !self.files.selected.is_empty() { (self.timeline.steps(self.files.cursor, false), self.timeline.steps(self.files.cursor, true)) } else { (-row, row) };
         ctx.input_mut(|i| {
             for (n, s) in DIGITS.iter().enumerate() {
                 // This one fits the map.
@@ -139,7 +140,7 @@ impl Bridge {
                 const STEP: f64 = 90.0;
                 if on_map && i.consume_key(Modifiers::NONE, k) { acts.push(Act::MapPan([x * STEP, y * STEP])) }
             }
-            for (k, by) in [(Key::ArrowLeft, -1), (Key::ArrowRight, 1), (Key::ArrowUp, -row), (Key::ArrowDown, row)] {
+            for (k, by) in [(Key::ArrowLeft, -1), (Key::ArrowRight, 1), (Key::ArrowUp, up), (Key::ArrowDown, down)] {
                 if i.consume_key(Modifiers::NONE, k) { acts.push(Act::Step(by)) }
             }
             if i.consume_key(Modifiers::NONE, Key::Escape) { acts.push(Act::Review(false)) }

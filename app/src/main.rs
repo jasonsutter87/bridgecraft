@@ -38,6 +38,7 @@ mod tagger;
 mod text;
 mod theme;
 mod thumbs;
+mod timeline;
 #[cfg_attr(target_arch = "wasm32", path = "web/updates.rs")]
 mod updates;
 mod views;

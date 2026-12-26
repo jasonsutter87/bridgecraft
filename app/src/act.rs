@@ -17,7 +17,7 @@ pub enum Act {
     Go(Place), Back, Forward, Up, Refresh,
     Click(usize, Modifiers), Pick(usize), PickAll(Vec<usize>, usize), Step(isize), SelectAll, SelectNone,
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
-    Sort(SortBy, bool), Favorite(PathBuf),
+    Sort(SortBy, bool), /** On the timeline. */ OldestFirst(bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     /// Look for them, and move those that aren't kept to the trash.
     FindDuplicates, ClearDuplicates,
@@ -70,8 +70,9 @@ impl Bridge {
             Act::ClearDuplicates => self.clear_duplicates(),
             Act::Ask(d) => { self.leave_duplicates(); self.forms.dialog = d; if d == Dialog::NewFolder { self.forms.new_folder.clear() } }
             Act::Find => self.forms.find = true,
-            Act::View(View::Map) if self.at_computer() => {}
-            Act::View(v) => { (self.look.view, self.look.reveal) = (v, true); self.remote.moved_on() }
+            Act::View(View::Map | View::Timeline) if self.at_computer() => {}
+            Act::OldestFirst(on) => { self.files.oldest_first = on; self.files.refilter(); self.look.reveal = !self.files.selected.is_empty(); if !self.look.reveal { self.timeline.leave() } }
+            Act::View(v) => { self.set_view(v); self.look.reveal = v != View::Timeline || !self.files.selected.is_empty(); self.remote.moved_on() }
             Act::Hidden(on) => self.show_hidden(on),
             Act::Assistants(on) => if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") },
             Act::LookForUpdates => self.look_for_updates(),

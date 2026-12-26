@@ -19,8 +19,10 @@ use std::path::Path;
 
 pub const CELLS: std::ops::RangeInclusive<f32> = 100.0..=480.0;
 const SORTS: [(SortBy, &str); 4] = [(SortBy::Name, "Name"), (SortBy::Modified, "Date modified"), (SortBy::Size, "Size"), (SortBy::Type, "Type")];
+/// How the timeline can go.
+const TIMES: [(&str, bool); 2] = [("Newest first", false), ("Oldest first", true)];
 pub fn sort_name(by: SortBy) -> &'static str { SORTS.iter().find(|s| s.0 == by).map_or("", |s| s.1) }
-pub const VIEWS: [(View, Icon, &str); 4] = [(View::Thumbnails, Icon::Grid, "Thumbnails"), (View::Details, Icon::Details, "Details"), (View::List, Icon::List, "List"), (View::Map, Icon::Map, "Map")];
+pub const VIEWS: [(View, Icon, &str); 5] = [(View::Thumbnails, Icon::Grid, "Thumbnails"), (View::Details, Icon::Details, "Details"), (View::List, Icon::List, "List"), (View::Timeline, Icon::Timeline, "Timeline"), (View::Map, Icon::Map, "Map")];
 
 impl Bridge {
     pub fn menu_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -56,7 +58,7 @@ impl Bridge {
 
     fn view_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         for (v, _, name) in VIEWS {
-            let can = v != View::Map || !self.at_computer();
+            let can = !matches!(v, View::Map | View::Timeline) || !self.at_computer();
             if outlined(ui, |ui| ui.add_enabled(can, egui::RadioButton::new(self.look.view == v, name))).clicked() { acts.push(Act::View(v)); ui.close() }
         }
         ui.separator();
@@ -83,6 +85,10 @@ impl Bridge {
     }
 
     fn sort_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        if self.look.view == View::Timeline {
+            for (name, on) in TIMES { if outlined(ui, |ui| ui.radio(self.files.oldest_first == on, name)).clicked() { acts.push(Act::OldestFirst(on)) } }
+            return;
+        }
         let (by, down) = self.files.sort;
         for (s, name) in SORTS { if outlined(ui, |ui| ui.radio(by == s, name)).clicked() { acts.push(Act::Sort(s, down)) } }
         ui.separator();
@@ -206,6 +212,14 @@ impl Bridge {
     }
 
     fn sort_controls(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        if self.look.view == View::Timeline {
+            let old = self.files.oldest_first;
+            if icon_button(ui, if old { Icon::Up } else { Icon::Down }, false, "Click to reverse").clicked() { acts.push(Act::OldestFirst(!old)) }
+            egui::ComboBox::from_id_salt("sort").width(112.0).selected_text(TIMES[old as usize].0).show_ui(ui, |ui| for (name, on) in TIMES {
+                if ui.selectable_label(old == on, name).clicked() { acts.push(Act::OldestFirst(on)) }
+            }).response.on_hover_text("Sort by date taken");
+            return;
+        }
         let (by, down) = self.files.sort;
         let (arrow, tip) = if down { (Icon::Down, "Descending. Click to reverse") } else { (Icon::Up, "Ascending. Click to reverse") };
         if icon_button(ui, arrow, false, tip).clicked() { acts.push(Act::Sort(by, !down)) }
@@ -283,7 +297,7 @@ impl Bridge {
                 ui.add_space(6.0);
             }
             for (v, what, name) in VIEWS.into_iter().rev() {
-                let can = v != View::Map || !self.at_computer();
+                let can = !matches!(v, View::Map | View::Timeline) || !self.at_computer();
                 if ui.add_enabled_ui(can, |ui| icon_button(ui, what, self.look.view == v, name)).inner.clicked() { acts.push(Act::View(v)) }
             }
             if icon_button(ui, Icon::Lines, self.look.grid_lines, "Grid lines").clicked() { self.look.grid_lines = !self.look.grid_lines }
@@ -316,7 +330,8 @@ impl Bridge {
         if let Some(t) = self.download_text() { text += &format!("{t} ") }
         if !self.message.is_empty() { text += &format!("{}. ", self.message.trim_end_matches('.')) }
         text += &count(f.shown.len(), "item");
-        let hidden = f.entries.len() - f.shown.len();
+        if f.left_out > 0 { text += &format!(", {} not on the timeline", f.left_out) }
+        let hidden = f.entries.len() - f.shown.len() - f.left_out;
         if hidden > 0 { text += &format!(", {hidden} hidden by filters") }
         if !f.selected.is_empty() {
             text += &format!(", {} selected", f.selected.len());

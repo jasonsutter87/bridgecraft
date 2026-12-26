@@ -106,7 +106,7 @@ pub enum Place { Folder(PathBuf), Collection(String), Computer }
 /// How the files of a place are shown.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum View { Thumbnails, Details, List, Map }
+pub enum View { Thumbnails, Details, List, Map, Timeline }
 
 /// What a place shows: all of a folder, or the files a collection points at.
 #[derive(Clone, Debug, PartialEq)]

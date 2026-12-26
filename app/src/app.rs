@@ -115,6 +115,7 @@ pub struct Bridge {
     pub files: Listing,
     pub look: Look,
     pub map: MapView,
+    pub timeline: crate::timeline::TimelineView,
     pub forms: Forms,
     pub review: bool,
     pub message: String,
@@ -180,7 +181,7 @@ impl Bridge {
         let tagger = Tagger::new(ctx);
         let mut b = Bridge {
             ctx: ctx.clone(),
-            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), forms: Forms::default(),
+            history: History::new(Place::Folder(start)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
             review: false, message, undo: vec![], cut_off: None, putting_back: None, library, saver,
             standard: standard_folders(&home), home, tree: HashMap::new(), drives, shown_drives: 0, patience: Patience::default(), opening: None, late: vec![], listed: None, trouble: None, apps: handoff::installed(),
             thumbs: Thumbs::new(ctx), watcher: Watcher::new(tagger.reports.clone()), tagger, news: false, filtered: (Instant::now(), Duration::ZERO),
@@ -295,11 +296,12 @@ impl Bridge {
     pub fn enter(&mut self) {
         self.files.leave();
         self.map.leave();
+        self.timeline.leave();
         self.look.reveal = true;
         self.review = false;
         self.message.clear();
-        // There is nothing to put on a map there.
-        if self.at_computer() && self.look.view == View::Map { self.look.view = View::Thumbnails }
+        // There is nothing to put on a map or a timeline there.
+        if self.at_computer() && matches!(self.look.view, View::Map | View::Timeline) { self.set_view(View::Thumbnails) }
         self.remember();
         self.load();
     }

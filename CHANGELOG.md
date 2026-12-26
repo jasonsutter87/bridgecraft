@@ -4,6 +4,7 @@ What changes for people who use BridgeCraft, newest first.
 
 ## Not released yet
 
+- View > Timeline shows photos and videos by the day they were taken, with the years beside them to jump to
 - Tools > "Find duplicates…" shows exact copies side by side, in a folder and those inside it. You choose
   which to keep, and the others go to the Trash or Recycle Bin
 - Filter by color mode: RGB, CMYK, Grayscale and others. Assistants can filter on it too

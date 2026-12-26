@@ -61,6 +61,9 @@ You see the new names first, and you can undo it.
 
 ![The rename window, listing each old name beside its new one](docs/images/rename.webp)
 
+**Go back in time.** The timeline shows your photos by the day they were taken, with the years beside them
+to jump to. [More about the timeline](docs/TIMELINE.md)
+
 **Keep things together.** Add keywords and colour labels, and gather files from different folders in a
 collection without moving them.
 
