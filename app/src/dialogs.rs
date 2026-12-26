@@ -31,6 +31,7 @@ impl Bridge {
             Dialog::About => "About BridgeCraft".into(),
             Dialog::Duplicates => "Find duplicates".into(),
             Dialog::Sharing => "Check before sharing".into(),
+            Dialog::AddApp => "Add an app to \"Open in\"".into(),
         };
         let mut open = true;
         egui::Window::new(title).open(&mut open).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
@@ -51,6 +52,7 @@ impl Bridge {
                 Dialog::About => about_box(ui, acts),
                 Dialog::Duplicates => self.duplicates_box(ui, acts),
                 Dialog::Sharing => self.sharing_box(ui, acts),
+                Dialog::AddApp => self.app_box(ui, acts),
                 _ => keys_box(ui),
             }
         });

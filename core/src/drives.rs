@@ -298,7 +298,8 @@ fn in_table(table: &str) -> impl Iterator<Item = PathBuf> + '_ { table.lines().f
 /// `/` and the usual places for other drives.
 #[cfg(any(test, not(any(windows, target_os = "macos"))))]
 fn mounted(table: &str) -> Vec<PathBuf> {
-    const PLACES: [&str; 3] = ["/media", "/run/media", "/mnt"];
+    // On Fedora Atomic systems, such as Bazzite, `/mnt` is a link, and the table has the real place.
+    const PLACES: [&str; 4] = ["/media", "/run/media", "/mnt", "/var/mnt"];
     let mut all: Vec<PathBuf> = in_table(table).filter(|p| PLACES.iter().any(|d| p.starts_with(d))).chain(std::iter::once("/".into())).collect();
     all.sort();
     all.dedup();
@@ -371,6 +372,11 @@ mod tests {
         let table = "/dev/a / ext4 rw 0 0\nproc /proc proc rw 0 0\n/dev/b /media/ann/Work\\040Drive exfat rw 0 0\n/dev/c /run/media/ann/Card vfat rw 0 0\nnas:/x /mnt/nas nfs rw 0 0\n/dev/b /mnt/nas nfs rw 0 0\n/dev/d /home ext4 rw 0 0\n/dev/e /mntx ext4 rw 0 0\nodd\n";
         assert_eq!(mounted(table), ["/", "/media/ann/Work Drive", "/mnt/nas", "/run/media/ann/Card"].map(PathBuf::from));
         assert_eq!((mounted(""), plain("a\\9z\\04")), (vec!["/".into()], "a\\9z\\04".into()));
+    }
+    #[test]
+    fn drives_of_an_atomic_system_are_listed_once() {
+        let table = "composefs / overlay ro 0 0\n/dev/a /sysroot btrfs ro 0 0\n/dev/a /var btrfs rw 0 0\n/dev/a /var/home btrfs rw 0 0\n/dev/b /var/mnt/Games ext4 rw 0 0\n/dev/c /var/mnt/My\\040Photos btrfs rw 0 0\noverlay /var/lib/containers/storage/overlay overlay rw 0 0\n/dev/d /run/media/ann/Stick vfat rw 0 0\n";
+        assert_eq!(mounted(table), ["/", "/run/media/ann/Stick", "/var/mnt/Games", "/var/mnt/My Photos"].map(PathBuf::from));
     }
     #[test]
     fn the_real_ones_can_be_listed_and_asked() {

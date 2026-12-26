@@ -30,6 +30,8 @@ pub enum Act {
     MoveOn(bool), StopMoving,
     /// Copies of the photos that were checked, without what they tell.
     SaveClean,
+    /// Adds an app to "Open in", or takes it out.
+    SwitchApp(PathBuf),
     Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), Assistants(bool), Locations(Locations), Streets(bool),
     StartRoom, JoinRoom,
     /// Whether stars that aren't saved may be lost.
@@ -77,6 +79,8 @@ impl Bridge {
             Act::Ask(Dialog::Download) => self.ask_download(),
             Act::Download => self.download(),
             Act::StopDownload => self.stop_download(),
+            Act::Ask(Dialog::AddApp) => self.ask_app(),
+            Act::SwitchApp(p) => if let Some(app) = self.library.droplets.contains(&p).then(|| crate::adding::named(&p)).or_else(|| handoff::droplet(&p)) { self.forms.dialog = Dialog::None; self.switch_app(app) },
             Act::Ask(Dialog::Sharing) => self.ask_sharing(),
             Act::SaveClean => self.save_clean(),
             Act::Ask(Dialog::Duplicates) => self.ask_duplicates(),
@@ -222,7 +226,10 @@ impl Bridge {
 
     /// Adds the file at hand to "Open in", or takes it out.
     fn droplet(&mut self) {
-        let Some(app) = self.files.current().and_then(|e| handoff::droplet(&e.path)) else { return };
+        if let Some(app) = self.files.current().and_then(|e| handoff::droplet(&e.path)) { self.switch_app(app) }
+    }
+
+    fn switch_app(&mut self, app: handoff::App) {
         let had = self.library.droplets.contains(&app.path);
         self.message = if had { format!("{} is no longer in \"Open in\"", app.name) } else { format!("Added {0}. Select photos, then \"Open in\" and {0} gives them to it", app.name) };
         self.change_library(move |l| { l.droplets.retain(|d| *d != app.path); if !had { l.droplets.push(app.path.clone()) } });

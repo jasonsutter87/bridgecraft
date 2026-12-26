@@ -169,13 +169,19 @@ impl Bridge {
             if ui.button(&a.name).clicked() { acts.push(Act::OpenIn(i)); ui.close() }
         }
         for (i, p) in self.library.droplets.iter().enumerate() {
-            let name = p.file_stem().unwrap_or_default().to_string_lossy();
-            let there = bridgecraft_core::handoff::droplet(p).is_some();
-            let r = ui.add_enabled(there, Button::new(name).truncate()).on_hover_text(p.display().to_string()).on_disabled_hover_text(format!("{} isn't there now", p.display()));
-            if r.clicked() { acts.push(Act::OpenIn(self.apps.len() + i)); ui.close() }
+            let app = bridgecraft_core::handoff::droplet(p);
+            let there = app.is_some();
+            let name = app.map_or_else(|| crate::adding::named(p).name, |a| a.name);
+            ui.horizontal(|ui| {
+                if icon_button(ui, Icon::Clear, false, &format!("Take {name} out of this menu")).clicked() { acts.push(Act::SwitchApp(p.clone())); ui.close() }
+                let r = ui.add_enabled(there, Button::new(&name).truncate()).on_hover_text(p.display().to_string()).on_disabled_hover_text(format!("{} isn't there now", p.display()));
+                if r.clicked() { acts.push(Act::OpenIn(self.apps.len() + i)); ui.close() }
+            });
         }
         if self.apps.is_empty() && self.library.droplets.is_empty() { ui.weak("No Craft or Adobe apps found"); }
         else { ui.separator(); ui.weak("Opens every selected file"); }
+        // A page has no other apps to open files in.
+        if !crate::WEB && ui.button("Add an app…").clicked() { acts.push(Act::Ask(Dialog::AddApp)); ui.close() }
     }
 
     pub fn collection_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
