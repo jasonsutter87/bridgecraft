@@ -2647,6 +2647,18 @@ mã thông báo lạ {token}
 This folder belongs to an app. Taking files out of it would break it
 Thư mục này thuộc về một ứng dụng. Lấy tệp ra khỏi đó sẽ làm hỏng nó
 
+Only the first {n} are shown
+Chỉ hiển thị {n} ảnh đầu tiên
+
+Click to see only this one
+Nhấp để chỉ xem ảnh này
+
+All RAW photos
+Tất cả ảnh RAW
+
+Camera's preview
+Bản xem trước của máy ảnh
+
 Find a folder
 Tìm thư mục
 
@@ -2662,9 +2674,6 @@ Looking for folders…
 No folder has this in its name
 Không có thư mục nào có tên này
 
-Only the first {n} are shown
-Chỉ hiện {n} mục đầu tiên
-
 {n} photos in this folder
 {n} ảnh trong thư mục này
 
@@ -2679,3 +2688,6 @@ Counting those in subfolders…
 
 Open with all folders inside
 Mở cùng tất cả thư mục bên trong
+
+Only the first {n} folders are shown
+Chỉ hiện {n} mục đầu tiên

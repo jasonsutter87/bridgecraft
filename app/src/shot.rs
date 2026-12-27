@@ -52,6 +52,8 @@ impl Bridge {
             self.files.selected.insert(self.files.entries[self.files.shown[first]].path.clone());
             self.files.cursor = first;
         }
+        // "4" selects the first four files.
+        if let Some(n) = var("SELECT").and_then(|n| n.parse::<usize>().ok()) { if self.files.selected.len() < n { self.act(Act::PickAll((0..n).collect(), 0)) } }
     }
 
     /// Review and the dialogs that were asked for.

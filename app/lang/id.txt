@@ -2647,6 +2647,18 @@ token tidak dikenal {token}
 This folder belongs to an app. Taking files out of it would break it
 Folder ini milik sebuah aplikasi. Mengeluarkan file darinya akan merusaknya
 
+Only the first {n} are shown
+Hanya {n} yang pertama ditampilkan
+
+Click to see only this one
+Klik untuk melihat yang ini saja
+
+All RAW photos
+Semua foto RAW
+
+Camera's preview
+Pratinjau kamera
+
 Find a folder
 Cari folder
 
@@ -2662,9 +2674,6 @@ Mencari folder…
 No folder has this in its name
 Tidak ada folder dengan nama ini
 
-Only the first {n} are shown
-Hanya {n} pertama yang ditampilkan
-
 {n} photos in this folder
 {n} foto di folder ini
 
@@ -2679,3 +2688,6 @@ Menghitung isi subfolder…
 
 Open with all folders inside
 Buka dengan semua folder di dalamnya
+
+Only the first {n} folders are shown
+Hanya {n} pertama yang ditampilkan

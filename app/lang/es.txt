@@ -2647,6 +2647,18 @@ símbolo desconocido {token}
 This folder belongs to an app. Taking files out of it would break it
 Esta carpeta pertenece a una aplicación. Sacar archivos de ella la dañaría
 
+Only the first {n} are shown
+Solo se muestran las primeras {n}
+
+Click to see only this one
+Haz clic para ver solo esta
+
+All RAW photos
+Todas las fotos RAW
+
+Camera's preview
+Vista previa de la cámara
+
 Find a folder
 Buscar una carpeta
 
@@ -2662,9 +2674,6 @@ Buscando carpetas…
 No folder has this in its name
 Ninguna carpeta tiene esto en su nombre
 
-Only the first {n} are shown
-Solo se muestra la primera ({n}) | Solo se muestran las primeras {n}
-
 {n} photos in this folder
 {n} foto en esta carpeta | {n} fotos en esta carpeta
 
@@ -2679,3 +2688,6 @@ Contando las de las subcarpetas…
 
 Open with all folders inside
 Abrir con todas las carpetas de dentro
+
+Only the first {n} folders are shown
+Solo se muestra la primera ({n}) | Solo se muestran las primeras {n}

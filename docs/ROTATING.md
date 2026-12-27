@@ -17,5 +17,5 @@ Other files, such as HEIC and Photoshop files, can't be rotated yet.
 
 - Finder's previews on a Mac don't look at this note in a PNG. Preview and most other apps do.
 - Adobe's apps may pass over an `.xmp` file beside a DNG, since they keep such things inside it.
-- A few RAW files, such as CR3, don't say in a way BridgeCraft can read how they were taken.
+- A few RAW files, such as X3F, don't say in a way BridgeCraft can read how they were taken.
   It leaves those alone.

@@ -2647,6 +2647,18 @@ unknown token {token}
 This folder belongs to an app. Taking files out of it would break it
 ໂຟນເດີນີ້ເປັນຂອງແອັບ. ການເອົາໄຟລ໌ອອກຈະເຮັດໃຫ້ມັນເສຍຫາຍ
 
+Only the first {n} are shown
+ສະແດງພຽງ {n} ຮູບທຳອິດ
+
+Click to see only this one
+ຄລິກເພື່ອເບິ່ງພຽງຮູບນີ້
+
+All RAW photos
+ຮູບ RAW ທັງໝົດ
+
+Camera's preview
+ຕົວຢ່າງຈາກກ້ອງ
+
 Find a folder
 ຊອກຫາໂຟນເດີ
 
@@ -2662,9 +2674,6 @@ Looking for folders…
 No folder has this in its name
 ບໍ່ມີໂຟນເດີທີ່ມີຊື່ນີ້
 
-Only the first {n} are shown
-ສະແດງພຽງ {n} ອັນທຳອິດ
-
 {n} photos in this folder
 {n} ຮູບໃນໂຟນເດີນີ້
 
@@ -2679,3 +2688,6 @@ Counting those in subfolders…
 
 Open with all folders inside
 ເປີດພ້ອມໂຟນເດີທັງໝົດຂ້າງໃນ
+
+Only the first {n} folders are shown
+ສະແດງພຽງ {n} ອັນທຳອິດ

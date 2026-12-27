@@ -2647,6 +2647,18 @@ bilinmeyen belirteç {token}
 This folder belongs to an app. Taking files out of it would break it
 Bu klasör bir uygulamaya ait. İçinden dosya almak onu bozar
 
+Only the first {n} are shown
+Yalnızca ilk {n} tanesi gösteriliyor
+
+Click to see only this one
+Yalnızca bunu görmek için tıklayın
+
+All RAW photos
+Tüm RAW fotoğraflar
+
+Camera's preview
+Kameranın önizlemesi
+
 Find a folder
 Klasör bul
 
@@ -2662,9 +2674,6 @@ Klasörler aranıyor…
 No folder has this in its name
 Adında bu geçen klasör yok
 
-Only the first {n} are shown
-Yalnızca ilki ({n}) gösteriliyor | Yalnızca ilk {n} tanesi gösteriliyor
-
 {n} photos in this folder
 Bu klasörde {n} fotoğraf | Bu klasörde {n} fotoğraf
 
@@ -2679,3 +2688,6 @@ Alt klasörler sayılıyor…
 
 Open with all folders inside
 İçindeki tüm klasörlerle aç
+
+Only the first {n} folders are shown
+Yalnızca ilki ({n}) gösteriliyor | Yalnızca ilk {n} tanesi gösteriliyor

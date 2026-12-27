@@ -2648,6 +2648,18 @@ unknown token {token}
 This folder belongs to an app. Taking files out of it would break it
 이 폴더는 앱에 속해 있어요. 파일을 빼내면 망가져요
 
+Only the first {n} are shown
+처음 {n}장만 보입니다
+
+Click to see only this one
+클릭하면 이 사진만 보입니다
+
+All RAW photos
+모든 RAW 사진
+
+Camera's preview
+카메라 미리보기
+
 Find a folder
 폴더 찾기
 
@@ -2663,9 +2675,6 @@ Looking for folders…
 No folder has this in its name
 이름에 이 단어가 있는 폴더 없음
 
-Only the first {n} are shown
-처음 {n}개만 표시
-
 {n} photos in this folder
 이 폴더의 사진 {n}장
 
@@ -2680,3 +2689,6 @@ Counting those in subfolders…
 
 Open with all folders inside
 안의 모든 폴더와 함께 열기
+
+Only the first {n} folders are shown
+처음 {n}개만 표시

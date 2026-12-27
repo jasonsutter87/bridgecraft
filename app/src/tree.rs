@@ -166,7 +166,7 @@ impl Bridge {
         }
         if !done { ui.weak(t("Looking for folders…")); }
         else if found.is_empty() { ui.weak(t("No folder has this in its name")); }
-        else if found.len() == MOST_FOUND { ui.weak(tn("Only the first {n} are shown", "Only the first {n} are shown", MOST_FOUND)); }
+        else if found.len() == MOST_FOUND { ui.weak(tn("Only the first {n} folder is shown", "Only the first {n} folders are shown", MOST_FOUND)); }
     }
 
     /// Whether to look into a folder by itself. Some systems ask the person before an app may see folders such as

@@ -2647,6 +2647,18 @@ unknown token {token}
 This folder belongs to an app. Taking files out of it would break it
 โฟลเดอร์นี้เป็นของแอป การนำไฟล์ออกจะทำให้เสียหาย
 
+Only the first {n} are shown
+แสดงเฉพาะ {n} ภาพแรก
+
+Click to see only this one
+คลิกเพื่อดูเฉพาะภาพนี้
+
+All RAW photos
+ภาพ RAW ทั้งหมด
+
+Camera's preview
+ตัวอย่างจากกล้อง
+
 Find a folder
 ค้นหาโฟลเดอร์
 
@@ -2662,9 +2674,6 @@ Looking for folders…
 No folder has this in its name
 ไม่มีโฟลเดอร์ที่มีชื่อนี้
 
-Only the first {n} are shown
-แสดงเฉพาะ {n} รายการแรก
-
 {n} photos in this folder
 {n} ภาพในโฟลเดอร์นี้
 
@@ -2679,3 +2688,6 @@ Counting those in subfolders…
 
 Open with all folders inside
 เปิดพร้อมโฟลเดอร์ทั้งหมดข้างใน
+
+Only the first {n} folders are shown
+แสดงเฉพาะ {n} รายการแรก

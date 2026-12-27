@@ -2647,6 +2647,18 @@ unbekanntes Token {token}
 This folder belongs to an app. Taking files out of it would break it
 Dieser Ordner gehört zu einer App. Dateien herauszunehmen würde sie beschädigen
 
+Only the first {n} are shown
+Nur die ersten {n} werden gezeigt
+
+Click to see only this one
+Klicken, um nur dieses zu sehen
+
+All RAW photos
+Alle RAW-Fotos
+
+Camera's preview
+Vorschau der Kamera
+
 Find a folder
 Ordner suchen
 
@@ -2662,9 +2674,6 @@ Ordner werden gesucht…
 No folder has this in its name
 Kein Ordner hat das im Namen
 
-Only the first {n} are shown
-Nur der erste ({n}) wird gezeigt | Nur die ersten {n} werden gezeigt
-
 {n} photos in this folder
 {n} Foto in diesem Ordner | {n} Fotos in diesem Ordner
 
@@ -2679,3 +2688,6 @@ Fotos in Unterordnern werden gezählt…
 
 Open with all folders inside
 Mit allen Ordnern darin öffnen
+
+Only the first {n} folders are shown
+Nur der erste ({n}) wird gezeigt | Nur die ersten {n} werden gezeigt

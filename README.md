@@ -62,6 +62,7 @@ You see the new names first, and you can undo it.
 ![The rename window, listing each old name beside its new one](docs/images/rename.webp)
 
 **Look at one, with the rest in sight.** The filmstrip shows a photo large, with all of them in a row below it.
+Select a few, and they are side by side, to find the best one.
 
 **Go back in time.** The timeline shows your photos by the day they were taken, with the years beside them
 to jump to. [More about the timeline](docs/TIMELINE.md)
@@ -75,7 +76,7 @@ one view.
 **Check before you share.** See what your photos tell besides the picture, such as where they were taken or your
 camera's serial number, and save clean copies of JPEG and PNG files.
 
-**Open them where you work.** Send files to Photoshop, Lightroom, After Effects or Premiere Pro, or to
+**Open them where you work.** Send files to Photoshop, Lightroom, After Effects, Premiere Pro or Capture One, or to
 PhotoCraft, LightCraft, EffectCraft or FilmCraft.
 
 ## Coming from Adobe Bridge?
@@ -165,4 +166,4 @@ you name. Photo locations stay private unless you share them. [How to set it up]
 
 [MIT](LICENSE). BridgeCraft is built clean-room, from public documentation and published specifications.
 It is independent, and not affiliated with or endorsed by Adobe or ArtCraft. Adobe, Bridge, Photoshop, Lightroom, After Effects and
-Premiere Pro are trademarks of Adobe. The photos in the pictures above are free to use (CC0), from Wikimedia Commons.
+Premiere Pro are trademarks of Adobe, and Capture One is one of Capture One A/S. The photos in the pictures above are free to use (CC0), from Wikimedia Commons.

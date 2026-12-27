@@ -2648,6 +2648,18 @@ unknown token {token}
 This folder belongs to an app. Taking files out of it would break it
 このフォルダはアプリのものです。ファイルを取り出すと壊れてしまいます
 
+Only the first {n} are shown
+最初の{n}枚だけを表示しています
+
+Click to see only this one
+クリックするとこの1枚だけを表示します
+
+All RAW photos
+すべてのRAW写真
+
+Camera's preview
+カメラのプレビュー
+
 Find a folder
 フォルダを探す
 
@@ -2663,9 +2675,6 @@ Looking for folders…
 No folder has this in its name
 この名前を含むフォルダはありません
 
-Only the first {n} are shown
-最初の {n} 個だけを表示しています
-
 {n} photos in this folder
 このフォルダの写真: {n} 枚
 
@@ -2680,3 +2689,6 @@ Counting those in subfolders…
 
 Open with all folders inside
 中のフォルダもすべて開く
+
+Only the first {n} folders are shown
+最初の {n} 個だけを表示しています

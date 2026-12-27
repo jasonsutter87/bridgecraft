@@ -2647,6 +2647,18 @@ onbekend token {token}
 This folder belongs to an app. Taking files out of it would break it
 Deze map hoort bij een app. Bestanden eruit halen zou die beschadigen
 
+Only the first {n} are shown
+Alleen de eerste {n} worden getoond
+
+Click to see only this one
+Klik om alleen deze te zien
+
+All RAW photos
+Alle RAW-foto's
+
+Camera's preview
+Voorbeeld van de camera
+
 Find a folder
 Map zoeken
 
@@ -2662,9 +2674,6 @@ Mappen zoeken…
 No folder has this in its name
 Geen map heeft dit in de naam
 
-Only the first {n} are shown
-Alleen de eerste ({n}) wordt getoond | Alleen de eerste {n} worden getoond
-
 {n} photos in this folder
 {n} foto in deze map | {n} foto's in deze map
 
@@ -2679,3 +2688,6 @@ Submappen tellen…
 
 Open with all folders inside
 Openen met alle mappen erin
+
+Only the first {n} folders are shown
+Alleen de eerste ({n}) wordt getoond | Alleen de eerste {n} worden getoond

@@ -6,6 +6,7 @@ What changes for people who use BridgeCraft, newest first.
 
 - Linux: another program could cut BridgeCraft off from the screen reader until it was started again (RUSTSEC-2026-0724, in the library zbus).
   It couldn't read or change anything that way
+- "Open in" finds Capture One by itself, on Mac and Windows. Thanks to @evanwitek
 
 ## 0.2.0
 

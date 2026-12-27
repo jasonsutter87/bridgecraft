@@ -2647,6 +2647,18 @@ symbole inconnu {token}
 This folder belongs to an app. Taking files out of it would break it
 Ce dossier appartient à une application. En retirer des fichiers l'endommagerait
 
+Only the first {n} are shown
+Seules les {n} premières sont affichées
+
+Click to see only this one
+Cliquez pour ne voir que celle-ci
+
+All RAW photos
+Toutes les photos RAW
+
+Camera's preview
+Aperçu de l’appareil
+
 Find a folder
 Chercher un dossier
 
@@ -2662,9 +2674,6 @@ Recherche de dossiers…
 No folder has this in its name
 Aucun dossier n'a cela dans son nom
 
-Only the first {n} are shown
-Seul le premier ({n}) est affiché | Seuls les {n} premiers sont affichés
-
 {n} photos in this folder
 {n} photo dans ce dossier | {n} photos dans ce dossier
 
@@ -2679,3 +2688,6 @@ Comptage des sous-dossiers…
 
 Open with all folders inside
 Ouvrir avec tous les dossiers qu'il contient
+
+Only the first {n} folders are shown
+Seul le premier ({n}) est affiché | Seuls les {n} premiers sont affichés

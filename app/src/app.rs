@@ -406,7 +406,7 @@ impl Bridge {
         if self.look.view != View::Map || self.review || self.in_room() { self.streets.rest() }
         let mut acts = Vec::new();
         if self.in_room() { self.room_keys(&ctx, &mut acts) } else { self.keys(&ctx, &mut acts) }
-        if !self.is_close_up() || self.in_room() { self.leave_closeup() }
+        if !self.is_close_up() || self.is_side_by_side() || self.in_room() { self.leave_closeup() }
         if self.in_room() { self.room_screen(ui, &mut acts) } else if self.review { self.review_screen(ui, &mut acts) } else { self.panels(ui, &mut acts) }
         // A room stays with the photos it was opened with.
         if !self.in_room() { self.drops(&ctx, &mut acts) }

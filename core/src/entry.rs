@@ -13,6 +13,12 @@ use std::io;
 pub enum Kind { Folder, Image, Raw, Layered, Video, Audio, Document, Project, Font, Preset, Other }
 
 pub fn is_raw(ext: &str) -> bool {
+    shares_sidecar(ext) || matches!(ext, "3fr" | "crw" | "dcr" | "erf" | "fff" | "gpr" | "iiq" | "kdc" | "mef" | "mos" | "mrw" | "nrw" | "raw" | "sr2" | "srf" | "x3f")
+}
+
+/// The RAW photos with their tags in `a.xmp`. The others were ordinary files up to version 0.2.0,
+/// with their tags in `a.crw.xmp`. Those stay there: elsewhere, nobody would find them again.
+pub fn shares_sidecar(ext: &str) -> bool {
     matches!(ext, "dng" | "cr2" | "cr3" | "arw" | "nef" | "raf" | "rw2" | "rwl" | "pef" | "orf" | "srw")
 }
 
@@ -28,7 +34,7 @@ impl Kind {
         match ext.as_str() {
             e if is_raw(e) => Kind::Raw,
             "jpg" | "jpeg" | "png" | "gif" | "webp" | "bmp" | "tif" | "tiff" | "heic" | "avif" | "jxl"
-            | "tga" | "exr" | "hdr" | "ico" | "svg" => Kind::Image,
+            | "tga" | "exr" | "hdr" | "ico" | "svg" | "ppm" => Kind::Image,
             "psd" | "psb" | "pcraft" | "ora" | "xcf" | "kra" => Kind::Layered,
             "mp4" | "mov" | "m4v" | "mkv" | "webm" | "avi" | "mxf" => Kind::Video,
             "wav" | "mp3" | "aif" | "aiff" | "flac" | "m4a" | "ogg" | "opus" => Kind::Audio,

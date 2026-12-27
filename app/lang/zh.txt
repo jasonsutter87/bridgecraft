@@ -2648,6 +2648,18 @@ unknown token {token}
 This folder belongs to an app. Taking files out of it would break it
 这个文件夹属于某个应用。从中取出文件会损坏它
 
+Only the first {n} are shown
+只显示前 {n} 张
+
+Click to see only this one
+点击只看这一张
+
+All RAW photos
+所有 RAW 照片
+
+Camera's preview
+相机预览
+
 Find a folder
 查找文件夹
 
@@ -2663,9 +2675,6 @@ Looking for folders…
 No folder has this in its name
 没有名称中包含此内容的文件夹
 
-Only the first {n} are shown
-仅显示前 {n} 个
-
 {n} photos in this folder
 此文件夹中有 {n} 张照片
 
@@ -2680,3 +2689,6 @@ Counting those in subfolders…
 
 Open with all folders inside
 连同里面的所有文件夹一起打开
+
+Only the first {n} folders are shown
+仅显示前 {n} 个
