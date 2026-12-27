@@ -2015,3 +2015,75 @@ De gratis desktop-app downloaden
 
 The street map is only in the desktop app
 De plattegrond is er alleen in de desktop-app
+
+Shared color settings
+Gedeelde kleurinstellingen
+
+Shared color settings…
+Gedeelde kleurinstellingen…
+
+BridgeCraft couldn't finish that
+BridgeCraft kon dat niet afmaken
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+De gedeelde kleurinstellingen zijn anders dan die van deze computer. Zie Gereedschap > Gedeelde kleurinstellingen
+
+Shared folder: “{folder}”
+Gedeelde map: "{folder}"
+
+Comparing…
+Vergelijken…
+
+Use another folder
+Andere map gebruiken
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+Voor computers die allemaal dezelfde Adobe-kleurinstellingen moeten gebruiken. Zet de instellingenbestanden (.csf) en profielen (.icc) in een map die ze allemaal kunnen openen. Open die map dan in BridgeCraft en kies hem hier.
+
+Use “{folder}”
+"{folder}" gebruiken
+
+Open that folder first.
+Open eerst die map.
+
+That folder can't be read: {why}
+Die map kan niet worden gelezen: {why}
+
+There are no color settings or profiles in it.
+Er staan geen kleurinstellingen of profielen in.
+
+Not on this computer yet:
+Nog niet op deze computer:
+
+Different on this computer:
+Anders op deze computer:
+
+Can't be used:
+Niet bruikbaar:
+
+The same on this computer:
+Hetzelfde op deze computer:
+
+Copied {n} files.
+{n} bestand gekopieerd. | {n} bestanden gekopieerd.
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+Een Adobe-app gebruikt instellingen pas nadat je ze er één keer in hebt gekozen, onder Bewerken > Kleurinstellingen.
+
+Couldn't copy:
+Niet gekopieerd:
+
+Everything is as it was before.
+Alles is weer zoals het was.
+
+Left alone, because they changed since then or the old ones are gone:
+Met rust gelaten, omdat ze sindsdien zijn gewijzigd of de oude weg zijn:
+
+Copy {n} files to this computer
+{n} bestand naar deze computer kopiëren | {n} bestanden naar deze computer kopiëren
+
+Put the old ones back
+De oude terugzetten
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+Er wordt niets gekopieerd tot je klikt. Wat wordt vervangen, blijft bewaard, zodat je het kunt terugzetten.

@@ -2016,3 +2016,74 @@ Get the free desktop app
 The street map is only in the desktop app
 ແຜນທີ່ຖະໜົນມີສະເພາະໃນແອັບເດັສທັອບ
 
+Shared color settings
+ການຕັ້ງຄ່າສີທີ່ໃຊ້ຮ່ວມກັນ
+
+Shared color settings…
+ການຕັ້ງຄ່າສີທີ່ໃຊ້ຮ່ວມກັນ…
+
+BridgeCraft couldn't finish that
+BridgeCraft ເຮັດໃຫ້ສຳເລັດບໍ່ໄດ້
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+ການຕັ້ງຄ່າສີທີ່ໃຊ້ຮ່ວມກັນຕ່າງຈາກຂອງຄອມພິວເຕີເຄື່ອງນີ້ ເບິ່ງທີ່ ເຄື່ອງມື > ການຕັ້ງຄ່າສີທີ່ໃຊ້ຮ່ວມກັນ
+
+Shared folder: “{folder}”
+ໂຟນເດີທີ່ໃຊ້ຮ່ວມກັນ: “{folder}”
+
+Comparing…
+ກຳລັງປຽບທຽບ…
+
+Use another folder
+ໃຊ້ໂຟນເດີອື່ນ
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+ສຳລັບຄອມພິວເຕີຫຼາຍເຄື່ອງທີ່ຕ້ອງໃຊ້ການຕັ້ງຄ່າສີ Adobe ອັນດຽວກັນ ໃສ່ໄຟລການຕັ້ງຄ່າ (.csf) ແລະ ໂປຣໄຟລ (.icc) ໃນໂຟນເດີທີ່ທຸກເຄື່ອງເປີດໄດ້ ຈາກນັ້ນເປີດໂຟນເດີນັ້ນໃນ BridgeCraft ແລ້ວເລືອກຢູ່ບ່ອນນີ້
+
+Use “{folder}”
+ໃຊ້ “{folder}”
+
+Open that folder first.
+ເປີດໂຟນເດີນັ້ນກ່ອນ
+
+That folder can't be read: {why}
+ອ່ານໂຟນເດີນັ້ນບໍ່ໄດ້: {why}
+
+There are no color settings or profiles in it.
+ບໍ່ມີການຕັ້ງຄ່າສີ ຫຼື ໂປຣໄຟລຢູ່ໃນນັ້ນ
+
+Not on this computer yet:
+ຍັງບໍ່ມີໃນຄອມພິວເຕີເຄື່ອງນີ້:
+
+Different on this computer:
+ຕ່າງຈາກໃນຄອມພິວເຕີເຄື່ອງນີ້:
+
+Can't be used:
+ໃຊ້ບໍ່ໄດ້:
+
+The same on this computer:
+ຄືກັບໃນຄອມພິວເຕີເຄື່ອງນີ້:
+
+Copied {n} files.
+ສຳເນົາ {n} ໄຟລແລ້ວ
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+ແອັບ Adobe ຈະໃຊ້ການຕັ້ງຄ່າຫຼັງຈາກທ່ານເລືອກໃນແອັບນັ້ນໜຶ່ງເທື່ອແລ້ວເທົ່ານັ້ນ ທີ່ Edit > Color Settings
+
+Couldn't copy:
+ສຳເນົາບໍ່ໄດ້:
+
+Everything is as it was before.
+ທຸກຢ່າງກັບເປັນຄືເກົ່າແລ້ວ
+
+Left alone, because they changed since then or the old ones are gone:
+ບໍ່ໄດ້ແຕະຕ້ອງ ເພາະມີການປ່ຽນແປງຫຼັງຈາກນັ້ນ ຫຼື ໄຟລເກົ່າບໍ່ມີແລ້ວ:
+
+Copy {n} files to this computer
+ສຳເນົາ {n} ໄຟລມາຄອມພິວເຕີເຄື່ອງນີ້
+
+Put the old ones back
+ເອົາໄຟລເກົ່າກັບຄືນ
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+ຈະບໍ່ສຳເນົາຫຍັງຈົນກວ່າທ່ານກົດ ໄຟລທີ່ຖືກແທນທີ່ຈະຖືກເກັບໄວ້ ທ່ານຈຶ່ງເອົາກັບຄືນໄດ້

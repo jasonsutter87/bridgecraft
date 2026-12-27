@@ -2016,3 +2016,74 @@ Get the free desktop app
 The street map is only in the desktop app
 インターネットの地図はデスクトップアプリだけで使えます
 
+Shared color settings
+共有のカラー設定
+
+Shared color settings…
+共有のカラー設定…
+
+BridgeCraft couldn't finish that
+BridgeCraft は完了できませんでした
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+共有のカラー設定がこのコンピュータのものと異なります。「ツール > 共有のカラー設定」をご覧ください
+
+Shared folder: “{folder}”
+共有フォルダ: “{folder}”
+
+Comparing…
+比較しています…
+
+Use another folder
+別のフォルダを使う
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+すべてのコンピュータで同じ Adobe のカラー設定を使うためのものです。設定ファイル (.csf) とプロファイル (.icc) を、どのコンピュータからも開けるフォルダに入れてください。次に、そのフォルダを BridgeCraft で開き、ここで選んでください。
+
+Use “{folder}”
+“{folder}”を使う
+
+Open that folder first.
+先にそのフォルダを開いてください。
+
+That folder can't be read: {why}
+そのフォルダを読み込めません: {why}
+
+There are no color settings or profiles in it.
+カラー設定もプロファイルも入っていません。
+
+Not on this computer yet:
+このコンピュータにまだないもの:
+
+Different on this computer:
+このコンピュータと異なるもの:
+
+Can't be used:
+使用できないもの:
+
+The same on this computer:
+このコンピュータと同じもの:
+
+Copied {n} files.
+{n} 個のファイルをコピーしました。
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+Adobe のアプリは、そのアプリの「編集 > カラー設定」で一度選んだあとに、はじめてその設定を使います。
+
+Couldn't copy:
+コピーできませんでした:
+
+Everything is as it was before.
+すべて元どおりです。
+
+Left alone, because they changed since then or the old ones are gone:
+その後に変更されたか、元のファイルがないため、そのままにしました:
+
+Copy {n} files to this computer
+{n} 個のファイルをこのコンピュータにコピー
+
+Put the old ones back
+元のものに戻す
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+クリックするまで何もコピーされません。置き換えられるものは保管されるので、元に戻せます。

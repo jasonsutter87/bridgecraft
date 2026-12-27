@@ -5,6 +5,7 @@
 //! Which settings an Adobe app uses is chosen in that app, under Edit > Color Settings. We only
 //! bring the files that it then offers.
 use crate::{disk as fs, files, fsutil, library};
+use serde::{Deserialize, Serialize};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -64,55 +65,80 @@ fn wanted(file: &Path) -> Option<Vec<u8>> {
     (!b.is_empty() && (!is_profile || b.get(MARK) == Some(b"acsp"))).then_some(b)
 }
 
-/// What bringing them did, and how to take that back.
-#[derive(Debug, Default, PartialEq)]
-pub struct Brought { pub done: Vec<String>, pub failed: Vec<(String, String)>, /** Holds what was there, if anything was. */ kept: Option<PathBuf>, /** Of `done`, those that were there before. */ replaced: Vec<String> }
+/// A file that was brought: what was written, as a checksum, and whether there was one before.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+struct Wrote { name: String, sum: u32, replaced: bool }
+
+/// What bringing them did, and all that it takes to undo it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Brought {
+    done: Vec<Wrote>,
+    pub failed: Vec<(String, String)>,
+    /// The folder that holds what was there, if anything was.
+    kept: Option<PathBuf>,
+}
+impl Brought { pub fn count(&self) -> usize { self.done.len() } }
+
+fn note(keep: &Path) -> PathBuf { keep.join("last.json") }
+/// The last time, if it can still be undone.
+pub fn last(keep: &Path) -> Option<Brought> {
+    const LONGEST: u64 = 1024 * 1024;
+    serde_json::from_slice(&files::read(&note(keep), LONGEST).ok()?).ok().filter(|b: &Brought| b.count() > 0)
+}
 
 /// Copies the files with these names. What they replace goes into a new folder in `keep` first, and
 /// if that fails the file stays as it is.
 pub fn bring(shared: &Path, here: &Places, names: &[String], keep: &Path) -> Brought {
     let mut out = Brought::default();
     for name in names {
-        match bring_one(shared, here, name, keep, &mut out.kept) { Ok(was) => { if was { out.replaced.push(name.clone()) } out.done.push(name.clone()) } Err(why) => out.failed.push((name.clone(), why)) }
+        match bring_one(shared, here, name, keep, &mut out) { Ok(w) => out.done.push(w), Err(why) => out.failed.push((name.clone(), why)) }
     }
     out
 }
-/// True if there was one before.
-fn bring_one(shared: &Path, here: &Places, name: &str, keep: &Path, kept: &mut Option<PathBuf>) -> Result<bool, String> {
+fn bring_one(shared: &Path, here: &Places, name: &str, keep: &Path, sofar: &mut Brought) -> Result<Wrote, String> {
     let plain = |e: io::Error| e.to_string();
     // A name and not a path, whoever wrote the folder.
     if Path::new(name).file_name().is_none_or(|n| n != name) { return Err("that isn't a file name".into()) }
     let own = here.of_file(name).ok_or("it is neither color settings nor a profile")?;
     let new = wanted(&shared.join(name)).ok_or("it can't be read, or isn't what its name says")?;
-    let was = fsutil::is_taken(&own);
-    if was {
-        let folder = match kept { Some(k) => k.clone(), None => {
+    let replaced = fsutil::is_taken(&own);
+    if replaced {
+        let folder = match &sofar.kept { Some(k) => k.clone(), None => {
             fs::create_dir_all(keep).map_err(plain)?;
             let k = fsutil::free_name(keep, "before".as_ref());
             fs::create_dir(&k).map_err(plain)?;
-            kept.insert(k).clone()
+            sofar.kept.insert(k).clone()
         } };
         fsutil::copy_new(&own, &folder.join(name)).map_err(plain)?;
     }
-    library::make_home(&own)?;
+    let wrote = Wrote { name: name.into(), sum: crc32fast::hash(&new), replaced };
+    // Written down before it happens, so that a crash in between can be undone too.
+    let mut noted = sofar.clone();
+    noted.done.push(wrote.clone());
+    library::make_home(&note(keep))?;
+    fsutil::replace(&note(keep), &serde_json::to_vec(&noted).map_err(|e| e.to_string())?).map_err(plain)?;
+    if let Some(d) = own.parent() { fs::create_dir_all(d).map_err(plain)? }
     fsutil::replace(&own, &new).map_err(plain)?;
-    Ok(was)
+    Ok(wrote)
 }
 
-/// Puts back what was there before. A file that someone changed since then is left alone and named.
-pub fn take_back(shared: &Path, here: &Places, brought: &Brought) -> Vec<String> {
+/// Puts back what was there before the last time. A file that someone changed since then is left
+/// alone and named. What was kept stays in `keep`.
+pub fn take_back(here: &Places, keep: &Path) -> Vec<String> {
+    let Some(brought) = last(keep) else { return vec![] };
     let mut left = vec![];
-    for name in &brought.done {
-        let Some(own) = here.of_file(name) else { continue };
-        let ours = files::read(&own, LARGEST).ok().is_some_and(|b| wanted(&shared.join(name)).is_none_or(|s| s == b));
-        let old = brought.kept.as_ref().filter(|_| brought.replaced.contains(name)).map(|k| k.join(name));
+    for w in &brought.done {
+        let Some(own) = here.of_file(&w.name).filter(|_| Path::new(&w.name).file_name().is_some_and(|n| n == w.name.as_str())) else { continue };
+        let ours = files::read(&own, LARGEST).is_ok_and(|b| crc32fast::hash(&b) == w.sum);
+        let old = brought.kept.as_ref().filter(|_| w.replaced).map(|k| k.join(&w.name));
         let done = ours && match old {
             // If the kept one is gone, the new one is better than none.
             Some(o) => files::read(&o, LARGEST).and_then(|b| fsutil::replace(&own, &b)).is_ok(),
-            None => fsutil::remove_if_there(&own).is_ok(),
+            None => !w.replaced && fsutil::remove_if_there(&own).is_ok(),
         };
-        if !done { left.push(name.clone()) }
+        if !done { left.push(w.name.clone()) }
     }
+    let _ = fsutil::remove_if_there(&note(keep));
     left
 }
 
@@ -153,16 +179,41 @@ mod tests {
         let b = bring(&s.shared, &s.here, &names(&["House.csf", "Press.icc"]), &s.keep);
         assert!(b.failed.is_empty() && fs::read(&own).unwrap() == b"new" && s.here.profiles.join("Press.icc").exists());
         assert_eq!(states(&s).iter().filter(|i| i.1 == State::Same).count(), 2);
-        assert_eq!(take_back(&s.shared, &s.here, &b), names(&[]));
+        assert_eq!(take_back(&s.here, &s.keep), names(&[]));
+        assert!(last(&s.keep).is_none(), "only once");
         assert!(fs::read(&own).unwrap() == b"old" && !s.here.profiles.join("Press.icc").exists());
+    }
+
+    #[test]
+    fn newer_ones_in_the_shared_folder_are_no_obstacle() {
+        let s = studio();
+        fs::create_dir_all(&s.here.settings).unwrap();
+        let own = s.here.settings.join("House.csf");
+        fs::write(&own, "old").unwrap();
+        bring(&s.shared, &s.here, &names(&["House.csf"]), &s.keep);
+        fs::write(s.shared.join("House.csf"), "even newer").unwrap();
+        assert_eq!((take_back(&s.here, &s.keep), fs::read(&own).unwrap()), (vec![], b"old".to_vec()));
+    }
+
+    #[test]
+    fn a_note_that_someone_changed_leads_nowhere_else() {
+        let s = studio();
+        let other = s._d.path().join("other.csf");
+        fs::write(&other, "x").unwrap();
+        fs::create_dir_all(&s.keep).unwrap();
+        fs::create_dir_all(&s.here.settings).unwrap();
+        let w = Wrote { name: "../../other.csf".into(), sum: crc32fast::hash(b"x"), replaced: false };
+        fs::write(note(&s.keep), serde_json::to_vec(&Brought { done: vec![w], ..Default::default() }).unwrap()).unwrap();
+        take_back(&s.here, &s.keep);
+        assert!(other.exists());
     }
 
     #[test]
     fn a_change_made_since_then_stays() {
         let s = studio();
-        let b = bring(&s.shared, &s.here, &names(&["House.csf"]), &s.keep);
+        assert_eq!(bring(&s.shared, &s.here, &names(&["House.csf"]), &s.keep).count(), 1);
         fs::write(s.here.settings.join("House.csf"), "someone's own").unwrap();
-        assert_eq!(take_back(&s.shared, &s.here, &b), names(&["House.csf"]));
+        assert_eq!(take_back(&s.here, &s.keep), names(&["House.csf"]));
         assert_eq!(fs::read(s.here.settings.join("House.csf")).unwrap(), b"someone's own");
     }
 
@@ -171,9 +222,9 @@ mod tests {
         let s = studio();
         fs::create_dir_all(&s.here.settings).unwrap();
         fs::write(s.here.settings.join("House.csf"), "old").unwrap();
-        let b = bring(&s.shared, &s.here, &names(&["House.csf"]), &s.keep);
-        fs::remove_dir_all(&s.keep).unwrap();
-        assert_eq!(take_back(&s.shared, &s.here, &b), names(&["House.csf"]));
+        bring(&s.shared, &s.here, &names(&["House.csf"]), &s.keep);
+        fs::remove_dir_all(last(&s.keep).unwrap().kept.unwrap()).unwrap();
+        assert_eq!(take_back(&s.here, &s.keep), names(&["House.csf"]));
         assert_eq!(fs::read(s.here.settings.join("House.csf")).unwrap(), b"new");
     }
 
@@ -182,6 +233,6 @@ mod tests {
         let s = studio();
         fs::write(s._d.path().join("out.csf"), "x").unwrap();
         let b = bring(&s.shared, &s.here, &names(&["../out.csf", "notes.txt", "Fake.icc", "gone.csf", ""]), &s.keep);
-        assert!(b.done.is_empty() && b.failed.len() == 5 && !s.here.settings.exists() && !s.here.profiles.exists());
+        assert!(b.count() == 0 && b.failed.len() == 5 && !s.here.settings.exists() && !s.here.profiles.exists());
     }
 }

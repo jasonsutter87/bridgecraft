@@ -2015,3 +2015,75 @@ Pobierz darmową aplikację na komputer
 
 The street map is only in the desktop app
 Mapa ulic jest tylko w aplikacji na komputer
+
+Shared color settings
+Wspólne ustawienia kolorów
+
+Shared color settings…
+Wspólne ustawienia kolorów…
+
+BridgeCraft couldn't finish that
+BridgeCraft nie mógł tego dokończyć
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+Wspólne ustawienia kolorów różnią się od ustawień tego komputera. Zobacz Narzędzia > Wspólne ustawienia kolorów
+
+Shared folder: “{folder}”
+Wspólny folder: „{folder}”
+
+Comparing…
+Porównywanie…
+
+Use another folder
+Użyj innego folderu
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+Dla komputerów, które mają używać tych samych ustawień kolorów Adobe. Umieść pliki ustawień (.csf) i profile (.icc) w folderze, który wszystkie mogą otworzyć. Potem otwórz ten folder w BridgeCraft i wybierz go tutaj.
+
+Use “{folder}”
+Użyj „{folder}”
+
+Open that folder first.
+Najpierw otwórz ten folder.
+
+That folder can't be read: {why}
+Nie można odczytać tego folderu: {why}
+
+There are no color settings or profiles in it.
+Nie ma w nim ustawień kolorów ani profili.
+
+Not on this computer yet:
+Jeszcze nie na tym komputerze:
+
+Different on this computer:
+Inne na tym komputerze:
+
+Can't be used:
+Nie nadają się do użycia:
+
+The same on this computer:
+Takie same na tym komputerze:
+
+Copied {n} files.
+Skopiowano {n} plik. | Skopiowano {n} pliki. | Skopiowano {n} plików.
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+Aplikacja Adobe używa ustawień dopiero po jednorazowym wybraniu ich w niej, w menu Edycja > Ustawienia kolorów.
+
+Couldn't copy:
+Nie skopiowano:
+
+Everything is as it was before.
+Wszystko jest tak, jak było.
+
+Left alone, because they changed since then or the old ones are gone:
+Pozostawione bez zmian, bo od tamtej pory je zmieniono albo brakuje dawnych:
+
+Copy {n} files to this computer
+Skopiuj {n} plik na ten komputer | Skopiuj {n} pliki na ten komputer | Skopiuj {n} plików na ten komputer
+
+Put the old ones back
+Przywróć dawne
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+Nic nie jest kopiowane, dopóki nie klikniesz. To, co zostaje zastąpione, jest zachowane, więc możesz to przywrócić.

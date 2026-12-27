@@ -2015,3 +2015,75 @@ Die kostenlose Desktop-App holen
 
 The street map is only in the desktop app
 Die Straßenkarte gibt es nur in der Desktop-App
+
+Shared color settings
+Gemeinsame Farbeinstellungen
+
+Shared color settings…
+Gemeinsame Farbeinstellungen…
+
+BridgeCraft couldn't finish that
+BridgeCraft konnte das nicht abschließen
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+Die gemeinsamen Farbeinstellungen unterscheiden sich von denen dieses Computers. Siehe Werkzeuge > Gemeinsame Farbeinstellungen
+
+Shared folder: “{folder}”
+Gemeinsamer Ordner: „{folder}“
+
+Comparing…
+Wird verglichen…
+
+Use another folder
+Anderen Ordner verwenden
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+Für Computer, die alle dieselben Adobe-Farbeinstellungen verwenden sollen. Legen Sie die Einstellungsdateien (.csf) und Profile (.icc) in einen Ordner, den alle öffnen können. Öffnen Sie dann diesen Ordner in BridgeCraft und wählen Sie ihn hier.
+
+Use “{folder}”
+„{folder}“ verwenden
+
+Open that folder first.
+Öffnen Sie zuerst diesen Ordner.
+
+That folder can't be read: {why}
+Dieser Ordner lässt sich nicht lesen: {why}
+
+There are no color settings or profiles in it.
+Darin sind keine Farbeinstellungen oder Profile.
+
+Not on this computer yet:
+Noch nicht auf diesem Computer:
+
+Different on this computer:
+Auf diesem Computer anders:
+
+Can't be used:
+Nicht verwendbar:
+
+The same on this computer:
+Auf diesem Computer gleich:
+
+Copied {n} files.
+{n} Datei kopiert. | {n} Dateien kopiert.
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+Eine Adobe-App verwendet Einstellungen erst, nachdem Sie sie dort einmal unter Bearbeiten > Farbeinstellungen ausgewählt haben.
+
+Couldn't copy:
+Nicht kopiert:
+
+Everything is as it was before.
+Alles ist wieder wie vorher.
+
+Left alone, because they changed since then or the old ones are gone:
+Nicht angetastet, weil sie seitdem geändert wurden oder die alten fehlen:
+
+Copy {n} files to this computer
+{n} Datei auf diesen Computer kopieren | {n} Dateien auf diesen Computer kopieren
+
+Put the old ones back
+Die alten zurückholen
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+Nichts wird kopiert, bevor Sie klicken. Was ersetzt wird, bleibt aufbewahrt, sodass Sie es zurückholen können.

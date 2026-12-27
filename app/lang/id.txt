@@ -2015,3 +2015,75 @@ Dapatkan aplikasi desktop gratis
 
 The street map is only in the desktop app
 Peta jalan hanya ada di aplikasi desktop
+
+Shared color settings
+Pengaturan warna bersama
+
+Shared color settings…
+Pengaturan warna bersama…
+
+BridgeCraft couldn't finish that
+BridgeCraft tidak bisa menyelesaikannya
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+Pengaturan warna bersama berbeda dari yang ada di komputer ini. Lihat Alat > Pengaturan warna bersama
+
+Shared folder: “{folder}”
+Folder bersama: “{folder}”
+
+Comparing…
+Membandingkan…
+
+Use another folder
+Gunakan folder lain
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+Untuk komputer yang semuanya harus memakai pengaturan warna Adobe yang sama. Letakkan berkas pengaturan (.csf) dan profil (.icc) di folder yang bisa dibuka semuanya. Lalu buka folder itu di BridgeCraft dan pilih di sini.
+
+Use “{folder}”
+Gunakan “{folder}”
+
+Open that folder first.
+Buka dulu folder itu.
+
+That folder can't be read: {why}
+Folder itu tidak bisa dibaca: {why}
+
+There are no color settings or profiles in it.
+Tidak ada pengaturan warna atau profil di dalamnya.
+
+Not on this computer yet:
+Belum ada di komputer ini:
+
+Different on this computer:
+Berbeda di komputer ini:
+
+Can't be used:
+Tidak bisa dipakai:
+
+The same on this computer:
+Sama di komputer ini:
+
+Copied {n} files.
+{n} berkas disalin.
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+Aplikasi Adobe baru memakai pengaturan setelah Anda memilihnya sekali di dalamnya, di Edit > Color Settings.
+
+Couldn't copy:
+Tidak bisa disalin:
+
+Everything is as it was before.
+Semuanya kembali seperti semula.
+
+Left alone, because they changed since then or the old ones are gone:
+Dibiarkan, karena sudah berubah sejak itu atau yang lama sudah tidak ada:
+
+Copy {n} files to this computer
+Salin {n} berkas ke komputer ini
+
+Put the old ones back
+Kembalikan yang lama
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+Tidak ada yang disalin sebelum Anda mengeklik. Yang diganti tetap disimpan, jadi Anda bisa mengembalikannya.

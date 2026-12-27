@@ -2015,3 +2015,75 @@ Consigue la app de escritorio gratuita
 
 The street map is only in the desktop app
 El mapa de calles solo está en la app de escritorio
+
+Shared color settings
+Ajustes de color compartidos
+
+Shared color settings…
+Ajustes de color compartidos…
+
+BridgeCraft couldn't finish that
+BridgeCraft no pudo terminar eso
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+Los ajustes de color compartidos son distintos de los de este equipo. Mira en Herramientas > Ajustes de color compartidos
+
+Shared folder: “{folder}”
+Carpeta compartida: “{folder}”
+
+Comparing…
+Comparando…
+
+Use another folder
+Usar otra carpeta
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+Para equipos que deben usar los mismos ajustes de color de Adobe. Pon los archivos de ajustes (.csf) y los perfiles (.icc) en una carpeta que todos puedan abrir. Luego abre esa carpeta en BridgeCraft y elígela aquí.
+
+Use “{folder}”
+Usar “{folder}”
+
+Open that folder first.
+Primero abre esa carpeta.
+
+That folder can't be read: {why}
+No se puede leer esa carpeta: {why}
+
+There are no color settings or profiles in it.
+No contiene ajustes de color ni perfiles.
+
+Not on this computer yet:
+Aún no están en este equipo:
+
+Different on this computer:
+Distintos en este equipo:
+
+Can't be used:
+No se pueden usar:
+
+The same on this computer:
+Iguales en este equipo:
+
+Copied {n} files.
+Se copió {n} archivo. | Se copiaron {n} archivos.
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+Una app de Adobe solo usa los ajustes después de que los elijas en ella una vez, en Edición > Ajustes de color.
+
+Couldn't copy:
+No se pudieron copiar:
+
+Everything is as it was before.
+Todo está como antes.
+
+Left alone, because they changed since then or the old ones are gone:
+No se tocaron porque cambiaron desde entonces o faltan los anteriores:
+
+Copy {n} files to this computer
+Copiar {n} archivo a este equipo | Copiar {n} archivos a este equipo
+
+Put the old ones back
+Restaurar los anteriores
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+No se copia nada hasta que hagas clic. Lo que se reemplaza se guarda, así que puedes restaurarlo.

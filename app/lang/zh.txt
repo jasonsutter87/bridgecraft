@@ -2016,3 +2016,74 @@ Get the free desktop app
 The street map is only in the desktop app
 街道地图只在桌面应用中提供
 
+Shared color settings
+共享颜色设置
+
+Shared color settings…
+共享颜色设置…
+
+BridgeCraft couldn't finish that
+BridgeCraft 未能完成
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+共享的颜色设置与这台电脑的不同。请查看 工具 > 共享颜色设置
+
+Shared folder: “{folder}”
+共享文件夹：“{folder}”
+
+Comparing…
+正在比较…
+
+Use another folder
+使用其他文件夹
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+适用于需要使用相同 Adobe 颜色设置的多台电脑。请把设置文件 (.csf) 和配置文件 (.icc) 放在所有电脑都能打开的文件夹中，然后在 BridgeCraft 中打开该文件夹，并在这里选择它。
+
+Use “{folder}”
+使用“{folder}”
+
+Open that folder first.
+请先打开该文件夹。
+
+That folder can't be read: {why}
+无法读取该文件夹：{why}
+
+There are no color settings or profiles in it.
+其中没有颜色设置或配置文件。
+
+Not on this computer yet:
+这台电脑上还没有：
+
+Different on this computer:
+与这台电脑上的不同：
+
+Can't be used:
+无法使用：
+
+The same on this computer:
+与这台电脑上的相同：
+
+Copied {n} files.
+已拷贝 {n} 个文件。
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+在 Adobe 应用的“编辑 > 颜色设置”中选择一次之后，该应用才会使用这些设置。
+
+Couldn't copy:
+无法拷贝：
+
+Everything is as it was before.
+一切都已恢复原样。
+
+Left alone, because they changed since then or the old ones are gone:
+未作改动，因为它们之后被更改过，或旧文件已不存在：
+
+Copy {n} files to this computer
+将 {n} 个文件拷贝到这台电脑
+
+Put the old ones back
+恢复旧文件
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+在你点击之前不会拷贝任何内容。被替换的文件会保留，因此你可以恢复它们。

@@ -29,6 +29,8 @@ pub enum Act {
     MoveOn(bool), StopMoving,
     /// Copies of the photos that were checked, without what they tell.
     SaveClean,
+    /// The open folder is where color settings are shared, or no folder is.
+    ColorFolder(bool), BringColors, PutColorsBack,
     /// Adds an app to "Open in", or takes it out.
     SwitchApp(PathBuf),
     Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), /** Files of the folders inside too. */ Inside(bool), StopReading, Assistants(bool), /** Hide in the tray of Windows instead of closing. */ StayInTray(bool), StartAtLogin(bool), /** `None` for the computer's own. */ Language(Option<&'static Language>), Quit, Locations(Locations), Streets(bool),
@@ -78,6 +80,10 @@ impl Bridge {
             Act::Ask(Dialog::AddApp) => self.ask_app(),
             Act::SwitchApp(p) => self.switch_app_at(p),
             Act::Ask(Dialog::Sharing) => self.ask_sharing(),
+            Act::Ask(Dialog::Colors) => self.ask_colors(),
+            Act::ColorFolder(on) => self.use_color_folder(on),
+            Act::BringColors => self.bring_colors(),
+            Act::PutColorsBack => self.put_colors_back(),
             Act::SaveClean => self.save_clean(),
             Act::Ask(Dialog::Duplicates) => self.ask_duplicates(),
             Act::FindDuplicates => self.find_duplicates(),

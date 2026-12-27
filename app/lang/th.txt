@@ -2016,3 +2016,74 @@ Get the free desktop app
 The street map is only in the desktop app
 แผนที่ถนนมีเฉพาะในแอปเดสก์ท็อป
 
+Shared color settings
+การตั้งค่าสีที่ใช้ร่วมกัน
+
+Shared color settings…
+การตั้งค่าสีที่ใช้ร่วมกัน…
+
+BridgeCraft couldn't finish that
+BridgeCraft ทำให้เสร็จไม่ได้
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+การตั้งค่าสีที่ใช้ร่วมกันต่างจากของคอมพิวเตอร์เครื่องนี้ ดูที่ เครื่องมือ > การตั้งค่าสีที่ใช้ร่วมกัน
+
+Shared folder: “{folder}”
+โฟลเดอร์ที่ใช้ร่วมกัน: “{folder}”
+
+Comparing…
+กำลังเปรียบเทียบ…
+
+Use another folder
+ใช้โฟลเดอร์อื่น
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+สำหรับคอมพิวเตอร์หลายเครื่องที่ต้องใช้การตั้งค่าสี Adobe เดียวกัน ใส่ไฟล์การตั้งค่า (.csf) และโปรไฟล์ (.icc) ในโฟลเดอร์ที่ทุกเครื่องเปิดได้ จากนั้นเปิดโฟลเดอร์นั้นใน BridgeCraft แล้วเลือกที่นี่
+
+Use “{folder}”
+ใช้ “{folder}”
+
+Open that folder first.
+เปิดโฟลเดอร์นั้นก่อน
+
+That folder can't be read: {why}
+อ่านโฟลเดอร์นั้นไม่ได้: {why}
+
+There are no color settings or profiles in it.
+ไม่มีการตั้งค่าสีหรือโปรไฟล์อยู่ในนั้น
+
+Not on this computer yet:
+ยังไม่มีในคอมพิวเตอร์เครื่องนี้:
+
+Different on this computer:
+ต่างจากในคอมพิวเตอร์เครื่องนี้:
+
+Can't be used:
+ใช้ไม่ได้:
+
+The same on this computer:
+เหมือนกับในคอมพิวเตอร์เครื่องนี้:
+
+Copied {n} files.
+คัดลอก {n} ไฟล์แล้ว
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+แอป Adobe จะใช้การตั้งค่าหลังจากที่คุณเลือกในแอปนั้นหนึ่งครั้งแล้วเท่านั้น ที่ Edit > Color Settings
+
+Couldn't copy:
+คัดลอกไม่ได้:
+
+Everything is as it was before.
+ทุกอย่างกลับเป็นเหมือนเดิมแล้ว
+
+Left alone, because they changed since then or the old ones are gone:
+ไม่ได้แตะต้อง เพราะมีการเปลี่ยนแปลงหลังจากนั้น หรือไฟล์เดิมไม่อยู่แล้ว:
+
+Copy {n} files to this computer
+คัดลอก {n} ไฟล์มายังคอมพิวเตอร์เครื่องนี้
+
+Put the old ones back
+นำไฟล์เดิมกลับมา
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+จะไม่คัดลอกอะไรจนกว่าคุณจะคลิก ไฟล์ที่ถูกแทนที่จะเก็บไว้ คุณจึงนำกลับมาได้

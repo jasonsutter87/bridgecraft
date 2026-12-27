@@ -2016,3 +2016,74 @@ Get the free desktop app
 The street map is only in the desktop app
 Sokak haritası yalnızca masaüstü uygulamasında
 
+Shared color settings
+Paylaşılan renk ayarları
+
+Shared color settings…
+Paylaşılan renk ayarları…
+
+BridgeCraft couldn't finish that
+BridgeCraft bunu tamamlayamadı
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+Paylaşılan renk ayarları bu bilgisayardakilerden farklı. Bkz. Araçlar > Paylaşılan renk ayarları
+
+Shared folder: “{folder}”
+Paylaşılan klasör: “{folder}”
+
+Comparing…
+Karşılaştırılıyor…
+
+Use another folder
+Başka klasör kullan
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+Hepsi aynı Adobe renk ayarlarını kullanması gereken bilgisayarlar için. Ayar dosyalarını (.csf) ve profilleri (.icc) hepsinin açabileceği bir klasöre koyun. Ardından o klasörü BridgeCraft'ta açın ve burada seçin.
+
+Use “{folder}”
+“{folder}” klasörünü kullan
+
+Open that folder first.
+Önce o klasörü açın.
+
+That folder can't be read: {why}
+O klasör okunamıyor: {why}
+
+There are no color settings or profiles in it.
+İçinde renk ayarı veya profil yok.
+
+Not on this computer yet:
+Henüz bu bilgisayarda olmayanlar:
+
+Different on this computer:
+Bu bilgisayarda farklı olanlar:
+
+Can't be used:
+Kullanılamayanlar:
+
+The same on this computer:
+Bu bilgisayarda aynı olanlar:
+
+Copied {n} files.
+{n} dosya kopyalandı. | {n} dosya kopyalandı.
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+Bir Adobe uygulaması ayarları ancak siz onları o uygulamada Düzen > Renk Ayarları altında bir kez seçtikten sonra kullanır.
+
+Couldn't copy:
+Kopyalanamayanlar:
+
+Everything is as it was before.
+Her şey eskisi gibi.
+
+Left alone, because they changed since then or the old ones are gone:
+Dokunulmadı, çünkü o zamandan beri değişmişler ya da eskileri artık yok:
+
+Copy {n} files to this computer
+{n} dosyayı bu bilgisayara kopyala | {n} dosyayı bu bilgisayara kopyala
+
+Put the old ones back
+Eskilerini geri koy
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+Siz tıklayana kadar hiçbir şey kopyalanmaz. Yerine yenisi konanlar saklanır, böylece geri koyabilirsiniz.

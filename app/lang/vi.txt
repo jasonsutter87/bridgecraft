@@ -2015,3 +2015,75 @@ Tải ứng dụng máy tính miễn phí
 
 The street map is only in the desktop app
 Bản đồ đường phố chỉ có trong ứng dụng máy tính
+
+Shared color settings
+Cài đặt màu dùng chung
+
+Shared color settings…
+Cài đặt màu dùng chung…
+
+BridgeCraft couldn't finish that
+BridgeCraft không thể hoàn tất việc đó
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+Cài đặt màu dùng chung khác với cài đặt của máy tính này. Xem Công cụ > Cài đặt màu dùng chung
+
+Shared folder: “{folder}”
+Thư mục dùng chung: “{folder}”
+
+Comparing…
+Đang so sánh…
+
+Use another folder
+Dùng thư mục khác
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+Dành cho các máy tính cần dùng cùng một cài đặt màu Adobe. Đặt các tệp cài đặt (.csf) và hồ sơ màu (.icc) vào một thư mục mà tất cả đều mở được. Sau đó mở thư mục đó trong BridgeCraft và chọn nó ở đây.
+
+Use “{folder}”
+Dùng “{folder}”
+
+Open that folder first.
+Trước tiên hãy mở thư mục đó.
+
+That folder can't be read: {why}
+Không đọc được thư mục đó: {why}
+
+There are no color settings or profiles in it.
+Trong đó không có cài đặt màu hay hồ sơ màu nào.
+
+Not on this computer yet:
+Chưa có trên máy tính này:
+
+Different on this computer:
+Khác trên máy tính này:
+
+Can't be used:
+Không dùng được:
+
+The same on this computer:
+Giống trên máy tính này:
+
+Copied {n} files.
+Đã sao chép {n} tệp.
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+Ứng dụng Adobe chỉ dùng cài đặt sau khi bạn chọn chúng một lần trong ứng dụng đó, tại Edit > Color Settings.
+
+Couldn't copy:
+Không sao chép được:
+
+Everything is as it was before.
+Mọi thứ đã trở lại như trước.
+
+Left alone, because they changed since then or the old ones are gone:
+Được giữ nguyên, vì đã thay đổi từ đó hoặc bản cũ không còn:
+
+Copy {n} files to this computer
+Sao chép {n} tệp vào máy tính này
+
+Put the old ones back
+Khôi phục bản cũ
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+Không có gì được sao chép cho đến khi bạn nhấp. Những gì bị thay thế được giữ lại, nên bạn có thể khôi phục.

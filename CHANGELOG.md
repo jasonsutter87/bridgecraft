@@ -8,6 +8,7 @@ What changes for people who use BridgeCraft, newest first.
   photos and chat. Your friend sees small copies, never the files. [How it works](docs/TOGETHER.md)
 - PDFs show their first page among the thumbnails and in the preview, on Mac and on Linux. On Windows they do if a PDF app there offers it. Linux needs `pdftoppm`, which most desktops have. Thanks to u/Pendulla on Reddit
 - Windows: BridgeCraft can stay in the tray when you close it, and start there when you log in. Both are off until you turn them on, under Window. Thanks to u/Recent-Simple-5991 on Reddit
+- Tools > "Shared color settings…", on Mac and Windows: the same Adobe color settings and profiles on every computer of a studio. Point each one to a shared folder once. BridgeCraft says when something differs, copies it when you click, and can put the old files back
 - Fonts show their own letters, among the thumbnails and in the preview, without installing them. Presets, brushes and color lookup tables say what they are, so you can filter by them, and "Open in" knows FontCraft. Thanks to u/Recent-Simple-5991 on Reddit
 - Photos in Adobe RGB, Display P3 and other color spaces show in their right colors, in the thumbnails, the preview and full-size review. Before, they could look dull. Thanks to u/MogensenJ on Reddit
 - Linux: PSD and PSB files show their picture, among the thumbnails and in the preview. On Mac and Windows they show sooner, and very large ones work too. Thanks to u/Pendulla on Reddit

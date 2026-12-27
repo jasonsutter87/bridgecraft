@@ -35,6 +35,7 @@ mod review;
 mod selection;
 mod inside;
 mod share;
+mod shared_colors;
 mod sidebar;
 mod streets;
 mod together;

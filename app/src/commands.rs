@@ -13,7 +13,7 @@ use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Command {
     Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys, Update, About,
-    MapIn, MapOut, MapFit, Download, Duplicates, ZoomIn, ZoomOut, ZoomFull, TurnLeft, TurnRight, ClearKept, Earlier, Later, Droplet, Together, MoveFiles, Sharing,
+    MapIn, MapOut, MapFit, Download, Duplicates, ZoomIn, ZoomOut, ZoomFull, TurnLeft, TurnRight, ClearKept, Earlier, Later, Droplet, Together, MoveFiles, Sharing, Colors,
 }
 use Command::*;
 
@@ -28,7 +28,7 @@ pub const DIGITS: [KeyboardShortcut; 10] = [digit(Key::Num0), digit(Key::Num1), 
 
 impl Command {
     /// In the order the shortcut window lists them.
-    pub const ALL: [Command; 34] = [Open, Review, ZoomFull, ZoomIn, ZoomOut, TurnLeft, TurnRight, Earlier, Later, Download, Rename, MoveFiles, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, Sharing, Droplet, ClearKept, Together, MapIn, MapOut, MapFit, Keys, Update, About];
+    pub const ALL: [Command; 35] = [Open, Review, ZoomFull, ZoomIn, ZoomOut, TurnLeft, TurnRight, Earlier, Later, Download, Rename, MoveFiles, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, Sharing, Colors, Droplet, ClearKept, Together, MapIn, MapOut, MapFit, Keys, Update, About];
     /// Only for the map.
     pub const MAP: [Command; 3] = [MapIn, MapOut, MapFit];
 
@@ -37,7 +37,7 @@ impl Command {
         match self {
             Open => t("Open"), Review => t("Review full size"), Rename => t("Rename…"), Bin => return tr!("Move to {trash}…", trash = trash_name()),
             NewFolder => t("New folder…"), Undo => t("Undo rename or move"), MoveFiles => t("Move or copy to folder…"), SelectAll => t("Select all"), SelectNone => t("Select none"), Find => t("Find in this view"),
-            Up => t("Up one folder"), Back => t("Back"), Forward => t("Forward"), Refresh => t("Refresh"), TakeOut => t("Remove from collection"), Duplicates => t("Find duplicates…"), Sharing => t("Check before sharing…"), Together => t("Review with a friend…"),
+            Up => t("Up one folder"), Back => t("Back"), Forward => t("Forward"), Refresh => t("Refresh"), TakeOut => t("Remove from collection"), Duplicates => t("Find duplicates…"), Sharing => t("Check before sharing…"), Colors => t("Shared color settings…"), Together => t("Review with a friend…"),
             Earlier => t("Move one place earlier"), Later => t("Move one place later"),
             Droplet => t("Add to or take out of \"Open in\""),
             ClearKept => t("Clear saved thumbnails"),
@@ -62,7 +62,7 @@ impl Command {
             TurnLeft => plain(Key::OpenBracket), TurnRight => plain(Key::CloseBracket),
             ZoomFull => plain(Key::Z), ZoomIn => digit(Key::Plus), ZoomOut => digit(Key::Minus),
             MapIn => plain(Key::Plus), MapOut => plain(Key::Minus), MapFit => plain(Key::Num0),
-            SelectNone | TakeOut | Keys | Update | About | Download | Duplicates | Sharing | ClearKept | Droplet | Together => return None,
+            SelectNone | TakeOut | Keys | Update | About | Download | Duplicates | Sharing | Colors | ClearKept | Droplet | Together => return None,
         })
     }
 
@@ -85,6 +85,7 @@ impl Command {
             TakeOut => !b.files.selected.is_empty() && matches!(b.history.place, bridgecraft_core::library::Place::Collection(_)),
             Earlier | Later => b.can_arrange() && b.files.has_files(),
             Droplet => b.files.current().is_some_and(|e| bridgecraft_core::handoff::droplet(&e.path).is_some()),
+            Colors => b.colors.places.is_some(),
             ClearKept => b.thumbs.kept.is_some(),
             ZoomIn | ZoomOut | ZoomFull => b.can_zoom(),
             TurnLeft | TurnRight => b.files.selection().any(|e| bridgecraft_core::meta::turn::can_turn(&e.path)),
@@ -103,7 +104,7 @@ impl Command {
             TurnLeft => Act::Turn(false), TurnRight => Act::Turn(true),
             ZoomFull => Act::Zoom(Zoom::Swap), ZoomIn => Act::Zoom(Zoom::In), ZoomOut => Act::Zoom(Zoom::Out),
             MapIn => Act::MapZoom(1.0), MapOut => Act::MapZoom(-1.0), MapFit => Act::MapFit,
-            TakeOut => Act::TakeOut, Together => Act::Ask(Dialog::Together), Keys => Act::Ask(Dialog::Keys), Duplicates => Act::Ask(Dialog::Duplicates), Sharing => Act::Ask(Dialog::Sharing), Download => Act::Ask(Dialog::Download), Update => Act::LookForUpdates, About => Act::Ask(Dialog::About),
+            TakeOut => Act::TakeOut, Together => Act::Ask(Dialog::Together), Keys => Act::Ask(Dialog::Keys), Duplicates => Act::Ask(Dialog::Duplicates), Sharing => Act::Ask(Dialog::Sharing), Colors => Act::Ask(Dialog::Colors), Download => Act::Ask(Dialog::Download), Update => Act::LookForUpdates, About => Act::Ask(Dialog::About),
         }
     }
 }
@@ -125,6 +126,8 @@ impl Bridge {
     pub fn row_named(&self, ui: &mut Ui, acts: &mut Vec<Act>, c: Command, name: &str) {
         // Nothing in a page is online only.
         if crate::WEB && matches!(c, Download | Duplicates | Sharing | ClearKept | Droplet | Together) { return }
+        // There are no Adobe apps on Linux.
+        if c == Colors && self.colors.places.is_none() { return }
         item(ui, acts, c.enabled(self), name, c.shortcut(), c.act(self))
     }
 

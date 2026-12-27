@@ -2015,3 +2015,75 @@ Scarica l'app desktop gratuita
 
 The street map is only in the desktop app
 La mappa stradale è solo nell'app desktop
+
+Shared color settings
+Impostazioni colore condivise
+
+Shared color settings…
+Impostazioni colore condivise…
+
+BridgeCraft couldn't finish that
+BridgeCraft non è riuscito a finire
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+Le impostazioni colore condivise sono diverse da quelle di questo computer. Vedi Strumenti > Impostazioni colore condivise
+
+Shared folder: “{folder}”
+Cartella condivisa: “{folder}”
+
+Comparing…
+Confronto in corso…
+
+Use another folder
+Usa un'altra cartella
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+Per computer che devono usare tutti le stesse impostazioni colore di Adobe. Metti i file delle impostazioni (.csf) e i profili (.icc) in una cartella che tutti possono aprire. Poi apri quella cartella in BridgeCraft e sceglila qui.
+
+Use “{folder}”
+Usa “{folder}”
+
+Open that folder first.
+Prima apri quella cartella.
+
+That folder can't be read: {why}
+Impossibile leggere quella cartella: {why}
+
+There are no color settings or profiles in it.
+Non contiene impostazioni colore né profili.
+
+Not on this computer yet:
+Non ancora su questo computer:
+
+Different on this computer:
+Diversi su questo computer:
+
+Can't be used:
+Non utilizzabili:
+
+The same on this computer:
+Uguali su questo computer:
+
+Copied {n} files.
+{n} file copiato. | {n} file copiati.
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+Un'app Adobe usa le impostazioni solo dopo che le hai scelte al suo interno una volta, in Modifica > Impostazioni colore.
+
+Couldn't copy:
+Non copiati:
+
+Everything is as it was before.
+Tutto è com'era prima.
+
+Left alone, because they changed since then or the old ones are gone:
+Non toccati, perché sono cambiati da allora o quelli vecchi non ci sono più:
+
+Copy {n} files to this computer
+Copia {n} file su questo computer | Copia {n} file su questo computer
+
+Put the old ones back
+Ripristina quelli vecchi
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+Non viene copiato nulla finché non fai clic. Ciò che viene sostituito è conservato, così puoi ripristinarlo.

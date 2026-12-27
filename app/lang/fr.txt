@@ -2015,3 +2015,75 @@ Obtenir l'app de bureau gratuite
 
 The street map is only in the desktop app
 Le plan des rues n'existe que dans l'app de bureau
+
+Shared color settings
+Couleurs partagées
+
+Shared color settings…
+Couleurs partagées…
+
+BridgeCraft couldn't finish that
+BridgeCraft n'a pas pu terminer
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+Les réglages de couleurs partagés sont différents de ceux de cet ordinateur. Voir Outils > Couleurs partagées
+
+Shared folder: “{folder}”
+Dossier partagé : « {folder} »
+
+Comparing…
+Comparaison…
+
+Use another folder
+Utiliser un autre dossier
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+Pour les ordinateurs qui doivent tous utiliser les mêmes réglages de couleurs Adobe. Mettez les fichiers de réglages (.csf) et les profils (.icc) dans un dossier que tous peuvent ouvrir. Ouvrez ensuite ce dossier dans BridgeCraft et choisissez-le ici.
+
+Use “{folder}”
+Utiliser « {folder} »
+
+Open that folder first.
+Ouvrez d'abord ce dossier.
+
+That folder can't be read: {why}
+Ce dossier est illisible : {why}
+
+There are no color settings or profiles in it.
+Il ne contient ni réglages de couleurs ni profils.
+
+Not on this computer yet:
+Pas encore sur cet ordinateur :
+
+Different on this computer:
+Différents sur cet ordinateur :
+
+Can't be used:
+Inutilisables :
+
+The same on this computer:
+Identiques sur cet ordinateur :
+
+Copied {n} files.
+{n} fichier copié. | {n} fichiers copiés.
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+Une app Adobe n'utilise les réglages qu'après que vous les y avez choisis une fois, dans Édition > Couleurs.
+
+Couldn't copy:
+Non copiés :
+
+Everything is as it was before.
+Tout est comme avant.
+
+Left alone, because they changed since then or the old ones are gone:
+Laissés tels quels, car ils ont changé depuis ou les anciens ont disparu :
+
+Copy {n} files to this computer
+Copier {n} fichier sur cet ordinateur | Copier {n} fichiers sur cet ordinateur
+
+Put the old ones back
+Remettre les anciens
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+Rien n'est copié tant que vous ne cliquez pas. Ce qui est remplacé est conservé, vous pouvez donc le remettre.
