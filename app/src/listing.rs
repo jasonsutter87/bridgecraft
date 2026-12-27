@@ -81,6 +81,10 @@ pub struct Listing {
     /// What passes the filter and has no place on the timeline.
     pub left_out: usize,
     pub filter: Filter,
+    /// Only these pass, the best first, when someone searches by what's in photos.
+    best: Option<HashMap<PathBuf, usize>>,
+    /// Counts up when the files of the place are listed anew.
+    pub listed: u64,
     pub counts: Counts,
     /// Keeps the filter when the folder changes.
     pub keep_filter: bool,
@@ -182,7 +186,7 @@ impl Listing {
         self.order.clear();
         self.selected.clear();
         (self.cursor, self.anchor, self.from_map, self.map_trace) = (0, 0, false, false);
-        if !self.keep_filter { self.filter.clear() }
+        if !self.keep_filter { self.filter.clear(); self.best = None }
     }
 
     /// Takes in what is in the place now, in any order.
@@ -195,6 +199,7 @@ impl Listing {
         self.entries = entries;
         self.put_in_order();
         self.version += 1;
+        self.listed += 1;
         self.show(at);
     }
     /// Renamed files keep what is known about them.
@@ -248,6 +253,17 @@ impl Listing {
         let to = if later { chosen.next_back().unwrap_or(first) + 2 } else { first.saturating_sub(1) };
         self.move_to(to)
     }
+    /// The photos that show what someone looks for, the best first, or all files again. Says whether that changed anything.
+    pub fn show_best(&mut self, all: Option<Vec<PathBuf>>) -> bool {
+        let best = all.map(|all| all.into_iter().enumerate().map(|(i, p)| (p, i)).collect());
+        if self.best == best { return false }
+        self.best = best;
+        self.refilter();
+        true
+    }
+    pub fn is_best_first(&self) -> bool { self.best.is_some() }
+    pub fn is_filtered(&self) -> bool { self.best.is_some() || !self.filter.is_empty() }
+
     /// Ask for this after the filter changes, and after tags do, since they decide what passes.
     pub fn refilter(&mut self) { let at = self.marks(); self.show(at) }
 
@@ -289,6 +305,11 @@ impl Listing {
             let e = &self.entries[i];
             self.filter.allows(e, self.tags.get(&e.path).unwrap_or(&none), self.facts.get(&e.path).unwrap_or(&unread))
         }).collect();
+        if let Some(best) = &self.best {
+            let place = |i: &usize| best.get(&self.entries[*i].path);
+            self.shown.retain(|i| place(i).is_some());
+            self.shown.sort_by_key(place);
+        }
         self.left_out = 0;
         if self.by_time { self.order_by_time() }
         if self.shown != before { self.version += 1 }

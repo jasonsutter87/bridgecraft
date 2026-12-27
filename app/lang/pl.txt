@@ -2646,3 +2646,60 @@ nieznany token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Ten folder należy do aplikacji. Wyjęcie z niego plików uszkodziłoby go
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+Pobrano {done} z {all}. W tym czasie można zamknąć to okno.
+
+Downloading what searching by photos needs: {done} of {all}.
+Pobieranie plików do wyszukiwania po treści zdjęć: {done} z {all}.
+
+Go on with the download
+Kontynuuj pobieranie
+
+It happens on this computer. No photo leaves it, and nothing you type.
+Wszystko dzieje się na tym komputerze. Nie opuszcza go żadne zdjęcie ani nic, co wpisujesz.
+
+It is on. Click the eye in front of the search box to search this way.
+Włączone. Kliknij oko przed polem wyszukiwania, aby szukać w ten sposób.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+Trzeba raz pobrać {size} z GitHuba. Potem BridgeCraft ogląda zdjęcia w każdym folderze, który otwierasz, co za pierwszym razem trochę trwa.
+
+Looking at the photos: {n} of {all}
+Oglądanie zdjęć: {n} z {all}
+
+No photo here seems to show that
+Żadne zdjęcie tutaj chyba tego nie pokazuje
+
+Search by what's in photos
+Szukaj po tym, co jest na zdjęciach
+
+Search by what's in photos…
+Szukaj po tym, co jest na zdjęciach…
+
+Searches by name and keywords. Click to search by what's in photos
+Szuka po nazwie i słowach kluczowych. Kliknij, aby szukać po tym, co jest na zdjęciach
+
+Searches by what's in photos. Click to search by name and keywords
+Szuka po tym, co jest na zdjęciach. Kliknij, aby szukać po nazwie i słowach kluczowych
+
+The download isn't finished
+Pobieranie nie jest skończone
+
+Turn off and delete the download
+Wyłącz i usuń pobrane pliki
+
+Turn on and download
+Włącz i pobierz
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+Wpisz to, co pamiętasz, na przykład „pies na plaży”, i zobacz zdjęcia, które to pokazują. Rozumie wiele języków.
+
+What's in the photo?
+Co jest na zdjęciu?
+
+the download was damaged. Try again
+pobrany plik był uszkodzony. Spróbuj ponownie
+
+there isn't enough room. It needs {size}
+za mało miejsca. Potrzeba {size}

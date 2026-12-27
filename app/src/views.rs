@@ -169,7 +169,7 @@ impl Bridge {
     pub fn content(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         if self.files.shown.is_empty() {
             let empty = if self.files.entries.is_empty() { t("Nothing here yet") } else { t("No files match your filters") };
-            let text = self.opening_text().or_else(|| self.nothing_for_timeline()).unwrap_or_else(|| empty.into());
+            let text = self.opening_text().or_else(|| self.nothing_like_that()).or_else(|| self.nothing_for_timeline()).unwrap_or_else(|| empty.into());
             ui.centered_and_justified(|ui| ui.weak(text));
             return;
         }

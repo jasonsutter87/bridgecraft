@@ -96,11 +96,14 @@ a star in Bridge and it shows up in BridgeCraft by itself, and the other way rou
   downloads it, and installs it when you say so.
   GitHub sees your internet address, as any website does, and nothing about you or your files. To turn it off, untick
   Help, then "Check once a day". [More about updates](docs/UPDATES.md)
-- **Those three are all that goes online:** updates, the street map and reviewing with a friend. You can read the code:
-  [updates](app/src/updates.rs), [the map](app/src/streets.rs), [the way out for both](app/src/net.rs) and
+- **Searching by what's in photos is off until you turn it on.** It then downloads what it needs from GitHub, once.
+  The looking happens on your computer: no photo leaves it, and nothing you type. [More about it](docs/PHOTO-SEARCH.md)
+- **Those four are all that goes online:** updates, the street map, that one download and reviewing with a friend. You can
+  read the code: [updates](app/src/updates.rs), [the map](app/src/streets.rs), [the download](app/src/sight/model.rs),
+  [the way out for these three](app/src/net.rs) and
   [reviewing together](room/src/line.rs).
 - **Check it yourself.** Turn off your internet, then look through your photos, rate and rename them: all of it works.
-  Or untick "Check once a day", leave the street map off, and watch BridgeCraft in a firewall or a network monitor. It
+  Or untick "Check once a day", leave the street map off, download nothing, and watch BridgeCraft in a firewall or a network monitor. It
   should connect to nothing, unless you open folders on a network drive or share color settings from one.
   We do both with every version, on Mac, Windows and Linux: [rating and renaming cut off from the internet](packaging/test-offline.sh),
   and [watching where it connects](packaging/try-offline.sh).

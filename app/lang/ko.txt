@@ -2647,3 +2647,60 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 이 폴더는 앱에 속해 있어요. 파일을 빼내면 망가져요
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+{all} 중 {done} 다운로드함. 그동안 이 창을 닫아도 돼요.
+
+Downloading what searching by photos needs: {done} of {all}.
+사진 내용 검색에 필요한 파일 다운로드 중: {done} / {all}.
+
+Go on with the download
+다운로드 계속
+
+It happens on this computer. No photo leaves it, and nothing you type.
+모두 이 컴퓨터에서 이루어집니다. 사진도, 입력한 말도 밖으로 나가지 않습니다.
+
+It is on. Click the eye in front of the search box to search this way.
+켜져 있습니다. 이렇게 검색하려면 검색 상자 앞의 눈을 클릭하세요.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+처음 한 번 GitHub에서 {size}를 다운로드해야 합니다. 그 후 BridgeCraft가 여는 폴더마다 사진을 살펴보며, 처음에는 시간이 걸립니다.
+
+Looking at the photos: {n} of {all}
+사진을 살펴보는 중: {n} / {all}
+
+No photo here seems to show that
+여기에는 그런 사진이 없는 것 같습니다
+
+Search by what's in photos
+사진 내용으로 검색
+
+Search by what's in photos…
+사진 내용으로 검색…
+
+Searches by name and keywords. Click to search by what's in photos
+이름과 키워드로 검색합니다. 클릭하면 사진 내용으로 검색합니다
+
+Searches by what's in photos. Click to search by name and keywords
+사진 내용으로 검색합니다. 클릭하면 이름과 키워드로 검색합니다
+
+The download isn't finished
+다운로드가 끝나지 않았습니다
+
+Turn off and delete the download
+끄고 다운로드한 파일 삭제
+
+Turn on and download
+켜고 다운로드
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+"해변의 개"처럼 기억나는 것을 입력하면 그 모습이 담긴 사진을 보여 줍니다. 여러 언어를 이해합니다.
+
+What's in the photo?
+사진에 무엇이 있나요?
+
+the download was damaged. Try again
+다운로드한 파일이 손상되었습니다. 다시 시도하세요
+
+there isn't enough room. It needs {size}
+공간이 부족합니다. {size}가 필요합니다

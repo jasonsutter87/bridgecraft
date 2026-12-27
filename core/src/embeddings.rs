@@ -370,6 +370,15 @@ impl Store {
         Ok(written)
     }
 
+    /// Leaves only these for a folder, for when many saved ones are of photos that changed or left.
+    /// The new shards are there before the old ones go, so nothing is lost if this is cut off.
+    pub fn rewrite(&self, folder: &Path, entries: &[Entry]) -> io::Result<()> {
+        let old = self.shard_files(folder)?;
+        self.append(folder, entries)?;
+        for (_, path) in old { fsutil::remove_if_there(&path)? }
+        Ok(())
+    }
+
     /// Removes every shard in the store's folder — files named like shards
     /// (16 hex digits, a dash, at least four digits, `.bin`), for any source
     /// folder and any model — and nothing else. Returns the bytes freed, like
@@ -464,6 +473,22 @@ mod tests {
         let mut v = [0i8; DIMS];
         for (i, slot) in v.iter_mut().enumerate() { *slot = ((i as f32 * 0.37 + seed * 13.0).sin() * 100.0) as i8 }
         v
+    }
+
+    #[test]
+    fn a_folder_can_be_left_with_fewer() {
+        let d = tempfile::tempdir().unwrap();
+        let store = Store::new(d.path().join("s"), [7; 32]);
+        let (here, other) = (Path::new("/photos/here"), Path::new("/photos/other"));
+        let of = |n: u32| Entry { key: key32(n), vector: vector_of(n as f32) };
+        for n in 0..5 { store.append(here, &[of(n)]).unwrap(); }
+        store.append(other, &[of(9)]).unwrap();
+        store.rewrite(here, &[of(1), of(3)]).unwrap();
+        let keys = |p| store.read_folder(p).unwrap().entries.iter().map(|e| e.key).collect::<Vec<_>>();
+        assert_eq!((keys(here), keys(other)), (vec![key32(1), key32(3)], vec![key32(9)]));
+        assert_eq!(names_in(&d.path().join("s")).iter().filter(|n| n.ends_with(".bin")).count(), 2, "the old ones are gone");
+        store.rewrite(here, &[]).unwrap();
+        assert!(keys(here).is_empty() && keys(other).len() == 1);
     }
 
     fn names_in(dir: &Path) -> Vec<String> {
