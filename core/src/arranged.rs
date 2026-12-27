@@ -18,6 +18,8 @@ use std::time::Duration;
 
 pub const NAME: &str = ".BridgeSort";
 const MOST_BYTES: u64 = 16 << 20;
+/// Of a list that can be read back quickly.
+const MOST_FILES: usize = 200_000;
 /// Year to second.
 const TIME: usize = 14;
 const NO_TIME: &str = "19000101000000";
@@ -29,7 +31,7 @@ fn names(file: &Path) -> io::Result<Vec<String>> {
     let text = files::text(file, MOST_BYTES)?;
     let damaged = || io::Error::new(io::ErrorKind::InvalidData, t("its order can't be read"));
     // As with XMP: more than this is no list of files, and would take long. Each file is a tag and its `key`.
-    const MOST_NAMES: usize = 400_000;
+    const MOST_NAMES: usize = 2 * MOST_FILES + 10;
     crate::xmp::size_within(&text, MOST_BYTES as usize, MOST_NAMES).map_err(|_| damaged())?;
     let doc = roxmltree::Document::parse(&text).map_err(|_| damaged())?;
     let list = doc.root_element().children().find(|n| n.has_tag_name("files")).ok_or_else(damaged)?;
@@ -51,6 +53,8 @@ pub fn save(dir: &Path, order: &[PathBuf]) -> io::Result<()> {
         out += &format!("<item key='{name}{NO_TIME}' />\n");
     }
     out += "</files>\n</dirinfo>\n";
+    // Better no new order than one that can't be read again.
+    if order.len() > MOST_FILES || out.len() as u64 > MOST_BYTES { return Err(io::Error::other(t("there are too many files in it"))) }
     let file = dir.join(NAME);
     // In a shared folder it could lead to a file of someone else's choice.
     if fs::is_symlink(&file) { return Err(io::Error::other(t("its .BridgeSort is a link"))) }
@@ -124,6 +128,17 @@ pub fn sort(items: &mut [Entry], order: &[PathBuf]) {
 mod tests {
     use super::*;
     use crate::entry;
+
+    #[test]
+    fn an_order_that_is_saved_can_be_read_again() {
+        let d = tempfile::tempdir().unwrap();
+        let mut all: Vec<PathBuf> = (0..MOST_FILES).map(|n| d.path().join(format!("{n}.jpg"))).collect();
+        save(d.path(), &all).unwrap();
+        assert!(read(d.path()).unwrap() == all);
+        all.push(d.path().join("one more.jpg"));
+        assert!(save(d.path(), &all).is_err());
+        assert_eq!(read(d.path()).unwrap().len(), MOST_FILES, "the one before stays");
+    }
 
     #[test]
     fn looking_for_what_is_gone_ends_in_time() {
