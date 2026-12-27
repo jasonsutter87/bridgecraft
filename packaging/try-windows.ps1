@@ -42,6 +42,8 @@ Starts "$scratch\BridgeCraft\BridgeCraft.exe"
 Must 'the portable copy leaves the list alone' ((Get-ItemProperty "HKCU:\$listed").DisplayVersion -eq '0.0.1')
 Starts $app
 Must 'the installed one corrects it' ((Get-ItemProperty "HKCU:\$listed").DisplayVersion -eq $Version)
+& 'C:\Program Files\Git\bin\bash.exe' packaging/try-offline.sh ($app -replace '\\', '/')
+Must 'try-offline.sh is content' ($LASTEXITCODE -eq 0)
 
 $open = Runs $app "`"$pictures`""; $assistant = Runs $server "--folder `"$pictures`""
 Must 'a new version goes in while both run' ((Silently $setup) -eq 0 -and (Test-Path $app) -and (Test-Path $server))

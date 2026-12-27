@@ -14,15 +14,17 @@ case $ID in
     install() { apt-get install -yq --no-install-recommends "$@" > /dev/null; }
     install "$(realpath "$file.deb")"; install xvfb xauth libgl1-mesa-dri
     remove() { apt-get purge -yq bridgecraft > /dev/null; } ;;
-  fedora) dnf install -yq "$file.rpm" > /dev/null; dnf install -yq xorg-x11-server-Xvfb mesa-dri-drivers procps-ng > /dev/null
+  fedora) dnf install -yq "$file.rpm" > /dev/null; dnf install -yq xorg-x11-server-Xvfb mesa-dri-drivers procps-ng gawk > /dev/null
     remove() { dnf remove -yq bridgecraft > /dev/null; } ;;
-  opensuse*) zypper -nq install --allow-unsigned-rpm "$file.rpm" > /dev/null; zypper -nq install xvfb-run Mesa-dri findutils > /dev/null
+  opensuse*) zypper -nq install --allow-unsigned-rpm "$file.rpm" > /dev/null; zypper -nq install xvfb-run Mesa-dri findutils gawk > /dev/null
     remove() { zypper -nq remove bridgecraft > /dev/null; } ;;
 esac
 must() { local what=$1; shift; "$@" || { echo "not so: $what"; exit 1; }; echo "ok: $what"; }
 answers() { [[ $("$@" --help 2>&1) == *Usage* ]]; }
-in_window() { LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1400x900x24" "$here/try-start.sh" "$version" "$@"; }
+with_screen() { LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1400x900x24" "$@"; }
+in_window() { with_screen "$here/try-start.sh" "$version" "$@"; }
 in_window bridgecraft
+with_screen "$here/try-offline.sh" bridgecraft
 must "bridgecraft-mcp answers" answers bridgecraft-mcp
 for f in doc/bridgecraft/{LICENSE,OFL.txt,THIRD-PARTY.txt} applications/bridgecraft.desktop icons/hicolor/256x256/apps/bridgecraft.png; do must "it has $f" [ -s "/usr/share/$f" ]; done
 # The AppImage unpacks itself here, because a container can't mount it. It uses the
