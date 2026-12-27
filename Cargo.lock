@@ -499,6 +499,7 @@ dependencies = [
  "roxmltree",
  "serde",
  "serde_json",
+ "skrifa",
  "tempfile",
  "trash",
  "web-time",

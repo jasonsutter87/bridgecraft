@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 /// Names to look for. Adobe adds the year, so these match as prefixes.
-pub const APPS: [&str; 8] = [
-    "PhotoCraft", "LightCraft", "EffectCraft", "FilmCraft",
+pub const APPS: [&str; 9] = [
+    "PhotoCraft", "LightCraft", "EffectCraft", "FilmCraft", "FontCraft",
     "Adobe Photoshop", "Adobe Lightroom", "Adobe After Effects", "Adobe Premiere Pro",
 ];
 
@@ -232,7 +232,7 @@ const PROGRAMS: &[&str] = &["desktop", "appimage", "run", "bin", "out", "sh", "b
 #[cfg(unix)]
 const OTHER_DOCUMENTS: &[&str] = &[
     "zip", "7z", "gz", "tar", "rar", "doc", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf", "csv", "json", "xml", "htm", "html", "css", "epub",
-    "pages", "numbers", "key", "xmp", "log", "srt", "ttf", "otf", "cube", "eps", "jp2", "heif",
+    "pages", "numbers", "key", "xmp", "log", "srt", "eps", "jp2", "heif",
 ];
 /// What the Adobe apps run when they are given it.
 const SCRIPTS: &[&str] = &["jsx", "jsxbin", "jsxinc", "js", "psjs", "vbs", "scpt", "applescript"];

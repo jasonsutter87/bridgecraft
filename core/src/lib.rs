@@ -20,6 +20,7 @@ pub mod entry;
 pub mod facts;
 pub mod files;
 pub mod filter;
+pub mod fonts;
 pub mod fsutil;
 pub mod geo;
 pub mod handoff;

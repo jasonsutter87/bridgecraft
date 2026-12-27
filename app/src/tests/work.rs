@@ -449,3 +449,21 @@ fn the_menu_of_a_collection_belongs_to_its_name() {
     s.click_text(&mut b, "Delete it, and leave the files");
     assert_eq!(b.library.collections.keys().collect::<Vec<_>>(), ["aaa", "ccc"], "as saved, without the one whose menu it was");
 }
+
+#[test]
+fn a_font_shows_its_letters_and_a_preset_a_card() {
+    let (d, home) = (scratch(), scratch());
+    std::fs::write(d.join("ours.ttf"), include_bytes!("../../assets/FamiljenGrotesk.ttf")).unwrap();
+    std::fs::write(d.join("broken.otf"), "no font").unwrap();
+    std::fs::write(d.join("warm.lcpreset"), "{}").unwrap();
+    let ctx = egui::Context::default();
+    let mut b = open(&ctx, &d, &home);
+    settle(&mut b);
+    until(&mut b, "letters", |b| matches!(b.thumbs.get(&d.join("ours.ttf"), THUMB), Pic::Ready(_)));
+    until(&mut b, "no letters", |b| matches!(b.thumbs.get(&d.join("broken.otf"), THUMB), Pic::Failed));
+    let kinds: Vec<_> = b.files.shown.iter().map(|&i| b.files.entries[i].type_name.as_str()).collect();
+    assert_eq!(kinds, ["Font", "Font", "LightCraft preset"]);
+    // They aren't photos, so there is nothing to review or to zoom.
+    b.act(Act::Pick(1));
+    assert!(!b.can_review());
+}
