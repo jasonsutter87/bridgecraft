@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "app", "mcp", "room"]
+members = ["core", "app", "mcp", "room", "sight"]
 
 [workspace.package]
 version = "0.2.0"
@@ -15,6 +15,18 @@ incremental = false
 
 # Makes keys slowly on purpose. Without this, tests would wait for it.
 [profile.dev.package.ring]
+opt-level = 3
+
+# What runs the model for "What's in the photo". Without this, one photo takes a minute in a test.
+[profile.dev.package.rten]
+opt-level = 3
+[profile.dev.package.rten-gemm]
+opt-level = 3
+[profile.dev.package.rten-simd]
+opt-level = 3
+[profile.dev.package.rten-tensor]
+opt-level = 3
+[profile.dev.package.rten-vecmath]
 opt-level = 3
 
 # The browser version has to be downloaded each time, so it is made small.
