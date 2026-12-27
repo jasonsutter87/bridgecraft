@@ -2087,3 +2087,553 @@ Put the old ones back
 
 Nothing is copied until you click. What is replaced is kept, so you can put it back.
 จะไม่คัดลอกอะไรจนกว่าคุณจะคลิก ไฟล์ที่ถูกแทนที่จะเก็บไว้ คุณจึงนำกลับมาได้
+
+# Messages from inside, and the page around the browser version
+"{name}" already exists
+มี "{name}" อยู่แล้ว
+
+"{name}" can't be used as a name
+ใช้ "{name}" เป็นชื่อไม่ได้
+
+(and {n} more)
+(และอีก {n})
+
+A page can't open files in other apps. The desktop app does
+หน้าเว็บเปิดไฟล์ในแอปอื่นไม่ได้ แอปเดสก์ท็อปทำได้
+
+Add pictures…
+เพิ่มภาพ…
+
+Adding {name}…
+กำลังเพิ่ม {name}…
+
+BridgeCraft can't clean this kind of file yet
+BridgeCraft ยังทำความสะอาดไฟล์ประเภทนี้ไม่ได้
+
+BridgeCraft can't tell which way up this RAW photo was taken
+BridgeCraft บอกไม่ได้ว่าภาพ RAW นี้ถ่ายในแนวไหน
+
+BridgeCraft couldn't start: {why}. Loading the page again may help.
+BridgeCraft เริ่มทำงานไม่ได้: {why} ลองโหลดหน้าใหม่อีกครั้ง
+
+BridgeCraft is made for a computer, with a mouse and keys. On a phone it works a little, but it is a tight fit.
+BridgeCraft สร้างมาสำหรับคอมพิวเตอร์ที่ใช้เมาส์และคีย์บอร์ด บนโทรศัพท์ใช้ได้บ้างแต่ค่อนข้างคับแคบ
+
+BridgeCraft needs {what}, which this browser doesn't have or has turned off. A current Chrome, Edge, Firefox or Safari will do.
+BridgeCraft ต้องใช้ {what} ซึ่งเบราว์เซอร์นี้ไม่มีหรือปิดไว้ Chrome, Edge, Firefox หรือ Safari รุ่นปัจจุบันใช้ได้
+
+BridgeCraft stopped because of a mistake of ours, sorry. "Start over" opens it again.
+BridgeCraft หยุดทำงานเพราะข้อผิดพลาดของเราเอง ขออภัย "เริ่มใหม่" จะเปิดโปรแกรมอีกครั้ง
+
+BridgeCraft, in your browser
+BridgeCraft บนเบราว์เซอร์ของคุณ
+
+BridgeCraft. It is drawn as one picture, which screen readers can't read yet.
+BridgeCraft วาดเป็นภาพเดียว โปรแกรมอ่านหน้าจอจึงยังอ่านไม่ได้
+
+Drop pictures to add them. They stay in this page.
+วางภาพเพื่อเพิ่ม ภาพจะอยู่ในหน้านี้เท่านั้น
+
+Fetching BridgeCraft…
+กำลังดึง BridgeCraft…
+
+Get the desktop app
+รับแอปเดสก์ท็อป
+
+It is free and open source, for Mac, Windows and Linux.
+ใช้ฟรีและเป็นโอเพนซอร์ส สำหรับ Mac, Windows และ Linux
+
+Not added: {why}
+ไม่ได้เพิ่ม: {why}
+
+Not all names are back yet: {why}. Open this folder again to see what is left
+ชื่อบางส่วนยังกลับมาไม่ครบ: {why} เปิดโฟลเดอร์นี้อีกครั้งเพื่อดูที่เหลือ
+
+Nothing was done: {why}
+ยังไม่ได้ทำอะไร: {why}
+
+Nothing was renamed: {why}
+ยังไม่ได้เปลี่ยนชื่อ: {why}
+
+Pictures added: {n}
+เพิ่มภาพแล้ว: {n}
+
+Sample photos, kept in this page only. Nothing is uploaded, and closing or reloading the page starts over.
+ภาพตัวอย่างที่เก็บไว้ในหน้านี้เท่านั้น ไม่มีการอัปโหลดอะไร และเมื่อปิดหรือโหลดหน้าใหม่ ทุกอย่างจะเริ่มใหม่
+
+Something went wrong: {why}
+เกิดข้อผิดพลาด: {why}
+
+Start over
+เริ่มใหม่
+
+Starting…
+กำลังเริ่ม…
+
+The folder changed meanwhile, so nothing was done. Look at the list again
+โฟลเดอร์เปลี่ยนไประหว่างนั้น จึงยังไม่ได้ทำอะไร ดูรายการอีกครั้ง
+
+The new version couldn't be put in place: {why}
+ใส่เวอร์ชันใหม่แทนที่ไม่ได้: {why}
+
+The relay can't be reached: {why}
+เข้าถึงตัวส่งต่อไม่ได้: {why}
+
+The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back
+การเปลี่ยนชื่อหยุดกลางคัน: {why} ไฟล์บางไฟล์อาจมีชื่อใหม่แล้ว เมื่อเปิดโฟลเดอร์ได้อีก BridgeCraft จะเสนอให้ใส่ชื่อเดิมกลับ
+
+The rename stopped halfway: {why}. {files}. Open this folder again to see what can be put back
+การเปลี่ยนชื่อหยุดกลางคัน: {why} {files} เปิดโฟลเดอร์นี้อีกครั้งเพื่อดูว่าใส่อะไรกลับได้บ้าง
+
+The room is full
+ห้องเต็มแล้ว
+
+There isn't enough room on this disk
+ดิสก์มีที่ว่างไม่พอ
+
+This page is for trying BridgeCraft out. The app on your computer is the same, and it also:
+หน้านี้ไว้ลองใช้ BridgeCraft แอปบนคอมพิวเตอร์ของคุณก็เหมือนกัน และยังมีสิ่งเหล่านี้ด้วย:
+
+Trial.
+เวอร์ชันทดลอง
+
+Try it anyway
+ลองใช้ต่อ
+
+Version {version} didn't start, and the one before it couldn't be put back from {folder}: {why}
+เวอร์ชัน {version} เริ่มไม่ได้ และเวอร์ชันก่อนหน้าใส่กลับจาก {folder} ไม่ได้: {why}
+
+Version {version} didn't start, so the one you have stays
+เวอร์ชัน {version} เริ่มไม่ได้ จึงใช้เวอร์ชันเดิมต่อไป
+
+What the desktop app adds
+สิ่งที่แอปเดสก์ท็อปเพิ่มให้
+
+Windows couldn't open it
+Windows เปิดไม่ได้
+
+XMP is not UTF-8
+XMP ไม่ใช่ UTF-8
+
+a color profile
+โปรไฟล์สี
+
+a file has an odd name
+ไฟล์มีชื่อแปลก
+
+a file name is not readable text
+ชื่อไฟล์ไม่ใช่ข้อความที่อ่านได้
+
+a file with that name just appeared there
+มีไฟล์ชื่อนั้นเพิ่งปรากฏที่นั่น
+
+a file's name is wrong
+ชื่อของไฟล์ไม่ถูกต้อง
+
+a number is wrong
+ตัวเลขไม่ถูกต้อง
+
+a program is missing
+โปรแกรมหายไป
+
+a rating is -1 to 5
+คะแนนต้องเป็น -1 ถึง 5
+
+action program
+โปรแกรมแอ็กชัน
+
+always on
+เปิดตลอด
+
+an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose "Put the old names back" first
+การเปลี่ยนชื่อก่อนหน้านี้ในโฟลเดอร์นี้ถูกตัดกลางคัน เปิดโฟลเดอร์ใน BridgeCraft แล้วเลือก "ใส่ชื่อเดิมกลับ" ก่อน
+
+an opening brace has no closing one
+มีวงเล็บปีกกาเปิดที่ไม่มีวงเล็บปิด
+
+another app just changed this file
+แอปอื่นเพิ่งเปลี่ยนไฟล์นี้
+
+another copy of BridgeCraft is doing that now
+BridgeCraft อีกหน้าต่างหนึ่งกำลังทำสิ่งนั้นอยู่
+
+another copy of BridgeCraft is using the library
+BridgeCraft อีกหน้าต่างหนึ่งกำลังใช้คลังนี้อยู่
+
+another rename is still going on in this folder
+มีการเปลี่ยนชื่ออีกอย่างยังทำอยู่ในโฟลเดอร์นี้
+
+another user of this computer began to update BridgeCraft. When they open it once more, that is finished
+ผู้ใช้อีกคนของคอมพิวเตอร์เครื่องนี้เริ่มอัปเดต BridgeCraft เมื่อเขาเปิดโปรแกรมอีกครั้ง การอัปเดตจะเสร็จ
+
+another version was put in its place since this window opened. Close it and open BridgeCraft again
+มีเวอร์ชันอื่นมาแทนที่ตั้งแต่เปิดหน้าต่างนี้ ปิดหน้าต่างนี้แล้วเปิด BridgeCraft ใหม่
+
+aperture priority
+เน้นรูรับแสง
+
+automatic
+อัตโนมัติ
+
+average
+เฉลี่ย
+
+can't tell if its light came back
+บอกไม่ได้ว่ามีแสงสะท้อนกลับหรือไม่
+
+center-weighted average
+เฉลี่ยเน้นกลางภาพ
+
+close other windows of BridgeCraft first ({why})
+ปิดหน้าต่างอื่นของ BridgeCraft ก่อน ({why})
+
+color profile “{name}”
+โปรไฟล์สี “{name}”
+
+couldn't note the old names first: {why}
+บันทึกชื่อเดิมไว้ก่อนไม่ได้: {why}
+
+creative program
+โปรแกรมสร้างสรรค์
+
+damaged JPEG header
+ส่วนหัว JPEG เสียหาย
+
+damaged PNG file
+ไฟล์ PNG เสียหาย
+
+damaged XMP in this PNG
+XMP ใน PNG นี้เสียหาย
+
+fired
+ยิงแฟลช
+
+has a street map, if you turn it on
+มีแผนที่ถนน ถ้าคุณเปิดใช้
+
+it can't be read
+อ่านไม่ได้
+
+it can't be read, or isn't what its name says
+อ่านไม่ได้ หรือไม่ใช่ตามที่ชื่อบอก
+
+it can't be read. Folders can't be added here
+อ่านไม่ได้ และเพิ่มโฟลเดอร์ที่นี่ไม่ได้
+
+it changed while it was copied
+มีการเปลี่ยนแปลงระหว่างที่คัดลอก
+
+it ends too soon
+จบเร็วเกินไป
+
+it has a file that doesn't belong there
+มีไฟล์ที่ไม่ควรอยู่ตรงนั้น
+
+it has a link or something else that isn't a file
+มีลิงก์หรือสิ่งอื่นที่ไม่ใช่ไฟล์
+
+it has an odd version
+เป็นเวอร์ชันที่แปลก
+
+it has no name
+ไม่มีชื่อ
+
+it has too many files
+มีไฟล์มากเกินไป
+
+it hung up
+ตัดการเชื่อมต่อไป
+
+it hung up ({why})
+ตัดการเชื่อมต่อไป ({why})
+
+it is a damaged JPEG
+เป็น JPEG ที่เสียหาย
+
+it is a damaged PNG
+เป็น PNG ที่เสียหาย
+
+it is a link, and what it leads to isn't there
+เป็นลิงก์ และปลายทางของลิงก์ไม่มีอยู่
+
+it is an unusual JPEG, and BridgeCraft can't tell what is in it
+เป็น JPEG ที่ไม่ปกติ และ BridgeCraft บอกไม่ได้ว่าข้างในมีอะไร
+
+it is an unusual PNG, and BridgeCraft can't tell what is in it
+เป็น PNG ที่ไม่ปกติ และ BridgeCraft บอกไม่ได้ว่าข้างในมีอะไร
+
+it is for another app
+เป็นของแอปอื่น
+
+it is neither color settings nor a profile
+ไม่ใช่ทั้งการตั้งค่าสีและโปรไฟล์
+
+it is not an ordinary file
+ไม่ใช่ไฟล์ธรรมดา
+
+it is not readable text
+ไม่ใช่ข้อความที่อ่านได้
+
+it is older than one that was here before
+เก่ากว่าตัวที่เคยอยู่ที่นี่ก่อนหน้า
+
+it is online only, so it has to be downloaded first
+เป็นออนไลน์เท่านั้น จึงต้องดาวน์โหลดก่อน
+
+it is too large to read safely
+ใหญ่เกินกว่าจะอ่านได้อย่างปลอดภัย
+
+it is too large to try here
+ใหญ่เกินกว่าจะลองที่นี่
+
+it isn't a JPEG, whatever its name says
+ไม่ใช่ JPEG แม้ชื่อจะบอกอย่างนั้น
+
+it isn't a PNG, whatever its name says
+ไม่ใช่ PNG แม้ชื่อจะบอกอย่างนั้น
+
+it isn't signed by the makers of BridgeCraft
+ไม่ได้ลงนามโดยผู้สร้าง BridgeCraft
+
+it stopped answering
+หยุดตอบสนอง
+
+its .BridgeSort is a link
+.BridgeSort ของไฟล์นี้เป็นลิงก์
+
+its .xmp file can't be used: {why}
+ใช้ไฟล์ .xmp ของไฟล์นี้ไม่ได้: {why}
+
+its .xmp file is online only, so it has to be downloaded first
+ไฟล์ .xmp ของไฟล์นี้เป็นออนไลน์เท่านั้น จึงต้องดาวน์โหลดก่อน
+
+its XMP has too many bytes to read safely
+XMP ของไฟล์นี้มีจำนวนไบต์มากเกินกว่าจะอ่านได้อย่างปลอดภัย
+
+its XMP is too large or too complicated to read safely
+XMP ของไฟล์นี้ใหญ่หรือซับซ้อนเกินกว่าจะอ่านได้อย่างปลอดภัย
+
+its color profile is too large
+โปรไฟล์สีของไฟล์ใหญ่เกินไป
+
+its details are damaged, so it can't be rotated safely
+รายละเอียดของไฟล์เสียหาย จึงหมุนอย่างปลอดภัยไม่ได้
+
+its light came back
+ตรวจพบแสงสะท้อนกลับ
+
+its light didn't come back
+ไม่พบแสงสะท้อนกลับ
+
+its order can't be read
+อ่านลำดับไม่ได้
+
+its package has an odd size
+แพ็กเกจมีขนาดแปลก
+
+its package has the wrong name
+แพ็กเกจชื่อผิด
+
+landscape mode
+โหมดภาพทิวทัศน์
+
+lets an AI assistant help, if you allow it
+ให้ผู้ช่วย AI ช่วยได้ ถ้าคุณอนุญาต
+
+malformed description
+คำอธิบายผิดรูปแบบ
+
+manual
+แมนนวล
+
+maybe in the camera's own notes
+อาจอยู่ในบันทึกของกล้องเอง
+
+moves files to your real Trash or Recycle Bin
+ย้ายไฟล์ไปที่ถังขยะหรือถังรีไซเคิลของเครื่องจริง ๆ
+
+multi-spot
+หลายจุด
+
+no address
+ไม่มีที่อยู่
+
+no flash
+ไม่มีแฟลช
+
+normal program
+โปรแกรมปกติ
+
+not a JPEG file
+ไม่ใช่ไฟล์ JPEG
+
+not a PNG file
+ไม่ใช่ไฟล์ PNG
+
+not defined
+ไม่ได้กำหนด
+
+not fired
+ไม่ยิงแฟลช
+
+only JPEG, PNG, TIFF and RAW photos can be rotated
+หมุนได้เฉพาะภาพถ่าย JPEG, PNG, TIFF และ RAW
+
+only files can be tagged
+ใส่แท็กได้เฉพาะไฟล์
+
+only {n} files can be added at once
+เพิ่มได้ครั้งละ {n} ไฟล์เท่านั้น
+
+opening it took too long or went wrong
+การเปิดใช้เวลานานเกินไปหรือผิดพลาด
+
+opens files in PhotoCraft, LightCraft, EffectCraft, FilmCraft and Adobe's apps
+เปิดไฟล์ใน PhotoCraft, LightCraft, EffectCraft, FilmCraft และแอปของ Adobe
+
+other
+อื่น ๆ
+
+partial
+บางส่วน
+
+portrait mode
+โหมดภาพบุคคล
+
+red-eye reduction
+ลดตาแดง
+
+saved in the picture, but {name} still has the old tags: {why}
+บันทึกในภาพแล้ว แต่ {name} ยังมีแท็กเดิม: {why}
+
+shows RAW, Photoshop and HEIC files, with the readers your computer has
+แสดงไฟล์ RAW, Photoshop และ HEIC ด้วยตัวอ่านที่คอมพิวเตอร์ของคุณมี
+
+shows your own folders and drives, and saves stars, labels and keywords in the files themselves
+แสดงโฟลเดอร์และไดรฟ์ของคุณเอง และบันทึกดาว ป้ายสี และคำหลักลงในไฟล์เอง
+
+shutter priority
+เน้นชัตเตอร์
+
+something went wrong ({why})
+เกิดข้อผิดพลาด ({why})
+
+spot
+เฉพาะจุด
+
+that isn't a file name
+นั่นไม่ใช่ชื่อไฟล์
+
+the change would break its XMP: {why}
+การเปลี่ยนแปลงจะทำให้ XMP ของไฟล์เสียหาย: {why}
+
+the download has the wrong size
+ไฟล์ที่ดาวน์โหลดมีขนาดไม่ถูกต้อง
+
+the download isn't signed by the makers of BridgeCraft
+ไฟล์ที่ดาวน์โหลดไม่ได้ลงนามโดยผู้สร้าง BridgeCraft
+
+the file is locked
+ไฟล์ถูกล็อกอยู่
+
+the package is damaged: {why}
+แพ็กเกจเสียหาย: {why}
+
+the part of BridgeCraft that opens files didn't start. "Start over" tries again
+ส่วนของ BridgeCraft ที่เปิดไฟล์เริ่มทำงานไม่ได้ "เริ่มใหม่" จะลองอีกครั้ง
+
+the picture can't be made small enough
+ย่อภาพให้เล็กพอไม่ได้
+
+the server said {status}
+เซิร์ฟเวอร์ตอบ {status}
+
+the whole picture
+ทั้งภาพ
+
+there are too many files in it
+มีไฟล์ในนั้นมากเกินไป
+
+this PNG has two XMP blocks
+PNG นี้มีบล็อก XMP สองบล็อก
+
+this PNG's XMP is compressed, which its specification doesn't allow
+XMP ของ PNG นี้ถูกบีบอัด ซึ่งข้อกำหนดของมันไม่อนุญาต
+
+this XMP has no description block
+XMP นี้ไม่มีบล็อกคำอธิบาย
+
+this app isn't there any more
+แอปนี้ไม่มีอยู่แล้ว
+
+this file is too large to rotate
+ไฟล์นี้ใหญ่เกินกว่าจะหมุนได้
+
+this photo's metadata block is full
+บล็อกข้อมูลเมตาของภาพถ่ายนี้เต็มแล้ว
+
+this picture's metadata block is full
+บล็อกข้อมูลเมตาของภาพนี้เต็มแล้ว
+
+turned off
+ปิด
+
+two files would be named {name}
+ไฟล์สองไฟล์จะได้ชื่อ {name} เหมือนกัน
+
+unknown
+ไม่ทราบ
+
+unknown token {token}
+โทเคนที่ไม่รู้จัก {token}
+
+{app} is open already, and only takes files when it starts. Close {app} and try again, or drag the files into it
+{app} เปิดอยู่แล้ว และรับไฟล์ได้เฉพาะตอนเริ่มเท่านั้น ปิด {app} แล้วลองอีกครั้ง หรือลากไฟล์ไปวางในนั้น
+
+{name} already exists
+{name} มีอยู่แล้ว
+
+{name} already exists with other tags
+{name} มีอยู่แล้วและมีแท็กอื่น
+
+{name} is a drive and can't be renamed here
+{name} เป็นไดรฟ์ และเปลี่ยนชื่อที่นี่ไม่ได้
+
+{name} is damaged: {why}
+{name} เสียหาย: {why}
+
+{name} isn't there any more
+ไม่มี {name} อีกแล้ว
+
+{name} would share its tags with {other}: RAW photos with the same name use one tag file
+{name} จะใช้แท็กร่วมกับ {other}: ภาพ RAW ที่ชื่อเดียวกันใช้ไฟล์แท็กไฟล์เดียว
+
+{name}: it changed since
+{name}: เปลี่ยนไปแล้วตั้งแต่นั้น
+
+{name}: it is a drive
+{name}: เป็นไดรฟ์
+
+{name}: it is a link
+{name}: เป็นลิงก์
+
+{name}: it isn't there any more
+{name}: ไม่มีอยู่แล้ว
+
+{name}: its tags are in {other}, which is a link
+{name}: แท็กของไฟล์อยู่ใน {other} ซึ่งเป็นลิงก์
+
+{name}: there is a drive in this folder. Eject it first
+{name}: มีไดรฟ์อยู่ในโฟลเดอร์นี้ ให้ถอดออกก่อน
+
+{name}: {other} is there and has other tags
+{name}: มี {other} อยู่และมีแท็กอื่น
+
+{n} files have another name than before
+{n} ไฟล์มีชื่อต่างจากเดิม
+
+{n} frames that move. Some apps show only the first
+{n} เฟรมที่เคลื่อนไหว บางแอปแสดงเฉพาะเฟรมแรก
+
+{other} already exists and would give {name} its tags
+{other} มีอยู่แล้ว และจะให้แท็กของมันแก่ {name}

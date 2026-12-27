@@ -2,6 +2,8 @@
 //! is unpacked beside it first, so that only names have to change. The old one is kept
 //! until the new one has shown that it runs, and comes back if it doesn't. Only the copy
 //! that put it there brings it back: nothing that is found beside the app is ever put in.
+use crate::words::t;
+use crate::tr;
 use super::{archive, Keys, Offer, Version};
 use crate::entry::{stamp, Stamp};
 use crate::{files, fsutil};
@@ -69,16 +71,16 @@ impl Place {
     /// when this is dropped, or when the program ends for any reason.
     pub fn turn(&self, opened: Option<Stamp>) -> Result<Turn, String> {
         let is_in_place = || opened.is_some() && opened == self.opened();
-        if !is_in_place() { return Err(CHANGED.into()) }
+        if !is_in_place() { return Err(changed().into()) }
         // A lock that just ended can be there a moment longer: in a program that is only starting.
         let held = (0..10).find_map(|_| self.hold().inspect_err(|_| std::thread::sleep(Duration::from_millis(20))).ok());
         let turn = held.map_or_else(|| self.hold(), Ok).map(Turn).map_err(|e| match e.kind() {
             // Someone else's unfinished one is there, and only they can clear it away.
-            _ if self.is_of_another() => "another user of this computer began to update BridgeCraft. When they open it once more, that is finished".to_owned(),
+            _ if self.is_of_another() => t("another user of this computer began to update BridgeCraft. When they open it once more, that is finished").to_owned(),
             io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => cant_change(),
-            _ => "another copy of BridgeCraft is doing that now".to_owned(),
+            _ => t("another copy of BridgeCraft is doing that now").to_owned(),
         })?;
-        if is_in_place() { Ok(turn) } else { Err(CHANGED.into()) }
+        if is_in_place() { Ok(turn) } else { Err(changed().into()) }
     }
 
     fn is_of_another(&self) -> bool { fs::symlink_metadata(self.beside()).is_ok_and(|m| !crate::attributes::is_ours(&m)) }
@@ -105,9 +107,9 @@ impl Place {
         offer.check(package, keys)?;
         self.unpack(package).inspect_err(|_| self.clear()).and_then(|_| self.swap_in()).map_err(|e| match e.kind() {
             io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => cant_change(),
-            io::ErrorKind::StorageFull => "There isn't enough room on this disk".into(),
+            io::ErrorKind::StorageFull => t("There isn't enough room on this disk").into(),
             io::ErrorKind::Unsupported => format!("BridgeCraft can't replace itself on this kind of disk. {BY_HAND}, or move it to your Mac's own disk"),
-            _ => format!("The new version couldn't be put in place: {e}"),
+            _ => tr!("The new version couldn't be put in place: {why}", why = e),
         })
     }
 
@@ -115,11 +117,11 @@ impl Place {
         let new = self.beside().join(NEW);
         // From an update that was cut short. The copy that asks is in place and runs, so nobody needs it.
         for left in [&new, &self.beside().join(OLD)] {
-            if fsutil::is_taken(left) { fs::remove_dir_all(left).map_err(|e| io::Error::other(format!("close other windows of BridgeCraft first ({e})")))? }
+            if fsutil::is_taken(left) { fs::remove_dir_all(left).map_err(|e| io::Error::other(tr!("close other windows of BridgeCraft first ({why})", why = e)))? }
         }
         private_folder().create(&new)?;
         archive::unpack(package, &new, |f| self.belongs(f))?;
-        if self.needed().iter().all(|n| new.join(n).is_file()) { Ok(()) } else { Err(io::Error::other("a program is missing")) }
+        if self.needed().iter().all(|n| new.join(n).is_file()) { Ok(()) } else { Err(io::Error::other(t("a program is missing"))) }
     }
 
     /// Puts what was unpacked in place, and keeps what was there. At every moment there is
@@ -183,12 +185,12 @@ impl Place {
         if went.is_ok_and(|child| runs_well(child, &mark, version, patience)) { return Ok(()) }
         let back = self.swap_back().inspect(|_| self.clear());
         Err(match back {
-            Ok(()) => format!("Version {version} didn't start, so the one you have stays"),
-            Err(e) => format!("Version {version} didn't start, and the one before it couldn't be put back from {}: {e}", fsutil::name_of(&self.beside())),
+            Ok(()) => tr!("Version {version} didn't start, so the one you have stays", version),
+            Err(e) => tr!("Version {version} didn't start, and the one before it couldn't be put back from {folder}: {why}", version, folder = fsutil::name_of(&self.beside()), why = e),
         })
     }
 }
-const CHANGED: &str = "another version was put in its place since this window opened. Close it and open BridgeCraft again";
+fn changed() -> &'static str { t("another version was put in its place since this window opened. Close it and open BridgeCraft again") }
 /// For a copy that can't replace itself.
 pub const BY_HAND: &str = "Download the new version and install it like the first time";
 fn cant_change() -> String { format!("You can't change the folder BridgeCraft is in. {BY_HAND}") }

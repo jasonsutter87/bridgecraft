@@ -1,4 +1,5 @@
 //! Turns a file into pixels: our own decoders first, then the system's.
+use crate::words::t;
 use crate::colours::{self, Space};
 use crate::entry::{ext_of, Kind};
 use crate::{files, fonts, photoshop};
@@ -113,7 +114,7 @@ pub fn jpeg(mut img: RgbaImage, most: usize) -> Result<Vec<u8>, String> {
         flat.write_with_encoder(JpegEncoder::new_with_quality(&mut out, QUALITY)).map_err(|e| e.to_string())?;
         if out.len() <= most { return Ok(out) }
         let side = img.width().max(img.height()) * 3 / 4;
-        if side == 0 { return Err("the picture can't be made small enough".into()) }
+        if side == 0 { return Err(t("the picture can't be made small enough").into()) }
         img = DynamicImage::from(img).thumbnail(side, side).to_rgba8();
     }
 }

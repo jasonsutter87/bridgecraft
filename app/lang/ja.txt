@@ -2087,3 +2087,554 @@ Put the old ones back
 
 Nothing is copied until you click. What is replaced is kept, so you can put it back.
 クリックするまで何もコピーされません。置き換えられるものは保管されるので、元に戻せます。
+
+# Messages from inside, and the page around the browser version
+
+"{name}" already exists
+「{name}」はすでにあります
+
+"{name}" can't be used as a name
+「{name}」は名前として使えません
+
+(and {n} more)
+(ほか {n} 個)
+
+A page can't open files in other apps. The desktop app does
+ウェブページから他のアプリでファイルを開くことはできません。デスクトップアプリならできます
+
+Add pictures…
+写真を追加…
+
+Adding {name}…
+{name} を追加中…
+
+BridgeCraft can't clean this kind of file yet
+BridgeCraft は、この種類のファイルをまだクリーンアップできません
+
+BridgeCraft can't tell which way up this RAW photo was taken
+BridgeCraft は、この RAW 写真の上下の向きを判別できません
+
+BridgeCraft couldn't start: {why}. Loading the page again may help.
+BridgeCraft を起動できませんでした: {why}。ページを再読み込みすると直ることがあります。
+
+BridgeCraft is made for a computer, with a mouse and keys. On a phone it works a little, but it is a tight fit.
+BridgeCraft はマウスとキーボードで使うパソコン向けです。スマートフォンでも少しは使えますが、窮屈です。
+
+BridgeCraft needs {what}, which this browser doesn't have or has turned off. A current Chrome, Edge, Firefox or Safari will do.
+BridgeCraft には {what} が必要ですが、このブラウザーにはないか、オフになっています。最新の Chrome、Edge、Firefox、Safari なら使えます。
+
+BridgeCraft stopped because of a mistake of ours, sorry. "Start over" opens it again.
+こちらのミスで BridgeCraft が停止しました。申し訳ありません。「やり直す」でもう一度開きます。
+
+BridgeCraft, in your browser
+ブラウザーで使う BridgeCraft
+
+BridgeCraft. It is drawn as one picture, which screen readers can't read yet.
+BridgeCraft。1 枚の絵として描かれているため、スクリーンリーダーではまだ読み取れません。
+
+Drop pictures to add them. They stay in this page.
+写真をドロップすると追加されます。写真はこのページの中だけに残ります。
+
+Fetching BridgeCraft…
+BridgeCraft を取得中…
+
+Get the desktop app
+デスクトップアプリを入手
+
+It is free and open source, for Mac, Windows and Linux.
+無料のオープンソースで、Mac、Windows、Linux に対応しています。
+
+Not added: {why}
+追加されませんでした: {why}
+
+Not all names are back yet: {why}. Open this folder again to see what is left
+まだすべての名前が戻ったわけではありません: {why}。このフォルダをもう一度開くと、残りがわかります
+
+Nothing was done: {why}
+何も行われませんでした: {why}
+
+Nothing was renamed: {why}
+何も名前変更されませんでした: {why}
+
+Pictures added: {n}
+追加した写真: {n}
+
+Sample photos, kept in this page only. Nothing is uploaded, and closing or reloading the page starts over.
+サンプル写真は、このページの中だけに置かれています。何もアップロードされず、ページを閉じるか再読み込みすると最初からになります。
+
+Something went wrong: {why}
+問題が発生しました: {why}
+
+Start over
+やり直す
+
+Starting…
+起動中…
+
+The folder changed meanwhile, so nothing was done. Look at the list again
+その間にフォルダが変更されたため、何も行われませんでした。もう一度一覧を確認してください
+
+The new version couldn't be put in place: {why}
+新しいバージョンを所定の場所に置けませんでした: {why}
+
+The relay can't be reached: {why}
+中継サーバーに接続できません: {why}
+
+The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back
+名前の変更が途中で止まりました: {why}。一部のファイルの名前が変わっている可能性があります。フォルダをもう一度開けるようになったら、BridgeCraft が元の名前に戻すかどうかを尋ねます
+
+The rename stopped halfway: {why}. {files}. Open this folder again to see what can be put back
+名前の変更が途中で止まりました: {why}。{files}。このフォルダをもう一度開くと、戻せるものがわかります
+
+The room is full
+ルームが満員です
+
+There isn't enough room on this disk
+このディスクに空き容量が足りません
+
+This page is for trying BridgeCraft out. The app on your computer is the same, and it also:
+このページは BridgeCraft のお試し用です。お使いのコンピュータのアプリも同じもので、さらに次のことができます:
+
+Trial.
+お試し版。
+
+Try it anyway
+それでも試す
+
+Version {version} didn't start, and the one before it couldn't be put back from {folder}: {why}
+バージョン {version} が起動せず、前のバージョンも {folder} から戻せませんでした: {why}
+
+Version {version} didn't start, so the one you have stays
+バージョン {version} が起動しなかったため、今お使いのものをそのまま使います
+
+What the desktop app adds
+デスクトップアプリの追加機能
+
+Windows couldn't open it
+Windows で開けませんでした
+
+XMP is not UTF-8
+XMP が UTF-8 ではありません
+
+a color profile
+カラープロファイル
+
+a file has an odd name
+名前が変なファイルがあります
+
+a file name is not readable text
+ファイル名が読める文字ではありません
+
+a file with that name just appeared there
+その名前のファイルが、たった今そこに現れました
+
+a file's name is wrong
+ファイル名が正しくありません
+
+a number is wrong
+数値が正しくありません
+
+a program is missing
+プログラムが見つかりません
+
+a rating is -1 to 5
+評価は -1 から 5 の範囲です
+
+action program
+アクションプログラム
+
+always on
+常に発光
+
+an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose "Put the old names back" first
+このフォルダでの前回の名前変更は途中で中断されました。先に BridgeCraft でフォルダを開き、「元の名前に戻す」を選んでください
+
+an opening brace has no closing one
+開き波かっこに対応する閉じ波かっこがありません
+
+another app just changed this file
+別のアプリがたった今このファイルを変更しました
+
+another copy of BridgeCraft is doing that now
+別の BridgeCraft ウィンドウが今それを行っています
+
+another copy of BridgeCraft is using the library
+別の BridgeCraft ウィンドウがライブラリを使用しています
+
+another rename is still going on in this folder
+このフォルダでは別の名前変更がまだ続いています
+
+another user of this computer began to update BridgeCraft. When they open it once more, that is finished
+このコンピュータの別のユーザーが BridgeCraft の更新を始めました。そのユーザーがもう一度開くと完了します
+
+another version was put in its place since this window opened. Close it and open BridgeCraft again
+このウィンドウを開いた後に、別のバージョンが置き換えられました。このウィンドウを閉じて、BridgeCraft をもう一度開いてください
+
+aperture priority
+絞り優先
+
+automatic
+オート
+
+average
+平均
+
+can't tell if its light came back
+反射光の有無は不明
+
+center-weighted average
+中央重点平均
+
+close other windows of BridgeCraft first ({why})
+先に他の BridgeCraft ウィンドウを閉じてください ({why})
+
+color profile “{name}”
+カラープロファイル「{name}」
+
+couldn't note the old names first: {why}
+先に元の名前を記録できませんでした: {why}
+
+creative program
+クリエイティブプログラム
+
+damaged JPEG header
+JPEG ヘッダーが壊れています
+
+damaged PNG file
+PNG ファイルが壊れています
+
+damaged XMP in this PNG
+この PNG の XMP が壊れています
+
+fired
+発光
+
+has a street map, if you turn it on
+道路地図があります(オンにした場合)
+
+it can't be read
+読み取れません
+
+it can't be read, or isn't what its name says
+読み取れないか、名前と中身が一致しません
+
+it can't be read. Folders can't be added here
+読み取れません。ここにはフォルダを追加できません
+
+it changed while it was copied
+コピー中に変更されました
+
+it ends too soon
+途中で終わっています
+
+it has a file that doesn't belong there
+そこにあるはずのないファイルが含まれています
+
+it has a link or something else that isn't a file
+リンクなど、ファイルではないものが含まれています
+
+it has an odd version
+バージョンが変です
+
+it has no name
+名前がありません
+
+it has too many files
+ファイルが多すぎます
+
+it hung up
+接続が切れました
+
+it hung up ({why})
+接続が切れました ({why})
+
+it is a damaged JPEG
+壊れた JPEG です
+
+it is a damaged PNG
+壊れた PNG です
+
+it is a link, and what it leads to isn't there
+リンクですが、リンク先がありません
+
+it is an unusual JPEG, and BridgeCraft can't tell what is in it
+特殊な JPEG で、BridgeCraft では中身を判別できません
+
+it is an unusual PNG, and BridgeCraft can't tell what is in it
+特殊な PNG で、BridgeCraft では中身を判別できません
+
+it is for another app
+別のアプリ用です
+
+it is neither color settings nor a profile
+カラー設定でもプロファイルでもありません
+
+it is not an ordinary file
+通常のファイルではありません
+
+it is not readable text
+読める文字ではありません
+
+it is older than one that was here before
+以前ここにあったものより古いです
+
+it is online only, so it has to be downloaded first
+オンラインのみのため、先にダウンロードする必要があります
+
+it is too large to read safely
+大きすぎて安全に読み取れません
+
+it is too large to try here
+大きすぎて、ここでは試せません
+
+it isn't a JPEG, whatever its name says
+名前とは違い、JPEG ではありません
+
+it isn't a PNG, whatever its name says
+名前とは違い、PNG ではありません
+
+it isn't signed by the makers of BridgeCraft
+BridgeCraft の作者による署名がありません
+
+it stopped answering
+応答しなくなりました
+
+its .BridgeSort is a link
+.BridgeSort がリンクです
+
+its .xmp file can't be used: {why}
+.xmp ファイルを使えません: {why}
+
+its .xmp file is online only, so it has to be downloaded first
+.xmp ファイルがオンラインのみのため、先にダウンロードする必要があります
+
+its XMP has too many bytes to read safely
+XMP のバイト数が多すぎて安全に読み取れません
+
+its XMP is too large or too complicated to read safely
+XMP が大きすぎるか複雑すぎて、安全に読み取れません
+
+its color profile is too large
+カラープロファイルが大きすぎます
+
+its details are damaged, so it can't be rotated safely
+詳細情報が壊れているため、安全に回転できません
+
+its light came back
+反射光あり
+
+its light didn't come back
+反射光なし
+
+its order can't be read
+並び順を読み取れません
+
+its package has an odd size
+パッケージのサイズが変です
+
+its package has the wrong name
+パッケージの名前が違います
+
+landscape mode
+風景モード
+
+lets an AI assistant help, if you allow it
+許可すれば AI アシスタントに手伝ってもらえる
+
+malformed description
+説明の形式が正しくありません
+
+manual
+マニュアル
+
+maybe in the camera's own notes
+カメラ自身のメモにあるかもしれません
+
+moves files to your real Trash or Recycle Bin
+ファイルを本物のゴミ箱に移動する
+
+multi-spot
+マルチスポット
+
+no address
+アドレスがありません
+
+no flash
+フラッシュなし
+
+normal program
+ノーマルプログラム
+
+not a JPEG file
+JPEG ファイルではありません
+
+not a PNG file
+PNG ファイルではありません
+
+not defined
+未定義
+
+not fired
+未発光
+
+only JPEG, PNG, TIFF and RAW photos can be rotated
+JPEG、PNG、TIFF、RAW の写真だけ回転できます
+
+only files can be tagged
+タグを付けられるのはファイルだけです
+
+only {n} files can be added at once
+一度に追加できるファイルは {n} 個までです
+
+opening it took too long or went wrong
+開くのに時間がかかりすぎたか、失敗しました
+
+opens files in PhotoCraft, LightCraft, EffectCraft, FilmCraft and Adobe's apps
+ファイルを PhotoCraft、LightCraft、EffectCraft、FilmCraft、Adobe のアプリで開く
+
+other
+その他
+
+partial
+部分
+
+portrait mode
+ポートレートモード
+
+red-eye reduction
+赤目軽減
+
+saved in the picture, but {name} still has the old tags: {why}
+写真には保存しましたが、{name} には古いタグが残っています: {why}
+
+shows RAW, Photoshop and HEIC files, with the readers your computer has
+RAW、Photoshop、HEIC ファイルを、お使いのコンピュータにあるリーダーで表示する
+
+shows your own folders and drives, and saves stars, labels and keywords in the files themselves
+自分のフォルダやドライブを表示し、星、ラベル、キーワードをファイル自体に保存する
+
+shutter priority
+シャッター優先
+
+something went wrong ({why})
+問題が発生しました ({why})
+
+spot
+スポット
+
+that isn't a file name
+それはファイル名ではありません
+
+the change would break its XMP: {why}
+この変更で XMP が壊れてしまいます: {why}
+
+the download has the wrong size
+ダウンロードしたもののサイズが正しくありません
+
+the download isn't signed by the makers of BridgeCraft
+ダウンロードしたものに BridgeCraft の作者による署名がありません
+
+the file is locked
+ファイルがロックされています
+
+the package is damaged: {why}
+パッケージが壊れています: {why}
+
+the part of BridgeCraft that opens files didn't start. "Start over" tries again
+ファイルを開く BridgeCraft の部分が起動しませんでした。「やり直す」でもう一度試せます
+
+the picture can't be made small enough
+写真を十分に小さくできません
+
+the server said {status}
+サーバーの応答: {status}
+
+the whole picture
+写真全体
+
+there are too many files in it
+中のファイルが多すぎます
+
+this PNG has two XMP blocks
+この PNG には XMP ブロックが 2 つあります
+
+this PNG's XMP is compressed, which its specification doesn't allow
+この PNG の XMP は圧縮されていますが、仕様では許可されていません
+
+this XMP has no description block
+この XMP には説明ブロックがありません
+
+this app isn't there any more
+このアプリはもうありません
+
+this file is too large to rotate
+このファイルは大きすぎて回転できません
+
+this photo's metadata block is full
+この写真のメタデータ領域がいっぱいです
+
+this picture's metadata block is full
+この写真のメタデータ領域がいっぱいです
+
+turned off
+オフ
+
+two files would be named {name}
+2 つのファイルが {name} という名前になってしまいます
+
+unknown
+不明
+
+unknown token {token}
+不明なトークン {token}
+
+{app} is open already, and only takes files when it starts. Close {app} and try again, or drag the files into it
+{app} はすでに開いていて、起動時にしかファイルを受け付けません。{app} を閉じてもう一度試すか、ファイルを直接ドラッグしてください
+
+{name} already exists
+{name} はすでにあります
+
+{name} already exists with other tags
+{name} には別のタグがついたものがすでにあります
+
+{name} is a drive and can't be renamed here
+{name} はドライブのため、ここでは名前を変更できません
+
+{name} is damaged: {why}
+{name} が壊れています: {why}
+
+{name} isn't there any more
+{name} はもうありません
+
+{name} would share its tags with {other}: RAW photos with the same name use one tag file
+{name} は {other} とタグを共有してしまいます: 同じ名前の RAW 写真は 1 つのタグファイルを使います
+
+{name}: it changed since
+{name}: その後に変更されました
+
+{name}: it is a drive
+{name}: ドライブです
+
+{name}: it is a link
+{name}: リンクです
+
+{name}: it isn't there any more
+{name}: もうありません
+
+{name}: its tags are in {other}, which is a link
+{name}: タグは、リンクである {other} にあります
+
+{name}: there is a drive in this folder. Eject it first
+{name}: このフォルダにドライブがあります。先に取り出してください
+
+{name}: {other} is there and has other tags
+{name}: {other} があり、別のタグがついています
+
+{n} files have another name than before
+{n} 個のファイルの名前が、以前と違っています
+
+{n} frames that move. Some apps show only the first
+動く {n} 枚のフレーム。一部のアプリでは最初の 1 枚だけが表示されます
+
+{other} already exists and would give {name} its tags
+{other} がすでにあり、{name} にそのタグがついてしまいます

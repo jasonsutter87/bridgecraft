@@ -51,6 +51,8 @@ jobs:
       - if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -yq poppler-utils
       - run: cargo test --locked
+      - run: packaging/test-offline.sh
+        shell: bash
       # The real Trash or Recycle Bin of a computer that is thrown away afterwards.
       - run: |
           mkdir "$HOME/bridgecraft-scratch"

@@ -101,6 +101,10 @@ pub fn show_added(message: String) {
 #[wasm_bindgen]
 pub fn shown() -> String { SHOWN.with_borrow(String::clone) }
 
+/// The language of the app, for the page around it.
+#[wasm_bindgen]
+pub fn language() -> String { crate::lang::now().code.into() }
+
 struct Page { app: Bridge }
 
 impl Page {

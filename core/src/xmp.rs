@@ -3,6 +3,8 @@
 //! Edits are spliced into the original text, so properties written by other
 //! apps, develop settings included, survive byte for byte. A packet we cannot
 //! parse is an error: it is never replaced with a fresh one.
+use crate::words::t;
+use crate::tr;
 use crate::geo::{self, Spot};
 use roxmltree::{Document, Node};
 use std::ops::Range;
@@ -68,8 +70,8 @@ fn parse(text: &str) -> Result<Document<'_>, String> {
 /// One quick pass that counts what makes a packet slow to read. It needn't notice
 /// damage: up to where a packet is damaged, it counts what the reader will see.
 fn check_size(text: &str) -> Result<Size, String> {
-    let too = |what: &str| Err(format!("its XMP has too {what} to read safely"));
-    if text.len() > MOST_BYTES { return too("many bytes") }
+    let too_much = || Err(t("its XMP is too large or too complicated to read safely").into());
+    if text.len() > MOST_BYTES { return too_much() }
     let (mut rest, mut levels, mut all) = (text, 0usize, Size::default());
     while let Some(at) = rest.find('<') {
         rest = &rest[at..];
@@ -87,10 +89,10 @@ fn check_size(text: &str) -> Result<Size, String> {
         all.namespaces += tag.namespaces;
         if !tag.text.ends_with("/>") { levels += 1 }
         all.levels = all.levels.max(levels);
-        if levels > MOST_LEVELS { return too("many levels") }
-        if tag.attributes > MOST_ATTRIBUTES || all.names > MOST_NAMES { return too("many properties") }
-        if tag.longest_namespace > LONGEST_NAMESPACE { return too("long a namespace") }
-        if all.namespaces > MOST_NAMESPACES { return too("many namespaces") }
+        if levels > MOST_LEVELS { return too_much() }
+        if tag.attributes > MOST_ATTRIBUTES || all.names > MOST_NAMES { return too_much() }
+        if tag.longest_namespace > LONGEST_NAMESPACE { return too_much() }
+        if all.namespaces > MOST_NAMESPACES { return too_much() }
     }
     Ok(all)
 }
@@ -218,7 +220,7 @@ pub fn edit(text: &str, change: &Change) -> Result<String, String> {
     let mut gone: Vec<(&str, &str)> = Vec::new();
     let mut add = String::new();
     if let Some(r) = change.rating {
-        if !(-1..=5).contains(&r) { return Err("a rating is -1 to 5".into()) }
+        if !(-1..=5).contains(&r) { return Err(t("a rating is -1 to 5").into()) }
         gone.push((XMP, "Rating"));
         add += &format!("<xmp:Rating xmlns:xmp=\"{XMP}\">{r}</xmp:Rating>");
     }
@@ -255,7 +257,7 @@ pub fn strip(text: &str) -> Result<String, String> { splice(text, &[(XMP, "Ratin
 fn splice(text: &str, gone: &[(&str, &str)], add: String) -> Result<String, String> {
     let doc = parse(text)?;
     let all = descriptions(&doc);
-    let first = *all.first().ok_or("this XMP has no description block")?;
+    let first = *all.first().ok_or(t("this XMP has no description block"))?;
     let mut cuts: Vec<(Range<usize>, String)> = Vec::new();
     for d in &all {
         for &(ns, name) in gone {
@@ -272,7 +274,7 @@ fn splice(text: &str, gone: &[(&str, &str)], add: String) -> Result<String, Stri
         let name = text[r.start + 1..].split(|c: char| c.is_whitespace() || c == '/' || c == '>').next().unwrap_or("rdf:Description");
         cuts.push((r.end - 2..r.end, format!(">{add}</{name}>")));
     } else {
-        let at = r.start + text[r.clone()].rfind("</").ok_or("malformed description")?;
+        let at = r.start + text[r.clone()].rfind("</").ok_or(t("malformed description"))?;
         cuts.push((at..at, add));
     }
     cuts.sort_by_key(|(r, _)| (r.start, r.end));
@@ -285,7 +287,7 @@ fn splice(text: &str, gone: &[(&str, &str)], add: String) -> Result<String, Stri
         pos = r.end;
     }
     out += &text[pos..];
-    parse(&out).map_err(|e| format!("edit would break the XMP: {e}"))?;
+    parse(&out).map_err(|e| tr!("the change would break its XMP: {why}", why = e))?;
     Ok(out)
 }
 

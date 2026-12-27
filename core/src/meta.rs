@@ -3,6 +3,8 @@ mod jpeg;
 pub(crate) mod png;
 pub mod turn;
 
+use crate::words::t;
+use crate::tr;
 use crate::entry::{ext_of, is_raw, stamp, Stamp};
 use crate::geo::Spot;
 use crate::xmp::{self, Change, Tags};
@@ -79,14 +81,14 @@ fn write_png(path: &Path, change: &Change, was: Stamps) -> Result<(), Refused> {
     let done = if left == xmp::EMPTY && stamp(&side) == was[1] { fs::remove_file(&side) }
         else if left != had { fsutil::replace_unchanged(&side, left.as_bytes(), was[1]) }
         else { Ok(()) };
-    done.map_err(|e| Refused::Other(format!("saved in the picture, but {} still has the old tags: {e}", fsutil::name_of(&side))))
+    done.map_err(|e| Refused::Other(tr!("saved in the picture, but {name} still has the old tags: {why}", name = fsutil::name_of(&side), why = e)))
 }
 
 fn sidecar_text(path: &Path) -> Result<Option<String>, String> {
     match files::text(&sidecar(path), xmp::MOST_BYTES as u64) {
         Ok(s) => Ok(Some(s)),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(format!("its .xmp file can't be used: {e}")),
+        Err(e) => Err(tr!("its .xmp file can't be used: {why}", why = e)),
     }
 }
 
@@ -137,7 +139,7 @@ fn stamps(path: &Path) -> Stamps { [stamp(path), stamp(&sidecar(path))] }
 /// Why tags weren't saved. If another app got there first, it is worth trying again.
 enum Refused { Changed, Other(String) }
 impl std::fmt::Display for Refused {
-    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str(match self { Refused::Changed => "another app just changed this file", Refused::Other(e) => e }) }
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str(match self { Refused::Changed => t("another app just changed this file"), Refused::Other(e) => e }) }
 }
 impl From<String> for Refused { fn from(e: String) -> Self { Refused::Other(e) } }
 impl From<&str> for Refused { fn from(e: &str) -> Self { Refused::Other(e.into()) } }
@@ -189,15 +191,15 @@ fn combine(tags: &mut Tags, edits: &[Edit]) -> Change {
 /// Nothing is saved for a file that is online only, not even beside it: it may
 /// have tags already, and those would be lost.
 fn here(path: &Path) -> Result<(), String> {
-    if files::is_online_only(path) { return Err(files::ONLINE_ONLY.into()) }
-    if files::is_online_only(&sidecar(path)) { return Err("its .xmp file is online only, so it has to be downloaded first".into()) }
+    if files::is_online_only(path) { return Err(files::online_only().into()) }
+    if files::is_online_only(&sidecar(path)) { return Err(t("its .xmp file is online only, so it has to be downloaded first").into()) }
     Ok(())
 }
 
 /// Refuses if the file or its sidecar is no longer as it `was`.
 fn save(path: &Path, change: &Change, was: Stamps) -> Result<(), Refused> {
     here(path)?;
-    if !fs::is_file(path) { return Err("only files can be tagged".into()) }
+    if !fs::is_file(path) { return Err(t("only files can be tagged").into()) }
     if is_png(path) { return write_png(path, change, was) }
     let bytes = if is_jpeg(path) { Some(files::read(path, files::LARGEST).map_err(|e| e.to_string())?) } else { None };
     let old = packet(path, bytes.as_deref())?;

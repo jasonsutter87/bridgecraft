@@ -2087,3 +2087,553 @@ Khôi phục bản cũ
 
 Nothing is copied until you click. What is replaced is kept, so you can put it back.
 Không có gì được sao chép cho đến khi bạn nhấp. Những gì bị thay thế được giữ lại, nên bạn có thể khôi phục.
+
+# Messages from inside, and the page around the browser version
+"{name}" already exists
+"{name}" đã tồn tại
+
+"{name}" can't be used as a name
+Không thể dùng "{name}" làm tên
+
+(and {n} more)
+(và {n} nữa)
+
+A page can't open files in other apps. The desktop app does
+Một trang web không thể mở tệp trong ứng dụng khác. Ứng dụng máy tính thì làm được
+
+Add pictures…
+Thêm ảnh…
+
+Adding {name}…
+Đang thêm {name}…
+
+BridgeCraft can't clean this kind of file yet
+BridgeCraft chưa thể làm sạch loại tệp này
+
+BridgeCraft can't tell which way up this RAW photo was taken
+BridgeCraft không biết ảnh RAW này được chụp theo chiều nào
+
+BridgeCraft couldn't start: {why}. Loading the page again may help.
+BridgeCraft không khởi động được: {why}. Tải lại trang có thể giúp ích.
+
+BridgeCraft is made for a computer, with a mouse and keys. On a phone it works a little, but it is a tight fit.
+BridgeCraft được làm cho máy tính, dùng chuột và bàn phím. Trên điện thoại vẫn dùng được đôi chút, nhưng khá chật.
+
+BridgeCraft needs {what}, which this browser doesn't have or has turned off. A current Chrome, Edge, Firefox or Safari will do.
+BridgeCraft cần {what}, mà trình duyệt này không có hoặc đã tắt. Chrome, Edge, Firefox hoặc Safari bản mới là dùng được.
+
+BridgeCraft stopped because of a mistake of ours, sorry. "Start over" opens it again.
+BridgeCraft đã dừng do lỗi của chúng tôi, xin lỗi. "Bắt đầu lại" sẽ mở nó lại.
+
+BridgeCraft, in your browser
+BridgeCraft, ngay trong trình duyệt của bạn
+
+BridgeCraft. It is drawn as one picture, which screen readers can't read yet.
+BridgeCraft. Nó được vẽ thành một hình duy nhất, mà trình đọc màn hình chưa đọc được.
+
+Drop pictures to add them. They stay in this page.
+Thả ảnh vào để thêm. Ảnh chỉ nằm trong trang này.
+
+Fetching BridgeCraft…
+Đang tải BridgeCraft…
+
+Get the desktop app
+Tải ứng dụng máy tính
+
+It is free and open source, for Mac, Windows and Linux.
+Miễn phí và mã nguồn mở, cho Mac, Windows và Linux.
+
+Not added: {why}
+Chưa thêm: {why}
+
+Not all names are back yet: {why}. Open this folder again to see what is left
+Chưa phải tất cả tên đã quay lại: {why}. Hãy mở lại thư mục này để xem còn gì
+
+Nothing was done: {why}
+Chưa làm gì cả: {why}
+
+Nothing was renamed: {why}
+Chưa đổi tên: {why}
+
+Pictures added: {n}
+Số ảnh đã thêm: {n}
+
+Sample photos, kept in this page only. Nothing is uploaded, and closing or reloading the page starts over.
+Ảnh mẫu, chỉ được giữ trong trang này. Không có gì được tải lên, và đóng hoặc tải lại trang sẽ bắt đầu lại từ đầu.
+
+Something went wrong: {why}
+Đã xảy ra sự cố: {why}
+
+Start over
+Bắt đầu lại
+
+Starting…
+Đang bắt đầu…
+
+The folder changed meanwhile, so nothing was done. Look at the list again
+Thư mục đã thay đổi trong lúc đó, nên chưa làm gì cả. Hãy xem lại danh sách
+
+The new version couldn't be put in place: {why}
+Không thể đưa phiên bản mới vào vị trí: {why}
+
+The relay can't be reached: {why}
+Không kết nối được máy chuyển tiếp: {why}
+
+The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back
+Việc đổi tên đã dừng giữa chừng: {why}. Một số tệp có thể đã có tên mới. Khi mở lại được thư mục, BridgeCraft sẽ đề nghị trả lại tên cũ
+
+The rename stopped halfway: {why}. {files}. Open this folder again to see what can be put back
+Việc đổi tên đã dừng giữa chừng: {why}. {files}. Hãy mở lại thư mục này để xem có thể trả lại gì
+
+The room is full
+Phòng đã đầy
+
+There isn't enough room on this disk
+Đĩa này không đủ chỗ trống
+
+This page is for trying BridgeCraft out. The app on your computer is the same, and it also:
+Trang này để dùng thử BridgeCraft. Ứng dụng trên máy tính của bạn cũng giống vậy, và còn có thêm:
+
+Trial.
+Bản dùng thử.
+
+Try it anyway
+Cứ thử
+
+Version {version} didn't start, and the one before it couldn't be put back from {folder}: {why}
+Phiên bản {version} không khởi động được, và bản trước đó cũng không thể trả lại từ {folder}: {why}
+
+Version {version} didn't start, so the one you have stays
+Phiên bản {version} không khởi động được, nên bản bạn đang có vẫn được giữ
+
+What the desktop app adds
+Ứng dụng máy tính bổ sung gì
+
+Windows couldn't open it
+Windows không mở được
+
+XMP is not UTF-8
+XMP không phải UTF-8
+
+a color profile
+một hồ sơ màu
+
+a file has an odd name
+một tệp có tên lạ
+
+a file name is not readable text
+tên tệp không phải văn bản đọc được
+
+a file with that name just appeared there
+vừa có một tệp cùng tên xuất hiện ở đó
+
+a file's name is wrong
+tên của một tệp bị sai
+
+a number is wrong
+một con số bị sai
+
+a program is missing
+thiếu một chương trình
+
+a rating is -1 to 5
+xếp hạng từ -1 đến 5
+
+action program
+chương trình hành động
+
+always on
+luôn bật
+
+an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose "Put the old names back" first
+một lần đổi tên trước đó trong thư mục này đã bị cắt giữa chừng. Hãy mở thư mục trong BridgeCraft và chọn "Trả lại tên cũ" trước
+
+an opening brace has no closing one
+có dấu ngoặc nhọn mở mà không có dấu đóng
+
+another app just changed this file
+một ứng dụng khác vừa thay đổi tệp này
+
+another copy of BridgeCraft is doing that now
+một cửa sổ BridgeCraft khác đang làm việc đó
+
+another copy of BridgeCraft is using the library
+một cửa sổ BridgeCraft khác đang dùng thư viện
+
+another rename is still going on in this folder
+một lần đổi tên khác vẫn đang diễn ra trong thư mục này
+
+another user of this computer began to update BridgeCraft. When they open it once more, that is finished
+một người dùng khác của máy tính này đã bắt đầu cập nhật BridgeCraft. Khi họ mở lại, việc đó sẽ hoàn tất
+
+another version was put in its place since this window opened. Close it and open BridgeCraft again
+một phiên bản khác đã được đặt vào chỗ của nó từ khi cửa sổ này mở. Hãy đóng nó và mở lại BridgeCraft
+
+aperture priority
+ưu tiên khẩu độ
+
+automatic
+tự động
+
+average
+trung bình
+
+can't tell if its light came back
+không rõ ánh sáng đèn có phản xạ lại không
+
+center-weighted average
+trung bình ưu tiên trung tâm
+
+close other windows of BridgeCraft first ({why})
+hãy đóng các cửa sổ BridgeCraft khác trước ({why})
+
+color profile “{name}”
+hồ sơ màu “{name}”
+
+couldn't note the old names first: {why}
+không thể ghi lại các tên cũ trước: {why}
+
+creative program
+chương trình sáng tạo
+
+damaged JPEG header
+phần đầu JPEG bị hỏng
+
+damaged PNG file
+tệp PNG bị hỏng
+
+damaged XMP in this PNG
+XMP trong PNG này bị hỏng
+
+fired
+đã nháy
+
+has a street map, if you turn it on
+có bản đồ đường phố, nếu bạn bật nó
+
+it can't be read
+không đọc được
+
+it can't be read, or isn't what its name says
+không đọc được, hoặc không đúng như tên của nó
+
+it can't be read. Folders can't be added here
+không đọc được. Không thể thêm thư mục ở đây
+
+it changed while it was copied
+nó đã thay đổi trong lúc được sao chép
+
+it ends too soon
+nó kết thúc quá sớm
+
+it has a file that doesn't belong there
+nó có một tệp không thuộc về đó
+
+it has a link or something else that isn't a file
+nó có một liên kết hoặc thứ gì đó không phải tệp
+
+it has an odd version
+nó có phiên bản lạ
+
+it has no name
+nó không có tên
+
+it has too many files
+nó có quá nhiều tệp
+
+it hung up
+nó đã ngắt kết nối
+
+it hung up ({why})
+nó đã ngắt kết nối ({why})
+
+it is a damaged JPEG
+đó là JPEG bị hỏng
+
+it is a damaged PNG
+đó là PNG bị hỏng
+
+it is a link, and what it leads to isn't there
+đó là một liên kết, và nơi nó dẫn tới không còn
+
+it is an unusual JPEG, and BridgeCraft can't tell what is in it
+đó là JPEG không bình thường, và BridgeCraft không biết bên trong có gì
+
+it is an unusual PNG, and BridgeCraft can't tell what is in it
+đó là PNG không bình thường, và BridgeCraft không biết bên trong có gì
+
+it is for another app
+nó dành cho ứng dụng khác
+
+it is neither color settings nor a profile
+nó không phải cài đặt màu cũng không phải hồ sơ
+
+it is not an ordinary file
+nó không phải tệp thông thường
+
+it is not readable text
+nó không phải văn bản đọc được
+
+it is older than one that was here before
+nó cũ hơn bản từng có ở đây trước đó
+
+it is online only, so it has to be downloaded first
+nó chỉ có trực tuyến, nên phải tải xuống trước
+
+it is too large to read safely
+nó quá lớn để đọc an toàn
+
+it is too large to try here
+nó quá lớn để thử ở đây
+
+it isn't a JPEG, whatever its name says
+nó không phải JPEG, dù tên của nó nói vậy
+
+it isn't a PNG, whatever its name says
+nó không phải PNG, dù tên của nó nói vậy
+
+it isn't signed by the makers of BridgeCraft
+nó không được ký bởi những người làm ra BridgeCraft
+
+it stopped answering
+nó đã ngừng trả lời
+
+its .BridgeSort is a link
+.BridgeSort của nó là một liên kết
+
+its .xmp file can't be used: {why}
+không dùng được tệp .xmp của nó: {why}
+
+its .xmp file is online only, so it has to be downloaded first
+tệp .xmp của nó chỉ có trực tuyến, nên phải tải xuống trước
+
+its XMP has too many bytes to read safely
+XMP của nó có quá nhiều byte để đọc an toàn
+
+its XMP is too large or too complicated to read safely
+XMP của nó quá lớn hoặc quá phức tạp để đọc an toàn
+
+its color profile is too large
+hồ sơ màu của nó quá lớn
+
+its details are damaged, so it can't be rotated safely
+chi tiết của nó bị hỏng, nên không thể xoay an toàn
+
+its light came back
+ánh sáng đèn đã phản xạ lại
+
+its light didn't come back
+ánh sáng đèn không phản xạ lại
+
+its order can't be read
+không đọc được thứ tự của nó
+
+its package has an odd size
+gói của nó có kích thước lạ
+
+its package has the wrong name
+gói của nó có tên sai
+
+landscape mode
+chế độ phong cảnh
+
+lets an AI assistant help, if you allow it
+để trợ lý AI giúp, nếu bạn cho phép
+
+malformed description
+mô tả sai định dạng
+
+manual
+thủ công
+
+maybe in the camera's own notes
+có thể trong ghi chú riêng của máy ảnh
+
+moves files to your real Trash or Recycle Bin
+chuyển tệp vào Thùng rác thật của máy
+
+multi-spot
+nhiều điểm
+
+no address
+không có địa chỉ
+
+no flash
+không có đèn flash
+
+normal program
+chương trình thường
+
+not a JPEG file
+không phải tệp JPEG
+
+not a PNG file
+không phải tệp PNG
+
+not defined
+chưa xác định
+
+not fired
+không nháy
+
+only JPEG, PNG, TIFF and RAW photos can be rotated
+chỉ ảnh JPEG, PNG, TIFF và RAW mới xoay được
+
+only files can be tagged
+chỉ tệp mới gắn thẻ được
+
+only {n} files can be added at once
+mỗi lần chỉ thêm được {n} tệp
+
+opening it took too long or went wrong
+mở nó mất quá lâu hoặc bị lỗi
+
+opens files in PhotoCraft, LightCraft, EffectCraft, FilmCraft and Adobe's apps
+mở tệp trong PhotoCraft, LightCraft, EffectCraft, FilmCraft và các ứng dụng của Adobe
+
+other
+khác
+
+partial
+một phần
+
+portrait mode
+chế độ chân dung
+
+red-eye reduction
+giảm mắt đỏ
+
+saved in the picture, but {name} still has the old tags: {why}
+đã lưu trong ảnh, nhưng {name} vẫn còn thẻ cũ: {why}
+
+shows RAW, Photoshop and HEIC files, with the readers your computer has
+hiển thị tệp RAW, Photoshop và HEIC, bằng các trình đọc mà máy tính của bạn có
+
+shows your own folders and drives, and saves stars, labels and keywords in the files themselves
+hiển thị thư mục và ổ đĩa của chính bạn, và lưu sao, nhãn và từ khóa ngay trong tệp
+
+shutter priority
+ưu tiên tốc độ cửa trập
+
+something went wrong ({why})
+đã xảy ra sự cố ({why})
+
+spot
+điểm
+
+that isn't a file name
+đó không phải tên tệp
+
+the change would break its XMP: {why}
+thay đổi này sẽ làm hỏng XMP của nó: {why}
+
+the download has the wrong size
+bản tải xuống có kích thước sai
+
+the download isn't signed by the makers of BridgeCraft
+bản tải xuống không được ký bởi những người làm ra BridgeCraft
+
+the file is locked
+tệp đang bị khóa
+
+the package is damaged: {why}
+gói bị hỏng: {why}
+
+the part of BridgeCraft that opens files didn't start. "Start over" tries again
+phần của BridgeCraft dùng để mở tệp đã không khởi động. "Bắt đầu lại" sẽ thử lại
+
+the picture can't be made small enough
+không thể thu nhỏ ảnh đủ mức
+
+the server said {status}
+máy chủ trả lời {status}
+
+the whole picture
+toàn ảnh
+
+there are too many files in it
+trong đó có quá nhiều tệp
+
+this PNG has two XMP blocks
+PNG này có hai khối XMP
+
+this PNG's XMP is compressed, which its specification doesn't allow
+XMP của PNG này bị nén, điều mà đặc tả của nó không cho phép
+
+this XMP has no description block
+XMP này không có khối mô tả
+
+this app isn't there any more
+ứng dụng này không còn ở đó nữa
+
+this file is too large to rotate
+tệp này quá lớn để xoay
+
+this photo's metadata block is full
+khối siêu dữ liệu của ảnh này đã đầy
+
+this picture's metadata block is full
+khối siêu dữ liệu của ảnh này đã đầy
+
+turned off
+đã tắt
+
+two files would be named {name}
+hai tệp sẽ có cùng tên {name}
+
+unknown
+không rõ
+
+unknown token {token}
+mã thông báo lạ {token}
+
+{app} is open already, and only takes files when it starts. Close {app} and try again, or drag the files into it
+{app} đã mở sẵn, và chỉ nhận tệp khi khởi động. Hãy đóng {app} rồi thử lại, hoặc kéo tệp vào đó
+
+{name} already exists
+{name} đã tồn tại
+
+{name} already exists with other tags
+{name} đã tồn tại với thẻ khác
+
+{name} is a drive and can't be renamed here
+{name} là một ổ đĩa và không thể đổi tên ở đây
+
+{name} is damaged: {why}
+{name} bị hỏng: {why}
+
+{name} isn't there any more
+{name} không còn ở đó nữa
+
+{name} would share its tags with {other}: RAW photos with the same name use one tag file
+{name} sẽ dùng chung thẻ với {other}: các ảnh RAW cùng tên dùng một tệp thẻ
+
+{name}: it changed since
+{name}: nó đã thay đổi từ đó
+
+{name}: it is a drive
+{name}: nó là một ổ đĩa
+
+{name}: it is a link
+{name}: nó là một liên kết
+
+{name}: it isn't there any more
+{name}: nó không còn ở đó nữa
+
+{name}: its tags are in {other}, which is a link
+{name}: thẻ của nó nằm trong {other}, mà đó là một liên kết
+
+{name}: there is a drive in this folder. Eject it first
+{name}: có một ổ đĩa trong thư mục này. Hãy tháo nó ra trước
+
+{name}: {other} is there and has other tags
+{name}: {other} đã có ở đó và có thẻ khác
+
+{n} files have another name than before
+{n} tệp có tên khác với trước
+
+{n} frames that move. Some apps show only the first
+{n} khung hình chuyển động. Một số ứng dụng chỉ hiện khung đầu tiên
+
+{other} already exists and would give {name} its tags
+{other} đã tồn tại và sẽ cho {name} thẻ của nó

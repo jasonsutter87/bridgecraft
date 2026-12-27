@@ -48,5 +48,6 @@ pub mod two_cards;
 pub mod update;
 #[cfg(target_arch = "wasm32")]
 pub mod web;
+pub mod words;
 pub mod world;
 pub mod xmp;

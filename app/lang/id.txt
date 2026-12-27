@@ -2087,3 +2087,553 @@ Kembalikan yang lama
 
 Nothing is copied until you click. What is replaced is kept, so you can put it back.
 Tidak ada yang disalin sebelum Anda mengeklik. Yang diganti tetap disimpan, jadi Anda bisa mengembalikannya.
+
+# Messages from inside, and the page around the browser version
+"{name}" already exists
+"{name}" sudah ada
+
+"{name}" can't be used as a name
+"{name}" tidak bisa dipakai sebagai nama
+
+(and {n} more)
+(dan {n} lagi)
+
+A page can't open files in other apps. The desktop app does
+Halaman web tidak bisa membuka berkas di aplikasi lain. Aplikasi desktop bisa
+
+Add pictures…
+Tambahkan foto…
+
+Adding {name}…
+Menambahkan {name}…
+
+BridgeCraft can't clean this kind of file yet
+BridgeCraft belum bisa membersihkan jenis berkas ini
+
+BridgeCraft can't tell which way up this RAW photo was taken
+BridgeCraft tidak tahu arah atas foto RAW ini saat diambil
+
+BridgeCraft couldn't start: {why}. Loading the page again may help.
+BridgeCraft tidak bisa dimulai: {why}. Memuat ulang halaman mungkin membantu.
+
+BridgeCraft is made for a computer, with a mouse and keys. On a phone it works a little, but it is a tight fit.
+BridgeCraft dibuat untuk komputer, dengan mouse dan keyboard. Di ponsel masih bisa dipakai sedikit, tetapi terasa sempit.
+
+BridgeCraft needs {what}, which this browser doesn't have or has turned off. A current Chrome, Edge, Firefox or Safari will do.
+BridgeCraft membutuhkan {what}, yang tidak ada di browser ini atau dimatikan. Chrome, Edge, Firefox, atau Safari versi terbaru sudah cukup.
+
+BridgeCraft stopped because of a mistake of ours, sorry. "Start over" opens it again.
+BridgeCraft berhenti karena kesalahan kami, maaf. "Mulai dari awal" membukanya lagi.
+
+BridgeCraft, in your browser
+BridgeCraft, di browser Anda
+
+BridgeCraft. It is drawn as one picture, which screen readers can't read yet.
+BridgeCraft. Tampilannya digambar sebagai satu gambar, yang belum bisa dibaca oleh pembaca layar.
+
+Drop pictures to add them. They stay in this page.
+Letakkan foto di sini untuk menambahkannya. Foto tetap berada di halaman ini.
+
+Fetching BridgeCraft…
+Mengambil BridgeCraft…
+
+Get the desktop app
+Dapatkan aplikasi desktop
+
+It is free and open source, for Mac, Windows and Linux.
+Gratis dan open source, untuk Mac, Windows, dan Linux.
+
+Not added: {why}
+Tidak ditambahkan: {why}
+
+Not all names are back yet: {why}. Open this folder again to see what is left
+Belum semua nama kembali: {why}. Buka folder ini lagi untuk melihat sisanya
+
+Nothing was done: {why}
+Tidak ada yang dilakukan: {why}
+
+Nothing was renamed: {why}
+Tidak ada yang diganti namanya: {why}
+
+Pictures added: {n}
+Foto ditambahkan: {n}
+
+Sample photos, kept in this page only. Nothing is uploaded, and closing or reloading the page starts over.
+Foto contoh, hanya disimpan di halaman ini. Tidak ada yang diunggah, dan menutup atau memuat ulang halaman akan memulai dari awal.
+
+Something went wrong: {why}
+Terjadi kesalahan: {why}
+
+Start over
+Mulai dari awal
+
+Starting…
+Memulai…
+
+The folder changed meanwhile, so nothing was done. Look at the list again
+Folder berubah sementara itu, jadi tidak ada yang dilakukan. Lihat daftarnya lagi
+
+The new version couldn't be put in place: {why}
+Versi baru tidak bisa dipasang: {why}
+
+The relay can't be reached: {why}
+Relay tidak bisa dijangkau: {why}
+
+The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back
+Penggantian nama berhenti di tengah jalan: {why}. Beberapa berkas mungkin sudah bernama baru. Setelah folder bisa dibuka lagi, BridgeCraft menawarkan untuk mengembalikan nama lama
+
+The rename stopped halfway: {why}. {files}. Open this folder again to see what can be put back
+Penggantian nama berhenti di tengah jalan: {why}. {files}. Buka folder ini lagi untuk melihat apa yang bisa dikembalikan
+
+The room is full
+Ruangnya penuh
+
+There isn't enough room on this disk
+Ruang di disk ini tidak cukup
+
+This page is for trying BridgeCraft out. The app on your computer is the same, and it also:
+Halaman ini untuk mencoba BridgeCraft. Aplikasi di komputer Anda sama, dan juga:
+
+Trial.
+Uji coba.
+
+Try it anyway
+Coba saja
+
+Version {version} didn't start, and the one before it couldn't be put back from {folder}: {why}
+Versi {version} tidak bisa dimulai, dan versi sebelumnya tidak bisa dikembalikan dari {folder}: {why}
+
+Version {version} didn't start, so the one you have stays
+Versi {version} tidak bisa dimulai, jadi versi yang Anda punya tetap dipakai
+
+What the desktop app adds
+Tambahan di aplikasi desktop
+
+Windows couldn't open it
+Windows tidak bisa membukanya
+
+XMP is not UTF-8
+XMP bukan UTF-8
+
+a color profile
+profil warna
+
+a file has an odd name
+nama sebuah berkas aneh
+
+a file name is not readable text
+nama berkas bukan teks yang bisa dibaca
+
+a file with that name just appeared there
+berkas dengan nama itu baru saja muncul di sana
+
+a file's name is wrong
+nama sebuah berkas salah
+
+a number is wrong
+ada angka yang salah
+
+a program is missing
+ada program yang hilang
+
+a rating is -1 to 5
+peringkat berkisar dari -1 sampai 5
+
+action program
+program aksi
+
+always on
+selalu menyala
+
+an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose "Put the old names back" first
+penggantian nama sebelumnya di folder ini terputus. Buka folder di BridgeCraft dan pilih "Kembalikan nama lama" terlebih dahulu
+
+an opening brace has no closing one
+ada kurung kurawal buka yang tidak ditutup
+
+another app just changed this file
+aplikasi lain baru saja mengubah berkas ini
+
+another copy of BridgeCraft is doing that now
+jendela BridgeCraft lain sedang melakukannya
+
+another copy of BridgeCraft is using the library
+jendela BridgeCraft lain sedang memakai pustaka
+
+another rename is still going on in this folder
+penggantian nama lain masih berjalan di folder ini
+
+another user of this computer began to update BridgeCraft. When they open it once more, that is finished
+pengguna lain di komputer ini mulai memperbarui BridgeCraft. Saat mereka membukanya sekali lagi, pembaruan selesai
+
+another version was put in its place since this window opened. Close it and open BridgeCraft again
+versi lain dipasang menggantikannya sejak jendela ini dibuka. Tutup jendela ini dan buka BridgeCraft lagi
+
+aperture priority
+prioritas bukaan
+
+automatic
+otomatis
+
+average
+rata-rata
+
+can't tell if its light came back
+tidak bisa dipastikan apakah cahayanya kembali
+
+center-weighted average
+rata-rata berbobot tengah
+
+close other windows of BridgeCraft first ({why})
+tutup dulu jendela BridgeCraft yang lain ({why})
+
+color profile “{name}”
+profil warna “{name}”
+
+couldn't note the old names first: {why}
+tidak bisa mencatat nama lama terlebih dahulu: {why}
+
+creative program
+program kreatif
+
+damaged JPEG header
+header JPEG rusak
+
+damaged PNG file
+berkas PNG rusak
+
+damaged XMP in this PNG
+XMP rusak di PNG ini
+
+fired
+menyala
+
+has a street map, if you turn it on
+punya peta jalan, jika Anda menyalakannya
+
+it can't be read
+tidak bisa dibaca
+
+it can't be read, or isn't what its name says
+tidak bisa dibaca, atau bukan seperti yang dikatakan namanya
+
+it can't be read. Folders can't be added here
+tidak bisa dibaca. Folder tidak bisa ditambahkan di sini
+
+it changed while it was copied
+berubah saat disalin
+
+it ends too soon
+berakhir terlalu cepat
+
+it has a file that doesn't belong there
+berisi berkas yang tidak seharusnya ada di sana
+
+it has a link or something else that isn't a file
+berisi tautan atau sesuatu yang bukan berkas
+
+it has an odd version
+versinya aneh
+
+it has no name
+tidak punya nama
+
+it has too many files
+berisi terlalu banyak berkas
+
+it hung up
+menutup sambungan
+
+it hung up ({why})
+menutup sambungan ({why})
+
+it is a damaged JPEG
+JPEG yang rusak
+
+it is a damaged PNG
+PNG yang rusak
+
+it is a link, and what it leads to isn't there
+tautan, dan tujuannya tidak ada
+
+it is an unusual JPEG, and BridgeCraft can't tell what is in it
+JPEG yang tidak biasa, dan BridgeCraft tidak bisa tahu isinya
+
+it is an unusual PNG, and BridgeCraft can't tell what is in it
+PNG yang tidak biasa, dan BridgeCraft tidak bisa tahu isinya
+
+it is for another app
+untuk aplikasi lain
+
+it is neither color settings nor a profile
+bukan pengaturan warna maupun profil
+
+it is not an ordinary file
+bukan berkas biasa
+
+it is not readable text
+bukan teks yang bisa dibaca
+
+it is older than one that was here before
+lebih lama daripada yang ada di sini sebelumnya
+
+it is online only, so it has to be downloaded first
+hanya ada online, jadi harus diunduh dulu
+
+it is too large to read safely
+terlalu besar untuk dibaca dengan aman
+
+it is too large to try here
+terlalu besar untuk dicoba di sini
+
+it isn't a JPEG, whatever its name says
+bukan JPEG, apa pun kata namanya
+
+it isn't a PNG, whatever its name says
+bukan PNG, apa pun kata namanya
+
+it isn't signed by the makers of BridgeCraft
+tidak ditandatangani oleh pembuat BridgeCraft
+
+it stopped answering
+berhenti menjawab
+
+its .BridgeSort is a link
+.BridgeSort-nya adalah tautan
+
+its .xmp file can't be used: {why}
+berkas .xmp-nya tidak bisa dipakai: {why}
+
+its .xmp file is online only, so it has to be downloaded first
+berkas .xmp-nya hanya ada online, jadi harus diunduh dulu
+
+its XMP has too many bytes to read safely
+XMP-nya punya terlalu banyak byte untuk dibaca dengan aman
+
+its XMP is too large or too complicated to read safely
+XMP-nya terlalu besar atau rumit untuk dibaca dengan aman
+
+its color profile is too large
+profil warnanya terlalu besar
+
+its details are damaged, so it can't be rotated safely
+detailnya rusak, jadi tidak bisa diputar dengan aman
+
+its light came back
+cahayanya kembali
+
+its light didn't come back
+cahayanya tidak kembali
+
+its order can't be read
+urutannya tidak bisa dibaca
+
+its package has an odd size
+paketnya berukuran aneh
+
+its package has the wrong name
+paketnya bernama salah
+
+landscape mode
+mode lanskap
+
+lets an AI assistant help, if you allow it
+membiarkan asisten AI membantu, jika Anda mengizinkan
+
+malformed description
+deskripsi tidak benar
+
+manual
+manual
+
+maybe in the camera's own notes
+mungkin di catatan kamera itu sendiri
+
+moves files to your real Trash or Recycle Bin
+memindahkan berkas ke Tempat Sampah atau Recycle Bin yang sebenarnya
+
+multi-spot
+multi-spot
+
+no address
+tanpa alamat
+
+no flash
+tanpa flash
+
+normal program
+program normal
+
+not a JPEG file
+bukan berkas JPEG
+
+not a PNG file
+bukan berkas PNG
+
+not defined
+tidak ditentukan
+
+not fired
+tidak menyala
+
+only JPEG, PNG, TIFF and RAW photos can be rotated
+hanya foto JPEG, PNG, TIFF, dan RAW yang bisa diputar
+
+only files can be tagged
+hanya berkas yang bisa diberi tag
+
+only {n} files can be added at once
+hanya {n} berkas yang bisa ditambahkan sekaligus
+
+opening it took too long or went wrong
+membukanya terlalu lama atau gagal
+
+opens files in PhotoCraft, LightCraft, EffectCraft, FilmCraft and Adobe's apps
+membuka berkas di PhotoCraft, LightCraft, EffectCraft, FilmCraft, dan aplikasi Adobe
+
+other
+lainnya
+
+partial
+sebagian
+
+portrait mode
+mode potret
+
+red-eye reduction
+pengurangan mata merah
+
+saved in the picture, but {name} still has the old tags: {why}
+tersimpan di gambar, tetapi {name} masih punya tag lama: {why}
+
+shows RAW, Photoshop and HEIC files, with the readers your computer has
+menampilkan berkas RAW, Photoshop, dan HEIC, dengan pembaca yang ada di komputer Anda
+
+shows your own folders and drives, and saves stars, labels and keywords in the files themselves
+menampilkan folder dan drive Anda sendiri, serta menyimpan bintang, label, dan kata kunci di dalam berkasnya
+
+shutter priority
+prioritas rana
+
+something went wrong ({why})
+terjadi kesalahan ({why})
+
+spot
+spot
+
+that isn't a file name
+itu bukan nama berkas
+
+the change would break its XMP: {why}
+perubahan itu akan merusak XMP-nya: {why}
+
+the download has the wrong size
+unduhannya berukuran salah
+
+the download isn't signed by the makers of BridgeCraft
+unduhan tidak ditandatangani oleh pembuat BridgeCraft
+
+the file is locked
+berkas terkunci
+
+the package is damaged: {why}
+paket rusak: {why}
+
+the part of BridgeCraft that opens files didn't start. "Start over" tries again
+bagian BridgeCraft yang membuka berkas tidak mulai. "Mulai dari awal" mencobanya lagi
+
+the picture can't be made small enough
+gambarnya tidak bisa dikecilkan secukupnya
+
+the server said {status}
+server menjawab {status}
+
+the whole picture
+seluruh gambar
+
+there are too many files in it
+terlalu banyak berkas di dalamnya
+
+this PNG has two XMP blocks
+PNG ini punya dua blok XMP
+
+this PNG's XMP is compressed, which its specification doesn't allow
+XMP PNG ini dikompresi, yang tidak diizinkan spesifikasinya
+
+this XMP has no description block
+XMP ini tidak punya blok deskripsi
+
+this app isn't there any more
+aplikasi ini sudah tidak ada
+
+this file is too large to rotate
+berkas ini terlalu besar untuk diputar
+
+this photo's metadata block is full
+blok metadata foto ini penuh
+
+this picture's metadata block is full
+blok metadata gambar ini penuh
+
+turned off
+dimatikan
+
+two files would be named {name}
+dua berkas akan bernama {name}
+
+unknown
+tidak diketahui
+
+unknown token {token}
+token tidak dikenal {token}
+
+{app} is open already, and only takes files when it starts. Close {app} and try again, or drag the files into it
+{app} sudah terbuka, dan hanya menerima berkas saat dimulai. Tutup {app} lalu coba lagi, atau seret berkas ke dalamnya
+
+{name} already exists
+{name} sudah ada
+
+{name} already exists with other tags
+{name} sudah ada dengan tag lain
+
+{name} is a drive and can't be renamed here
+{name} adalah drive dan tidak bisa diganti namanya di sini
+
+{name} is damaged: {why}
+{name} rusak: {why}
+
+{name} isn't there any more
+{name} sudah tidak ada
+
+{name} would share its tags with {other}: RAW photos with the same name use one tag file
+{name} akan berbagi tag dengan {other}: foto RAW dengan nama yang sama memakai satu berkas tag
+
+{name}: it changed since
+{name}: berubah sejak itu
+
+{name}: it is a drive
+{name}: itu drive
+
+{name}: it is a link
+{name}: itu tautan
+
+{name}: it isn't there any more
+{name}: sudah tidak ada
+
+{name}: its tags are in {other}, which is a link
+{name}: tag-nya ada di {other}, yang merupakan tautan
+
+{name}: there is a drive in this folder. Eject it first
+{name}: ada drive di folder ini. Keluarkan dulu
+
+{name}: {other} is there and has other tags
+{name}: {other} ada di sana dan punya tag lain
+
+{n} files have another name than before
+{n} berkas punya nama yang berbeda dari sebelumnya
+
+{n} frames that move. Some apps show only the first
+{n} bingkai yang bergerak. Beberapa aplikasi hanya menampilkan yang pertama
+
+{other} already exists and would give {name} its tags
+{other} sudah ada dan akan memberi {name} tag-nya

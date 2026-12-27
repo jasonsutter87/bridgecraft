@@ -285,7 +285,7 @@ impl Worker {
         match done {
             // The turns end when this program does, so that nothing is cleared away before.
             Ok(turns) => { std::mem::forget(turns); self.discard(); self.show(Stage::Replaced, None) }
-            Err(e) => self.show(Stage::ByHand(o.version, e.clone()), Some(tr!("Couldn't update: {why}", why = e))),
+            Err(e) => self.show(Stage::ByHand(o.version, e.clone()), Some(tr!("Couldn't update: {why}", why = how_words(e)))),
         }
     }
 }

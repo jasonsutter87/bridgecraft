@@ -2008,7 +2008,7 @@ Download a copy
 下载一份拷贝
 
 The desktop app opens {n} files in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.
-桌面应用 会用 PhotoCraft、Photoshop 以及你装有的其他 Craft 和 Adobe 应用打开 {n} 个文件。
+桌面应用会用 PhotoCraft、Photoshop 以及你装有的其他 Craft 和 Adobe 应用打开 {n} 个文件。
 
 Get the free desktop app
 获取免费的桌面应用
@@ -2087,3 +2087,554 @@ Put the old ones back
 
 Nothing is copied until you click. What is replaced is kept, so you can put it back.
 在你点击之前不会拷贝任何内容。被替换的文件会保留，因此你可以恢复它们。
+
+# Messages from inside, and the page around the browser version
+
+"{name}" already exists
+“{name}”已存在
+
+"{name}" can't be used as a name
+“{name}”不能用作名称
+
+(and {n} more)
+（另外还有 {n} 个）
+
+A page can't open files in other apps. The desktop app does
+网页无法用其他应用打开文件。桌面应用可以
+
+Add pictures…
+添加照片…
+
+Adding {name}…
+正在添加 {name}…
+
+BridgeCraft can't clean this kind of file yet
+BridgeCraft 暂时还不能清理这种文件
+
+BridgeCraft can't tell which way up this RAW photo was taken
+BridgeCraft 无法判断这张 RAW 照片拍摄时的方向
+
+BridgeCraft couldn't start: {why}. Loading the page again may help.
+BridgeCraft 无法启动：{why}。重新加载页面可能会有帮助。
+
+BridgeCraft is made for a computer, with a mouse and keys. On a phone it works a little, but it is a tight fit.
+BridgeCraft 是为使用鼠标和键盘的电脑设计的。在手机上也能稍微用一下，但会很局促。
+
+BridgeCraft needs {what}, which this browser doesn't have or has turned off. A current Chrome, Edge, Firefox or Safari will do.
+BridgeCraft 需要 {what}，但此浏览器不支持或已将其关闭。使用较新的 Chrome、Edge、Firefox 或 Safari 即可。
+
+BridgeCraft stopped because of a mistake of ours, sorry. "Start over" opens it again.
+BridgeCraft 因我们的失误而停止运行，抱歉。点击“重新开始”即可重新打开。
+
+BridgeCraft, in your browser
+在浏览器中使用 BridgeCraft
+
+BridgeCraft. It is drawn as one picture, which screen readers can't read yet.
+BridgeCraft。它被绘制成一幅图片，屏幕阅读器暂时还无法读取。
+
+Drop pictures to add them. They stay in this page.
+拖放照片即可添加。照片只保留在此页面中。
+
+Fetching BridgeCraft…
+正在获取 BridgeCraft…
+
+Get the desktop app
+获取桌面应用
+
+It is free and open source, for Mac, Windows and Linux.
+免费且开源，支持 Mac、Windows 和 Linux。
+
+Not added: {why}
+未添加：{why}
+
+Not all names are back yet: {why}. Open this folder again to see what is left
+还没有全部恢复名称：{why}。请重新打开此文件夹，查看还剩哪些
+
+Nothing was done: {why}
+未执行任何操作：{why}
+
+Nothing was renamed: {why}
+没有重命名任何文件：{why}
+
+Pictures added: {n}
+已添加的照片：{n}
+
+Sample photos, kept in this page only. Nothing is uploaded, and closing or reloading the page starts over.
+示例照片只保存在此页面中。不会上传任何内容，关闭或重新加载页面后会重新开始。
+
+Something went wrong: {why}
+出了问题：{why}
+
+Start over
+重新开始
+
+Starting…
+正在启动…
+
+The folder changed meanwhile, so nothing was done. Look at the list again
+文件夹在此期间发生了变化，因此未执行任何操作。请重新查看列表
+
+The new version couldn't be put in place: {why}
+无法放置新版本：{why}
+
+The relay can't be reached: {why}
+无法连接到中继服务器：{why}
+
+The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back
+重命名中途停止了：{why}。部分文件可能已有新名称。待文件夹可以再次打开后，BridgeCraft 会提供恢复原来名称的选项
+
+The rename stopped halfway: {why}. {files}. Open this folder again to see what can be put back
+重命名中途停止了：{why}。{files}。请重新打开此文件夹，查看可以恢复的内容
+
+The room is full
+房间已满
+
+There isn't enough room on this disk
+此磁盘空间不足
+
+This page is for trying BridgeCraft out. The app on your computer is the same, and it also:
+此页面用于试用 BridgeCraft。电脑上的应用与此相同，并且还能：
+
+Trial.
+试用版。
+
+Try it anyway
+仍然试用
+
+Version {version} didn't start, and the one before it couldn't be put back from {folder}: {why}
+版本 {version} 无法启动，之前的版本也无法从 {folder} 恢复：{why}
+
+Version {version} didn't start, so the one you have stays
+版本 {version} 无法启动，因此继续使用你现有的版本
+
+What the desktop app adds
+桌面应用的额外功能
+
+Windows couldn't open it
+Windows 无法打开它
+
+XMP is not UTF-8
+XMP 不是 UTF-8
+
+a color profile
+色彩配置文件
+
+a file has an odd name
+有文件的名称异常
+
+a file name is not readable text
+文件名不是可读的文本
+
+a file with that name just appeared there
+刚刚那里出现了同名文件
+
+a file's name is wrong
+文件名不正确
+
+a number is wrong
+数字有误
+
+a program is missing
+缺少程序
+
+a rating is -1 to 5
+评级应在 -1 到 5 之间
+
+action program
+动作程序
+
+always on
+始终开启
+
+an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose "Put the old names back" first
+此文件夹中之前的重命名被中断了。请先在 BridgeCraft 中打开该文件夹，选择“恢复原来的名称”
+
+an opening brace has no closing one
+左大括号没有对应的右大括号
+
+another app just changed this file
+另一个应用刚刚更改了此文件
+
+another copy of BridgeCraft is doing that now
+另一个 BridgeCraft 窗口正在进行该操作
+
+another copy of BridgeCraft is using the library
+另一个 BridgeCraft 窗口正在使用资料库
+
+another rename is still going on in this folder
+此文件夹中另一个重命名操作仍在进行
+
+another user of this computer began to update BridgeCraft. When they open it once more, that is finished
+此电脑的另一位用户已开始更新 BridgeCraft。待其再次打开后，更新即可完成
+
+another version was put in its place since this window opened. Close it and open BridgeCraft again
+此窗口打开后，已有另一个版本替换了它。请关闭此窗口，再重新打开 BridgeCraft
+
+aperture priority
+光圈优先
+
+automatic
+自动
+
+average
+平均
+
+can't tell if its light came back
+无法判断是否检测到回闪光
+
+center-weighted average
+中央重点平均
+
+close other windows of BridgeCraft first ({why})
+请先关闭其他 BridgeCraft 窗口（{why}）
+
+color profile “{name}”
+色彩配置文件“{name}”
+
+couldn't note the old names first: {why}
+无法先记下原来的名称：{why}
+
+creative program
+创意程序
+
+damaged JPEG header
+JPEG 头部已损坏
+
+damaged PNG file
+PNG 文件已损坏
+
+damaged XMP in this PNG
+此 PNG 中的 XMP 已损坏
+
+fired
+已闪光
+
+has a street map, if you turn it on
+有街道地图（需要开启）
+
+it can't be read
+无法读取
+
+it can't be read, or isn't what its name says
+无法读取，或与其名称不符
+
+it can't be read. Folders can't be added here
+无法读取。此处不能添加文件夹
+
+it changed while it was copied
+复制时它发生了变化
+
+it ends too soon
+它结束得太早
+
+it has a file that doesn't belong there
+其中有不该出现的文件
+
+it has a link or something else that isn't a file
+其中有链接或其他不是文件的内容
+
+it has an odd version
+版本异常
+
+it has no name
+它没有名称
+
+it has too many files
+其中的文件太多
+
+it hung up
+连接已断开
+
+it hung up ({why})
+连接已断开（{why}）
+
+it is a damaged JPEG
+这是损坏的 JPEG
+
+it is a damaged PNG
+这是损坏的 PNG
+
+it is a link, and what it leads to isn't there
+它是链接，但链接指向的内容不存在
+
+it is an unusual JPEG, and BridgeCraft can't tell what is in it
+这是一个特殊的 JPEG，BridgeCraft 无法判断其中的内容
+
+it is an unusual PNG, and BridgeCraft can't tell what is in it
+这是一个特殊的 PNG，BridgeCraft 无法判断其中的内容
+
+it is for another app
+它是给另一个应用用的
+
+it is neither color settings nor a profile
+它既不是色彩设置，也不是配置文件
+
+it is not an ordinary file
+它不是普通文件
+
+it is not readable text
+它不是可读的文本
+
+it is older than one that was here before
+它比之前在这里的版本还旧
+
+it is online only, so it has to be downloaded first
+它仅在线，需要先下载
+
+it is too large to read safely
+它太大，无法安全读取
+
+it is too large to try here
+它太大，无法在这里试用
+
+it isn't a JPEG, whatever its name says
+它不是 JPEG，不管名称怎么写
+
+it isn't a PNG, whatever its name says
+它不是 PNG，不管名称怎么写
+
+it isn't signed by the makers of BridgeCraft
+它没有 BridgeCraft 开发者的签名
+
+it stopped answering
+它不再响应
+
+its .BridgeSort is a link
+它的 .BridgeSort 是链接
+
+its .xmp file can't be used: {why}
+无法使用它的 .xmp 文件：{why}
+
+its .xmp file is online only, so it has to be downloaded first
+它的 .xmp 文件仅在线，需要先下载
+
+its XMP has too many bytes to read safely
+它的 XMP 字节数太多，无法安全读取
+
+its XMP is too large or too complicated to read safely
+它的 XMP 太大或太复杂，无法安全读取
+
+its color profile is too large
+它的色彩配置文件太大
+
+its details are damaged, so it can't be rotated safely
+它的详细信息已损坏，无法安全旋转
+
+its light came back
+已检测到回闪光
+
+its light didn't come back
+未检测到回闪光
+
+its order can't be read
+无法读取它的顺序
+
+its package has an odd size
+它的安装包大小异常
+
+its package has the wrong name
+它的安装包名称不对
+
+landscape mode
+风景模式
+
+lets an AI assistant help, if you allow it
+允许后可让 AI 助手帮忙
+
+malformed description
+描述格式有误
+
+manual
+手动
+
+maybe in the camera's own notes
+也许在相机自己的备注里
+
+moves files to your real Trash or Recycle Bin
+把文件移到真正的废纸篓或回收站
+
+multi-spot
+多点测光
+
+no address
+没有地址
+
+no flash
+无闪光灯
+
+normal program
+普通程序
+
+not a JPEG file
+不是 JPEG 文件
+
+not a PNG file
+不是 PNG 文件
+
+not defined
+未定义
+
+not fired
+未闪光
+
+only JPEG, PNG, TIFF and RAW photos can be rotated
+只有 JPEG、PNG、TIFF 和 RAW 照片可以旋转
+
+only files can be tagged
+只能给文件打标记
+
+only {n} files can be added at once
+一次最多只能添加 {n} 个文件
+
+opening it took too long or went wrong
+打开它花了太长时间，或出了问题
+
+opens files in PhotoCraft, LightCraft, EffectCraft, FilmCraft and Adobe's apps
+用 PhotoCraft、LightCraft、EffectCraft、FilmCraft 和 Adobe 的应用打开文件
+
+other
+其他
+
+partial
+局部
+
+portrait mode
+人像模式
+
+red-eye reduction
+红眼消除
+
+saved in the picture, but {name} still has the old tags: {why}
+已保存在照片中，但 {name} 仍是旧标记：{why}
+
+shows RAW, Photoshop and HEIC files, with the readers your computer has
+用你电脑上的读取工具显示 RAW、Photoshop 和 HEIC 文件
+
+shows your own folders and drives, and saves stars, labels and keywords in the files themselves
+显示你自己的文件夹和驱动器，并把星级、标签和关键字保存在文件本身中
+
+shutter priority
+快门优先
+
+something went wrong ({why})
+出了问题（{why}）
+
+spot
+点测
+
+that isn't a file name
+这不是文件名
+
+the change would break its XMP: {why}
+此更改会破坏它的 XMP：{why}
+
+the download has the wrong size
+下载内容的大小不对
+
+the download isn't signed by the makers of BridgeCraft
+下载内容没有 BridgeCraft 开发者的签名
+
+the file is locked
+文件已锁定
+
+the package is damaged: {why}
+安装包已损坏：{why}
+
+the part of BridgeCraft that opens files didn't start. "Start over" tries again
+BridgeCraft 中负责打开文件的部分没有启动。点击“重新开始”可再试一次
+
+the picture can't be made small enough
+无法把照片缩到足够小
+
+the server said {status}
+服务器返回了 {status}
+
+the whole picture
+整个画面
+
+there are too many files in it
+其中的文件太多
+
+this PNG has two XMP blocks
+此 PNG 有两个 XMP 块
+
+this PNG's XMP is compressed, which its specification doesn't allow
+此 PNG 的 XMP 被压缩了，而其规范不允许这样
+
+this XMP has no description block
+此 XMP 没有描述块
+
+this app isn't there any more
+此应用已不存在
+
+this file is too large to rotate
+此文件太大，无法旋转
+
+this photo's metadata block is full
+此照片的元数据块已满
+
+this picture's metadata block is full
+此图片的元数据块已满
+
+turned off
+已关闭
+
+two files would be named {name}
+两个文件会同名为 {name}
+
+unknown
+未知
+
+unknown token {token}
+未知的标记 {token}
+
+{app} is open already, and only takes files when it starts. Close {app} and try again, or drag the files into it
+{app} 已经打开，而且只在启动时接收文件。请关闭 {app} 后重试，或把文件直接拖到其中
+
+{name} already exists
+{name} 已存在
+
+{name} already exists with other tags
+已有带有其他标记的 {name}
+
+{name} is a drive and can't be renamed here
+{name} 是驱动器，无法在此重命名
+
+{name} is damaged: {why}
+{name} 已损坏：{why}
+
+{name} isn't there any more
+{name} 已不存在
+
+{name} would share its tags with {other}: RAW photos with the same name use one tag file
+{name} 会与 {other} 共用标记：同名的 RAW 照片使用同一个标记文件
+
+{name}: it changed since
+{name}：之后它发生了变化
+
+{name}: it is a drive
+{name}：它是驱动器
+
+{name}: it is a link
+{name}：它是链接
+
+{name}: it isn't there any more
+{name}：它已不存在
+
+{name}: its tags are in {other}, which is a link
+{name}：它的标记在 {other} 中，那是个链接
+
+{name}: there is a drive in this folder. Eject it first
+{name}：此文件夹中有驱动器。请先推出它
+
+{name}: {other} is there and has other tags
+{name}：{other} 已存在，且带有其他标记
+
+{n} files have another name than before
+有 {n} 个文件的名称与之前不同
+
+{n} frames that move. Some apps show only the first
+{n} 帧动画。有些应用只显示第一帧
+
+{other} already exists and would give {name} its tags
+{other} 已存在，会让 {name} 带上它的标记

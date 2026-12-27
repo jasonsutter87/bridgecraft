@@ -2087,3 +2087,553 @@ Die alten zurückholen
 
 Nothing is copied until you click. What is replaced is kept, so you can put it back.
 Nichts wird kopiert, bevor Sie klicken. Was ersetzt wird, bleibt aufbewahrt, sodass Sie es zurückholen können.
+
+# Messages from inside, and the page around the browser version
+"{name}" already exists
+"{name}" gibt es schon
+
+"{name}" can't be used as a name
+"{name}" ist als Name nicht möglich
+
+(and {n} more)
+(und {n} weitere)
+
+A page can't open files in other apps. The desktop app does
+Eine Seite kann keine Dateien in anderen Apps öffnen. Die Desktop-App kann es
+
+Add pictures…
+Bilder hinzufügen…
+
+Adding {name}…
+{name} wird hinzugefügt…
+
+BridgeCraft can't clean this kind of file yet
+BridgeCraft kann diese Art von Datei noch nicht bereinigen
+
+BridgeCraft can't tell which way up this RAW photo was taken
+BridgeCraft kann nicht erkennen, wie dieses RAW-Foto aufgenommen wurde
+
+BridgeCraft couldn't start: {why}. Loading the page again may help.
+BridgeCraft ließ sich nicht starten: {why}. Die Seite neu zu laden kann helfen.
+
+BridgeCraft is made for a computer, with a mouse and keys. On a phone it works a little, but it is a tight fit.
+BridgeCraft ist für einen Computer mit Maus und Tastatur gemacht. Auf dem Handy geht es ein wenig, aber es ist eng.
+
+BridgeCraft needs {what}, which this browser doesn't have or has turned off. A current Chrome, Edge, Firefox or Safari will do.
+BridgeCraft braucht {what}, was dieser Browser nicht hat oder abgeschaltet hat. Ein aktuelles Chrome, Edge, Firefox oder Safari genügt.
+
+BridgeCraft stopped because of a mistake of ours, sorry. "Start over" opens it again.
+BridgeCraft wurde wegen eines Fehlers von uns beendet, Entschuldigung. Mit "Von vorn beginnen" öffnet es sich wieder.
+
+BridgeCraft, in your browser
+BridgeCraft in Ihrem Browser
+
+BridgeCraft. It is drawn as one picture, which screen readers can't read yet.
+BridgeCraft. Es ist als ein einziges Bild gezeichnet, das Screenreader noch nicht lesen können.
+
+Drop pictures to add them. They stay in this page.
+Bilder hier ablegen, um sie hinzuzufügen. Sie bleiben auf dieser Seite.
+
+Fetching BridgeCraft…
+BridgeCraft wird geholt…
+
+Get the desktop app
+Desktop-App herunterladen
+
+It is free and open source, for Mac, Windows and Linux.
+Sie ist kostenlos und quelloffen, für Mac, Windows und Linux.
+
+Not added: {why}
+Nicht hinzugefügt: {why}
+
+Not all names are back yet: {why}. Open this folder again to see what is left
+Noch nicht alle Namen sind zurück: {why}. Öffnen Sie diesen Ordner erneut, um zu sehen, was noch übrig ist
+
+Nothing was done: {why}
+Es wurde nichts getan: {why}
+
+Nothing was renamed: {why}
+Nichts wurde umbenannt: {why}
+
+Pictures added: {n}
+Bilder hinzugefügt: {n}
+
+Sample photos, kept in this page only. Nothing is uploaded, and closing or reloading the page starts over.
+Beispielfotos, nur auf dieser Seite gespeichert. Es wird nichts hochgeladen, und beim Schließen oder Neuladen der Seite beginnt alles von vorn.
+
+Something went wrong: {why}
+Etwas ist schiefgelaufen: {why}
+
+Start over
+Von vorn beginnen
+
+Starting…
+Wird gestartet…
+
+The folder changed meanwhile, so nothing was done. Look at the list again
+Der Ordner hat sich inzwischen geändert, daher wurde nichts getan. Sehen Sie sich die Liste noch einmal an
+
+The new version couldn't be put in place: {why}
+Die neue Version ließ sich nicht an ihren Platz bringen: {why}
+
+The relay can't be reached: {why}
+Das Relay ist nicht erreichbar: {why}
+
+The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back
+Das Umbenennen blieb auf halbem Weg stehen: {why}. Manche Dateien haben vielleicht einen neuen Namen. Sobald sich der Ordner wieder öffnen lässt, bietet BridgeCraft an, die alten Namen wiederherzustellen
+
+The rename stopped halfway: {why}. {files}. Open this folder again to see what can be put back
+Das Umbenennen blieb auf halbem Weg stehen: {why}. {files}. Öffnen Sie diesen Ordner erneut, um zu sehen, was sich wiederherstellen lässt
+
+The room is full
+Der Raum ist voll
+
+There isn't enough room on this disk
+Auf diesem Datenträger ist nicht genug Platz
+
+This page is for trying BridgeCraft out. The app on your computer is the same, and it also:
+Diese Seite ist zum Ausprobieren von BridgeCraft da. Die App auf Ihrem Computer ist dieselbe, und sie macht zusätzlich Folgendes:
+
+Trial.
+Testversion.
+
+Try it anyway
+Trotzdem versuchen
+
+Version {version} didn't start, and the one before it couldn't be put back from {folder}: {why}
+Version {version} startete nicht, und die vorherige ließ sich nicht aus {folder} zurückholen: {why}
+
+Version {version} didn't start, so the one you have stays
+Version {version} startete nicht, daher bleibt die bisherige
+
+What the desktop app adds
+Was die Desktop-App zusätzlich kann
+
+Windows couldn't open it
+Windows konnte das nicht öffnen
+
+XMP is not UTF-8
+XMP ist kein UTF-8
+
+a color profile
+ein Farbprofil
+
+a file has an odd name
+eine Datei hat einen seltsamen Namen
+
+a file name is not readable text
+ein Dateiname ist kein lesbarer Text
+
+a file with that name just appeared there
+eine Datei mit diesem Namen ist gerade dort aufgetaucht
+
+a file's name is wrong
+der Name einer Datei ist falsch
+
+a number is wrong
+eine Zahl ist falsch
+
+a program is missing
+ein Programm fehlt
+
+a rating is -1 to 5
+eine Bewertung reicht von -1 bis 5
+
+action program
+Aktionsprogramm
+
+always on
+immer an
+
+an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose "Put the old names back" first
+ein früheres Umbenennen in diesem Ordner wurde abgebrochen. Öffnen Sie den Ordner in BridgeCraft und wählen Sie zuerst "Alte Namen wiederherstellen"
+
+an opening brace has no closing one
+eine öffnende Klammer hat keine schließende
+
+another app just changed this file
+eine andere App hat diese Datei gerade geändert
+
+another copy of BridgeCraft is doing that now
+eine andere Kopie von BridgeCraft macht das gerade
+
+another copy of BridgeCraft is using the library
+eine andere Kopie von BridgeCraft verwendet die Bibliothek
+
+another rename is still going on in this folder
+in diesem Ordner läuft noch ein anderes Umbenennen
+
+another user of this computer began to update BridgeCraft. When they open it once more, that is finished
+ein anderer Benutzer dieses Computers hat begonnen, BridgeCraft zu aktualisieren. Sobald er es noch einmal öffnet, ist das abgeschlossen
+
+another version was put in its place since this window opened. Close it and open BridgeCraft again
+seit dem Öffnen dieses Fensters wurde eine andere Version an ihre Stelle gesetzt. Schließen Sie es und öffnen Sie BridgeCraft erneut
+
+aperture priority
+Blendenvorwahl
+
+automatic
+automatisch
+
+average
+Durchschnitt
+
+can't tell if its light came back
+nicht erkennbar, ob sein Licht zurückkam
+
+center-weighted average
+mittenbetonter Durchschnitt
+
+close other windows of BridgeCraft first ({why})
+schließen Sie zuerst andere Fenster von BridgeCraft ({why})
+
+color profile “{name}”
+Farbprofil "{name}"
+
+couldn't note the old names first: {why}
+die alten Namen ließen sich vorher nicht notieren: {why}
+
+creative program
+Kreativprogramm
+
+damaged JPEG header
+beschädigter JPEG-Header
+
+damaged PNG file
+beschädigte PNG-Datei
+
+damaged XMP in this PNG
+beschädigtes XMP in diesem PNG
+
+fired
+ausgelöst
+
+has a street map, if you turn it on
+hat eine Straßenkarte, wenn Sie sie einschalten
+
+it can't be read
+sie lässt sich nicht lesen
+
+it can't be read, or isn't what its name says
+sie lässt sich nicht lesen oder ist nicht das, was ihr Name sagt
+
+it can't be read. Folders can't be added here
+sie lässt sich nicht lesen. Ordner lassen sich hier nicht hinzufügen
+
+it changed while it was copied
+sie hat sich beim Kopieren geändert
+
+it ends too soon
+sie endet zu früh
+
+it has a file that doesn't belong there
+sie enthält eine Datei, die dort nicht hingehört
+
+it has a link or something else that isn't a file
+sie enthält einen Link oder etwas anderes, das keine Datei ist
+
+it has an odd version
+sie hat eine merkwürdige Version
+
+it has no name
+sie hat keinen Namen
+
+it has too many files
+sie enthält zu viele Dateien
+
+it hung up
+die Verbindung wurde beendet
+
+it hung up ({why})
+die Verbindung wurde beendet ({why})
+
+it is a damaged JPEG
+es ist ein beschädigtes JPEG
+
+it is a damaged PNG
+es ist ein beschädigtes PNG
+
+it is a link, and what it leads to isn't there
+es ist ein Link, und das, worauf er zeigt, ist nicht da
+
+it is an unusual JPEG, and BridgeCraft can't tell what is in it
+es ist ein ungewöhnliches JPEG, und BridgeCraft kann nicht erkennen, was darin ist
+
+it is an unusual PNG, and BridgeCraft can't tell what is in it
+es ist ein ungewöhnliches PNG, und BridgeCraft kann nicht erkennen, was darin ist
+
+it is for another app
+es gehört zu einer anderen App
+
+it is neither color settings nor a profile
+es sind weder Farbeinstellungen noch ein Profil
+
+it is not an ordinary file
+es ist keine gewöhnliche Datei
+
+it is not readable text
+es ist kein lesbarer Text
+
+it is older than one that was here before
+sie ist älter als eine, die vorher hier war
+
+it is online only, so it has to be downloaded first
+es gibt es nur online, daher muss es zuerst heruntergeladen werden
+
+it is too large to read safely
+es ist zu groß, um es sicher zu lesen
+
+it is too large to try here
+es ist zu groß, um es hier zu versuchen
+
+it isn't a JPEG, whatever its name says
+es ist kein JPEG, was auch immer sein Name sagt
+
+it isn't a PNG, whatever its name says
+es ist kein PNG, was auch immer sein Name sagt
+
+it isn't signed by the makers of BridgeCraft
+es ist nicht von den Machern von BridgeCraft signiert
+
+it stopped answering
+es antwortet nicht mehr
+
+its .BridgeSort is a link
+sein .BridgeSort ist ein Link
+
+its .xmp file can't be used: {why}
+seine .xmp-Datei lässt sich nicht verwenden: {why}
+
+its .xmp file is online only, so it has to be downloaded first
+seine .xmp-Datei gibt es nur online, daher muss sie zuerst heruntergeladen werden
+
+its XMP has too many bytes to read safely
+sein XMP hat zu viele Bytes, um es sicher zu lesen
+
+its XMP is too large or too complicated to read safely
+sein XMP ist zu groß oder zu kompliziert, um es sicher zu lesen
+
+its color profile is too large
+sein Farbprofil ist zu groß
+
+its details are damaged, so it can't be rotated safely
+seine Details sind beschädigt, daher lässt es sich nicht sicher drehen
+
+its light came back
+sein Licht kam zurück
+
+its light didn't come back
+sein Licht kam nicht zurück
+
+its order can't be read
+seine Reihenfolge lässt sich nicht lesen
+
+its package has an odd size
+sein Paket hat eine merkwürdige Größe
+
+its package has the wrong name
+sein Paket hat den falschen Namen
+
+landscape mode
+Landschaftsmodus
+
+lets an AI assistant help, if you allow it
+lässt einen KI-Assistenten helfen, wenn Sie es erlauben
+
+malformed description
+fehlerhafte Beschreibung
+
+manual
+manuell
+
+maybe in the camera's own notes
+vielleicht in den eigenen Notizen der Kamera
+
+moves files to your real Trash or Recycle Bin
+verschiebt Dateien in Ihren echten Papierkorb
+
+multi-spot
+Mehrfeld-Spot
+
+no address
+keine Adresse
+
+no flash
+kein Blitz
+
+normal program
+Normalprogramm
+
+not a JPEG file
+keine JPEG-Datei
+
+not a PNG file
+keine PNG-Datei
+
+not defined
+nicht definiert
+
+not fired
+nicht ausgelöst
+
+only JPEG, PNG, TIFF and RAW photos can be rotated
+nur JPEG-, PNG-, TIFF- und RAW-Fotos lassen sich drehen
+
+only files can be tagged
+nur Dateien lassen sich mit Tags versehen
+
+only {n} files can be added at once
+es lassen sich nur {n} Dateien auf einmal hinzufügen
+
+opening it took too long or went wrong
+das Öffnen hat zu lange gedauert oder ist schiefgegangen
+
+opens files in PhotoCraft, LightCraft, EffectCraft, FilmCraft and Adobe's apps
+öffnet Dateien in PhotoCraft, LightCraft, EffectCraft, FilmCraft und den Apps von Adobe
+
+other
+sonstige
+
+partial
+teilweise
+
+portrait mode
+Porträtmodus
+
+red-eye reduction
+Rote-Augen-Reduzierung
+
+saved in the picture, but {name} still has the old tags: {why}
+im Bild gespeichert, aber {name} hat noch die alten Tags: {why}
+
+shows RAW, Photoshop and HEIC files, with the readers your computer has
+zeigt RAW-, Photoshop- und HEIC-Dateien, mit dem, was Ihr Computer dafür mitbringt
+
+shows your own folders and drives, and saves stars, labels and keywords in the files themselves
+zeigt Ihre eigenen Ordner und Laufwerke und speichert Sterne, Beschriftungen und Stichwörter in den Dateien selbst
+
+shutter priority
+Zeitvorwahl
+
+something went wrong ({why})
+etwas ist schiefgelaufen ({why})
+
+spot
+Spot
+
+that isn't a file name
+das ist kein Dateiname
+
+the change would break its XMP: {why}
+die Änderung würde sein XMP kaputt machen: {why}
+
+the download has the wrong size
+der Download hat die falsche Größe
+
+the download isn't signed by the makers of BridgeCraft
+der Download ist nicht von den Machern von BridgeCraft signiert
+
+the file is locked
+die Datei ist gesperrt
+
+the package is damaged: {why}
+das Paket ist beschädigt: {why}
+
+the part of BridgeCraft that opens files didn't start. "Start over" tries again
+der Teil von BridgeCraft, der Dateien öffnet, startete nicht. "Von vorn beginnen" versucht es erneut
+
+the picture can't be made small enough
+das Bild lässt sich nicht klein genug machen
+
+the server said {status}
+der Server meldete {status}
+
+the whole picture
+das ganze Bild
+
+there are too many files in it
+es sind zu viele Dateien darin
+
+this PNG has two XMP blocks
+dieses PNG hat zwei XMP-Blöcke
+
+this PNG's XMP is compressed, which its specification doesn't allow
+das XMP dieses PNG ist komprimiert, was seine Spezifikation nicht erlaubt
+
+this XMP has no description block
+dieses XMP hat keinen Beschreibungsblock
+
+this app isn't there any more
+diese App gibt es nicht mehr
+
+this file is too large to rotate
+diese Datei ist zu groß zum Drehen
+
+this photo's metadata block is full
+der Metadatenblock dieses Fotos ist voll
+
+this picture's metadata block is full
+der Metadatenblock dieses Bildes ist voll
+
+turned off
+ausgeschaltet
+
+two files would be named {name}
+zwei Dateien würden {name} heißen
+
+unknown
+unbekannt
+
+unknown token {token}
+unbekanntes Token {token}
+
+{app} is open already, and only takes files when it starts. Close {app} and try again, or drag the files into it
+{app} ist schon geöffnet und nimmt Dateien nur beim Start an. Schließen Sie {app} und versuchen Sie es erneut, oder ziehen Sie die Dateien hinein
+
+{name} already exists
+{name} gibt es schon
+
+{name} already exists with other tags
+{name} gibt es schon mit anderen Tags
+
+{name} is a drive and can't be renamed here
+{name} ist ein Laufwerk und lässt sich hier nicht umbenennen
+
+{name} is damaged: {why}
+{name} ist beschädigt: {why}
+
+{name} isn't there any more
+{name} ist nicht mehr da
+
+{name} would share its tags with {other}: RAW photos with the same name use one tag file
+{name} würde seine Tags mit {other} teilen: RAW-Fotos mit demselben Namen verwenden eine Tag-Datei
+
+{name}: it changed since
+{name}: es hat sich seitdem geändert
+
+{name}: it is a drive
+{name}: es ist ein Laufwerk
+
+{name}: it is a link
+{name}: es ist ein Link
+
+{name}: it isn't there any more
+{name}: es ist nicht mehr da
+
+{name}: its tags are in {other}, which is a link
+{name}: seine Tags sind in {other}, und das ist ein Link
+
+{name}: there is a drive in this folder. Eject it first
+{name}: In diesem Ordner ist ein Laufwerk. Werfen Sie es zuerst aus
+
+{name}: {other} is there and has other tags
+{name}: {other} ist da und hat andere Tags
+
+{n} files have another name than before
+{n} Datei hat einen anderen Namen als vorher | {n} Dateien haben einen anderen Namen als vorher
+
+{n} frames that move. Some apps show only the first
+{n} Einzelbild, das sich bewegt. Manche Apps zeigen nur das erste | {n} Einzelbilder, die sich bewegen. Manche Apps zeigen nur das erste
+
+{other} already exists and would give {name} its tags
+{other} gibt es schon und würde {name} seine Tags geben

@@ -3,6 +3,7 @@
 //!
 //! The way it works for a person (sets of copies, one to keep, another choice at any time) comes
 //! from PhotoSifter, by the same author.
+use crate::tr;
 use crate::disk as fs;
 use crate::entry::{self, ext_of, natural, Entry, Kind};
 use crate::fsutil::name_of;
@@ -161,7 +162,7 @@ fn clear_with(sets: &[Set], bin: impl Fn(&Path) -> Result<(), String>) -> Cleare
         for c in s.going() {
             let going = &c.entry.path;
             let is_still = going != kept && !fs::is_symlink(kept) && is_equal(kept, going, &stop).unwrap_or(false);
-            match if is_still { bin(going) } else { Err(format!("{}: it changed since", name_of(going))) } {
+            match if is_still { bin(going) } else { Err(tr!("{name}: it changed since", name = name_of(going))) } {
                 Ok(()) => done.moved.push((going.clone(), kept.clone())),
                 Err(e) => done.problems.push(e),
             }

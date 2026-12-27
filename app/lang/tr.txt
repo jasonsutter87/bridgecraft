@@ -2087,3 +2087,553 @@ Eskilerini geri koy
 
 Nothing is copied until you click. What is replaced is kept, so you can put it back.
 Siz tıklayana kadar hiçbir şey kopyalanmaz. Yerine yenisi konanlar saklanır, böylece geri koyabilirsiniz.
+
+# Messages from inside, and the page around the browser version
+"{name}" already exists
+"{name}" zaten var
+
+"{name}" can't be used as a name
+"{name}" ad olarak kullanılamaz
+
+(and {n} more)
+(ve {n} tane daha)
+
+A page can't open files in other apps. The desktop app does
+Bir sayfa dosyaları başka uygulamalarda açamaz. Masaüstü uygulaması açar
+
+Add pictures…
+Fotoğraf ekle…
+
+Adding {name}…
+{name} ekleniyor…
+
+BridgeCraft can't clean this kind of file yet
+BridgeCraft bu tür dosyayı henüz temizleyemiyor
+
+BridgeCraft can't tell which way up this RAW photo was taken
+BridgeCraft bu RAW fotoğrafın hangi yönde çekildiğini anlayamıyor
+
+BridgeCraft couldn't start: {why}. Loading the page again may help.
+BridgeCraft başlatılamadı: {why}. Sayfayı yeniden yüklemek işe yarayabilir.
+
+BridgeCraft is made for a computer, with a mouse and keys. On a phone it works a little, but it is a tight fit.
+BridgeCraft, fare ve klavyeli bir bilgisayar için yapıldı. Telefonda biraz çalışır ama kullanımı dar gelir.
+
+BridgeCraft needs {what}, which this browser doesn't have or has turned off. A current Chrome, Edge, Firefox or Safari will do.
+BridgeCraft'ın {what} özelliğine ihtiyacı var; bu tarayıcıda yok ya da kapalı. Güncel bir Chrome, Edge, Firefox veya Safari yeterli.
+
+BridgeCraft stopped because of a mistake of ours, sorry. "Start over" opens it again.
+BridgeCraft bizim bir hatamız yüzünden durdu, özür dileriz. "Baştan başla" onu yeniden açar.
+
+BridgeCraft, in your browser
+Tarayıcınızda BridgeCraft
+
+BridgeCraft. It is drawn as one picture, which screen readers can't read yet.
+BridgeCraft. Tek bir resim olarak çizilmiştir; ekran okuyucular bunu henüz okuyamaz.
+
+Drop pictures to add them. They stay in this page.
+Eklemek için fotoğrafları buraya bırakın. Bu sayfada kalırlar.
+
+Fetching BridgeCraft…
+BridgeCraft getiriliyor…
+
+Get the desktop app
+Masaüstü uygulamasını edinin
+
+It is free and open source, for Mac, Windows and Linux.
+Ücretsiz ve açık kaynaklıdır; Mac, Windows ve Linux için.
+
+Not added: {why}
+Eklenmedi: {why}
+
+Not all names are back yet: {why}. Open this folder again to see what is left
+Tüm adlar henüz geri gelmedi: {why}. Kalanları görmek için bu klasörü yeniden açın
+
+Nothing was done: {why}
+Hiçbir şey yapılmadı: {why}
+
+Nothing was renamed: {why}
+Hiçbir şey yeniden adlandırılmadı: {why}
+
+Pictures added: {n}
+Eklenen fotoğraf: {n}
+
+Sample photos, kept in this page only. Nothing is uploaded, and closing or reloading the page starts over.
+Örnek fotoğraflar yalnızca bu sayfada tutulur. Hiçbir şey yüklenmez; sayfayı kapatmak veya yeniden yüklemek her şeyi baştan başlatır.
+
+Something went wrong: {why}
+Bir şeyler ters gitti: {why}
+
+Start over
+Baştan başla
+
+Starting…
+Başlatılıyor…
+
+The folder changed meanwhile, so nothing was done. Look at the list again
+Klasör bu arada değişti, bu yüzden hiçbir şey yapılmadı. Listeye yeniden bakın
+
+The new version couldn't be put in place: {why}
+Yeni sürüm yerine konamadı: {why}
+
+The relay can't be reached: {why}
+Aktarma sunucusuna ulaşılamıyor: {why}
+
+The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back
+Yeniden adlandırma yarıda kaldı: {why}. Bazı dosyaların adı yeni olabilir. Klasör yeniden açılabildiğinde BridgeCraft eski adları geri koymayı önerir
+
+The rename stopped halfway: {why}. {files}. Open this folder again to see what can be put back
+Yeniden adlandırma yarıda kaldı: {why}. {files}. Nelerin geri konabileceğini görmek için bu klasörü yeniden açın
+
+The room is full
+Yer doldu
+
+There isn't enough room on this disk
+Bu diskte yeterli yer yok
+
+This page is for trying BridgeCraft out. The app on your computer is the same, and it also:
+Bu sayfa BridgeCraft'ı denemek içindir. Bilgisayarınızdaki uygulama aynıdır ve ayrıca şunları yapar:
+
+Trial.
+Deneme.
+
+Try it anyway
+Yine de dene
+
+Version {version} didn't start, and the one before it couldn't be put back from {folder}: {why}
+{version} sürümü başlamadı ve önceki sürüm {folder} içinden geri konamadı: {why}
+
+Version {version} didn't start, so the one you have stays
+{version} sürümü başlamadı, bu yüzden elinizdeki kalıyor
+
+What the desktop app adds
+Masaüstü uygulaması neler ekliyor
+
+Windows couldn't open it
+Windows açamadı
+
+XMP is not UTF-8
+XMP, UTF-8 değil
+
+a color profile
+bir renk profili
+
+a file has an odd name
+bir dosyanın adı tuhaf
+
+a file name is not readable text
+bir dosya adı okunabilir metin değil
+
+a file with that name just appeared there
+bu ada sahip bir dosya orada az önce belirdi
+
+a file's name is wrong
+bir dosyanın adı yanlış
+
+a number is wrong
+bir sayı yanlış
+
+a program is missing
+bir program eksik
+
+a rating is -1 to 5
+derecelendirme -1 ile 5 arasındadır
+
+action program
+hareket programı
+
+always on
+her zaman açık
+
+an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose "Put the old names back" first
+bu klasördeki önceki bir yeniden adlandırma yarıda kesildi. Önce klasörü BridgeCraft'ta açıp "Eski adları geri koy"u seçin
+
+an opening brace has no closing one
+açılan bir küme parantezinin kapanışı yok
+
+another app just changed this file
+başka bir uygulama bu dosyayı az önce değiştirdi
+
+another copy of BridgeCraft is doing that now
+BridgeCraft'ın başka bir penceresi şu anda bunu yapıyor
+
+another copy of BridgeCraft is using the library
+BridgeCraft'ın başka bir penceresi kitaplığı kullanıyor
+
+another rename is still going on in this folder
+bu klasörde başka bir yeniden adlandırma hâlâ sürüyor
+
+another user of this computer began to update BridgeCraft. When they open it once more, that is finished
+bu bilgisayarın başka bir kullanıcısı BridgeCraft'ı güncellemeye başladı. BridgeCraft'ı bir kez daha açtığında güncelleme tamamlanır
+
+another version was put in its place since this window opened. Close it and open BridgeCraft again
+bu pencere açıldığından beri yerine başka bir sürüm kondu. Pencereyi kapatıp BridgeCraft'ı yeniden açın
+
+aperture priority
+diyafram öncelikli
+
+automatic
+otomatik
+
+average
+ortalama
+
+can't tell if its light came back
+ışığının geri gelip gelmediği anlaşılamıyor
+
+center-weighted average
+merkez ağırlıklı ortalama
+
+close other windows of BridgeCraft first ({why})
+önce BridgeCraft'ın diğer pencerelerini kapatın ({why})
+
+color profile “{name}”
+“{name}” renk profili
+
+couldn't note the old names first: {why}
+eski adlar önce not edilemedi: {why}
+
+creative program
+yaratıcı program
+
+damaged JPEG header
+hasarlı JPEG başlığı
+
+damaged PNG file
+hasarlı PNG dosyası
+
+damaged XMP in this PNG
+bu PNG'de hasarlı XMP
+
+fired
+çaktı
+
+has a street map, if you turn it on
+açarsanız bir sokak haritası var
+
+it can't be read
+okunamıyor
+
+it can't be read, or isn't what its name says
+okunamıyor ya da adının söylediği şey değil
+
+it can't be read. Folders can't be added here
+okunamıyor. Buraya klasör eklenemez
+
+it changed while it was copied
+kopyalanırken değişti
+
+it ends too soon
+çok erken bitiyor
+
+it has a file that doesn't belong there
+orada olmaması gereken bir dosya içeriyor
+
+it has a link or something else that isn't a file
+bir bağlantı ya da dosya olmayan başka bir şey içeriyor
+
+it has an odd version
+tuhaf bir sürümü var
+
+it has no name
+adı yok
+
+it has too many files
+çok fazla dosya içeriyor
+
+it hung up
+bağlantıyı kapattı
+
+it hung up ({why})
+bağlantıyı kapattı ({why})
+
+it is a damaged JPEG
+hasarlı bir JPEG
+
+it is a damaged PNG
+hasarlı bir PNG
+
+it is a link, and what it leads to isn't there
+bir bağlantı ve gösterdiği yer yok
+
+it is an unusual JPEG, and BridgeCraft can't tell what is in it
+alışılmadık bir JPEG ve BridgeCraft içinde ne olduğunu anlayamıyor
+
+it is an unusual PNG, and BridgeCraft can't tell what is in it
+alışılmadık bir PNG ve BridgeCraft içinde ne olduğunu anlayamıyor
+
+it is for another app
+başka bir uygulama için
+
+it is neither color settings nor a profile
+ne renk ayarı ne de bir profil
+
+it is not an ordinary file
+sıradan bir dosya değil
+
+it is not readable text
+okunabilir metin değil
+
+it is older than one that was here before
+daha önce burada olandan daha eski
+
+it is online only, so it has to be downloaded first
+yalnızca çevrimiçi, bu yüzden önce indirilmesi gerekiyor
+
+it is too large to read safely
+güvenle okunamayacak kadar büyük
+
+it is too large to try here
+burada denenemeyecek kadar büyük
+
+it isn't a JPEG, whatever its name says
+adı ne derse desin bir JPEG değil
+
+it isn't a PNG, whatever its name says
+adı ne derse desin bir PNG değil
+
+it isn't signed by the makers of BridgeCraft
+BridgeCraft'ı yapanlar tarafından imzalanmamış
+
+it stopped answering
+yanıt vermeyi bıraktı
+
+its .BridgeSort is a link
+.BridgeSort'u bir bağlantı
+
+its .xmp file can't be used: {why}
+.xmp dosyası kullanılamıyor: {why}
+
+its .xmp file is online only, so it has to be downloaded first
+.xmp dosyası yalnızca çevrimiçi, bu yüzden önce indirilmesi gerekiyor
+
+its XMP has too many bytes to read safely
+XMP'si güvenle okunamayacak kadar çok bayt içeriyor
+
+its XMP is too large or too complicated to read safely
+XMP'si güvenle okunamayacak kadar büyük veya karmaşık
+
+its color profile is too large
+renk profili çok büyük
+
+its details are damaged, so it can't be rotated safely
+ayrıntıları hasarlı, bu yüzden güvenle döndürülemiyor
+
+its light came back
+ışığı geri geldi
+
+its light didn't come back
+ışığı geri gelmedi
+
+its order can't be read
+sırası okunamıyor
+
+its package has an odd size
+paketinin boyutu tuhaf
+
+its package has the wrong name
+paketinin adı yanlış
+
+landscape mode
+manzara modu
+
+lets an AI assistant help, if you allow it
+isterseniz bir yapay zekâ asistanının yardım etmesine izin verir
+
+malformed description
+bozuk açıklama
+
+manual
+manuel
+
+maybe in the camera's own notes
+belki kameranın kendi notlarında
+
+moves files to your real Trash or Recycle Bin
+dosyaları gerçek Çöp Sepeti'ne veya Geri Dönüşüm Kutusu'na taşır
+
+multi-spot
+çoklu nokta
+
+no address
+adres yok
+
+no flash
+flaş yok
+
+normal program
+normal program
+
+not a JPEG file
+JPEG dosyası değil
+
+not a PNG file
+PNG dosyası değil
+
+not defined
+tanımsız
+
+not fired
+çakmadı
+
+only JPEG, PNG, TIFF and RAW photos can be rotated
+yalnızca JPEG, PNG, TIFF ve RAW fotoğraflar döndürülebilir
+
+only files can be tagged
+yalnızca dosyalara işaret eklenebilir
+
+only {n} files can be added at once
+bir seferde yalnızca {n} dosya eklenebilir
+
+opening it took too long or went wrong
+açılması çok uzun sürdü ya da ters gitti
+
+opens files in PhotoCraft, LightCraft, EffectCraft, FilmCraft and Adobe's apps
+dosyaları PhotoCraft, LightCraft, EffectCraft, FilmCraft ve Adobe uygulamalarında açar
+
+other
+diğer
+
+partial
+kısmi
+
+portrait mode
+portre modu
+
+red-eye reduction
+kırmızı göz azaltma
+
+saved in the picture, but {name} still has the old tags: {why}
+fotoğrafa kaydedildi, ancak {name} hâlâ eski işaretlere sahip: {why}
+
+shows RAW, Photoshop and HEIC files, with the readers your computer has
+RAW, Photoshop ve HEIC dosyalarını bilgisayarınızdaki okuyucularla gösterir
+
+shows your own folders and drives, and saves stars, labels and keywords in the files themselves
+kendi klasörlerinizi ve sürücülerinizi gösterir; yıldızları, etiketleri ve anahtar sözcükleri dosyaların içine kaydeder
+
+shutter priority
+enstantane öncelikli
+
+something went wrong ({why})
+bir şeyler ters gitti ({why})
+
+spot
+nokta
+
+that isn't a file name
+bu bir dosya adı değil
+
+the change would break its XMP: {why}
+değişiklik XMP'sini bozardı: {why}
+
+the download has the wrong size
+indirilen dosyanın boyutu yanlış
+
+the download isn't signed by the makers of BridgeCraft
+indirilen dosya BridgeCraft'ı yapanlar tarafından imzalanmamış
+
+the file is locked
+dosya kilitli
+
+the package is damaged: {why}
+paket hasarlı: {why}
+
+the part of BridgeCraft that opens files didn't start. "Start over" tries again
+BridgeCraft'ın dosyaları açan kısmı başlamadı. "Baştan başla" yeniden dener
+
+the picture can't be made small enough
+fotoğraf yeterince küçültülemiyor
+
+the server said {status}
+sunucu {status} dedi
+
+the whole picture
+tüm görüntü
+
+there are too many files in it
+içinde çok fazla dosya var
+
+this PNG has two XMP blocks
+bu PNG'de iki XMP bloğu var
+
+this PNG's XMP is compressed, which its specification doesn't allow
+bu PNG'nin XMP'si sıkıştırılmış, belirtimi buna izin vermiyor
+
+this XMP has no description block
+bu XMP'de açıklama bloğu yok
+
+this app isn't there any more
+bu uygulama artık yok
+
+this file is too large to rotate
+bu dosya döndürmek için çok büyük
+
+this photo's metadata block is full
+bu fotoğrafın üst veri bloğu dolu
+
+this picture's metadata block is full
+bu resmin üst veri bloğu dolu
+
+turned off
+kapalı
+
+two files would be named {name}
+iki dosyanın adı {name} olurdu
+
+unknown
+bilinmiyor
+
+unknown token {token}
+bilinmeyen belirteç {token}
+
+{app} is open already, and only takes files when it starts. Close {app} and try again, or drag the files into it
+{app} zaten açık ve dosyaları yalnızca başlarken alıyor. {app} uygulamasını kapatıp yeniden deneyin ya da dosyaları içine sürükleyin
+
+{name} already exists
+{name} zaten var
+
+{name} already exists with other tags
+{name} zaten başka işaretlerle var
+
+{name} is a drive and can't be renamed here
+{name} bir sürücü ve burada yeniden adlandırılamaz
+
+{name} is damaged: {why}
+{name} hasarlı: {why}
+
+{name} isn't there any more
+{name} artık yok
+
+{name} would share its tags with {other}: RAW photos with the same name use one tag file
+{name}, işaretlerini {other} ile paylaşırdı: aynı ada sahip RAW fotoğraflar tek bir işaret dosyası kullanır
+
+{name}: it changed since
+{name}: o zamandan beri değişti
+
+{name}: it is a drive
+{name}: bir sürücü
+
+{name}: it is a link
+{name}: bir bağlantı
+
+{name}: it isn't there any more
+{name}: artık yok
+
+{name}: its tags are in {other}, which is a link
+{name}: işaretleri bir bağlantı olan {other} içinde
+
+{name}: there is a drive in this folder. Eject it first
+{name}: bu klasörde bir sürücü var. Önce çıkarın
+
+{name}: {other} is there and has other tags
+{name}: {other} orada ve başka işaretlere sahip
+
+{n} files have another name than before
+{n} dosyanın adı eskisinden farklı | {n} dosyanın adı eskisinden farklı
+
+{n} frames that move. Some apps show only the first
+{n} hareketli kare. Bazı uygulamalar yalnızca ilkini gösterir | {n} hareketli kare. Bazı uygulamalar yalnızca ilkini gösterir
+
+{other} already exists and would give {name} its tags
+{other} zaten var ve {name} dosyasına işaretlerini verirdi

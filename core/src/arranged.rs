@@ -5,6 +5,7 @@
 //! file: its name, and right behind it when the file was made, as in `a.jpg20180923184225`.
 //! They also found that Bridge goes by the name, and shows the order with another time as well.
 //! So we don't write one down: whoever gets the folder would learn it.
+use crate::words::t;
 use crate::disk as fs;
 use crate::entry::{natural, Entry, Kind};
 use crate::rename::Step;
@@ -24,7 +25,7 @@ pub fn read(dir: &Path) -> Option<Vec<PathBuf>> { names(&dir.join(NAME)).ok().ma
 
 fn names(file: &Path) -> io::Result<Vec<String>> {
     let text = files::text(file, MOST_BYTES)?;
-    let damaged = || io::Error::new(io::ErrorKind::InvalidData, "its order can't be read");
+    let damaged = || io::Error::new(io::ErrorKind::InvalidData, t("its order can't be read"));
     // As with XMP: more than this is no list of files, and would take long.
     const MOST_NAMES: usize = 500_000;
     if text.matches('<').take(MOST_NAMES + 1).count() > MOST_NAMES { return Err(damaged()) }
@@ -50,7 +51,7 @@ pub fn save(dir: &Path, order: &[PathBuf]) -> io::Result<()> {
     out += "</files>\n</dirinfo>\n";
     let file = dir.join(NAME);
     // In a shared folder it could lead to a file of someone else's choice.
-    if fs::is_symlink(&file) { return Err(io::Error::other("its .BridgeSort is a link")) }
+    if fs::is_symlink(&file) { return Err(io::Error::other(t("its .BridgeSort is a link"))) }
     // An order from Bridge that can't be read, or isn't on this computer, isn't ours to replace.
     if !fs::there_is(&file) { attributes::make_hidden(&file)? } else if files::about(&file)?.0.len() > 0 { names(&file)?; }
     fsutil::replace(&file, out.as_bytes())

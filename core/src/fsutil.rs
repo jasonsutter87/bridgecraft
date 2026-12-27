@@ -1,4 +1,5 @@
 //! Safe file replacement: a reader sees the old bytes or the new ones, never half.
+use crate::words::t;
 use crate::{attributes, background, disk as fs, files};
 use crate::entry::{stamp, Stamp};
 use crate::disk::{File, OpenOptions};
@@ -140,7 +141,7 @@ pub fn replace_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
 /// Replaces a file only if it is still as it was when it was read, so what
 /// another app saved in between isn't lost. `None` means there was no file.
 pub fn replace_unchanged(path: &Path, bytes: &[u8], was: Option<Stamp>) -> io::Result<()> {
-    let changed = || io::Error::new(io::ErrorKind::ResourceBusy, "another app just changed this file");
+    let changed = || io::Error::new(io::ErrorKind::ResourceBusy, t("another app just changed this file"));
     save(path, bytes, false, |tmp, target| {
         if was.is_none() {
             return rename_new(tmp, target).map_err(|e| if e.kind() == io::ErrorKind::AlreadyExists { changed() } else { e });
@@ -155,14 +156,14 @@ pub fn replace_unchanged(path: &Path, bytes: &[u8], was: Option<Stamp>) -> io::R
 /// Writes the new file beside the old one, then `finish` puts it in place.
 fn save(path: &Path, bytes: &[u8], private: bool, finish: impl FnOnce(&Path, &Path) -> io::Result<()>) -> io::Result<()> {
     if fs::is_symlink(path) && !fs::there_is(path) {
-        return Err(io::Error::new(io::ErrorKind::NotFound, "it is a link, and what it leads to isn't there"));
+        return Err(io::Error::new(io::ErrorKind::NotFound, t("it is a link, and what it leads to isn't there")));
     }
     // Follow symlinks, so the link survives and its target is updated.
     let target = if fs::there_is(path) { fs::canonicalize(path)? } else { path.to_path_buf() };
-    if files::is_online_only(&target) { return Err(io::Error::other(files::ONLINE_ONLY)) }
+    if files::is_online_only(&target) { return Err(io::Error::other(files::online_only())) }
     let old = fs::metadata(&target).ok();
     if old.as_ref().is_some_and(|m| m.permissions().readonly()) {
-        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "the file is locked"));
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, t("the file is locked")));
     }
     let tmp = temp_beside(&target);
     let result = write_new(&tmp, bytes, &target, old.as_ref(), private).and_then(|_| finish(&tmp, &target));

@@ -2,6 +2,8 @@
 //! each language has a list in app/lang that gives its own for them. What a list lacks shows in English.
 //!
 //! What is saved in photos, and the names that a rename makes, never go through here.
+pub use bridgecraft_core::words::fill;
+use bridgecraft_core::words::{speak_with, Speaker};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -40,7 +42,11 @@ mod now {
 }
 pub fn now() -> &'static Language { &ALL[now::get()] }
 /// Changes what is drawn from the next frame on.
-pub fn set(l: &Language) { now::set(ALL.iter().position(|a| a.code == l.code).unwrap_or(0)) }
+pub fn set(l: &Language) {
+    // What the core says goes through here too.
+    speak_with(Speaker { words: t, count: tn });
+    now::set(ALL.iter().position(|a| a.code == l.code).unwrap_or(0))
+}
 
 type List = HashMap<&'static str, &'static str>;
 fn list() -> &'static List {
@@ -56,23 +62,6 @@ fn read(list: &'static str) -> impl Iterator<Item = (&'static str, &'static str)
 
 /// These words in the language of the app.
 pub fn t(english: &'static str) -> &'static str { list().get(english).copied().unwrap_or(english) }
-
-/// `t` for words with something in them: `tr!("Take {name} out of this menu", name)`. The names stay
-/// in braces, because languages put them in another order.
-#[macro_export]
-macro_rules! tr { ($english:literal, $($name:ident $(= $value:expr)?),+ $(,)?) => { $crate::lang::fill($crate::lang::t($english), &[$((stringify!($name), &$crate::tr!(@ $name $($value)?).to_string())),+]) };
-    (@ $name:ident $value:expr) => { $value }; (@ $name:ident) => { $name } }
-/// Goes through the words once, so that braces in what is put in, such as a file's name, are left alone.
-pub fn fill(words: &str, with: &[(&str, &str)]) -> String {
-    let (mut out, mut rest) = (String::with_capacity(words.len() + 16), words);
-    while let Some((before, after)) = rest.split_once('{') {
-        out.push_str(before);
-        let Some((name, after)) = after.split_once('}') else { out.push('{'); rest = after; continue };
-        match with.iter().find(|w| w.0 == name) { Some(w) => out.push_str(w.1), None => { out.push('{'); out.push_str(name); out.push('}') } }
-        rest = after;
-    }
-    out + rest
-}
 
 /// Between the forms of a word for different numbers.
 pub const FORMS: &str = " | ";
@@ -132,17 +121,25 @@ mod tests {
         fn sources(d: &Path, out: &mut Vec<PathBuf>) {
             for p in std::fs::read_dir(d).unwrap().map(|e| e.unwrap().path()) {
                 if p.is_dir() { if !p.ends_with("tests") { sources(&p, out) } }
-                else if p.extension().is_some_and(|e| e == "rs") && !p.ends_with("lang.rs") && !p.ends_with("shot.rs") { out.push(p) }
+                else if p.extension().is_some_and(|e| e == "rs") && !["lang.rs", "shot.rs", "words.rs", "tests.rs"].iter().any(|n| p.ends_with(n)) { out.push(p) }
             }
         }
-        let mut all = vec![];
-        sources(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut all);
-        all.iter().flat_map(|p| words_in(&std::fs::read_to_string(p).unwrap())).collect()
+        let (mut all, top) = (vec![], Path::new(env!("CARGO_MANIFEST_DIR")).join(".."));
+        for part in ["app", "core", "room"] { sources(&top.join(part).join("src"), &mut all) }
+        let read = |p: &Path| std::fs::read_to_string(p).unwrap();
+        all.iter().flat_map(|p| words_in(&read(p))).chain(words_of_page(&read(&top.join("web/page/index.html")))).chain(words_in(&read(&top.join("web/page/app.js")))).collect()
+    }
+    /// What stands between the tags, and the names for screen readers.
+    fn words_of_page(html: &str) -> Vec<String> {
+        let shown = html.split("<noscript>").next().unwrap();
+        let between = shown.split('>').skip(1).filter_map(|p| p.split_once('<')).map(|p| p.0);
+        let named = shown.split("aria-label=\"").skip(1).filter_map(|p| p.split_once('"')).map(|p| p.0);
+        between.chain(named).map(str::trim).filter(|w| !w.is_empty() && *w != "BridgeCraft").map(str::to_owned).collect()
     }
     fn words_in(code: &str) -> Vec<String> {
         let code = code.split("#[cfg(test)]\nmod tests").next().unwrap();
         let mut out = vec![];
-        for (start, all) in [("t(\"", 1), ("tr!(\"", 1), ("tn(\"", 2)] {
+        for (start, all) in [("t(\"", 1), ("t('", 1), ("tr!(\"", 1), ("tn(\"", 2)] {
             for (at, _) in code.match_indices(start) {
                 if code[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_' || c == '.') { continue }
                 let mut rest = &code[at + start.len() - 1..];
@@ -156,9 +153,9 @@ mod tests {
     }
     /// The text that starts here, and what comes after it.
     fn literal(code: &str) -> (String, &str) {
-        let (mut out, mut chars) = (String::new(), code.char_indices().skip(1));
+        let (mut out, mut chars, end) = (String::new(), code.char_indices().skip(1), code.chars().next().unwrap());
         while let Some((i, c)) = chars.next() {
-            match c { '"' => return (out, &code[i + 1..]), '\\' => match chars.next() { Some((_, 'n')) => out.push('\n'), Some((_, c)) => out.push(c), None => break }, c => out.push(c) }
+            match c { _ if c == end => return (out, &code[i + 1..]), '\\' => match chars.next() { Some((_, 'n')) => out.push('\n'), Some((_, c)) => out.push(c), None => break }, c => out.push(c) }
         }
         panic!("a text without an end: {code:.60}")
     }
@@ -184,6 +181,8 @@ mod tests {
                 if english.ends_with('…') != own.ends_with('…') { wrong.push(format!("{}: … says that it asks something first: {own}", l.code)) }
             }
         }
+        // All that is missing, for whoever translates.
+        if let Ok(to) = std::env::var("BRIDGECRAFT_MISSING_WORDS") { std::fs::write(to, wrong.join("\n")).unwrap() }
         assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong[..wrong.len().min(60)].join("\n"));
     }
 
@@ -210,6 +209,22 @@ mod tests {
     fn what_is_put_in_is_left_alone() {
         assert_eq!(fill("{b} and {a}", &[("a", "{b}"), ("b", "1")]), "1 and {b}");
         assert_eq!(fill("50 { {x} }", &[("a", "1")]), "50 { {x} }");
+    }
+
+    #[test]
+    fn what_the_core_says_is_translated_too() {
+        let gone = std::env::temp_dir().join("nothing is here.jpg");
+        // Somewhere else, or there would be nothing to do.
+        let to = tempfile::tempdir().unwrap();
+        let said = || {
+            use bridgecraft_core::moving::{carry_out, plan};
+            carry_out(plan(std::slice::from_ref(&gone), to.path()), false, false, &Default::default(), &Default::default()).problems
+        };
+        set(&ALL[0]);
+        assert_eq!(said(), ["nothing is here.jpg: it isn't there any more"]);
+        set(ALL.iter().find(|l| l.code == "de").unwrap());
+        assert_eq!(said(), ["nothing is here.jpg: es ist nicht mehr da"]);
+        assert!(bridgecraft_core::words::tn("{n} files have another name than before", "{n} files have another name than before", 2).starts_with("2 Dateien"));
     }
 
     #[test]

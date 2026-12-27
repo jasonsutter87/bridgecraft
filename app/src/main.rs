@@ -23,6 +23,7 @@ mod fonts;
 mod history;
 mod info;
 mod lang;
+pub(crate) use bridgecraft_core::tr;
 mod listing;
 #[cfg(target_os = "macos")]
 mod mac_menu;

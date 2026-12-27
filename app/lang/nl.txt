@@ -2087,3 +2087,553 @@ De oude terugzetten
 
 Nothing is copied until you click. What is replaced is kept, so you can put it back.
 Er wordt niets gekopieerd tot je klikt. Wat wordt vervangen, blijft bewaard, zodat je het kunt terugzetten.
+
+# Messages from inside, and the page around the browser version
+"{name}" already exists
+"{name}" bestaat al
+
+"{name}" can't be used as a name
+"{name}" kan niet als naam worden gebruikt
+
+(and {n} more)
+(en nog {n})
+
+A page can't open files in other apps. The desktop app does
+Een pagina kan geen bestanden in andere apps openen. De desktop-app wel
+
+Add pictures…
+Foto's toevoegen…
+
+Adding {name}…
+{name} wordt toegevoegd…
+
+BridgeCraft can't clean this kind of file yet
+BridgeCraft kan dit soort bestand nog niet opschonen
+
+BridgeCraft can't tell which way up this RAW photo was taken
+BridgeCraft kan niet zien hoe deze RAW-foto is gemaakt, welke kant boven was
+
+BridgeCraft couldn't start: {why}. Loading the page again may help.
+BridgeCraft kon niet starten: {why}. De pagina opnieuw laden kan helpen.
+
+BridgeCraft is made for a computer, with a mouse and keys. On a phone it works a little, but it is a tight fit.
+BridgeCraft is gemaakt voor een computer, met muis en toetsen. Op een telefoon werkt het een beetje, maar het is krap.
+
+BridgeCraft needs {what}, which this browser doesn't have or has turned off. A current Chrome, Edge, Firefox or Safari will do.
+BridgeCraft heeft {what} nodig, en die heeft deze browser niet of staat uit. Een actuele versie van Chrome, Edge, Firefox of Safari volstaat.
+
+BridgeCraft stopped because of a mistake of ours, sorry. "Start over" opens it again.
+BridgeCraft is gestopt door een fout van ons, sorry. Met "Opnieuw beginnen" gaat het weer open.
+
+BridgeCraft, in your browser
+BridgeCraft in je browser
+
+BridgeCraft. It is drawn as one picture, which screen readers can't read yet.
+BridgeCraft. Het is als één afbeelding getekend, die schermlezers nog niet kunnen lezen.
+
+Drop pictures to add them. They stay in this page.
+Zet foto's hier neer om ze toe te voegen. Ze blijven op deze pagina.
+
+Fetching BridgeCraft…
+BridgeCraft wordt opgehaald…
+
+Get the desktop app
+De desktop-app downloaden
+
+It is free and open source, for Mac, Windows and Linux.
+Hij is gratis en open source, voor Mac, Windows en Linux.
+
+Not added: {why}
+Niet toegevoegd: {why}
+
+Not all names are back yet: {why}. Open this folder again to see what is left
+Nog niet alle namen zijn terug: {why}. Open deze map opnieuw om te zien wat er nog over is
+
+Nothing was done: {why}
+Er is niets gedaan: {why}
+
+Nothing was renamed: {why}
+Er is niets hernoemd: {why}
+
+Pictures added: {n}
+Foto's toegevoegd: {n}
+
+Sample photos, kept in this page only. Nothing is uploaded, and closing or reloading the page starts over.
+Voorbeeldfoto's, alleen op deze pagina bewaard. Er wordt niets geüpload, en als je de pagina sluit of opnieuw laadt, begint alles opnieuw.
+
+Something went wrong: {why}
+Er ging iets mis: {why}
+
+Start over
+Opnieuw beginnen
+
+Starting…
+Starten…
+
+The folder changed meanwhile, so nothing was done. Look at the list again
+De map is ondertussen veranderd, dus er is niets gedaan. Kijk nog eens naar de lijst
+
+The new version couldn't be put in place: {why}
+De nieuwe versie kon niet op haar plaats worden gezet: {why}
+
+The relay can't be reached: {why}
+De relay is niet bereikbaar: {why}
+
+The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back
+Het hernoemen is halverwege gestopt: {why}. Sommige bestanden hebben misschien een nieuwe naam. Zodra de map weer kan worden geopend, biedt BridgeCraft aan de oude namen terug te zetten
+
+The rename stopped halfway: {why}. {files}. Open this folder again to see what can be put back
+Het hernoemen is halverwege gestopt: {why}. {files}. Open deze map opnieuw om te zien wat er kan worden teruggezet
+
+The room is full
+De ruimte is vol
+
+There isn't enough room on this disk
+Er is niet genoeg ruimte op deze schijf
+
+This page is for trying BridgeCraft out. The app on your computer is the same, and it also:
+Deze pagina is om BridgeCraft uit te proberen. De app op je computer is dezelfde, en kan daarnaast:
+
+Trial.
+Proefversie.
+
+Try it anyway
+Toch proberen
+
+Version {version} didn't start, and the one before it couldn't be put back from {folder}: {why}
+Versie {version} is niet gestart, en de vorige kon niet worden teruggezet vanuit {folder}: {why}
+
+Version {version} didn't start, so the one you have stays
+Versie {version} is niet gestart, dus de huidige blijft
+
+What the desktop app adds
+Wat de desktop-app erbij doet
+
+Windows couldn't open it
+Windows kon het niet openen
+
+XMP is not UTF-8
+XMP is geen UTF-8
+
+a color profile
+een kleurprofiel
+
+a file has an odd name
+een bestand heeft een vreemde naam
+
+a file name is not readable text
+een bestandsnaam is geen leesbare tekst
+
+a file with that name just appeared there
+een bestand met die naam is daar net verschenen
+
+a file's name is wrong
+de naam van een bestand klopt niet
+
+a number is wrong
+een getal klopt niet
+
+a program is missing
+een programma ontbreekt
+
+a rating is -1 to 5
+een waardering loopt van -1 tot 5
+
+action program
+actieprogramma
+
+always on
+altijd aan
+
+an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose "Put the old names back" first
+een eerdere hernoeming in deze map is afgebroken. Open de map in BridgeCraft en kies eerst "De oude namen terugzetten"
+
+an opening brace has no closing one
+een openingsaccolade heeft geen sluitende
+
+another app just changed this file
+een andere app heeft dit bestand zojuist gewijzigd
+
+another copy of BridgeCraft is doing that now
+een ander exemplaar van BridgeCraft is daar nu mee bezig
+
+another copy of BridgeCraft is using the library
+een ander exemplaar van BridgeCraft gebruikt de bibliotheek
+
+another rename is still going on in this folder
+in deze map is nog een andere hernoeming bezig
+
+another user of this computer began to update BridgeCraft. When they open it once more, that is finished
+een andere gebruiker van deze computer is begonnen BridgeCraft bij te werken. Zodra die het nog eens opent, is dat klaar
+
+another version was put in its place since this window opened. Close it and open BridgeCraft again
+sinds dit venster openging is er een andere versie voor in de plaats gekomen. Sluit het en open BridgeCraft opnieuw
+
+aperture priority
+diafragmavoorkeuze
+
+automatic
+automatisch
+
+average
+gemiddeld
+
+can't tell if its light came back
+kan niet zien of het licht terugkwam
+
+center-weighted average
+centrumgericht gemiddeld
+
+close other windows of BridgeCraft first ({why})
+sluit eerst andere vensters van BridgeCraft ({why})
+
+color profile “{name}”
+kleurprofiel “{name}”
+
+couldn't note the old names first: {why}
+de oude namen konden niet eerst worden genoteerd: {why}
+
+creative program
+creatief programma
+
+damaged JPEG header
+beschadigde JPEG-header
+
+damaged PNG file
+beschadigd PNG-bestand
+
+damaged XMP in this PNG
+beschadigde XMP in deze PNG
+
+fired
+afgegaan
+
+has a street map, if you turn it on
+heeft een stratenkaart, als je die aanzet
+
+it can't be read
+het is niet te lezen
+
+it can't be read, or isn't what its name says
+het is niet te lezen, of het is niet wat de naam zegt
+
+it can't be read. Folders can't be added here
+het is niet te lezen. Mappen kunnen hier niet worden toegevoegd
+
+it changed while it was copied
+het is veranderd tijdens het kopiëren
+
+it ends too soon
+het eindigt te vroeg
+
+it has a file that doesn't belong there
+het bevat een bestand dat daar niet hoort
+
+it has a link or something else that isn't a file
+het bevat een link of iets anders dat geen bestand is
+
+it has an odd version
+het heeft een vreemde versie
+
+it has no name
+het heeft geen naam
+
+it has too many files
+het bevat te veel bestanden
+
+it hung up
+de verbinding is verbroken
+
+it hung up ({why})
+de verbinding is verbroken ({why})
+
+it is a damaged JPEG
+het is een beschadigde JPEG
+
+it is a damaged PNG
+het is een beschadigde PNG
+
+it is a link, and what it leads to isn't there
+het is een link, en wat erachter zit is er niet
+
+it is an unusual JPEG, and BridgeCraft can't tell what is in it
+het is een ongewone JPEG, en BridgeCraft kan niet zien wat erin zit
+
+it is an unusual PNG, and BridgeCraft can't tell what is in it
+het is een ongewone PNG, en BridgeCraft kan niet zien wat erin zit
+
+it is for another app
+het hoort bij een andere app
+
+it is neither color settings nor a profile
+het zijn geen kleurinstellingen en ook geen profiel
+
+it is not an ordinary file
+het is geen gewoon bestand
+
+it is not readable text
+het is geen leesbare tekst
+
+it is older than one that was here before
+het is ouder dan een eerdere die hier stond
+
+it is online only, so it has to be downloaded first
+het staat alleen online, dus het moet eerst worden gedownload
+
+it is too large to read safely
+het is te groot om veilig te lezen
+
+it is too large to try here
+het is te groot om het hier te proberen
+
+it isn't a JPEG, whatever its name says
+het is geen JPEG, wat de naam ook zegt
+
+it isn't a PNG, whatever its name says
+het is geen PNG, wat de naam ook zegt
+
+it isn't signed by the makers of BridgeCraft
+het is niet ondertekend door de makers van BridgeCraft
+
+it stopped answering
+het antwoordt niet meer
+
+its .BridgeSort is a link
+de .BridgeSort ervan is een link
+
+its .xmp file can't be used: {why}
+het .xmp-bestand ervan is onbruikbaar: {why}
+
+its .xmp file is online only, so it has to be downloaded first
+het .xmp-bestand ervan staat alleen online, dus het moet eerst worden gedownload
+
+its XMP has too many bytes to read safely
+de XMP ervan heeft te veel bytes om veilig te lezen
+
+its XMP is too large or too complicated to read safely
+de XMP ervan is te groot of te ingewikkeld om veilig te lezen
+
+its color profile is too large
+het kleurprofiel ervan is te groot
+
+its details are damaged, so it can't be rotated safely
+de details ervan zijn beschadigd, dus het kan niet veilig worden gedraaid
+
+its light came back
+het licht kwam terug
+
+its light didn't come back
+het licht kwam niet terug
+
+its order can't be read
+de volgorde ervan is niet te lezen
+
+its package has an odd size
+het pakket heeft een vreemde grootte
+
+its package has the wrong name
+het pakket heeft de verkeerde naam
+
+landscape mode
+landschapsmodus
+
+lets an AI assistant help, if you allow it
+laat een AI-assistent meehelpen, als je dat toestaat
+
+malformed description
+onjuiste beschrijving
+
+manual
+handmatig
+
+maybe in the camera's own notes
+misschien in de eigen notities van de camera
+
+moves files to your real Trash or Recycle Bin
+verplaatst bestanden naar je echte Prullenmand
+
+multi-spot
+multispot
+
+no address
+geen adres
+
+no flash
+geen flits
+
+normal program
+normaal programma
+
+not a JPEG file
+geen JPEG-bestand
+
+not a PNG file
+geen PNG-bestand
+
+not defined
+niet gedefinieerd
+
+not fired
+niet afgegaan
+
+only JPEG, PNG, TIFF and RAW photos can be rotated
+alleen JPEG-, PNG-, TIFF- en RAW-foto's kunnen worden gedraaid
+
+only files can be tagged
+alleen bestanden kunnen tags krijgen
+
+only {n} files can be added at once
+er kunnen maar {n} bestanden tegelijk worden toegevoegd
+
+opening it took too long or went wrong
+het openen duurde te lang of ging mis
+
+opens files in PhotoCraft, LightCraft, EffectCraft, FilmCraft and Adobe's apps
+opent bestanden in PhotoCraft, LightCraft, EffectCraft, FilmCraft en de apps van Adobe
+
+other
+overig
+
+partial
+gedeeltelijk
+
+portrait mode
+portretmodus
+
+red-eye reduction
+rode-ogenreductie
+
+saved in the picture, but {name} still has the old tags: {why}
+in de foto bewaard, maar {name} heeft nog de oude tags: {why}
+
+shows RAW, Photoshop and HEIC files, with the readers your computer has
+toont RAW-, Photoshop- en HEIC-bestanden, met de lezers die je computer heeft
+
+shows your own folders and drives, and saves stars, labels and keywords in the files themselves
+toont je eigen mappen en schijven en bewaart sterren, labels en trefwoorden in de bestanden zelf
+
+shutter priority
+sluitertijdvoorkeuze
+
+something went wrong ({why})
+er ging iets mis ({why})
+
+spot
+puntmeting
+
+that isn't a file name
+dat is geen bestandsnaam
+
+the change would break its XMP: {why}
+de wijziging zou de XMP ervan kapotmaken: {why}
+
+the download has the wrong size
+de download heeft de verkeerde grootte
+
+the download isn't signed by the makers of BridgeCraft
+de download is niet ondertekend door de makers van BridgeCraft
+
+the file is locked
+het bestand is vergrendeld
+
+the package is damaged: {why}
+het pakket is beschadigd: {why}
+
+the part of BridgeCraft that opens files didn't start. "Start over" tries again
+het deel van BridgeCraft dat bestanden opent is niet gestart. "Opnieuw beginnen" probeert het nog eens
+
+the picture can't be made small enough
+de afbeelding kan niet klein genoeg worden gemaakt
+
+the server said {status}
+de server meldde {status}
+
+the whole picture
+het hele beeld
+
+there are too many files in it
+er zitten te veel bestanden in
+
+this PNG has two XMP blocks
+deze PNG heeft twee XMP-blokken
+
+this PNG's XMP is compressed, which its specification doesn't allow
+de XMP van deze PNG is gecomprimeerd, wat de specificatie niet toestaat
+
+this XMP has no description block
+deze XMP heeft geen beschrijvingsblok
+
+this app isn't there any more
+deze app bestaat niet meer
+
+this file is too large to rotate
+dit bestand is te groot om te draaien
+
+this photo's metadata block is full
+het metadatablok van deze foto is vol
+
+this picture's metadata block is full
+het metadatablok van deze afbeelding is vol
+
+turned off
+uitgezet
+
+two files would be named {name}
+twee bestanden zouden {name} heten
+
+unknown
+onbekend
+
+unknown token {token}
+onbekend token {token}
+
+{app} is open already, and only takes files when it starts. Close {app} and try again, or drag the files into it
+{app} is al open en neemt alleen bestanden aan bij het starten. Sluit {app} en probeer het opnieuw, of sleep de bestanden erheen
+
+{name} already exists
+{name} bestaat al
+
+{name} already exists with other tags
+{name} bestaat al met andere tags
+
+{name} is a drive and can't be renamed here
+{name} is een schijf en kan hier niet worden hernoemd
+
+{name} is damaged: {why}
+{name} is beschadigd: {why}
+
+{name} isn't there any more
+{name} is er niet meer
+
+{name} would share its tags with {other}: RAW photos with the same name use one tag file
+{name} zou zijn tags delen met {other}: RAW-foto's met dezelfde naam gebruiken één tagbestand
+
+{name}: it changed since
+{name}: het is sindsdien veranderd
+
+{name}: it is a drive
+{name}: het is een schijf
+
+{name}: it is a link
+{name}: het is een link
+
+{name}: it isn't there any more
+{name}: het is er niet meer
+
+{name}: its tags are in {other}, which is a link
+{name}: de tags ervan staan in {other}, en dat is een link
+
+{name}: there is a drive in this folder. Eject it first
+{name}: in deze map staat een schijf. Werp die eerst uit
+
+{name}: {other} is there and has other tags
+{name}: {other} is er en heeft andere tags
+
+{n} files have another name than before
+{n} bestand heeft een andere naam dan eerst | {n} bestanden hebben een andere naam dan eerst
+
+{n} frames that move. Some apps show only the first
+{n} frame die beweegt. Sommige apps tonen alleen de eerste | {n} frames die bewegen. Sommige apps tonen alleen de eerste
+
+{other} already exists and would give {name} its tags
+{other} bestaat al en zou {name} zijn tags geven

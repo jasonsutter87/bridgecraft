@@ -140,7 +140,7 @@ try {
   await step('adds pictures and refuses what is none', async () => {
     const bad = png(8, 8); bad.fill(255, 60);
     await page.setInputFiles('#files', [file('mine.png', png(300, 200)), file('<img src=x onerror=alert(1)>.png', png(20, 20)), file('huge.png', png(60_000, 60_000, 1)), file('bad.jpg', Buffer.from('not a picture')), file('notes.txt', Buffer.from('text'))]);
-    await until('the added pictures', /^Your pictures.*Added 2 pictures\. Not added: huge\.png.*and 2 more.* 2 items/);
+    await until('the added pictures', /^Your pictures.*Pictures added: 2\. Not added: huge\.png.*and 2 more.* 2 items/);
     assert.equal(await page.locator('img[src=x]').count(), 0);
   });
   await step('takes a dropped picture', async () => {
@@ -150,7 +150,7 @@ try {
       return data;
     }, [...png(40, 30)]);
     for (const event of ['dragenter', 'dragover', 'drop']) await page.dispatchEvent('#app', event, { dataTransfer: data });
-    await until('the dropped picture', /^Your pictures.*Added 1 picture.* 3 items/);
+    await until('the dropped picture', /^Your pictures.*Pictures added: 1.* 3 items/);
   });
   await step('goes on after a file that goes wrong', async () => {
     await page.evaluate(() => {
@@ -158,9 +158,9 @@ try {
       String.prototype.replace = function (...how) { if (String(this) === 'odd.png') throw new Error('on purpose'); return replace.apply(this, how); };
     });
     await page.setInputFiles('#files', [file('odd.png', png(8, 8)), file('fine.png', png(8, 8))]);
-    await until('the other file', /Added 1 picture\. Not added: odd\.png: something went wrong \(on purpose\).* 4 items/);
+    await until('the other file', /Pictures added: 1\. Not added: odd\.png: something went wrong \(on purpose\).* 4 items/);
     await page.setInputFiles('#files', [file('later.png', png(8, 8))]);
-    await until('a later file', /Added 1 picture\. 5 items/);
+    await until('a later file', /Pictures added: 1\. 5 items/);
   });
   await step('downloads a copy', async () => {
     await click(300, 250);
@@ -207,6 +207,18 @@ try {
       while (!wanted.test(now) && Date.now() < end) { await theirs.waitForTimeout(100); now = await shown(theirs); }
       if (process.env.SHOTS) await theirs.screenshot({ path: join(process.env.SHOTS, `${kind}-language-${locale}.png`) });
       assert.match(now, wanted, locale);
+      // The page around it too, with nothing left in English and nothing too wide.
+      await theirs.locator(`html[lang=${locale}]`).waitFor({ state: 'attached', timeout: 30_000 });
+      await theirs.locator('#more').click();
+      if (process.env.SHOTS) await theirs.screenshot({ path: join(process.env.SHOTS, `${kind}-page-${locale}.png`) });
+      const left = await theirs.evaluate(async () => {
+        const english = new DOMParser().parseFromString(await (await fetch('./')).text(), 'text/html');
+        const texts = root => [...root.querySelectorAll('header *, dialog *')].filter(e => !e.children.length && e.textContent.trim()).map(e => e.textContent.trim());
+        const same = new Set(texts(english));
+        return texts(document).filter(words => same.has(words));
+      });
+      assert.deepEqual(left, [], locale);
+      assert.ok(await theirs.evaluate(() => document.documentElement.scrollWidth <= innerWidth), locale);
       await theirs.close();
     }));
   });
@@ -217,7 +229,7 @@ try {
     await other.waitForTimeout(6000);
     assert.equal(workersAsked, 3, 'tried a few times and no more');
     await other.setInputFiles('#files', [file('mine.png', png(8, 8))]);
-    await other.locator('#drop', { hasText: 'Added 0 pictures. Not added: mine.png: the part of BridgeCraft that opens files didn\'t start' }).waitFor({ timeout: 5000 });
+    await other.locator('#drop', { hasText: 'Pictures added: 0. Not added: mine.png: the part of BridgeCraft that opens files didn\'t start' }).waitFor({ timeout: 5000 });
     assert.equal(workersAsked, 3);
     await other.close();
   });

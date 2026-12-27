@@ -1,4 +1,6 @@
 //! "Open in": finds installed Craft and Adobe apps and passes files to them.
+use crate::words::t;
+use crate::tr;
 use crate::entry::ext_of;
 #[cfg(unix)]
 use crate::entry::Kind;
@@ -183,11 +185,11 @@ pub fn droplet(path: &Path) -> Option<App> {
 pub fn open(app: &App, files: &[PathBuf]) -> Result<(), String> {
     if cfg!(target_os = "macos") {
         let at_start = takes_files_at_start(app);
-        if at_start && is_running(app) { return Err(format!("{0} is open already, and only takes files when it starts. Close {0} and try again, or drag the files into it", app.name)) }
+        if at_start && is_running(app) { return Err(tr!("{app} is open already, and only takes files when it starts. Close {app} and try again, or drag the files into it", app = app.name)) }
         return run(&mut mac_command(app, files, at_start))
     }
     if cfg!(not(windows)) && ext_of(&app.path) == "desktop" {
-        let e = desktop::read(&app.path).ok_or("this app isn't there any more")?;
+        let e = desktop::read(&app.path).ok_or(t("this app isn't there any more"))?;
         return e.commands(&app.path, files).iter().try_for_each(|c| start(Command::new(&c[0]).args(&c[1..])));
     }
     start(Command::new(&app.path).args(files))
@@ -305,7 +307,7 @@ mod system {
         match told.recv_timeout(PATIENCE) {
             Ok(done) => done,
             Err(RecvTimeoutError::Timeout) => Ok(()),
-            Err(RecvTimeoutError::Disconnected) => Err("Windows couldn't open it".into()),
+            Err(RecvTimeoutError::Disconnected) => Err(t("Windows couldn't open it").into()),
         }
     }
 
@@ -346,7 +348,7 @@ mod system {
 #[cfg(target_arch = "wasm32")]
 mod system {
     use super::*;
-    pub fn open_default(_: &[PathBuf]) -> Result<(), String> { Err("A page can't open files in other apps. The desktop app does".into()) }
+    pub fn open_default(_: &[PathBuf]) -> Result<(), String> { Err(t("A page can't open files in other apps. The desktop app does").into()) }
     pub fn is_program(_: &Path) -> bool { false }
     pub fn marked_as_alias(_: &Path) -> bool { false }
 }

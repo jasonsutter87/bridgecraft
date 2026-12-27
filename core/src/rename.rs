@@ -6,6 +6,8 @@ mod order;
 mod plan_back;
 mod seen;
 
+use crate::words::{t, tn};
+use crate::tr;
 use crate::drives::is_drive;
 use crate::entry::ext_of;
 use crate::{disk as fs, files};
@@ -25,7 +27,7 @@ pub struct Step { pub from: PathBuf, pub to: PathBuf }
 fn check_name(name: &str) -> Result<(), String> {
     let windows_only = cfg!(windows) && (name.contains(['<', '>', '"', '|', '?', '*']) || name.ends_with([' ', '.']) || is_device(name));
     if name.trim().is_empty() || name.contains(char::is_control) || name.starts_with('.') || name.contains(['/', '\\', ':', '\0']) || windows_only {
-        return Err(format!("\"{name}\" can't be used as a name"));
+        return Err(tr!("\"{name}\" can't be used as a name", name));
     }
     Ok(())
 }
@@ -40,7 +42,7 @@ fn is_device(name: &str) -> bool {
 pub fn new_folder(parent: &Path, name: &str) -> Result<PathBuf, String> {
     check_name(name)?;
     let p = parent.join(name);
-    fs::create_dir(&p).map_err(|e| if is_taken(&p) { format!("\"{name}\" already exists") } else { e.to_string() })?;
+    fs::create_dir(&p).map_err(|e| if is_taken(&p) { tr!("\"{name}\" already exists", name) } else { e.to_string() })?;
     Ok(p)
 }
 
@@ -51,7 +53,7 @@ pub fn plan(files: &[PathBuf], pattern: &str, start: usize) -> Result<Vec<Step>,
 fn plan_with(files: &[PathBuf], pattern: &str, start: usize, read: impl FnMut(&Path) -> Vec<PathBuf>) -> Result<Vec<Step>, String> {
     let mut steps = Vec::new();
     for (i, from) in files.iter().enumerate() {
-        let stem = from.file_stem().and_then(|s| s.to_str()).ok_or("a file name is not readable text")?;
+        let stem = from.file_stem().and_then(|s| s.to_str()).ok_or(t("a file name is not readable text"))?;
         let mut name = expand(pattern, stem, start + i)?;
         check_name(&name)?;
         if let Some(e) = from.extension() { name = format!("{name}.{}", e.to_string_lossy()) }
@@ -69,7 +71,7 @@ fn folders(steps: &[Step], mut read: impl FnMut(&Path) -> Vec<PathBuf>) -> Folde
 }
 
 fn no_drives(steps: &[Step]) -> Result<(), String> {
-    steps.iter().find(|s| is_drive(&s.from)).map_or(Ok(()), |s| Err(format!("{} is a drive and can't be renamed here", name_of(&s.from))))
+    steps.iter().find(|s| is_drive(&s.from)).map_or(Ok(()), |s| Err(tr!("{name} is a drive and can't be renamed here", name = name_of(&s.from))))
 }
 
 /// Refuses a rename that would replace something, join two files, or hand a
@@ -79,12 +81,12 @@ fn check(steps: &[Step], folders: &Folders) -> Result<(), String> {
     let leaving: HashSet<_> = moves.iter().filter(|m| m.how != How::Copy).map(|m| key(&m.from)).collect();
     let mut seen = HashSet::new();
     for m in moves.iter().filter(|m| m.how != How::Drop) {
-        if !seen.insert(key(&m.to)) { return Err(format!("two files would be named {}", name_of(&m.to))) }
-        if is_taken(&m.to) && !leaving.contains(&key(&m.to)) { return Err(format!("{} already exists", name_of(&m.to))) }
+        if !seen.insert(key(&m.to)) { return Err(tr!("two files would be named {name}", name = name_of(&m.to))) }
+        if is_taken(&m.to) && !leaving.contains(&key(&m.to)) { return Err(tr!("{name} already exists", name = name_of(&m.to))) }
     }
     for s in steps {
         let there = sidecar(&s.to);
-        if is_taken(&there) && !is_taken(&sidecar(&s.from)) && !leaving.contains(&key(&there)) { return Err(format!("{} already exists and would give {} its tags", name_of(&there), name_of(&s.to))) }
+        if is_taken(&there) && !is_taken(&sidecar(&s.from)) && !leaving.contains(&key(&there)) { return Err(tr!("{other} already exists and would give {name} its tags", other = name_of(&there), name = name_of(&s.to))) }
     }
     check_sharing(steps, &moves, folders)
 }
@@ -100,7 +102,7 @@ fn check_sharing(steps: &[Step], moves: &[Move], folders: &Folders) -> Result<()
     for s in steps { users.entry(side_key(&s.to)).or_default().push(&s.from) }
     for m in moves.iter().filter(|m| m.how != How::Drop && is_sidecar(&m.to)) {
         if let Some(other) = users.get(&key(&m.to)).into_iter().flatten().find(|p| side_key(p) != key(&m.from)) {
-            return Err(format!("{} would share its tags with {}: RAW photos with the same name use one tag file", name_of(&m.to.with_extension("")), name_of(other)));
+            return Err(tr!("{name} would share its tags with {other}: RAW photos with the same name use one tag file", name = name_of(&m.to.with_extension("")), other = name_of(other)));
         }
     }
     Ok(())
@@ -113,13 +115,13 @@ fn expand(pattern: &str, stem: &str, n: usize) -> Result<String, String> {
     let (mut out, mut rest) = (String::new(), pattern);
     while let Some(open) = rest.find('{') {
         out += &rest[..open];
-        let close = rest[open..].find('}').ok_or("a { is missing its }")? + open;
+        let close = rest[open..].find('}').ok_or(t("an opening brace has no closing one"))? + open;
         match &rest[open + 1..close] {
             "name" => out += stem,
             "n" => out += &n.to_string(),
-            t => {
-                let width = t.strip_prefix("n:").and_then(|w| w.parse::<usize>().ok()).filter(|w| *w <= 12);
-                let width = width.ok_or_else(|| format!("unknown token {{{t}}}"))?;
+            token => {
+                let width = token.strip_prefix("n:").and_then(|w| w.parse::<usize>().ok()).filter(|w| *w <= 12);
+                let width = width.ok_or_else(|| tr!("unknown token {token}", token = format_args!("{{{token}}}")))?;
                 out += &format!("{n:0width$}");
             }
         }
@@ -191,7 +193,7 @@ impl Running {
         let is_there = |name: &&String| !made.contains(name) || !is_temporary(name);
         let mut seen = HashSet::new();
         let files = part.ops.iter().map(|op| &op.from).filter(is_there).filter(|name| seen.insert(*name)).map(|name| {
-            let look = Look::at(&dir.join(name)).ok_or_else(|| format!("{name} isn't there any more"))?;
+            let look = Look::at(&dir.join(name)).ok_or_else(|| tr!("{name} isn't there any more", name))?;
             Ok(Noted { was: name.clone(), now: name.clone(), look: Some(look), copy: false })
         }).collect::<Result<_, String>>()?;
         let page = Page { files, ops: part.ops, spare: part.spare, back: false };
@@ -227,11 +229,10 @@ pub fn apply(steps: &[Step], home: &Path) -> Result<(), String> {
 
 /// Why a rename was refused, and what is true about the names now, as far as it can be seen.
 fn refused(why: &str, old: &[(PathBuf, Vec<Noted>)]) -> String {
-    let is_or_are = |n| if n == 1 { "1 file has".to_owned() } else { format!("{n} files have") };
     match old.iter().map(|(d, f)| seen::misnamed(d, f)).sum::<Option<usize>>() {
-        Some(0) => format!("Nothing was renamed: {why}"),
-        Some(n) => format!("The rename stopped halfway: {why}. {} another name than before. Open this folder again to see what can be put back", is_or_are(n)),
-        None => format!("The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back"),
+        Some(0) => tr!("Nothing was renamed: {why}", why),
+        Some(n) => tr!("The rename stopped halfway: {why}. {files}. Open this folder again to see what can be put back", why, files = tn("{n} file has another name than before", "{n} files have another name than before", n)),
+        None => tr!("The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back", why),
     }
 }
 

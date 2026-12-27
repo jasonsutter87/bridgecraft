@@ -1,4 +1,6 @@
 //! Favorites and collections. Collections only point at files; they never move them.
+use crate::words::t;
+use crate::tr;
 use crate::entry::{self, Entry};
 use crate::clock::Instant;
 use crate::disk::{self as fs, File, TryLockError};
@@ -33,7 +35,7 @@ impl Library {
     /// caller can avoid saving over it.
     pub fn load(file: &Path) -> Result<Library, String> {
         match fsutil::twice(|| files::read(file, LARGEST)) {
-            Ok(b) => serde_json::from_slice(&b).map_err(|e| format!("{} is damaged: {e}", fsutil::name_of(file))),
+            Ok(b) => serde_json::from_slice(&b).map_err(|e| tr!("{name} is damaged: {why}", name = fsutil::name_of(file), why = e)),
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Library::default()),
             Err(e) => Err(e.to_string()),
         }
@@ -96,7 +98,7 @@ pub(crate) fn turn(file: &Path, patience: Duration) -> Result<Option<File>, Stri
         match lock.try_lock() {
             Ok(()) => return Ok(Some(lock)),
             Err(TryLockError::WouldBlock) if start.elapsed() < patience => background::pause(Duration::from_millis(5)),
-            Err(TryLockError::WouldBlock) => return Err("another copy of BridgeCraft is using the library".into()),
+            Err(TryLockError::WouldBlock) => return Err(t("another copy of BridgeCraft is using the library").into()),
             // Some network disks have no locks. Reading it again first still helps there.
             Err(TryLockError::Error(_)) => return Ok(None),
         }

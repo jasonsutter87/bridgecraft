@@ -2,6 +2,7 @@
 //! file waits until the one that has its new name is gone. In a row of files that each
 //! take the next one's name, that starts at the end. Only a true circle, such as a
 //! swap, needs one file to step aside.
+use crate::words::t;
 use super::{key, How, Move};
 use crate::fsutil::temp_carrying;
 use crate::meta::sidecar;
@@ -42,7 +43,7 @@ fn part(moves: Vec<Move>) -> Result<Part, String> {
     Ok(part)
 }
 
-fn name(p: &Path) -> Result<String, String> { p.file_name().and_then(|n| n.to_str()).map(str::to_owned).ok_or_else(|| "a file name is not readable text".into()) }
+fn name(p: &Path) -> Result<String, String> { p.file_name().and_then(|n| n.to_str()).map(str::to_owned).ok_or_else(|| t("a file name is not readable text").into()) }
 fn op(copy: bool, from: &Path, to: &Path) -> Result<Op, String> {
     Ok(Op { copy, from: name(from)?, to: name(to)? })
 }

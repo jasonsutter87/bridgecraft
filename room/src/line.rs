@@ -1,4 +1,6 @@
 //! The connection to the relay: ours over TLS, or one on this computer. Nowhere else.
+use bridgecraft_core::words::t;
+use bridgecraft_core::tr;
 use crate::wire::MOST_FRAME;
 use rustls::{pki_types::ServerName, ClientConfig, ClientConnection, RootCertStore, StreamOwned};
 use std::{io::{ErrorKind, Read, Write}, net::{TcpStream, ToSocketAddrs}, sync::Arc, time::{Duration, Instant}};
@@ -39,10 +41,10 @@ pub struct Line {
     left: f64, since: Instant, heard: Instant, asked: Instant, pub sent: (u64, u64),
 }
 
-fn broken(e: impl std::fmt::Display) -> Lost { Lost::Broken(format!("The relay can't be reached: {e}")) }
+fn broken(e: impl std::fmt::Display) -> Lost { Lost::Broken(tr!("The relay can't be reached: {why}", why = e)) }
 
 fn tcp(host: &str, port: u16) -> Result<TcpStream, Lost> {
-    let mut last = "no address".to_owned();
+    let mut last = t("no address").to_owned();
     for a in (host, port).to_socket_addrs().map_err(broken)? {
         match TcpStream::connect_timeout(&a, PATIENCE) { Ok(s) => return Ok(s), Err(e) => last = e.to_string() }
     }
@@ -89,7 +91,7 @@ impl Line {
     /// Sends what may go now and gives what came in, after a few milliseconds at most.
     pub fn turn(&mut self, next: impl FnMut() -> Option<String>) -> Result<Option<String>, Lost> {
         self.send_some(next)?;
-        if self.heard.elapsed() > DEAD_AFTER { return Err(broken("it stopped answering")) }
+        if self.heard.elapsed() > DEAD_AFTER { return Err(broken(t("it stopped answering"))) }
         if self.heard.elapsed() > ASK_AFTER && self.asked.elapsed() > ASK_AFTER {
             self.asked = Instant::now();
             self.socket.send(Message::Ping(Default::default())).map_err(broken)?;
@@ -101,8 +103,8 @@ impl Line {
         self.heard = Instant::now();
         match m {
             Message::Text(t) => Ok(Some(t.as_str().to_owned())),
-            Message::Close(Some(c)) if c.reason.as_str() == "room full" => Err(Lost::Refused("The room is full".into())),
-            Message::Close(c) => Err(broken(c.map_or("it hung up".into(), |c| format!("it hung up ({})", c.reason)))),
+            Message::Close(Some(c)) if c.reason.as_str() == "room full" => Err(Lost::Refused(t("The room is full").into())),
+            Message::Close(c) => Err(broken(c.map_or(t("it hung up").into(), |c| tr!("it hung up ({why})", why = c.reason)))),
             _ => Ok(None),
         }
     }

@@ -5,6 +5,7 @@
 //! `update.json` names the newest version and its packages. It is signed, and holds
 //! the signature of each package, so a package is only taken together with its own
 //! version, name and size.
+use crate::words::t;
 use crate::{files, fsutil};
 use minisign_verify::{PublicKey, Signature};
 use serde::{Deserialize, Serialize};
@@ -37,7 +38,7 @@ impl TryFrom<String> for Version {
     fn try_from(s: String) -> Result<Version, String> {
         let v = s.split('.').map(|n| n.parse().ok()).collect::<Option<Vec<u32>>>().and_then(|n| n.try_into().ok()).map(Version);
         // Written the one usual way: "+1.02.3" is refused.
-        v.filter(|v| v.to_string() == s).ok_or_else(|| "it has an odd version".into())
+        v.filter(|v| v.to_string() == s).ok_or_else(|| t("it has an odd version").into())
     }
 }
 impl From<Version> for String { fn from(v: Version) -> String { v.to_string() } }
@@ -83,11 +84,11 @@ pub struct Manifest {
 pub struct Signed { pub manifest: Manifest, pub signer: Signer }
 impl Signed {
     pub fn open(manifest: &[u8], signature: &[u8], keys: &Keys) -> Result<Signed, String> {
-        let signature = std::str::from_utf8(signature).map_err(|_| NOT_SIGNED)?;
+        let signature = std::str::from_utf8(signature).map_err(|_| not_signed())?;
         // Before anything in it is looked at.
-        let signer = keys.signer(manifest, signature).ok_or(NOT_SIGNED)?;
-        let manifest: Manifest = serde_json::from_slice(manifest).map_err(|_| "it can't be read")?;
-        if manifest.product != PRODUCT { return Err("it is for another app".into()) }
+        let signer = keys.signer(manifest, signature).ok_or(not_signed())?;
+        let manifest: Manifest = serde_json::from_slice(manifest).map_err(|_| t("it can't be read"))?;
+        if manifest.product != PRODUCT { return Err(t("it is for another app").into()) }
         Ok(Signed { manifest, signer })
     }
 
@@ -97,12 +98,12 @@ impl Signed {
         if m.version <= now { return Ok(News::None) }
         let package = platform.filter(|_| now >= m.from).and_then(|p| Some((p, m.packages.get(p)?)));
         let Some((platform, p)) = package else { return Ok(News::ByHand(m.version)) };
-        if p.name != package_name(m.version, platform) { return Err("its package has the wrong name".into()) }
-        if p.size == 0 || p.size > MOST_PACKAGE { return Err("its package has an odd size".into()) }
+        if p.name != package_name(m.version, platform) { return Err(t("its package has the wrong name").into()) }
+        if p.size == 0 || p.size > MOST_PACKAGE { return Err(t("its package has an odd size").into()) }
         Ok(News::Offer(Offer { version: m.version, package: p.clone(), signer: self.signer }))
     }
 }
-const NOT_SIGNED: &str = "it isn't signed by the makers of BridgeCraft";
+fn not_signed() -> &'static str { t("it isn't signed by the makers of BridgeCraft") }
 
 pub fn package_name(v: Version, platform: &str) -> String { format!("{PRODUCT}-{v}-{platform}.update.tar.gz") }
 
@@ -115,8 +116,8 @@ pub struct Offer { pub version: Version, pub package: Package, signer: Signer }
 impl Offer {
     /// Whether these bytes are the package that was offered.
     pub fn check(&self, bytes: &[u8], keys: &Keys) -> Result<(), String> {
-        if bytes.len() as u64 != self.package.size { return Err("the download has the wrong size".into()) }
-        if keys.signer(bytes, &self.package.signature) != Some(self.signer) { return Err("the download isn't signed by the makers of BridgeCraft".into()) }
+        if bytes.len() as u64 != self.package.size { return Err(t("the download has the wrong size").into()) }
+        if keys.signer(bytes, &self.package.signature) != Some(self.signer) { return Err(t("the download isn't signed by the makers of BridgeCraft").into()) }
         Ok(())
     }
 }
@@ -133,7 +134,7 @@ impl Seen {
     pub fn take(&mut self, s: &Signed, keys: &Keys) -> Result<(), String> {
         let (v, main, spare) = (s.manifest.version, self.0.get(&keys.main.0), self.0.get(&keys.spare.0));
         let (key, newest) = match s.signer { Signer::Main => (&keys.main.0, main.max(spare)), Signer::Spare => (&keys.spare.0, spare) };
-        if newest.is_some_and(|n| v < *n) { return Err("it is older than one that was here before".into()) }
+        if newest.is_some_and(|n| v < *n) { return Err(t("it is older than one that was here before").into()) }
         self.0.insert(key.clone(), v);
         Ok(())
     }

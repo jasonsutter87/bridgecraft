@@ -1,5 +1,7 @@
 //! Taking files to another folder, with their sidecars. On the same disk they move. On another
 //! one they are copied, and stay where they were. Nothing is ever replaced.
+use crate::words::t;
+use crate::tr;
 use crate::clock::Instant;
 use crate::disk as fs;
 use crate::entry::Kind;
@@ -52,12 +54,12 @@ pub fn plan(all: &[PathBuf], to: &Path) -> Plan {
     let mut groups: Vec<(Vec<PathBuf>, Option<Shared>)> = vec![];
     let (sides, mut place) = (sides_of(&going), HashMap::new());
     for f in going {
-        if !fs::is_file(f) { out.problems.push(format!("{}: it isn't there any more", name_of(f))); continue }
+        if !fs::is_file(f) { out.problems.push(tr!("{name}: it isn't there any more", name = name_of(f))); continue }
         // Most lead to a place seen from where they are.
-        if fs::is_symlink(f) { out.problems.push(format!("{}: it is a link", name_of(f))); continue }
+        if fs::is_symlink(f) { out.problems.push(tr!("{name}: it is a link", name = name_of(f))); continue }
         let side = sides.get(f);
         // Moved, it would lead nowhere, and the tags would seem to be gone.
-        if let Some(s) = side.filter(|s| fs::is_symlink(&s.0)) { out.problems.push(format!("{}: its tags are in {}, which is a link", name_of(f), name_of(&s.0))); continue }
+        if let Some(s) = side.filter(|s| fs::is_symlink(&s.0)) { out.problems.push(tr!("{name}: its tags are in {other}, which is a link", name = name_of(f), other = name_of(&s.0))); continue }
         match side.and_then(|s| place.get(&s.0)) {
             Some(&i) => { let g: &mut (Vec<PathBuf>, _) = &mut groups[i]; g.0.push(f.clone()) }
             None => { if let Some(s) = side { place.insert(&s.0, groups.len()); } groups.push((vec![f.clone()], side.cloned())) }
@@ -102,9 +104,9 @@ pub fn plan_back(steps: &[Step]) -> Plan {
         let side = sides.get(&s.from);
         let same = |a: &Path| files::read(a, files::LARGEST).is_ok_and(|a| files::read(&old, files::LARGEST).is_ok_and(|b| a == b));
         let is_there = fsutil::is_taken(&old);
-        if let Some(x) = side.filter(|x| fs::is_symlink(&x.0)) { out.problems.push(format!("{}: its tags are in {}, which is a link", name_of(&s.from), name_of(&x.0))); continue }
+        if let Some(x) = side.filter(|x| fs::is_symlink(&x.0)) { out.problems.push(tr!("{name}: its tags are in {other}, which is a link", name = name_of(&s.from), other = name_of(&x.0))); continue }
         // It stayed for others when these went. If it says something else by now, neither may be lost.
-        if is_there && !side.is_some_and(|x| same(&x.0)) { out.problems.push(format!("{}: {} is there and has other tags", name_of(&s.to), name_of(&old))); continue }
+        if is_there && !side.is_some_and(|x| same(&x.0)) { out.problems.push(tr!("{name}: {other} is there and has other tags", name = name_of(&s.to), other = name_of(&old))); continue }
         let one = Step { from: s.from.clone(), to: s.to.clone() };
         match side.and_then(|x| place.get(&x.0)) {
             Some(&i) => { let g: &mut Group = &mut out.groups[i]; g.files.push(one) }
@@ -200,7 +202,7 @@ fn carry(s: &Step, copying: &mut bool) -> io::Result<()> {
     copy_new(s).map_err(plainly)
 }
 
-fn plainly(e: io::Error) -> io::Error { if e.kind() == io::ErrorKind::AlreadyExists { io::Error::new(e.kind(), "a file with that name just appeared there") } else { e } }
+fn plainly(e: io::Error) -> io::Error { if e.kind() == io::ErrorKind::AlreadyExists { io::Error::new(e.kind(), t("a file with that name just appeared there")) } else { e } }
 
 /// A whole copy or none: it only gets its name once it is complete.
 fn copy_new(s: &Step) -> io::Result<()> {
@@ -208,7 +210,7 @@ fn copy_new(s: &Step) -> io::Result<()> {
     let done = (|| {
         let was = fs::metadata(&s.from)?;
         let n = files::copy(&s.from, &tmp)?;
-        if n != was.len() || fs::metadata(&s.from)?.len() != n { return Err(io::Error::other("it changed while it was copied")) }
+        if n != was.len() || fs::metadata(&s.from)?.len() != n { return Err(io::Error::other(t("it changed while it was copied"))) }
         // Not every system keeps it, and it sorts the files.
         if let (Ok(t), Ok(f)) = (was.modified(), fs::OpenOptions::new().append(true).open(&tmp)) { let _ = f.set_modified(t); }
         fsutil::rename_new(&tmp, &s.to)

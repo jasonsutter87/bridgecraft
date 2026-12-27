@@ -4,6 +4,7 @@
 //!
 //! Which settings an Adobe app uses is chosen in that app, under Edit > Color Settings. We only
 //! bring the files that it then offers.
+use crate::words::t;
 use crate::{disk as fs, files, fsutil, library};
 use serde::{Deserialize, Serialize};
 use std::io;
@@ -46,7 +47,7 @@ pub fn compare(shared: &Path, here: &Places) -> io::Result<Vec<Item>> {
     for e in fs::read_dir(shared)?.flatten() {
         let Some(name) = e.file_name().to_str().map(str::to_owned) else { continue };
         let Some(own) = here.of_file(&name).filter(|_| !name.starts_with('.')) else { continue };
-        if all.len() == MOST { return Err(io::Error::other("there are too many files in it")) }
+        if all.len() == MOST { return Err(io::Error::other(t("there are too many files in it"))) }
         let state = match wanted(&e.path()) {
             None => State::Unusable,
             Some(_) if !fsutil::is_taken(&own) => State::Missing,
@@ -138,9 +139,9 @@ pub fn bring(shared: &Path, here: &Places, names: &[String], keep: &Path) -> Bro
     out
 }
 fn bring_one(shared: &Path, here: &Places, name: &str, keep: &Path, time: &mut Time) -> Result<(), String> {
-    if !is_name(name) { return Err("that isn't a file name".into()) }
-    let own = here.of_file(name).ok_or("it is neither color settings nor a profile")?;
-    let new = wanted(&shared.join(name)).ok_or("it can't be read, or isn't what its name says")?;
+    if !is_name(name) { return Err(t("that isn't a file name").into()) }
+    let own = here.of_file(name).ok_or(t("it is neither color settings nor a profile"))?;
+    let new = wanted(&shared.join(name)).ok_or(t("it can't be read, or isn't what its name says"))?;
     if time.kept.is_empty() { time.kept = folder_for(keep, &times(keep)).map_err(plain)? }
     let replaced = fsutil::is_taken(&own);
     if replaced { fsutil::copy_new(&own, &keep.join(&time.kept).join(name)).map_err(plain)? }

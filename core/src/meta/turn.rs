@@ -4,6 +4,7 @@
 //!
 //! TIFF 6.0 specification, section 2 for the layout and "Orientation" for the numbers.
 //! EXIF, in JPEG and PNG, is a small TIFF file of its own.
+use crate::words::t;
 use super::{here, jpeg, png, sidecar, sidecar_text, stamps, Refused, Stamps};
 use crate::entry::{ext_of, is_raw};
 use crate::{background, facts, files, fsutil, xmp};
@@ -24,7 +25,7 @@ pub fn can_turn(path: &Path) -> bool { super::is_jpeg(path) || super::is_png(pat
 pub fn turn(path: &Path, right: bool) -> Result<(), String> {
     const TRIES: u64 = 5;
     here(path)?;
-    if !can_turn(path) { return Err("only JPEG, PNG, TIFF and RAW photos can be rotated".into()) }
+    if !can_turn(path) { return Err(t("only JPEG, PNG, TIFF and RAW photos can be rotated").into()) }
     let quarters = if right { 1 } else { 3 };
     for n in 1.. {
         match turn_now(path, quarters, stamps(path)) {
@@ -37,7 +38,7 @@ pub fn turn(path: &Path, right: bool) -> Result<(), String> {
 
 fn turn_now(path: &Path, quarters: usize, was: Stamps) -> Result<(), Refused> {
     if is_raw(&ext_of(path)) {
-        let own = facts::orientation(path).ok_or("BridgeCraft can't tell which way up this RAW photo was taken")?;
+        let own = facts::orientation(path).ok_or(t("BridgeCraft can't tell which way up this RAW photo was taken"))?;
         let text = sidecar_text(path)?;
         let now = text.as_deref().and_then(xmp::orientation).unwrap_or(own);
         let new = xmp::with_orientation(text.as_deref().unwrap_or(xmp::EMPTY), after(now, quarters))?;
@@ -83,38 +84,38 @@ fn turned_block(exif: Option<&[u8]>, quarters: usize) -> Result<(Vec<u8>, u16), 
 pub(crate) fn alone(o: u16) -> Vec<u8> { [&b"MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01"[..], &o.to_be_bytes(), &[0; 6]].concat() }
 
 const TAG: u16 = 0x0112;
-const DAMAGED: &str = "its details are damaged, so it can't be rotated safely";
+fn damaged() -> &'static str { t("its details are damaged, so it can't be rotated safely") }
 
 /// The same TIFF with another orientation, and what that is. If it has none, the first
 /// directory gets a new copy at the end, since there is no room in the old one. Nothing
 /// else moves: other parts of the file are found by their distance from its start.
 fn with_orientation(b: &[u8], change: impl Fn(u16) -> u16) -> Result<(Vec<u8>, u16), String> {
-    let big = match b.get(..4) { Some(b"MM\0*") => true, Some(b"II*\0") => false, _ => return Err(DAMAGED.into()) };
+    let big = match b.get(..4) { Some(b"MM\0*") => true, Some(b"II*\0") => false, _ => return Err(damaged().into()) };
     let short = |v: [u8; 2]| if big { u16::from_be_bytes(v) } else { u16::from_le_bytes(v) };
     let long = |v: [u8; 4]| if big { u32::from_be_bytes(v) } else { u32::from_le_bytes(v) };
     let (put16, put32) = (|n: u16| if big { n.to_be_bytes() } else { n.to_le_bytes() }, |n: u32| if big { n.to_be_bytes() } else { n.to_le_bytes() });
-    let at16 = |at: usize| b.get(at..at + 2).map(|v| short([v[0], v[1]])).ok_or(DAMAGED);
-    let first = b.get(4..8).map(|v| long([v[0], v[1], v[2], v[3]]) as usize).ok_or(DAMAGED)?;
+    let at16 = |at: usize| b.get(at..at + 2).map(|v| short([v[0], v[1]])).ok_or(damaged());
+    let first = b.get(4..8).map(|v| long([v[0], v[1], v[2], v[3]]) as usize).ok_or(damaged())?;
     let count = at16(first)? as usize;
-    let list = b.get(first + 2..first + 2 + count * 12 + 4).ok_or(DAMAGED)?;
+    let list = b.get(first + 2..first + 2 + count * 12 + 4).ok_or(damaged())?;
     let (rows, next) = list.split_at(count * 12);
     let mut out = b.to_vec();
     let mut new = change(1);
     if let Some(i) = rows.chunks(12).position(|r| short([r[0], r[1]]) == TAG) {
         // One short number, which is kept in the row itself.
         let row = first + 2 + i * 12;
-        if b[row + 2..row + 8] != [put16(3).as_slice(), &put32(1)].concat() { return Err(DAMAGED.into()) }
+        if b[row + 2..row + 8] != [put16(3).as_slice(), &put32(1)].concat() { return Err(damaged().into()) }
         new = change(at16(row + 8)?);
         out[row + 8..row + 10].copy_from_slice(&put16(new));
     } else {
         if out.len() % 2 == 1 { out.push(0) }
-        let start = u32::try_from(out.len()).map_err(|_| "this file is too large to rotate")?;
+        let start = u32::try_from(out.len()).map_err(|_| t("this file is too large to rotate"))?;
         let before = rows.chunks(12).take_while(|r| short([r[0], r[1]]) < TAG).count() * 12;
         let row = [put16(TAG).as_slice(), &put16(3), &put32(1), &put16(new), &[0; 2]].concat();
         out.extend([put16(count as u16 + 1).as_slice(), &rows[..before], &row, &rows[before..], next].concat());
         out[4..8].copy_from_slice(&put32(start));
     }
-    if !only_turned(b, &out, new) { return Err(DAMAGED.into()) }
+    if !only_turned(b, &out, new) { return Err(damaged().into()) }
     Ok((out, new))
 }
 

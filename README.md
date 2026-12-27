@@ -100,7 +100,8 @@ a star in Bridge and it shows up in BridgeCraft by itself, and the other way rou
 - **Check it yourself.** Turn off your internet, then look through your photos, rate and rename them: all of it works.
   Or untick "Check once a day", leave the street map off, and watch BridgeCraft in a firewall or a network monitor. It
   should connect to nothing, unless you open folders on a network drive or share color settings from one.
-  [We do the same](packaging/try-offline.sh) with every version, on Mac, Windows and Linux.
+  We do both with every version, on Mac, Windows and Linux: [rating and renaming cut off from the internet](packaging/test-offline.sh),
+  and [watching where it connects](packaging/try-offline.sh).
 - **Thumbnails stay on your computer.** Finished ones are kept so that a folder opens faster the next time, in a
   place only you can read, and 500 MB at most. Tools, then "Clear saved thumbnails", removes them.
   Those of a photo also go when you put it in the trash with BridgeCraft.

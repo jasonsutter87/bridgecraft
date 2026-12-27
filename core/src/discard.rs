@@ -1,4 +1,5 @@
 //! Moving files to the system Trash or Recycle Bin. Nothing here deletes for good.
+use crate::tr;
 use crate::drives::{holds_a_drive, is_drive};
 use crate::fsutil::name_of;
 use crate::meta::by_sidecar;
@@ -26,8 +27,8 @@ fn with_sides(files: &[PathBuf], sides: impl Iterator<Item = (PathBuf, Vec<PathB
 }
 
 fn no_drives(files: &[PathBuf]) -> Result<(), String> {
-    if let Some(d) = files.iter().find(|f| is_drive(f)) { return Err(format!("{}: it is a drive", name_of(d))) }
-    if let Some(d) = files.iter().find(|f| holds_a_drive(f)) { return Err(format!("{}: there is a drive in this folder. Eject it first", name_of(d))) }
+    if let Some(d) = files.iter().find(|f| is_drive(f)) { return Err(tr!("{name}: it is a drive", name = name_of(d))) }
+    if let Some(d) = files.iter().find(|f| holds_a_drive(f)) { return Err(tr!("{name}: there is a drive in this folder. Eject it first", name = name_of(d))) }
     Ok(())
 }
 

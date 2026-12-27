@@ -19,6 +19,8 @@
 //!
 //! `seen` finds out how far the rename came, `plan_back` which file gets which name, and
 //! `order` in what order. This file carries it out. Hidden files without notes are for `hidden`.
+use crate::words::t;
+use crate::tr;
 use super::notes::{self, Busy, Noted, Notes, Page};
 use super::order::Op;
 use super::plan_back::{offer, plan};
@@ -30,10 +32,10 @@ use std::collections::{BTreeSet, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
-const IN_THE_WAY: &str = "an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose \"Put the old names back\" first";
-const CHANGED: &str = "The folder changed meanwhile, so nothing was done. Look at the list again";
-const GOING_ON: &str = "another rename is still going on in this folder";
-impl From<Busy> for String { fn from(_: Busy) -> String { GOING_ON.into() } }
+fn unfinished() -> &'static str { t("an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose \"Put the old names back\" first") }
+fn changed() -> &'static str { t("The folder changed meanwhile, so nothing was done. Look at the list again") }
+fn going_on() -> &'static str { t("another rename is still going on in this folder") }
+impl From<Busy> for String { fn from(_: Busy) -> String { going_on().into() } }
 
 /// A file by its name now, with the name it will get. A copy of tags that the rename made gets none: it goes away.
 pub(super) type Change = (String, Option<String>);
@@ -71,7 +73,7 @@ pub fn cut_off(dir: &Path, ours: &[String], home: &Path) -> Option<CutOff> {
 /// Whether a rename would be refused because of an earlier one.
 pub fn in_the_way(steps: &[Step], home: &Path) -> Result<(), String> {
     let dirs: BTreeSet<&Path> = steps.iter().filter_map(|s| s.from.parent()).collect();
-    if dirs.into_iter().any(|d| cut_off(d, &[], home).is_some()) { Err(IN_THE_WAY.into()) } else { Ok(()) }
+    if dirs.into_iter().any(|d| cut_off(d, &[], home).is_some()) { Err(unfinished().into()) } else { Ok(()) }
 }
 
 /// Whether a person who looks now would see the same as they did.
@@ -82,23 +84,23 @@ fn is_still_right(shown: &CutOff, home: &Path) -> bool {
 
 /// Makes the changes that were shown, if they are still right.
 pub fn put_back(shown: &CutOff, home: &Path) -> Result<(), String> {
-    let (dir, nothing) = (&shown.dir, |e: io::Error| format!("Nothing was done: {e}"));
+    let (dir, nothing) = (&shown.dir, |e: io::Error| tr!("Nothing was done: {why}", why = e));
     let turn = notes::turn(home)?;
-    if !is_still_right(shown, home) { return Err(CHANGED.into()) }
+    if !is_still_right(shown, home) { return Err(changed().into()) }
     let mut notes = match &shown.notes {
-        Some(p) => { let mut n = Notes::hold(p)?.ok_or(CHANGED)?.0; n.add(&shown.page).map_err(nothing)?; n }
+        Some(p) => { let mut n = Notes::hold(p)?.ok_or(changed())?.0; n.add(&shown.page).map_err(nothing)?; n }
         None => Notes::start(home, dir, &shown.page).map_err(nothing)?,
     };
     drop(turn);
     let (page, done) = carry_out(dir, shown.page.clone(), &mut notes);
     settle(dir, &page, notes, home);
-    done.map_err(|e| format!("Not all names are back yet: {e}. Open this folder again to see what is left"))
+    done.map_err(|e| tr!("Not all names are back yet: {why}. Open this folder again to see what is left", why = e))
 }
 
 /// Leaves the names as they are now, and forgets the old ones.
 pub fn keep(shown: &CutOff, home: &Path) -> Result<(), String> {
     let _turn = notes::turn(home)?;
-    if !shown.can_keep || !is_still_right(shown, home) { return Err(CHANGED.into()) }
+    if !shown.can_keep || !is_still_right(shown, home) { return Err(changed().into()) }
     if let Some((n, _)) = shown.notes.as_deref().map(Notes::hold).transpose()?.flatten() { n.remove() }
     Ok(())
 }
@@ -108,11 +110,11 @@ pub(super) fn begin(home: &Path, dir: &Path, page: &Page) -> Result<Notes, Strin
     let _turn = notes::turn(home)?;
     let list = Listing::of(dir).map_err(|e| e.to_string())?;
     for (path, page) in notes::all(home, dir)? {
-        if offer(&list, &path, &page).is_some() { return Err(IN_THE_WAY.into()) }
+        if offer(&list, &path, &page).is_some() { return Err(unfinished().into()) }
         // It came to its end, and only the notes are left. Any others may be about another disk.
         if is_settled(&list, &page) { clear(dir, &page); let _ = fs::remove_file(&path); }
     }
-    Notes::start(home, dir, page).map_err(|e| format!("couldn't note the old names first: {e}"))
+    Notes::start(home, dir, page).map_err(|e| tr!("couldn't note the old names first: {why}", why = e))
 }
 
 /// Does what is on a page. If the disk refuses something, it goes back as far as it can
@@ -155,7 +157,7 @@ pub(super) fn one(dir: &Path, op: &Op) -> Result<(), String> {
     done.map_err(|e| {
         let to = name_of(Path::new(carried(&op.to).unwrap_or(&op.to)));
         if e.kind() != io::ErrorKind::AlreadyExists { return format!("{to}: {e}") }
-        format!("{to} already exists{}", if is_sidecar(Path::new(&to)) { " with other tags" } else { "" })
+        if is_sidecar(Path::new(&to)) { tr!("{name} already exists with other tags", name = to) } else { tr!("{name} already exists", name = to) }
     })
 }
 

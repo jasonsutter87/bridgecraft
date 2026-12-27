@@ -124,7 +124,7 @@ fn summary(ui: &mut Ui, e: &Entry, f: &Facts) {
                     ui.columns(2, |c| {
                         let iso = |n| if n == "ISO" { shot(n).map(|v| format!("ISO {v}")) } else { shot(n) };
                         cell(&mut c[0], shot(a), fact_name(a));
-                        cell(&mut c[1], iso(b).map(|v| balance_name(b, &v).to_owned()), fact_name(b));
+                        cell(&mut c[1], iso(b).map(|v| detail_words(b, &v)), fact_name(b));
                     });
                 }
             });
@@ -143,8 +143,30 @@ fn summary(ui: &mut Ui, e: &Entry, f: &Facts) {
     ui.add_space(4.0);
 }
 
-/// White balance is one of a few words, unlike the rest of what a camera says.
-fn balance_name<'a>(name: &str, value: &'a str) -> &'a str { match (name, value) { ("White balance", "Auto") => t("Auto"), ("White balance", "Manual") => t("Manual"), _ => value } }
+/// Some of what a camera says is one of a few words. The rest is left as it is.
+fn detail_words(name: &str, value: &str) -> String {
+    // The flash says several things, one after another.
+    if name == "Flash" { return value.split(", ").map(flash_words).collect::<Vec<_>>().join(", ") }
+    match (name, value) {
+        ("White balance", "Auto") => t("Auto"), ("White balance", "Manual") => t("Manual"),
+        ("Program", "not defined") => t("not defined"), ("Program", "manual") => t("manual"), ("Program", "normal program") => t("normal program"),
+        ("Program", "aperture priority") => t("aperture priority"), ("Program", "shutter priority") => t("shutter priority"),
+        ("Program", "creative program") => t("creative program"), ("Program", "action program") => t("action program"),
+        ("Program", "portrait mode") => t("portrait mode"), ("Program", "landscape mode") => t("landscape mode"),
+        ("Metering", "unknown") => t("unknown"), ("Metering", "average") => t("average"), ("Metering", "center-weighted average") => t("center-weighted average"),
+        ("Metering", "spot") => t("spot"), ("Metering", "multi-spot") => t("multi-spot"), ("Metering", "pattern") => t("the whole picture"),
+        ("Metering", "partial") => t("partial"), ("Metering", "other") => t("other"),
+        _ => value,
+    }.into()
+}
+fn flash_words(part: &str) -> &str {
+    match part {
+        "fired" => t("fired"), "not fired" => t("not fired"), "forced" => t("always on"), "suppressed" => t("turned off"), "auto" => t("automatic"),
+        "red-eye reduction" => t("red-eye reduction"), "return light detected" => t("its light came back"), "return light not detected" => t("its light didn't come back"),
+        "no return light detection function" => t("can't tell if its light came back"), "no function present" => t("no flash"),
+        _ => part,
+    }
+}
 
 /// Everything known about a file, in groups that fold.
 fn groups(ui: &mut Ui, e: &Entry, f: &Facts, keywords: &[String]) {
@@ -172,9 +194,25 @@ fn groups(ui: &mut Ui, e: &Entry, f: &Facts, keywords: &[String]) {
         (t("Color profile"), f.profile.clone()),
         (t("Folder"), e.path.parent().filter(|_| e.drive.is_none()).map(|d| d.display().to_string())),
     ]);
-    let copy = |list: &'_ [(&'static str, String)]| list.iter().map(|(n, v)| (fact_name(n), Some(balance_name(n, v).to_owned()))).collect::<Vec<_>>();
+    let copy = |list: &'_ [(&'static str, String)]| list.iter().map(|(n, v)| (fact_name(n), Some(detail_words(n, v)))).collect::<Vec<_>>();
     let mut credits = copy(&f.credits);
     credits.push((t("Keywords"), (!keywords.is_empty()).then(|| keyword_line(keywords))));
     group(ui, "credits", t("Title and credits"), &credits);
     group(ui, "camera", t("Camera"), &copy(&f.camera));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_a_camera_says_is_in_plain_words() {
+        assert_eq!(detail_words("Flash", "not fired, no return light detection function, suppressed"), "not fired, can't tell if its light came back, turned off");
+        // Only where it is one of those words, and not in what someone typed.
+        assert_eq!((detail_words("Metering", "pattern"), detail_words("Camera", "pattern")), ("the whole picture".into(), "pattern".into()));
+        let mut german = std::collections::BTreeSet::new();
+        crate::lang::set(crate::lang::ALL.iter().find(|l| l.code == "de").unwrap());
+        for v in ["manual", "spot"] { german.insert(detail_words(if v == "spot" { "Metering" } else { "Program" }, v)); }
+        assert!(!german.contains("manual"), "{german:?}");
+    }
 }

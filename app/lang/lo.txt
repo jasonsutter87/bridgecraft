@@ -2087,3 +2087,553 @@ Put the old ones back
 
 Nothing is copied until you click. What is replaced is kept, so you can put it back.
 ຈະບໍ່ສຳເນົາຫຍັງຈົນກວ່າທ່ານກົດ ໄຟລທີ່ຖືກແທນທີ່ຈະຖືກເກັບໄວ້ ທ່ານຈຶ່ງເອົາກັບຄືນໄດ້
+
+# Messages from inside, and the page around the browser version
+"{name}" already exists
+ມີ "{name}" ຢູ່ແລ້ວ
+
+"{name}" can't be used as a name
+ໃຊ້ "{name}" ເປັນຊື່ບໍ່ໄດ້
+
+(and {n} more)
+(ແລະ ອີກ {n})
+
+A page can't open files in other apps. The desktop app does
+ໜ້າເວັບເປີດໄຟລໃນແອັບອື່ນບໍ່ໄດ້ ແອັບເດັສທັອບເຮັດໄດ້
+
+Add pictures…
+ເພີ່ມຮູບ…
+
+Adding {name}…
+ກຳລັງເພີ່ມ {name}…
+
+BridgeCraft can't clean this kind of file yet
+BridgeCraft ຍັງເຮັດຄວາມສະອາດໄຟລປະເພດນີ້ບໍ່ໄດ້
+
+BridgeCraft can't tell which way up this RAW photo was taken
+BridgeCraft ບອກບໍ່ໄດ້ວ່າຮູບ RAW ນີ້ຖ່າຍໃນແນວໃດ
+
+BridgeCraft couldn't start: {why}. Loading the page again may help.
+BridgeCraft ເລີ່ມບໍ່ໄດ້: {why} ລອງໂຫຼດໜ້າໃໝ່ອີກຄັ້ງ
+
+BridgeCraft is made for a computer, with a mouse and keys. On a phone it works a little, but it is a tight fit.
+BridgeCraft ສ້າງມາສຳລັບຄອມພິວເຕີທີ່ໃຊ້ເມົາ ແລະ ແປ້ນພິມ ເທິງໂທລະສັບໃຊ້ໄດ້ຢູ່ແຕ່ຄ່ອນຂ້າງຄັບແຄບ
+
+BridgeCraft needs {what}, which this browser doesn't have or has turned off. A current Chrome, Edge, Firefox or Safari will do.
+BridgeCraft ຕ້ອງການ {what} ເຊິ່ງເບຣົາເຊີນີ້ບໍ່ມີ ຫຼື ປິດໄວ້ Chrome, Edge, Firefox ຫຼື Safari ລຸ້ນປັດຈຸບັນໃຊ້ໄດ້
+
+BridgeCraft stopped because of a mistake of ours, sorry. "Start over" opens it again.
+BridgeCraft ຢຸດເຮັດວຽກເພາະຄວາມຜິດພາດຂອງພວກເຮົາເອງ ຂໍໂທດ "ເລີ່ມໃໝ່" ຈະເປີດໂປຣແກຣມອີກຄັ້ງ
+
+BridgeCraft, in your browser
+BridgeCraft ໃນເບຣົາເຊີຂອງທ່ານ
+
+BridgeCraft. It is drawn as one picture, which screen readers can't read yet.
+BridgeCraft ແຕ້ມເປັນຮູບດຽວ ໂປຣແກຣມອ່ານໜ້າຈໍຈຶ່ງຍັງອ່ານບໍ່ໄດ້
+
+Drop pictures to add them. They stay in this page.
+ວາງຮູບເພື່ອເພີ່ມ ຮູບຈະຢູ່ໃນໜ້ານີ້ເທົ່ານັ້ນ
+
+Fetching BridgeCraft…
+ກຳລັງດຶງ BridgeCraft…
+
+Get the desktop app
+ຮັບແອັບເດັສທັອບ
+
+It is free and open source, for Mac, Windows and Linux.
+ໃຊ້ຟຣີ ແລະ ເປັນແບບເປີດເຜີຍໂຄດ ສຳລັບ Mac, Windows ແລະ Linux
+
+Not added: {why}
+ບໍ່ໄດ້ເພີ່ມ: {why}
+
+Not all names are back yet: {why}. Open this folder again to see what is left
+ຊື່ບາງສ່ວນຍັງກັບຄືນມາບໍ່ຄົບ: {why} ເປີດໂຟນເດີນີ້ອີກຄັ້ງເພື່ອເບິ່ງສິ່ງທີ່ເຫຼືອ
+
+Nothing was done: {why}
+ຍັງບໍ່ໄດ້ເຮັດຫຍັງ: {why}
+
+Nothing was renamed: {why}
+ຍັງບໍ່ໄດ້ປ່ຽນຊື່: {why}
+
+Pictures added: {n}
+ເພີ່ມຮູບແລ້ວ: {n}
+
+Sample photos, kept in this page only. Nothing is uploaded, and closing or reloading the page starts over.
+ຮູບຕົວຢ່າງ ເກັບໄວ້ໃນໜ້ານີ້ເທົ່ານັ້ນ ບໍ່ມີການອັບໂຫຼດຫຍັງ ແລະ ເມື່ອປິດ ຫຼື ໂຫຼດໜ້າໃໝ່ ທຸກຢ່າງຈະເລີ່ມໃໝ່
+
+Something went wrong: {why}
+ມີບາງຢ່າງຜິດພາດ: {why}
+
+Start over
+ເລີ່ມໃໝ່
+
+Starting…
+ກຳລັງເລີ່ມ…
+
+The folder changed meanwhile, so nothing was done. Look at the list again
+ໂຟນເດີປ່ຽນໄປໃນລະຫວ່າງນັ້ນ ຈຶ່ງຍັງບໍ່ໄດ້ເຮັດຫຍັງ ເບິ່ງລາຍການອີກຄັ້ງ
+
+The new version couldn't be put in place: {why}
+ໃສ່ເວີຊັນໃໝ່ແທນບໍ່ໄດ້: {why}
+
+The relay can't be reached: {why}
+ເຂົ້າເຖິງໂຕສົ່ງຕໍ່ບໍ່ໄດ້: {why}
+
+The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back
+ການປ່ຽນຊື່ຢຸດກາງຄັນ: {why} ໄຟລບາງໄຟລອາດມີຊື່ໃໝ່ແລ້ວ ເມື່ອເປີດໂຟນເດີໄດ້ອີກ BridgeCraft ຈະສະເໜີໃຫ້ໃສ່ຊື່ເດີມກັບຄືນ
+
+The rename stopped halfway: {why}. {files}. Open this folder again to see what can be put back
+ການປ່ຽນຊື່ຢຸດກາງຄັນ: {why} {files} ເປີດໂຟນເດີນີ້ອີກຄັ້ງເພື່ອເບິ່ງວ່າໃສ່ຫຍັງກັບຄືນໄດ້ແດ່
+
+The room is full
+ຫ້ອງເຕັມແລ້ວ
+
+There isn't enough room on this disk
+ດິສກມີບ່ອນຫວ່າງບໍ່ພໍ
+
+This page is for trying BridgeCraft out. The app on your computer is the same, and it also:
+ໜ້ານີ້ໄວ້ລອງໃຊ້ BridgeCraft ແອັບໃນຄອມພິວເຕີຂອງທ່ານກໍຄືກັນ ແລະ ຍັງມີສິ່ງເຫຼົ່ານີ້ນຳ:
+
+Trial.
+ເວີຊັນທົດລອງ
+
+Try it anyway
+ລອງໃຊ້ຕໍ່
+
+Version {version} didn't start, and the one before it couldn't be put back from {folder}: {why}
+ເວີຊັນ {version} ເລີ່ມບໍ່ໄດ້ ແລະ ເວີຊັນກ່ອນໜ້ານັ້ນໃສ່ກັບຄືນຈາກ {folder} ບໍ່ໄດ້: {why}
+
+Version {version} didn't start, so the one you have stays
+ເວີຊັນ {version} ເລີ່ມບໍ່ໄດ້ ຈຶ່ງໃຊ້ເວີຊັນເດີມຕໍ່ໄປ
+
+What the desktop app adds
+ສິ່ງທີ່ແອັບເດັສທັອບເພີ່ມໃຫ້
+
+Windows couldn't open it
+Windows ເປີດບໍ່ໄດ້
+
+XMP is not UTF-8
+XMP ບໍ່ແມ່ນ UTF-8
+
+a color profile
+ໂປຣໄຟລສີ
+
+a file has an odd name
+ໄຟລມີຊື່ແປກ
+
+a file name is not readable text
+ຊື່ໄຟລບໍ່ແມ່ນຂໍ້ຄວາມທີ່ອ່ານໄດ້
+
+a file with that name just appeared there
+ມີໄຟລຊື່ນັ້ນເພິ່ງປາກົດຢູ່ບ່ອນນັ້ນ
+
+a file's name is wrong
+ຊື່ຂອງໄຟລບໍ່ຖືກຕ້ອງ
+
+a number is wrong
+ຕົວເລກບໍ່ຖືກຕ້ອງ
+
+a program is missing
+ໂປຣແກຣມຫາຍໄປ
+
+a rating is -1 to 5
+ຄະແນນຕ້ອງເປັນ -1 ຫາ 5
+
+action program
+ໂປຣແກຣມແອັກຊັນ
+
+always on
+ເປີດຕະຫຼອດ
+
+an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose "Put the old names back" first
+ການປ່ຽນຊື່ກ່ອນໜ້ານີ້ໃນໂຟນເດີນີ້ຖືກຕັດກາງຄັນ ເປີດໂຟນເດີໃນ BridgeCraft ແລ້ວເລືອກ "ໃສ່ຊື່ເດີມກັບຄືນ" ກ່ອນ
+
+an opening brace has no closing one
+ມີວົງເລັບປີກກາເປີດທີ່ບໍ່ມີວົງເລັບປິດ
+
+another app just changed this file
+ແອັບອື່ນເພິ່ງປ່ຽນໄຟລນີ້
+
+another copy of BridgeCraft is doing that now
+BridgeCraft ອີກໜ້າຕ່າງໜຶ່ງກຳລັງເຮັດສິ່ງນັ້ນຢູ່
+
+another copy of BridgeCraft is using the library
+BridgeCraft ອີກໜ້າຕ່າງໜຶ່ງກຳລັງໃຊ້ຄັງນີ້ຢູ່
+
+another rename is still going on in this folder
+ມີການປ່ຽນຊື່ອີກອັນຍັງເຮັດຢູ່ໃນໂຟນເດີນີ້
+
+another user of this computer began to update BridgeCraft. When they open it once more, that is finished
+ຜູ້ໃຊ້ອີກຄົນຂອງຄອມພິວເຕີເຄື່ອງນີ້ເລີ່ມອັບເດດ BridgeCraft ເມື່ອເຂົາເປີດໂປຣແກຣມອີກຄັ້ງ ການອັບເດດຈະສຳເລັດ
+
+another version was put in its place since this window opened. Close it and open BridgeCraft again
+ມີເວີຊັນອື່ນມາແທນທີ່ຕັ້ງແຕ່ເປີດໜ້າຕ່າງນີ້ ປິດໜ້າຕ່າງນີ້ແລ້ວເປີດ BridgeCraft ໃໝ່
+
+aperture priority
+ເນັ້ນຮູຮັບແສງ
+
+automatic
+ອັດຕະໂນມັດ
+
+average
+ສະເລ່ຍ
+
+can't tell if its light came back
+ບອກບໍ່ໄດ້ວ່າມີແສງສະທ້ອນກັບຫຼືບໍ່
+
+center-weighted average
+ສະເລ່ຍເນັ້ນກາງພາບ
+
+close other windows of BridgeCraft first ({why})
+ປິດໜ້າຕ່າງອື່ນຂອງ BridgeCraft ກ່ອນ ({why})
+
+color profile “{name}”
+ໂປຣໄຟລສີ “{name}”
+
+couldn't note the old names first: {why}
+ບັນທຶກຊື່ເດີມໄວ້ກ່ອນບໍ່ໄດ້: {why}
+
+creative program
+ໂປຣແກຣມສ້າງສັນ
+
+damaged JPEG header
+ສ່ວນຫົວ JPEG ເສຍຫາຍ
+
+damaged PNG file
+ໄຟລ PNG ເສຍຫາຍ
+
+damaged XMP in this PNG
+XMP ໃນ PNG ນີ້ເສຍຫາຍ
+
+fired
+ຍິງແຟລັດ
+
+has a street map, if you turn it on
+ມີແຜນທີ່ຖະໜົນ ຖ້າທ່ານເປີດໃຊ້
+
+it can't be read
+ອ່ານບໍ່ໄດ້
+
+it can't be read, or isn't what its name says
+ອ່ານບໍ່ໄດ້ ຫຼື ບໍ່ແມ່ນຕາມທີ່ຊື່ບອກ
+
+it can't be read. Folders can't be added here
+ອ່ານບໍ່ໄດ້ ແລະ ເພີ່ມໂຟນເດີຢູ່ບ່ອນນີ້ບໍ່ໄດ້
+
+it changed while it was copied
+ມີການປ່ຽນແປງໃນລະຫວ່າງທີ່ສຳເນົາ
+
+it ends too soon
+ຈົບໄວເກີນໄປ
+
+it has a file that doesn't belong there
+ມີໄຟລທີ່ບໍ່ຄວນຢູ່ບ່ອນນັ້ນ
+
+it has a link or something else that isn't a file
+ມີລິ້ງ ຫຼື ສິ່ງອື່ນທີ່ບໍ່ແມ່ນໄຟລ
+
+it has an odd version
+ເປັນເວີຊັນທີ່ແປກ
+
+it has no name
+ບໍ່ມີຊື່
+
+it has too many files
+ມີໄຟລຫຼາຍເກີນໄປ
+
+it hung up
+ຕັດການເຊື່ອມຕໍ່ໄປ
+
+it hung up ({why})
+ຕັດການເຊື່ອມຕໍ່ໄປ ({why})
+
+it is a damaged JPEG
+ເປັນ JPEG ທີ່ເສຍຫາຍ
+
+it is a damaged PNG
+ເປັນ PNG ທີ່ເສຍຫາຍ
+
+it is a link, and what it leads to isn't there
+ເປັນລິ້ງ ແລະ ປາຍທາງຂອງລິ້ງບໍ່ມີຢູ່
+
+it is an unusual JPEG, and BridgeCraft can't tell what is in it
+ເປັນ JPEG ທີ່ບໍ່ປົກກະຕິ ແລະ BridgeCraft ບອກບໍ່ໄດ້ວ່າຂ້າງໃນມີຫຍັງ
+
+it is an unusual PNG, and BridgeCraft can't tell what is in it
+ເປັນ PNG ທີ່ບໍ່ປົກກະຕິ ແລະ BridgeCraft ບອກບໍ່ໄດ້ວ່າຂ້າງໃນມີຫຍັງ
+
+it is for another app
+ເປັນຂອງແອັບອື່ນ
+
+it is neither color settings nor a profile
+ບໍ່ແມ່ນທັງການຕັ້ງຄ່າສີ ແລະ ໂປຣໄຟລ
+
+it is not an ordinary file
+ບໍ່ແມ່ນໄຟລທຳມະດາ
+
+it is not readable text
+ບໍ່ແມ່ນຂໍ້ຄວາມທີ່ອ່ານໄດ້
+
+it is older than one that was here before
+ເກົ່າກວ່າອັນທີ່ເຄີຍຢູ່ບ່ອນນີ້ກ່ອນໜ້າ
+
+it is online only, so it has to be downloaded first
+ເປັນອອນລາຍເທົ່ານັ້ນ ຈຶ່ງຕ້ອງດາວໂຫຼດກ່ອນ
+
+it is too large to read safely
+ໃຫຍ່ເກີນກວ່າຈະອ່ານໄດ້ຢ່າງປອດໄພ
+
+it is too large to try here
+ໃຫຍ່ເກີນກວ່າຈະລອງຢູ່ບ່ອນນີ້
+
+it isn't a JPEG, whatever its name says
+ບໍ່ແມ່ນ JPEG ເຖິງຊື່ຈະບອກແນວນັ້ນ
+
+it isn't a PNG, whatever its name says
+ບໍ່ແມ່ນ PNG ເຖິງຊື່ຈະບອກແນວນັ້ນ
+
+it isn't signed by the makers of BridgeCraft
+ບໍ່ໄດ້ລົງນາມໂດຍຜູ້ສ້າງ BridgeCraft
+
+it stopped answering
+ຢຸດຕອບສະໜອງ
+
+its .BridgeSort is a link
+.BridgeSort ຂອງໄຟລນີ້ເປັນລິ້ງ
+
+its .xmp file can't be used: {why}
+ໃຊ້ໄຟລ .xmp ຂອງໄຟລນີ້ບໍ່ໄດ້: {why}
+
+its .xmp file is online only, so it has to be downloaded first
+ໄຟລ .xmp ຂອງໄຟລນີ້ເປັນອອນລາຍເທົ່ານັ້ນ ຈຶ່ງຕ້ອງດາວໂຫຼດກ່ອນ
+
+its XMP has too many bytes to read safely
+XMP ຂອງໄຟລນີ້ມີຈຳນວນໄບຕຫຼາຍເກີນກວ່າຈະອ່ານໄດ້ຢ່າງປອດໄພ
+
+its XMP is too large or too complicated to read safely
+XMP ຂອງໄຟລນີ້ໃຫຍ່ ຫຼື ສັບຊ້ອນເກີນກວ່າຈະອ່ານໄດ້ຢ່າງປອດໄພ
+
+its color profile is too large
+ໂປຣໄຟລສີຂອງໄຟລໃຫຍ່ເກີນໄປ
+
+its details are damaged, so it can't be rotated safely
+ລາຍລະອຽດຂອງໄຟລເສຍຫາຍ ຈຶ່ງໝຸນຢ່າງປອດໄພບໍ່ໄດ້
+
+its light came back
+ພົບແສງສະທ້ອນກັບ
+
+its light didn't come back
+ບໍ່ພົບແສງສະທ້ອນກັບ
+
+its order can't be read
+ອ່ານລຳດັບບໍ່ໄດ້
+
+its package has an odd size
+ແພັກເກດມີຂະໜາດແປກ
+
+its package has the wrong name
+ແພັກເກດຊື່ຜິດ
+
+landscape mode
+ໂໝດພາບທິວທັດ
+
+lets an AI assistant help, if you allow it
+ໃຫ້ຜູ້ຊ່ວຍ AI ຊ່ວຍໄດ້ ຖ້າທ່ານອະນຸຍາດ
+
+malformed description
+ຄຳອະທິບາຍຜິດຮູບແບບ
+
+manual
+ແມນວນ
+
+maybe in the camera's own notes
+ອາດຢູ່ໃນບັນທຶກຂອງກ້ອງເອງ
+
+moves files to your real Trash or Recycle Bin
+ຍ້າຍໄຟລໄປຖັງຂີ້ເຫຍື້ອ ຫຼື ຖັງຣີໄຊເຄີນຂອງເຄື່ອງຈິງ
+
+multi-spot
+ຫຼາຍຈຸດ
+
+no address
+ບໍ່ມີທີ່ຢູ່
+
+no flash
+ບໍ່ມີແຟລັດ
+
+normal program
+ໂປຣແກຣມປົກກະຕິ
+
+not a JPEG file
+ບໍ່ແມ່ນໄຟລ JPEG
+
+not a PNG file
+ບໍ່ແມ່ນໄຟລ PNG
+
+not defined
+ບໍ່ໄດ້ກຳນົດ
+
+not fired
+ບໍ່ຍິງແຟລັດ
+
+only JPEG, PNG, TIFF and RAW photos can be rotated
+ໝຸນໄດ້ສະເພາະຮູບຖ່າຍ JPEG, PNG, TIFF ແລະ RAW
+
+only files can be tagged
+ໃສ່ແທັກໄດ້ສະເພາະໄຟລ
+
+only {n} files can be added at once
+ເພີ່ມໄດ້ເທື່ອລະ {n} ໄຟລເທົ່ານັ້ນ
+
+opening it took too long or went wrong
+ການເປີດໃຊ້ເວລານານເກີນໄປ ຫຼື ຜິດພາດ
+
+opens files in PhotoCraft, LightCraft, EffectCraft, FilmCraft and Adobe's apps
+ເປີດໄຟລໃນ PhotoCraft, LightCraft, EffectCraft, FilmCraft ແລະ ແອັບຂອງ Adobe
+
+other
+ອື່ນໆ
+
+partial
+ບາງສ່ວນ
+
+portrait mode
+ໂໝດພາບບຸກຄົນ
+
+red-eye reduction
+ຫຼຸດຕາແດງ
+
+saved in the picture, but {name} still has the old tags: {why}
+ບັນທຶກໃນຮູບແລ້ວ ແຕ່ {name} ຍັງມີແທັກເດີມ: {why}
+
+shows RAW, Photoshop and HEIC files, with the readers your computer has
+ສະແດງໄຟລ RAW, Photoshop ແລະ HEIC ດ້ວຍຕົວອ່ານທີ່ຄອມພິວເຕີຂອງທ່ານມີ
+
+shows your own folders and drives, and saves stars, labels and keywords in the files themselves
+ສະແດງໂຟນເດີ ແລະ ໄດຣຟຂອງທ່ານເອງ ແລະ ບັນທຶກດາວ ປ້າຍສີ ແລະ ຄຳສຳຄັນລົງໃນໄຟລເອງ
+
+shutter priority
+ເນັ້ນຊັດເຕີ
+
+something went wrong ({why})
+ມີບາງຢ່າງຜິດພາດ ({why})
+
+spot
+ສະເພາະຈຸດ
+
+that isn't a file name
+ນັ້ນບໍ່ແມ່ນຊື່ໄຟລ
+
+the change would break its XMP: {why}
+ການປ່ຽນແປງຈະເຮັດໃຫ້ XMP ຂອງໄຟລເສຍຫາຍ: {why}
+
+the download has the wrong size
+ໄຟລທີ່ດາວໂຫຼດມີຂະໜາດບໍ່ຖືກຕ້ອງ
+
+the download isn't signed by the makers of BridgeCraft
+ໄຟລທີ່ດາວໂຫຼດບໍ່ໄດ້ລົງນາມໂດຍຜູ້ສ້າງ BridgeCraft
+
+the file is locked
+ໄຟລຖືກລັອກຢູ່
+
+the package is damaged: {why}
+ແພັກເກດເສຍຫາຍ: {why}
+
+the part of BridgeCraft that opens files didn't start. "Start over" tries again
+ສ່ວນຂອງ BridgeCraft ທີ່ເປີດໄຟລເລີ່ມບໍ່ໄດ້ "ເລີ່ມໃໝ່" ຈະລອງອີກຄັ້ງ
+
+the picture can't be made small enough
+ຍ່ອຮູບໃຫ້ນ້ອຍພໍບໍ່ໄດ້
+
+the server said {status}
+ເຊີບເວີຕອບ {status}
+
+the whole picture
+ທັງພາບ
+
+there are too many files in it
+ມີໄຟລຢູ່ໃນນັ້ນຫຼາຍເກີນໄປ
+
+this PNG has two XMP blocks
+PNG ນີ້ມີບລັອກ XMP ສອງບລັອກ
+
+this PNG's XMP is compressed, which its specification doesn't allow
+XMP ຂອງ PNG ນີ້ຖືກບີບອັດ ເຊິ່ງຂໍ້ກຳນົດຂອງມັນບໍ່ອະນຸຍາດ
+
+this XMP has no description block
+XMP ນີ້ບໍ່ມີບລັອກຄຳອະທິບາຍ
+
+this app isn't there any more
+ແອັບນີ້ບໍ່ມີຢູ່ແລ້ວ
+
+this file is too large to rotate
+ໄຟລນີ້ໃຫຍ່ເກີນກວ່າຈະໝຸນໄດ້
+
+this photo's metadata block is full
+ບລັອກຂໍ້ມູນເມຕາຂອງຮູບຖ່າຍນີ້ເຕັມແລ້ວ
+
+this picture's metadata block is full
+ບລັອກຂໍ້ມູນເມຕາຂອງຮູບນີ້ເຕັມແລ້ວ
+
+turned off
+ປິດ
+
+two files would be named {name}
+ໄຟລສອງໄຟລຈະໄດ້ຊື່ {name} ຄືກັນ
+
+unknown
+ບໍ່ຮູ້
+
+unknown token {token}
+ໂທເຄັນທີ່ບໍ່ຮູ້ຈັກ {token}
+
+{app} is open already, and only takes files when it starts. Close {app} and try again, or drag the files into it
+{app} ເປີດຢູ່ແລ້ວ ແລະ ຮັບໄຟລໄດ້ສະເພາະຕອນເລີ່ມເທົ່ານັ້ນ ປິດ {app} ແລ້ວລອງອີກຄັ້ງ ຫຼື ລາກໄຟລໄປວາງໃນນັ້ນ
+
+{name} already exists
+{name} ມີຢູ່ແລ້ວ
+
+{name} already exists with other tags
+{name} ມີຢູ່ແລ້ວ ແລະ ມີແທັກອື່ນ
+
+{name} is a drive and can't be renamed here
+{name} ເປັນໄດຣຟ ແລະ ປ່ຽນຊື່ຢູ່ບ່ອນນີ້ບໍ່ໄດ້
+
+{name} is damaged: {why}
+{name} ເສຍຫາຍ: {why}
+
+{name} isn't there any more
+ບໍ່ມີ {name} ອີກແລ້ວ
+
+{name} would share its tags with {other}: RAW photos with the same name use one tag file
+{name} ຈະໃຊ້ແທັກຮ່ວມກັບ {other}: ຮູບ RAW ທີ່ຊື່ດຽວກັນໃຊ້ໄຟລແທັກດຽວ
+
+{name}: it changed since
+{name}: ປ່ຽນໄປແລ້ວຕັ້ງແຕ່ນັ້ນ
+
+{name}: it is a drive
+{name}: ເປັນໄດຣຟ
+
+{name}: it is a link
+{name}: ເປັນລິ້ງ
+
+{name}: it isn't there any more
+{name}: ບໍ່ມີຢູ່ແລ້ວ
+
+{name}: its tags are in {other}, which is a link
+{name}: ແທັກຂອງໄຟລຢູ່ໃນ {other} ເຊິ່ງເປັນລິ້ງ
+
+{name}: there is a drive in this folder. Eject it first
+{name}: ມີໄດຣຟຢູ່ໃນໂຟນເດີນີ້ ໃຫ້ຖອດອອກກ່ອນ
+
+{name}: {other} is there and has other tags
+{name}: ມີ {other} ຢູ່ ແລະ ມີແທັກອື່ນ
+
+{n} files have another name than before
+{n} ໄຟລມີຊື່ຕ່າງຈາກເດີມ
+
+{n} frames that move. Some apps show only the first
+{n} ເຟຣມທີ່ເຄື່ອນໄຫວ ບາງແອັບສະແດງສະເພາະເຟຣມທຳອິດ
+
+{other} already exists and would give {name} its tags
+{other} ມີຢູ່ແລ້ວ ແລະ ຈະໃຫ້ແທັກຂອງມັນແກ່ {name}

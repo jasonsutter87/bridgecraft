@@ -11,7 +11,7 @@ What changes for people who use BridgeCraft, newest first.
 - Tools > "Shared color settings…", on Mac and Windows: the same Adobe color settings and profiles on every computer of a studio. Point each one to a shared folder once. BridgeCraft says when something differs, copies it when you click, and can put the old files back
 - BridgeCraft speaks 16 languages: English, Chinese, Dutch, French, German, Indonesian, Italian, Japanese, Korean, Lao, Polish, Portuguese, Spanish, Thai,
   Turkish and Vietnamese. It starts in your computer's, and Window > Language changes it. No native speakers have checked the translations yet, so corrections are very welcome:
-  each language is one plain text file in `app/lang`. Some technical messages and camera details are still in English
+  each language is one plain text file in `app/lang`. Messages of the system itself, and what a camera or an app wrote into a photo, stay as they are
 - Fonts show their own letters, among the thumbnails and in the preview, without installing them. Presets, brushes and color lookup tables say what they are, so you can filter by them, and "Open in" knows FontCraft. Thanks to u/Recent-Simple-5991 on Reddit
 - Photos in Adobe RGB, Display P3 and other color spaces show in their right colors, in the thumbnails, the preview and full-size review. Before, they could look dull. Thanks to u/MogensenJ on Reddit
 - Linux: PSD and PSB files show their picture, among the thumbnails and in the preview. On Mac and Windows they show sooner, and very large ones work too. Thanks to u/Pendulla on Reddit

@@ -7,6 +7,8 @@
 //!
 //! Sources: ITU T.81 for JPEG, the W3C PNG specification, Exif 2.32, the XMP specification part 2,
 //! and the IPTC's Information Interchange Model for Photoshop's block in a JPEG.
+use crate::words::{t, tn};
+use crate::tr;
 use crate::entry::ext_of;
 use crate::meta::turn;
 use crate::{disk as fs, files, fsutil, xmp};
@@ -92,13 +94,13 @@ pub fn check(path: &Path) -> Result<Report, String> {
 /// The same picture without anything about it. None for a kind that can't be cleaned.
 pub fn clean(path: &Path) -> Result<Vec<u8>, String> {
     let b = files::read(path, files::LARGEST).map_err(|e| e.to_string())?;
-    if is_jpeg(path) { clean_jpeg(&b) } else if is_png(path) { clean_png(&b) } else { Err("BridgeCraft can't clean this kind of file yet".into()) }
+    if is_jpeg(path) { clean_jpeg(&b) } else if is_png(path) { clean_png(&b) } else { Err(t("BridgeCraft can't clean this kind of file yet").into()) }
 }
 
 /// Saves a clean copy in the folder, and looks at it again. What it still carries is said.
 pub fn save_clean(path: &Path, folder: &Path) -> Result<(PathBuf, Found), String> {
     let new = clean(path)?;
-    let to = fsutil::free_name(folder, path.file_name().ok_or("it has no name")?);
+    let to = fsutil::free_name(folder, path.file_name().ok_or(t("it has no name"))?);
     let tmp = fsutil::temp_beside(&to);
     let done = fsutil::replace(&tmp, &new).and_then(|_| fsutil::rename_new(&tmp, &to));
     if let Err(e) = done { let _ = fs::remove_file(&tmp); return Err(e.to_string()) }
@@ -118,14 +120,14 @@ const REST: [u8; 4] = *b"rest";
 const MOST_PARTS: usize = 200_000;
 
 fn jpeg_parts(b: &[u8]) -> Result<Vec<Part>, String> {
-    const DAMAGED: &str = "it is a damaged JPEG";
-    if !b.starts_with(&[0xFF, 0xD8]) { return Err("it isn't a JPEG, whatever its name says".into()) }
+    fn damaged() -> &'static str { t("it is a damaged JPEG") }
+    if !b.starts_with(&[0xFF, 0xD8]) { return Err(t("it isn't a JPEG, whatever its name says").into()) }
     let (mut p, mut all) = (2, vec![]);
     let one = |m: u8| [0, 0, 0, m];
     loop {
-        if all.len() > MOST_PARTS { return Err(DAMAGED.into()) }
-        if *b.get(p).ok_or(DAMAGED)? != 0xFF { return Err(DAMAGED.into()) }
-        let marker = *b.get(p + 1).ok_or(DAMAGED)?;
+        if all.len() > MOST_PARTS { return Err(damaged().into()) }
+        if *b.get(p).ok_or(damaged())? != 0xFF { return Err(damaged().into()) }
+        let marker = *b.get(p + 1).ok_or(damaged())?;
         // Any number of these can come before a marker.
         if marker == 0xFF { p += 1; continue }
         if marker == 0xD9 {
@@ -134,14 +136,14 @@ fn jpeg_parts(b: &[u8]) -> Result<Vec<Part>, String> {
             if b[p + 2..].iter().any(|x| *x != 0) { all.push(Part { at: p + 2..b.len(), kind: REST, body: p + 2..b.len() }) }
             return Ok(all);
         }
-        let len = b.get(p + 2..p + 4).map(|l| u16::from_be_bytes([l[0], l[1]]) as usize).filter(|l| *l >= 2).ok_or(DAMAGED)?;
+        let len = b.get(p + 2..p + 4).map(|l| u16::from_be_bytes([l[0], l[1]]) as usize).filter(|l| *l >= 2).ok_or(damaged())?;
         let end = p + 2 + len;
-        if end > b.len() { return Err(DAMAGED.into()) }
+        if end > b.len() { return Err(damaged().into()) }
         all.push(Part { at: p..end, kind: one(marker), body: p + 4..end });
         p = end;
         if marker != 0xDA { continue }
         // The pixels go on until a marker that isn't one of theirs.
-        let stop = (p..b.len().saturating_sub(1)).find(|&i| b[i] == 0xFF && !matches!(b[i + 1], 0x00 | 0xD0..=0xD7 | 0xFF)).ok_or(DAMAGED)?;
+        let stop = (p..b.len().saturating_sub(1)).find(|&i| b[i] == 0xFF && !matches!(b[i + 1], 0x00 | 0xD0..=0xD7 | 0xFF)).ok_or(damaged())?;
         all.push(Part { at: p..stop, kind: PIXELS, body: p..stop });
         p = stop;
     }
@@ -209,7 +211,7 @@ fn in_jpeg(b: &[u8], f: &mut Found) -> Result<(), String> {
 /// Ours says nothing. What another one says can be a name, or hidden in it.
 fn in_profile(b: Option<&[u8]>, only_ours: bool, f: &mut Found) {
     if only_ours && b.is_some_and(|b| profile::plain(b).as_deref() == Some(b)) { return }
-    note(f, Carries::Other, b.and_then(profile::name).map_or("a color profile".into(), |n| format!("color profile “{n}”")));
+    note(f, Carries::Other, b.and_then(profile::name).map_or(t("a color profile").into(), |n| tr!("color profile “{name}”", name = n)));
 }
 
 fn jpeg_part(b: &[u8], p: &Part, f: &mut Found) {
@@ -230,7 +232,7 @@ fn jpeg_part(b: &[u8], p: &Part, f: &mut Found) {
 
 fn clean_jpeg(b: &[u8]) -> Result<Vec<u8>, String> {
     let parts = jpeg_parts(b)?;
-    if parts.iter().any(|p| jpeg_must(p) && !jpeg_needs(b, p)) { return Err("it is an unusual JPEG, and BridgeCraft can't tell what is in it".into()) }
+    if parts.iter().any(|p| jpeg_must(p) && !jpeg_needs(b, p)) { return Err(t("it is an unusual JPEG, and BridgeCraft can't tell what is in it").into()) }
     let up = parts.iter().find(|p| p.kind == [0, 0, 0, 0xE1] && b[p.body.clone()].starts_with(EXIF)).and_then(|p| way_up(b.get(p.body.start + 6..p.body.end)?));
     let segment = |marker: u8, body: &[u8]| [&[0xFF, marker], (body.len() as u16 + 2).to_be_bytes().as_slice(), body].concat();
     let mut out = vec![0xFF, 0xD8];
@@ -242,7 +244,7 @@ fn clean_jpeg(b: &[u8]) -> Result<Vec<u8>, String> {
     if let Some(new) = jpeg_profile(b, &parts).and_then(|p| profile::plain(&p)) {
         const MOST: usize = 65_000;
         let all = new.chunks(MOST);
-        let n = u8::try_from(all.len()).map_err(|_| "its color profile is too large")?;
+        let n = u8::try_from(all.len()).map_err(|_| t("its color profile is too large"))?;
         for (i, some) in all.enumerate() { out.extend(segment(0xE2, &[ICC, &[i as u8 + 1, n], some].concat())) }
     }
     let mut adobe = false;
@@ -259,14 +261,14 @@ fn clean_jpeg(b: &[u8]) -> Result<Vec<u8>, String> {
 // PNG
 
 fn png_parts(b: &[u8]) -> Result<Vec<Part>, String> {
-    const DAMAGED: &str = "it is a damaged PNG";
-    if !b.starts_with(crate::meta::PNG_START) { return Err("it isn't a PNG, whatever its name says".into()) }
+    fn damaged() -> &'static str { t("it is a damaged PNG") }
+    if !b.starts_with(crate::meta::PNG_START) { return Err(t("it isn't a PNG, whatever its name says").into()) }
     let (mut p, mut all) = (crate::meta::PNG_START.len(), vec![]);
     loop {
-        if all.len() > MOST_PARTS { return Err(DAMAGED.into()) }
-        let head = b.get(p..p + 8).ok_or(DAMAGED)?;
+        if all.len() > MOST_PARTS { return Err(damaged().into()) }
+        let head = b.get(p..p + 8).ok_or(damaged())?;
         let len = u32::from_be_bytes([head[0], head[1], head[2], head[3]]) as usize;
-        let end = p.checked_add(12).and_then(|e| e.checked_add(len)).filter(|e| *e <= b.len()).ok_or(DAMAGED)?;
+        let end = p.checked_add(12).and_then(|e| e.checked_add(len)).filter(|e| *e <= b.len()).ok_or(damaged())?;
         let kind = [head[4], head[5], head[6], head[7]];
         all.push(Part { at: p..end, kind, body: p + 8..end - 4 });
         p = end;
@@ -331,7 +333,7 @@ fn in_png(b: &[u8], f: &mut Found) -> Result<(), String> {
         had.insert(p.kind);
     }
     // They are part of a picture that moves, so they stay. But not every app shows them.
-    if frames > 1 || had.contains(b"fdAT") { note(f, Carries::Behind, format!("{frames} frames that move. Some apps show only the first")) }
+    if frames > 1 || had.contains(b"fdAT") { note(f, Carries::Behind, tn("{n} frame that moves. Some apps show only the first", "{n} frames that move. Some apps show only the first", frames)) }
     Ok(())
 }
 
@@ -362,7 +364,7 @@ fn clean_png(b: &[u8]) -> Result<Vec<u8>, String> {
     let parts = png_parts(b)?;
     let colours = png_colours(b, &parts);
     let must = |p: &Part| [b"IHDR", b"PLTE", b"tRNS", b"acTL", b"fcTL", b"fdAT"].contains(&&p.kind);
-    if parts.iter().any(|p| must(p) && !png_needs(&p.kind, p.body.len(), colours)) { return Err("it is an unusual PNG, and BridgeCraft can't tell what is in it".into()) }
+    if parts.iter().any(|p| must(p) && !png_needs(&p.kind, p.body.len(), colours)) { return Err(t("it is an unusual PNG, and BridgeCraft can't tell what is in it").into()) }
     let up = parts.iter().find(|p| p.kind == *b"eXIf").and_then(|p| way_up(&b[p.body.clone()]));
     let mut out = crate::meta::PNG_START.to_vec();
     let mut had = HashSet::new();
@@ -428,7 +430,7 @@ fn from_exif(e: &Exif, f: &mut Found) {
             t if t.context() == Context::Gps => note(f, Carries::Place, match t { Tag::GPSLatitude | Tag::GPSLongitude => text(), _ => String::new() }),
             Tag::BodySerialNumber | Tag::LensSerialNumber | Tag::ImageUniqueID => note(f, Carries::Serial, text()),
             // The camera's own notes, which often have its number.
-            Tag::MakerNote => note(f, Carries::Serial, "maybe in the camera's own notes"),
+            Tag::MakerNote => note(f, Carries::Serial, t("maybe in the camera's own notes")),
             Tag::Artist | Tag::Copyright | Tag::CameraOwnerName => note(f, Carries::Names, text()),
             Tag::DateTime | Tag::DateTimeOriginal | Tag::DateTimeDigitized => note(f, Carries::Date, text()),
             Tag::OffsetTime | Tag::OffsetTimeOriginal | Tag::OffsetTimeDigitized | Tag::SubSecTime | Tag::SubSecTimeOriginal | Tag::SubSecTimeDigitized => note(f, Carries::Date, ""),

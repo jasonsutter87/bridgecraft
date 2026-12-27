@@ -41,7 +41,7 @@ fn an_online_only_file_is_listed_and_not_read() {
 
     for n in ["a.jpg", "b.png"] {
         let p = d.join(n);
-        let why = |e: std::io::Error| assert_eq!(e.to_string(), files::ONLINE_ONLY, "{n}");
+        let why = |e: std::io::Error| assert_eq!(e.to_string(), files::online_only(), "{n}");
         why(files::open(&p).unwrap_err());
         why(files::read(&p, files::LARGEST).unwrap_err());
         why(pictures::pixels(&p).unwrap_err());

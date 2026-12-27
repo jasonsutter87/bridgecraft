@@ -67,6 +67,17 @@ mod tests {
         assert!(matches!(agent("*/*", Duration::from_secs(5)).get("http://127.0.0.1:1/").call(), Err(ureq::Error::RequireHttpsOnly(_))));
     }
 
+    /// For packaging/test-offline.sh, which cuts this program off and wants to see that.
+    #[test]
+    #[ignore]
+    fn the_internet_is_there() {
+        use std::net::{TcpStream, ToSocketAddrs};
+        // Without a name to look up too, in case only that fails.
+        let named = "github.com:443".to_socket_addrs().map(Iterator::collect::<Vec<_>>).unwrap_or_default();
+        let all = named.into_iter().chain(["1.1.1.1:443".parse().unwrap(), "8.8.8.8:443".parse().unwrap()]);
+        assert!(all.into_iter().any(|a| TcpStream::connect_timeout(&a, Duration::from_secs(5)).is_ok()), "nobody answers");
+    }
+
     #[test]
     fn nothing_else_uses_the_network() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();

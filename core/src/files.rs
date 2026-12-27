@@ -2,6 +2,7 @@
 //! ends or a pipe that never answers, and a file can be larger than memory. It can
 //! also be online only: listed here, with its contents still in the cloud. Reading
 //! one would download it, so nothing here does, except `fetch`.
+use crate::words::t;
 use crate::{attributes, disk as fs};
 pub use crate::attributes::room;
 use crate::disk::{File, Metadata};
@@ -13,7 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub const LARGEST: u64 = 1024 * 1024 * 1024;
 
 /// Why a file isn't read.
-pub const ONLINE_ONLY: &str = "it is online only, so it has to be downloaded first";
+pub fn online_only() -> &'static str { t("it is online only, so it has to be downloaded first") }
 
 /// What the system says about a file, or the one a link leads to, and whether its
 /// contents are online only. Never opens the file for reading, so it downloads nothing.
@@ -85,8 +86,8 @@ pub fn fetch(path: &Path, stop: &AtomicBool) -> io::Result<bool> {
 
 /// Opens an ordinary file, or the one a link leads to, and nothing else.
 pub fn open(path: &Path) -> io::Result<File> {
-    let check = |(m, online): (Metadata, bool)| if !m.is_file() { Err(io::Error::new(io::ErrorKind::InvalidInput, "it is not an ordinary file")) }
-        else if online { Err(io::Error::other(ONLINE_ONLY)) } else { Ok(()) };
+    let check = |(m, online): (Metadata, bool)| if !m.is_file() { Err(io::Error::new(io::ErrorKind::InvalidInput, t("it is not an ordinary file"))) }
+        else if online { Err(io::Error::other(online_only())) } else { Ok(()) };
     // Asked first, because opening a device can already do something.
     check(about(path)?)?;
     let f = attributes::open_at_once(path)?;
@@ -101,7 +102,7 @@ pub fn open(path: &Path) -> io::Result<File> {
 /// All of a file, or an error if there is more than `most`.
 pub fn read(path: &Path, most: u64) -> io::Result<Vec<u8>> {
     let f = open(path)?;
-    let too_large = || io::Error::new(io::ErrorKind::FileTooLarge, "it is too large to read safely");
+    let too_large = || io::Error::new(io::ErrorKind::FileTooLarge, t("it is too large to read safely"));
     if f.metadata()?.len() > most { return Err(too_large()) }
     let mut b = Vec::new();
     // It may still be growing.
@@ -117,7 +118,7 @@ pub fn copy(from: &Path, to: &Path) -> io::Result<u64> {
 }
 
 pub fn text(path: &Path, most: u64) -> io::Result<String> {
-    String::from_utf8(read(path, most)?).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "it is not readable text"))
+    String::from_utf8(read(path, most)?).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, t("it is not readable text")))
 }
 
 #[cfg(all(test, target_os = "linux"))]
