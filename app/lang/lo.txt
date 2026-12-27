@@ -1,4 +1,4 @@
-# BridgeCraft in Lao. One English line, then ours. Corrections by native speakers are welcome.
+# BridgeCraft in Lao. One English line, then ours. Corrections by native speakers are welcome. The mark that silences a letter is left out: the app would draw it beside the letter.
 
 Website: trybridgecraft.com
 ເວັບໄຊ: trybridgecraft.com
@@ -25,10 +25,10 @@ Version {version}
 ເວີຊັນ {version}
 
 Good file. Fetch.
-ໄຟລ໌ດີຫຼາຍ ໄປຄາບມາ!
+ໄຟລດີຫຼາຍ ໄປຄາບມາ!
 
 A free, open source file browser for creative work.
-ໂປຣແກຣມເບິ່ງໄຟລ໌ຟຣີ ແບບເປີດເຜີຍໂຄດ ສຳລັບງານສ້າງສັນ
+ໂປຣແກຣມເບິ່ງໄຟລຟຣີ ແບບເປີດເຜີຍໂຄດ ສຳລັບງານສ້າງສັນ
 
 Thank you
 ຂອບໃຈ
@@ -55,7 +55,7 @@ Couldn't change what assistants see: {why}
 ລຶບຮູບຫຍໍ້ທີ່ບັນທຶກໄວ້ແລ້ວ {size} ຮູບຖ່າຍທີ່ທ່ານເປີດເບິ່ງຈະຖືກບັນທຶກໃໝ່
 
 Pick an app. Then "Open in" can give it the files you select.
-ເລືອກແອັບ ແລ້ວ "ເປີດດ້ວຍ" ຈະສົ່ງໄຟລ໌ທີ່ທ່ານເລືອກໃຫ້ແອັບນັ້ນໄດ້
+ເລືອກແອັບ ແລ້ວ "ເປີດດ້ວຍ" ຈະສົ່ງໄຟລທີ່ທ່ານເລືອກໃຫ້ແອັບນັ້ນໄດ້
 
 Name, or where the program is
 ຊື່ ຫຼື ບ່ອນທີ່ໂປຣແກຣມຢູ່
@@ -121,7 +121,7 @@ Map
 ແຜນທີ່
 
 File
-ໄຟລ໌
+ໄຟລ
 
 Edit
 ແກ້ໄຂ
@@ -154,10 +154,10 @@ Sharp thumbnails
 ຮູບຫຍໍ້ຄົມຊັດ
 
 Show hidden files
-ສະແດງໄຟລ໌ທີ່ເຊື່ອງໄວ້
+ສະແດງໄຟລທີ່ເຊື່ອງໄວ້
 
 Show files of subfolders
-ສະແດງໄຟລ໌ໃນໂຟນເດີຍ່ອຍ
+ສະແດງໄຟລໃນໂຟນເດີຍ່ອຍ
 
 Sort by
 ຮຽງຕາມ
@@ -238,7 +238,7 @@ No Craft or Adobe apps found
 ບໍ່ພົບແອັບ Craft ຫຼື Adobe
 
 Opens every selected file
-ເປີດທຸກໄຟລ໌ທີ່ເລືອກ
+ເປີດທຸກໄຟລທີ່ເລືອກ
 
 Add an app…
 ເພີ່ມແອັບ…
@@ -274,7 +274,7 @@ With subfolders
 ລວມໂຟນເດີຍ່ອຍ
 
 Files of all folders inside this one are shown. Click to show only its own
-ສະແດງໄຟລ໌ຂອງທຸກໂຟນເດີທີ່ຢູ່ໃນໂຟນເດີນີ້ ກົດເພື່ອສະແດງສະເພາະຂອງໂຟນເດີນີ້
+ສະແດງໄຟລຂອງທຸກໂຟນເດີທີ່ຢູ່ໃນໂຟນເດີນີ້ ກົດເພື່ອສະແດງສະເພາະຂອງໂຟນເດີນີ້
 
 Thumbnails only
 ສະເພາະຮູບຫຍໍ້
@@ -289,7 +289,7 @@ Stop reading folders
 ຢຸດອ່ານໂຟນເດີ
 
 Stop moving files
-ຢຸດຍ້າຍໄຟລ໌
+ຢຸດຍ້າຍໄຟລ
 
 Larger
 ໃຫຍ່ຂຶ້ນ
@@ -304,7 +304,7 @@ Assistants allowed.
 ອະນຸຍາດຜູ້ຊ່ວຍແລ້ວ
 
 Reading folders: {n} files so far.
-ກຳລັງອ່ານໂຟນເດີ: ຕອນນີ້ {n} ໄຟລ໌
+ກຳລັງອ່ານໂຟນເດີ: ຕອນນີ້ {n} ໄຟລ
 
 {n} items
 {n} ລາຍການ
@@ -373,7 +373,7 @@ Remove from collection
 ເອົາອອກຈາກຄໍເລັກຊັນ
 
 Find duplicates…
-ຊອກຫາໄຟລ໌ຊ້ຳ…
+ຊອກຫາໄຟລຊ້ຳ…
 
 Check before sharing…
 ກວດກ່ອນແບ່ງປັນ…
@@ -433,7 +433,7 @@ Put the old names back
 ໃສ່ຊື່ເດີມກັບຄືນ
 
 Show hidden files again
-ສະແດງໄຟລ໌ທີ່ເຊື່ອງໄວ້ອີກຄັ້ງ
+ສະແດງໄຟລທີ່ເຊື່ອງໄວ້ອີກຄັ້ງ
 
 {name}  (a copy of tags, goes away)
 {name}  (ສຳເນົາແທັກ ຈະຫາຍໄປ)
@@ -448,25 +448,25 @@ A rename in this folder was cut off before it was done.
 ການປ່ຽນຊື່ໃນໂຟນເດີນີ້ຖືກຕັດກາງຄັນກ່ອນສຳເລັດ
 
 Some files here are hidden, since a rename was cut off.
-ໄຟລ໌ບາງໄຟລ໌ຢູ່ບ່ອນນີ້ຖືກເຊື່ອງໄວ້ ເພາະການປ່ຽນຊື່ຖືກຕັດກາງຄັນ
+ໄຟລບາງໄຟລຢູ່ບ່ອນນີ້ຖືກເຊື່ອງໄວ້ ເພາະການປ່ຽນຊື່ຖືກຕັດກາງຄັນ
 
 No name can be put back.
 ບໍ່ມີຊື່ທີ່ໃສ່ກັບຄືນໄດ້
 
 This changes {n} files, tag files included:
-ການເຮັດນີ້ຈະປ່ຽນ {n} ໄຟລ໌ ລວມທັງໄຟລ໌ແທັກ:
+ການເຮັດນີ້ຈະປ່ຽນ {n} ໄຟລ ລວມທັງໄຟລແທັກ:
 
 {n} files keep the name now in place, because of a change since, or because BridgeCraft can't tell which is which.
-{n} ໄຟລ໌ຍັງໃຊ້ຊື່ທີ່ເປັນຢູ່ຕອນນີ້ ເພາະມີການປ່ຽນແປງຫຼັງຈາກນັ້ນ ຫຼື ເພາະ BridgeCraft ແຍກບໍ່ອອກວ່າອັນໃດເປັນອັນໃດ
+{n} ໄຟລຍັງໃຊ້ຊື່ທີ່ເປັນຢູ່ຕອນນີ້ ເພາະມີການປ່ຽນແປງຫຼັງຈາກນັ້ນ ຫຼື ເພາະ BridgeCraft ແຍກບໍ່ອອກວ່າອັນໃດເປັນອັນໃດ
 
 Not beside their tags: {names}. The tag files stay under another name, unless they were deleted.
-ບໍ່ຢູ່ຂ້າງໄຟລ໌ແທັກ: {names} ໄຟລ໌ແທັກຍັງຢູ່ພາຍໃຕ້ຊື່ອື່ນ ເວັ້ນແຕ່ຖືກລຶບໄປແລ້ວ
+ບໍ່ຢູ່ຂ້າງໄຟລແທັກ: {names} ໄຟລແທັກຍັງຢູ່ພາຍໃຕ້ຊື່ອື່ນ ເວັ້ນແຕ່ຖືກລຶບໄປແລ້ວ
 
 Not beside their tags: {names} and {n} more. The tag files stay under another name, unless they were deleted.
-ບໍ່ຢູ່ຂ້າງໄຟລ໌ແທັກ: {names} ແລະ ອີກ {n} ໄຟລ໌ແທັກຍັງຢູ່ພາຍໃຕ້ຊື່ອື່ນ ເວັ້ນແຕ່ຖືກລຶບໄປແລ້ວ
+ບໍ່ຢູ່ຂ້າງໄຟລແທັກ: {names} ແລະ ອີກ {n} ໄຟລແທັກຍັງຢູ່ພາຍໃຕ້ຊື່ອື່ນ ເວັ້ນແຕ່ຖືກລຶບໄປແລ້ວ
 
 Tags stay with their files, and nothing is replaced.
-ແທັກຢູ່ກັບໄຟລ໌ຂອງມັນ ແລະ ບໍ່ມີຫຍັງຖືກຂຽນທັບ
+ແທັກຢູ່ກັບໄຟລຂອງມັນ ແລະ ບໍ່ມີຫຍັງຖືກຂຽນທັບ
 
 Nothing is replaced.
 ບໍ່ມີຫຍັງຖືກຂຽນທັບ
@@ -487,10 +487,10 @@ Later
 ໄວ້ກ່ອນ
 
 The hidden files are here again
-ໄຟລ໌ທີ່ເຊື່ອງໄວ້ກັບມາແລ້ວ
+ໄຟລທີ່ເຊື່ອງໄວ້ກັບມາແລ້ວ
 
 The old names are back, but not for {n} files
-ໃສ່ຊື່ເດີມກັບຄືນແລ້ວ ແຕ່ບໍ່ແມ່ນ {n} ໄຟລ໌
+ໃສ່ຊື່ເດີມກັບຄືນແລ້ວ ແຕ່ບໍ່ແມ່ນ {n} ໄຟລ
 
 The old names are back
 ໃສ່ຊື່ເດີມກັບຄືນແລ້ວ
@@ -505,7 +505,7 @@ Couldn't put the names back
 ໃສ່ຊື່ເດີມກັບຄືນບໍ່ໄດ້
 
 Rename files
-ປ່ຽນຊື່ໄຟລ໌
+ປ່ຽນຊື່ໄຟລ
 
 New folder
 ໂຟນເດີໃໝ່
@@ -541,7 +541,7 @@ Leave the room
 ອອກຈາກຫ້ອງ
 
 Find duplicates
-ຊອກຫາໄຟລ໌ຊ້ຳ
+ຊອກຫາໄຟລຊ້ຳ
 
 Check before sharing
 ກວດກ່ອນແບ່ງປັນ
@@ -562,7 +562,7 @@ Here that is a folder of this page, next to the samples.
 ຢູ່ບ່ອນນີ້ ມັນແມ່ນໂຟນເດີຂອງໜ້ານີ້ ທີ່ຢູ່ຂ້າງຕົວຢ່າງ
 
 Tags stay with their files. You can restore them from there.
-ແທັກຢູ່ກັບໄຟລ໌ຂອງມັນ ທ່ານກູ້ຄືນໄດ້ຈາກບ່ອນນັ້ນ
+ແທັກຢູ່ກັບໄຟລຂອງມັນ ທ່ານກູ້ຄືນໄດ້ຈາກບ່ອນນັ້ນ
 
 Move the folder {name} and everything in it to the {trash}?
 ຍ້າຍໂຟນເດີ {name} ແລະ ທຸກຢ່າງໃນນັ້ນໄປ {trash} ບໍ?
@@ -571,13 +571,13 @@ You can restore it from there.
 ທ່ານກູ້ຄືນໄດ້ຈາກບ່ອນນັ້ນ
 
 Download {n} files?
-ດາວໂຫຼດ {n} ໄຟລ໌ບໍ?
+ດາວໂຫຼດ {n} ໄຟລບໍ?
 
 BridgeCraft can't check what is in a file before it is here.
-BridgeCraft ກວດບໍ່ໄດ້ວ່າໃນໄຟລ໌ມີຫຍັງ ກ່ອນທີ່ໄຟລ໌ຈະມາຢູ່ບ່ອນນີ້
+BridgeCraft ກວດບໍ່ໄດ້ວ່າໃນໄຟລມີຫຍັງ ກ່ອນທີ່ໄຟລຈະມາຢູ່ບ່ອນນີ້
 
 Only open it if you know where it came from.
-ເປີດກໍຕໍ່ເມື່ອທ່ານຮູ້ວ່າໄຟລ໌ມາຈາກໃສ
+ເປີດກໍຕໍ່ເມື່ອທ່ານຮູ້ວ່າໄຟລມາຈາກໃສ
 
 Open anyway
 ເປີດເລີຍ
@@ -586,22 +586,22 @@ Download and open
 ດາວໂຫຼດ ແລະ ເປີດ
 
 Open {n} files? It could run a program instead of showing a document.
-ເປີດ {n} ໄຟລ໌ບໍ? ໄຟລ໌ອາດເປີດໂປຣແກຣມແທນທີ່ຈະສະແດງເອກະສານ
+ເປີດ {n} ໄຟລບໍ? ໄຟລອາດເປີດໂປຣແກຣມແທນທີ່ຈະສະແດງເອກະສານ
 
 Open {n} files? That downloads what isn't on this computer yet.
-ເປີດ {n} ໄຟລ໌ບໍ? ການເປີດຈະດາວໂຫຼດໄຟລ໌ທີ່ຍັງບໍ່ຢູ່ໃນຄອມພິວເຕີເຄື່ອງນີ້
+ເປີດ {n} ໄຟລບໍ? ການເປີດຈະດາວໂຫຼດໄຟລທີ່ຍັງບໍ່ຢູ່ໃນຄອມພິວເຕີເຄື່ອງນີ້
 
 Open {n} files in {app}? It could run a program instead of showing a document.
-ເປີດ {n} ໄຟລ໌ດ້ວຍ {app} ບໍ? ໄຟລ໌ອາດເປີດໂປຣແກຣມແທນທີ່ຈະສະແດງເອກະສານ
+ເປີດ {n} ໄຟລດ້ວຍ {app} ບໍ? ໄຟລອາດເປີດໂປຣແກຣມແທນທີ່ຈະສະແດງເອກະສານ
 
 Open {n} files in {app}? That downloads what isn't on this computer yet.
-ເປີດ {n} ໄຟລ໌ດ້ວຍ {app} ບໍ? ການເປີດຈະດາວໂຫຼດໄຟລ໌ທີ່ຍັງບໍ່ຢູ່ໃນຄອມພິວເຕີເຄື່ອງນີ້
+ເປີດ {n} ໄຟລດ້ວຍ {app} ບໍ? ການເປີດຈະດາວໂຫຼດໄຟລທີ່ຍັງບໍ່ຢູ່ໃນຄອມພິວເຕີເຄື່ອງນີ້
 
 Cancel
 ຍົກເລີກ
 
 That doesn't fit. BridgeCraft leaves at least {size} free. Select fewer files.
-ບ່ອນບໍ່ພໍ BridgeCraft ຈະເຫຼືອບ່ອນຫວ່າງຢ່າງໜ້ອຍ {size} ເລືອກໄຟລ໌ໃຫ້ໜ້ອຍລົງ
+ບ່ອນບໍ່ພໍ BridgeCraft ຈະເຫຼືອບ່ອນຫວ່າງຢ່າງໜ້ອຍ {size} ເລືອກໄຟລໃຫ້ໜ້ອຍລົງ
 
 The map provider, OpenStreetMap, can see which area you look at, and never your photos.
 OpenStreetMap ຜູ້ໃຫ້ບໍລິການແຜນທີ່ ເຫັນໄດ້ວ່າທ່ານເບິ່ງພື້ນທີ່ໃດຂອງແຜນທີ່ ແຕ່ບໍ່ເຄີຍເຫັນຮູບຖ່າຍຂອງທ່ານ
@@ -652,64 +652,64 @@ BridgeCraft stopped halfway. Look again to see what is left
 BridgeCraft ຢຸດກາງຄັນ ຄົ້ນອີກຄັ້ງເພື່ອເບິ່ງວ່າເຫຼືອຫຍັງ
 
 Moved {n} duplicates to the {trash}
-ຍ້າຍໄຟລ໌ຊ້ຳ {n} ໄຟລ໌ໄປ {trash} ແລ້ວ
+ຍ້າຍໄຟລຊ້ຳ {n} ໄຟລໄປ {trash} ແລ້ວ
 
 One stayed: {why}
-ເຫຼືອໄວ້ໜຶ່ງໄຟລ໌: {why}
+ເຫຼືອໄວ້ໜຶ່ງໄຟລ: {why}
 
 {n} stayed. The first: {why}
-ເຫຼືອໄວ້ {n} ໄຟລ໌ ໄຟລ໌ທຳອິດ: {why}
+ເຫຼືອໄວ້ {n} ໄຟລ ໄຟລທຳອິດ: {why}
 
 Moving duplicates to the {trash}…
-ກຳລັງຍ້າຍໄຟລ໌ຊ້ຳໄປ {trash}…
+ກຳລັງຍ້າຍໄຟລຊ້ຳໄປ {trash}…
 
 Looking for photos and videos: {n} so far
 ກຳລັງຊອກຫາຮູບຖ່າຍ ແລະ ວິດີໂອ: ຕອນນີ້ {n}
 
 Comparing {n} of {all} that have the same size as another
-ກຳລັງປຽບທຽບ {n} ຈາກ {all} ໄຟລ໌ທີ່ມີຂະໜາດເທົ່າກັບໄຟລ໌ອື່ນ
+ກຳລັງປຽບທຽບ {n} ຈາກ {all} ໄຟລທີ່ມີຂະໜາດເທົ່າກັບໄຟລອື່ນ
 
 Stop
 ຢຸດ
 
 Look in “{folder}” for photos and videos that are there more than once.
-ຊອກຫາຮູບຖ່າຍ ແລະ ວິດີໂອທີ່ມີຫຼາຍກວ່າໜຶ່ງໄຟລ໌ໃນ “{folder}”
+ຊອກຫາຮູບຖ່າຍ ແລະ ວິດີໂອທີ່ມີຫຼາຍກວ່າໜຶ່ງໄຟລໃນ “{folder}”
 
 Also in the folders inside it
 ລວມໂຟນເດີທີ່ຢູ່ຂ້າງໃນນຳ
 
 Only exact copies count, whatever they are called. One that was resized, edited or saved again is another photo.
-ນັບສະເພາະສຳເນົາທີ່ຄືກັນທຸກຢ່າງ ບໍ່ວ່າຊື່ຈະເປັນຫຍັງ ໄຟລ໌ທີ່ປັບຂະໜາດ ແກ້ໄຂ ຫຼື ບັນທຶກໃໝ່ ຖືເປັນອີກຮູບໜຶ່ງ
+ນັບສະເພາະສຳເນົາທີ່ຄືກັນທຸກຢ່າງ ບໍ່ວ່າຊື່ຈະເປັນຫຍັງ ໄຟລທີ່ປັບຂະໜາດ ແກ້ໄຂ ຫຼື ບັນທຶກໃໝ່ ຖືເປັນອີກຮູບໜຶ່ງ
 
 Look
 ຊອກຫາ
 
 {n} online only and left out.
-{n} ໄຟລ໌ເປັນອອນລາຍເທົ່ານັ້ນ ແລະ ຖືກຂ້າມໄປ
+{n} ໄຟລເປັນອອນລາຍເທົ່ານັ້ນ ແລະ ຖືກຂ້າມໄປ
 
 {n} couldn't be read.
-ອ່ານ {n} ໄຟລ໌ບໍ່ໄດ້
+ອ່ານ {n} ໄຟລບໍ່ໄດ້
 
 No exact copies among {n} files.
-ບໍ່ພົບສຳເນົາທີ່ຄືກັນທຸກຢ່າງໃນ {n} ໄຟລ໌
+ບໍ່ພົບສຳເນົາທີ່ຄືກັນທຸກຢ່າງໃນ {n} ໄຟລ
 
 {n} sets
 {n} ຊຸດ
 
 {n} files
-{n} ໄຟລ໌
+{n} ໄຟລ
 
 {sets} of exact copies, among {files}. Click a photo to keep that one instead.
 ພົບສຳເນົາທີ່ຄືກັນທຸກຢ່າງ {sets} ໃນ {files} ກົດຮູບເພື່ອເກັບຮູບນັ້ນແທນ
 
 {n} copies, {size} each
-{n} ສຳເນົາ ໄຟລ໌ລະ {size}
+{n} ສຳເນົາ ໄຟລລະ {size}
 
 Their stars, labels or keywords differ. Only those of the kept one stay.
-ດາວ ປ້າຍສີ ຫຼື ຄຳສຳຄັນຂອງໄຟລ໌ບໍ່ຄືກັນ ຈະຮັກສາໄວ້ສະເພາະຂອງໄຟລ໌ທີ່ເກັບ
+ດາວ ປ້າຍສີ ຫຼື ຄຳສຳຄັນຂອງໄຟລບໍ່ຄືກັນ ຈະຮັກສາໄວ້ສະເພາະຂອງໄຟລທີ່ເກັບ
 
 Move {n} duplicates to the {trash}? One of each stays.
-ຍ້າຍໄຟລ໌ຊ້ຳ {n} ໄຟລ໌ໄປ {trash} ບໍ? ຈະເຫຼືອໄວ້ຊຸດລະໜຶ່ງໄຟລ໌
+ຍ້າຍໄຟລຊ້ຳ {n} ໄຟລໄປ {trash} ບໍ? ຈະເຫຼືອໄວ້ຊຸດລະໜຶ່ງໄຟລ
 
 Yes, move
 ແມ່ນ ຍ້າຍເລີຍ
@@ -718,7 +718,7 @@ No
 ບໍ່
 
 Move {n} duplicates to the {trash}…
-ຍ້າຍໄຟລ໌ຊ້ຳ {n} ໄຟລ໌ໄປ {trash}…
+ຍ້າຍໄຟລຊ້ຳ {n} ໄຟລໄປ {trash}…
 
 All
 ທັງໝົດ
@@ -748,25 +748,25 @@ Tags can't be read
 {n} ຄຳສຳຄັນ
 
 the disk is almost full
-ດິສກ໌ເກືອບເຕັມ
+ດິສກເກືອບເຕັມ
 
 Stopped after {done} of {n} files
-ຢຸດຫຼັງຈາກ {done} ຈາກ {n} ໄຟລ໌
+ຢຸດຫຼັງຈາກ {done} ຈາກ {n} ໄຟລ
 
 Downloading {done} of {all}…
 ກຳລັງດາວໂຫຼດ {done} ຈາກ {all}…
 
 Downloaded {n} files
-ດາວໂຫຼດແລ້ວ {n} ໄຟລ໌
+ດາວໂຫຼດແລ້ວ {n} ໄຟລ
 
 Couldn't download {why}
 ດາວໂຫຼດບໍ່ໄດ້: {why}
 
 There's no telling how much room the disk has.
-ບອກບໍ່ໄດ້ວ່າດິສກ໌ມີບ່ອນຫວ່າງເທົ່າໃດ
+ບອກບໍ່ໄດ້ວ່າດິສກມີບ່ອນຫວ່າງເທົ່າໃດ
 
 The disk has {size} free.
-ດິສກ໌ມີບ່ອນຫວ່າງ {size}
+ດິສກມີບ່ອນຫວ່າງ {size}
 
 {size} to download.
 ຕ້ອງດາວໂຫຼດ {size}
@@ -778,7 +778,7 @@ Ratings
 ຄະແນນ
 
 File type
-ປະເພດໄຟລ໌
+ປະເພດໄຟລ
 
 Keywords
 ຄຳສຳຄັນ
@@ -808,13 +808,13 @@ All keywords
 ຄຳສຳຄັນທັງໝົດ
 
 Files must have every checked keyword, not just one
-ໄຟລ໌ຕ້ອງມີຄຳສຳຄັນທີ່ຕິກໄວ້ຄົບທຸກຄຳ ບໍ່ແມ່ນພຽງຄຳດຽວ
+ໄຟລຕ້ອງມີຄຳສຳຄັນທີ່ຕິກໄວ້ຄົບທຸກຄຳ ບໍ່ແມ່ນພຽງຄຳດຽວ
 
 Preview
 ຕົວຢ່າງ
 
 Select a file to preview it
-ເລືອກໄຟລ໌ເພື່ອເບິ່ງຕົວຢ່າງ
+ເລືອກໄຟລເພື່ອເບິ່ງຕົວຢ່າງ
 
 Click to view full size
 ກົດເພື່ອເບິ່ງແບບເຕັມຂະໜາດ
@@ -823,16 +823,16 @@ Nothing selected
 ບໍ່ໄດ້ເລືອກຫຍັງ
 
 Its tags can't be read: {why}
-ອ່ານແທັກຂອງໄຟລ໌ນີ້ບໍ່ໄດ້: {why}
+ອ່ານແທັກຂອງໄຟລນີ້ບໍ່ໄດ້: {why}
 
 This file isn't on this computer. Its picture, tags and details appear once it is downloaded.
-ໄຟລ໌ນີ້ບໍ່ໄດ້ຢູ່ໃນຄອມພິວເຕີເຄື່ອງນີ້ ຮູບ ແທັກ ແລະ ລາຍລະອຽດຈະສະແດງເມື່ອດາວໂຫຼດແລ້ວ
+ໄຟລນີ້ບໍ່ໄດ້ຢູ່ໃນຄອມພິວເຕີເຄື່ອງນີ້ ຮູບ ແທັກ ແລະ ລາຍລະອຽດຈະສະແດງເມື່ອດາວໂຫຼດແລ້ວ
 
 The .xmp file with its tags isn't on this computer. The tags appear once it is downloaded.
-ໄຟລ໌ .xmp ທີ່ເກັບແທັກຂອງໄຟລ໌ນີ້ບໍ່ໄດ້ຢູ່ໃນຄອມພິວເຕີເຄື່ອງນີ້ ແທັກຈະສະແດງເມື່ອດາວໂຫຼດແລ້ວ
+ໄຟລ .xmp ທີ່ເກັບແທັກຂອງໄຟລນີ້ບໍ່ໄດ້ຢູ່ໃນຄອມພິວເຕີເຄື່ອງນີ້ ແທັກຈະສະແດງເມື່ອດາວໂຫຼດແລ້ວ
 
 Select files to add keywords
-ເລືອກໄຟລ໌ເພື່ອເພີ່ມຄຳສຳຄັນ
+ເລືອກໄຟລເພື່ອເພີ່ມຄຳສຳຄັນ
 
 Add a keyword
 ເພີ່ມຄຳສຳຄັນ
@@ -856,13 +856,13 @@ Width and height in pixels
 ຄວາມກວ້າງ ແລະ ຄວາມສູງເປັນພິກເຊວ
 
 File size
-ຂະໜາດໄຟລ໌
+ຂະໜາດໄຟລ
 
 Resolution
 ຄວາມລະອຽດ
 
 Color mode and profile
-ໂໝດສີ ແລະ ໂປຣໄຟລ໌
+ໂໝດສີ ແລະ ໂປຣໄຟລ
 
 Auto
 ອັດຕະໂນມັດ
@@ -871,16 +871,16 @@ Manual
 ກຳນົດເອງ
 
 File properties
-ຄຸນສົມບັດຂອງໄຟລ໌
+ຄຸນສົມບັດຂອງໄຟລ
 
 Date taken
 ວັນທີຖ່າຍ
 
 File created
-ວັນທີສ້າງໄຟລ໌
+ວັນທີສ້າງໄຟລ
 
 File modified
-ວັນທີແກ້ໄຂໄຟລ໌
+ວັນທີແກ້ໄຂໄຟລ
 
 Dimensions
 ຂະໜາດຮູບ
@@ -907,7 +907,7 @@ Bit depth
 {n} ບິດຕໍ່ຊ່ອງ
 
 Color profile
-ໂປຣໄຟລ໌ສີ
+ໂປຣໄຟລສີ
 
 Folder
 ໂຟນເດີ
@@ -979,10 +979,10 @@ Not on this computer
 ບໍ່ຢູ່ໃນຄອມພິວເຕີເຄື່ອງນີ້
 
 This photo is online only, so BridgeCraft can't tell where it was taken. It never downloads files by itself: click "{button}" below to choose some.
-ຮູບຖ່າຍນີ້ເປັນອອນລາຍເທົ່ານັ້ນ BridgeCraft ຈຶ່ງບອກບໍ່ໄດ້ວ່າຖ່າຍຢູ່ໃສ ໂປຣແກຣມບໍ່ດາວໂຫຼດໄຟລ໌ເອງເລີຍ: ກົດ "{button}" ດ້ານລຸ່ມເພື່ອເລືອກໄຟລ໌ທີ່ຈະດາວໂຫຼດ
+ຮູບຖ່າຍນີ້ເປັນອອນລາຍເທົ່ານັ້ນ BridgeCraft ຈຶ່ງບອກບໍ່ໄດ້ວ່າຖ່າຍຢູ່ໃສ ໂປຣແກຣມບໍ່ດາວໂຫຼດໄຟລເອງເລີຍ: ກົດ "{button}" ດ້ານລຸ່ມເພື່ອເລືອກໄຟລທີ່ຈະດາວໂຫຼດ
 
 These {n} photos are online only, so BridgeCraft can't tell where they were taken. It never downloads files by itself: click "{button}" below to choose some.
-ຮູບຖ່າຍ {n} ຮູບນີ້ເປັນອອນລາຍເທົ່ານັ້ນ BridgeCraft ຈຶ່ງບອກບໍ່ໄດ້ວ່າຖ່າຍຢູ່ໃສ ໂປຣແກຣມບໍ່ດາວໂຫຼດໄຟລ໌ເອງເລີຍ: ກົດ "{button}" ດ້ານລຸ່ມເພື່ອເລືອກໄຟລ໌ທີ່ຈະດາວໂຫຼດ
+ຮູບຖ່າຍ {n} ຮູບນີ້ເປັນອອນລາຍເທົ່ານັ້ນ BridgeCraft ຈຶ່ງບອກບໍ່ໄດ້ວ່າຖ່າຍຢູ່ໃສ ໂປຣແກຣມບໍ່ດາວໂຫຼດໄຟລເອງເລີຍ: ກົດ "{button}" ດ້ານລຸ່ມເພື່ອເລືອກໄຟລທີ່ຈະດາວໂຫຼດ
 
 Nothing to put on the map
 ບໍ່ມີຫຍັງຈະວາງເທິງແຜນທີ່
@@ -1021,7 +1021,7 @@ Click a hotspot to see its photos here
 ກົດກຸ່ມຮູບເທິງແຜນທີ່ເພື່ອເບິ່ງຮູບຂອງກຸ່ມນັ້ນຢູ່ບ່ອນນີ້
 
 Stopping after this file…
-ກຳລັງຢຸດຫຼັງໄຟລ໌ນີ້…
+ກຳລັງຢຸດຫຼັງໄຟລນີ້…
 
 Copying {done} of {all}…
 ກຳລັງສຳເນົາ {done} ຈາກ {all}…
@@ -1036,19 +1036,19 @@ BridgeCraft stopped halfway. Look in both folders to see what is where
 BridgeCraft ຢຸດກາງຄັນ ເບິ່ງທັງສອງໂຟນເດີເພື່ອເບິ່ງວ່າຫຍັງຢູ່ບ່ອນໃດ
 
 Copy {n} files to {folder}
-ສຳເນົາ {n} ໄຟລ໌ໄປທີ່ {folder}
+ສຳເນົາ {n} ໄຟລໄປທີ່ {folder}
 
 Move {n} files to {folder}
-ຍ້າຍ {n} ໄຟລ໌ໄປທີ່ {folder}
+ຍ້າຍ {n} ໄຟລໄປທີ່ {folder}
 
 Where should {n} files go?
-{n} ໄຟລ໌ຈະໄປບ່ອນໃດ
+{n} ໄຟລຈະໄປບ່ອນໃດ
 
 A folder, such as ~/Pictures/Rome
 ໂຟນເດີ ເຊັ່ນ ~/Pictures/Rome
 
 Tags go along. To another disk, files are copied and stay here too.
-ແທັກໄປນຳ ຖ້າໄປດິສກ໌ອື່ນ ໄຟລ໌ຈະຖືກສຳເນົາ ແລະ ຍັງຢູ່ບ່ອນນີ້ນຳ
+ແທັກໄປນຳ ຖ້າໄປດິສກອື່ນ ໄຟລຈະຖືກສຳເນົາ ແລະ ຍັງຢູ່ບ່ອນນີ້ນຳ
 
 Move
 ຍ້າຍ
@@ -1069,25 +1069,25 @@ Keep both
 ເກັບທັງສອງ
 
 Leave that one here
-ປະໄຟລ໌ນັ້ນໄວ້ບ່ອນນີ້
+ປະໄຟລນັ້ນໄວ້ບ່ອນນີ້
 
 Leave those here
-ປະໄຟລ໌ເຫຼົ່ານັ້ນໄວ້ບ່ອນນີ້
+ປະໄຟລເຫຼົ່ານັ້ນໄວ້ບ່ອນນີ້
 
 Moved {n} files back
-ຍ້າຍ {n} ໄຟລ໌ກັບຄືນແລ້ວ
+ຍ້າຍ {n} ໄຟລກັບຄືນແລ້ວ
 
 Moved {n} files to {folder}
-ຍ້າຍ {n} ໄຟລ໌ໄປທີ່ {folder} ແລ້ວ
+ຍ້າຍ {n} ໄຟລໄປທີ່ {folder} ແລ້ວ
 
 Copied {n} files to {folder}
-ສຳເນົາ {n} ໄຟລ໌ໄປທີ່ {folder} ແລ້ວ
+ສຳເນົາ {n} ໄຟລໄປທີ່ {folder} ແລ້ວ
 
 Left {n} files here
-ປະ {n} ໄຟລ໌ໄວ້ບ່ອນນີ້
+ປະ {n} ໄຟລໄວ້ບ່ອນນີ້
 
 Stopped before the rest
-ຢຸດກ່ອນໄຟລ໌ທີ່ເຫຼືອ
+ຢຸດກ່ອນໄຟລທີ່ເຫຼືອ
 
 Couldn't move {why}
 ຍ້າຍບໍ່ໄດ້: {why}
@@ -1096,7 +1096,7 @@ Couldn't move {why}, and {n} more
 ຍ້າຍບໍ່ໄດ້: {why} ແລະ ອີກ {n}
 
 These files are in that folder already
-ໄຟລ໌ເຫຼົ່ານີ້ຢູ່ໃນໂຟນເດີນັ້ນແລ້ວ
+ໄຟລເຫຼົ່ານີ້ຢູ່ໃນໂຟນເດີນັ້ນແລ້ວ
 
 the download was sent to another site
 ການດາວໂຫຼດຖືກສົ່ງໄປເວັບໄຊອື່ນ
@@ -1114,10 +1114,10 @@ there is nothing to download yet
 ຍັງບໍ່ມີຫຍັງໃຫ້ດາວໂຫຼດ
 
 Opened {n} files
-ເປີດ {n} ໄຟລ໌ແລ້ວ
+ເປີດ {n} ໄຟລແລ້ວ
 
 Sent {n} files to {app}
-ສົ່ງ {n} ໄຟລ໌ໄປທີ່ {app} ແລ້ວ
+ສົ່ງ {n} ໄຟລໄປທີ່ {app} ແລ້ວ
 
 {name} is no longer in "Open in"
 {name} ບໍ່ຢູ່ໃນ "ເປີດດ້ວຍ" ແລ້ວ
@@ -1126,7 +1126,7 @@ Added {name}. Select photos, then "Open in" and {name} gives them to it
 ເພີ່ມ {name} ແລ້ວ ເລືອກຮູບຖ່າຍ ຈາກນັ້ນ "ເປີດດ້ວຍ" ແລະ {name} ຈະຮັບຮູບໄປ
 
 {name} isn't ready. Put in its disc or card, or connect it, and try again
-{name} ຍັງບໍ່ພ້ອມ ໃສ່ແຜ່ນດິສກ໌ ຫຼື ກາດ ຫຼື ເຊື່ອມຕໍ່ ແລ້ວລອງອີກຄັ້ງ
+{name} ຍັງບໍ່ພ້ອມ ໃສ່ແຜ່ນດິສກ ຫຼື ກາດ ຫຼື ເຊື່ອມຕໍ່ ແລ້ວລອງອີກຄັ້ງ
 
 Can't open {name}: {why}
 ເປີດ {name} ບໍ່ໄດ້: {why}
@@ -1186,13 +1186,13 @@ Delete collection
 ລຶບຄໍເລັກຊັນ
 
 Delete it, and leave the files
-ລຶບຄໍເລັກຊັນ ແຕ່ເກັບໄຟລ໌ໄວ້
+ລຶບຄໍເລັກຊັນ ແຕ່ເກັບໄຟລໄວ້
 
 New collection
 ຄໍເລັກຊັນໃໝ່
 
 Starts with the files you have selected.
-ເລີ່ມດ້ວຍໄຟລ໌ທີ່ທ່ານເລືອກໄວ້
+ເລີ່ມດ້ວຍໄຟລທີ່ທ່ານເລືອກໄວ້
 
 Add number
 ເພີ່ມຕົວເລກ
@@ -1201,10 +1201,10 @@ Add current name
 ເພີ່ມຊື່ປັດຈຸບັນ
 
 Restored {n} files
-ກູ້ຄືນ {n} ໄຟລ໌ແລ້ວ
+ກູ້ຄືນ {n} ໄຟລແລ້ວ
 
 Renamed {n} files
-ປ່ຽນຊື່ {n} ໄຟລ໌ແລ້ວ
+ປ່ຽນຊື່ {n} ໄຟລແລ້ວ
 
 Your own order couldn't be saved: {why}
 ບັນທຶກລຳດັບຂອງທ່ານເອງບໍ່ໄດ້: {why}
@@ -1219,10 +1219,10 @@ Start at
 {name} ແມ່ນຊື່ປັດຈຸບັນ {n} ນັບຂຶ້ນໄປ {n:3} ນັບເປັນ 001, 002…
 
 Select some files first.
-ເລືອກໄຟລ໌ກ່ອນ
+ເລືອກໄຟລກ່ອນ
 
 Rename {n} files
-ປ່ຽນຊື່ {n} ໄຟລ໌
+ປ່ຽນຊື່ {n} ໄຟລ
 
 Click zooms   Arrow keys move   1–5 stars   0 clears   6–9 labels
 ກົດເພື່ອຊູມ   ປຸ່ມລູກສອນເພື່ອເລື່ອນ   1–5 ດາວ   0 ລ້າງ   6–9 ປ້າຍສີ
@@ -1240,19 +1240,19 @@ BridgeCraft stopped halfway. Don't rely on copies it made just now
 BridgeCraft ຢຸດກາງຄັນ ຢ່າເຊື່ອຖືສຳເນົາທີ່ເພິ່ງເຮັດເມື່ອຄູ່
 
 Saving clean copies: {done} of {n} files
-ກຳລັງບັນທຶກສຳເນົາສະອາດ: {done} ຈາກ {n} ໄຟລ໌
+ກຳລັງບັນທຶກສຳເນົາສະອາດ: {done} ຈາກ {n} ໄຟລ
 
 Looking into {done} of {n} files
-ກຳລັງກວດ {done} ຈາກ {n} ໄຟລ໌
+ກຳລັງກວດ {done} ຈາກ {n} ໄຟລ
 
 These still tell something. Look before you share them:
-ໄຟລ໌ເຫຼົ່ານີ້ຍັງບອກຂໍ້ມູນບາງຢ່າງ ເບິ່ງກ່ອນແບ່ງປັນ:
+ໄຟລເຫຼົ່ານີ້ຍັງບອກຂໍ້ມູນບາງຢ່າງ ເບິ່ງກ່ອນແບ່ງປັນ:
 
 No copy of {n} files:
-ບໍ່ມີສຳເນົາຂອງ {n} ໄຟລ໌:
+ບໍ່ມີສຳເນົາຂອງ {n} ໄຟລ:
 
 Your own photos are as they were. File names stay the same, so check that they tell nothing either.
-ຮູບຖ່າຍຕົ້ນສະບັບຂອງທ່ານຍັງຄືເກົ່າ ຊື່ໄຟລ໌ຍັງຄືເກົ່າ ດັ່ງນັ້ນກວດນຳວ່າຊື່ບໍ່ໄດ້ບອກຫຍັງຄືກັນ
+ຮູບຖ່າຍຕົ້ນສະບັບຂອງທ່ານຍັງຄືເກົ່າ ຊື່ໄຟລຍັງຄືເກົ່າ ດັ່ງນັ້ນກວດນຳວ່າຊື່ບໍ່ໄດ້ບອກຫຍັງຄືກັນ
 
 Show the copies
 ສະແດງສຳເນົາ
@@ -1264,13 +1264,13 @@ Save {n} clean copies
 ບັນທຶກ {n} ສຳເນົາສະອາດ
 
 In a folder “{folder}” beside them
-ໃນໂຟນເດີ “{folder}” ຂ້າງໄຟລ໌ຕົ້ນສະບັບ
+ໃນໂຟນເດີ “{folder}” ຂ້າງໄຟລຕົ້ນສະບັບ
 
 Besides the picture, this file tells:
-ນອກຈາກຮູບ ໄຟລ໌ນີ້ບອກວ່າ:
+ນອກຈາກຮູບ ໄຟລນີ້ບອກວ່າ:
 
 Besides the pictures, these {n} files tell:
-ນອກຈາກຮູບ ໄຟລ໌ທັງ {n} ໄຟລ໌ນີ້ບອກວ່າ:
+ນອກຈາກຮູບ ໄຟລທັງ {n} ໄຟລນີ້ບອກວ່າ:
 
 in {n} of {all}
 ໃນ {n} ຈາກ {all}
@@ -1282,10 +1282,10 @@ BridgeCraft found nothing besides the picture.
 BridgeCraft ບໍ່ພົບຫຍັງນອກຈາກຮູບ
 
 BridgeCraft can clean only JPEG and PNG so far. This one can carry more than it found, and gets no copy:
-ຕອນນີ້ BridgeCraft ເຮັດຄວາມສະອາດໄດ້ສະເພາະ JPEG ແລະ PNG ໄຟລ໌ນີ້ອາດມີຫຼາຍກວ່າທີ່ພົບ ຈຶ່ງບໍ່ໄດ້ສຳເນົາ:
+ຕອນນີ້ BridgeCraft ເຮັດຄວາມສະອາດໄດ້ສະເພາະ JPEG ແລະ PNG ໄຟລນີ້ອາດມີຫຼາຍກວ່າທີ່ພົບ ຈຶ່ງບໍ່ໄດ້ສຳເນົາ:
 
 BridgeCraft can clean only JPEG and PNG so far. Each of these can carry more than it found, and gets no copy:
-ຕອນນີ້ BridgeCraft ເຮັດຄວາມສະອາດໄດ້ສະເພາະ JPEG ແລະ PNG ແຕ່ລະໄຟລ໌ເຫຼົ່ານີ້ອາດມີຫຼາຍກວ່າທີ່ພົບ ຈຶ່ງບໍ່ໄດ້ສຳເນົາ:
+ຕອນນີ້ BridgeCraft ເຮັດຄວາມສະອາດໄດ້ສະເພາະ JPEG ແລະ PNG ແຕ່ລະໄຟລເຫຼົ່ານີ້ອາດມີຫຼາຍກວ່າທີ່ພົບ ຈຶ່ງບໍ່ໄດ້ສຳເນົາ:
 
 Couldn't look into:
 ກວດບໍ່ໄດ້:
@@ -1294,16 +1294,16 @@ BridgeCraft can't tell what the picture itself shows, such as a street sign or a
 BridgeCraft ບອກບໍ່ໄດ້ວ່າຕົວຮູບສະແດງຫຍັງ ເຊັ່ນ ປ້າຍຖະໜົນ ຫຼື ໃບໜ້າ ຫຼື ມີຂໍ້ຄວາມເຊື່ອງຢູ່ໃນພິກເຊວຫຼືບໍ່
 
 Saved {n} clean copy in “{folder}”. Each was read again after saving, and nothing was left in it.
-ບັນທຶກ {n} ສຳເນົາສະອາດໃນ “{folder}” ແລ້ວ ອ່ານແຕ່ລະໄຟລ໌ອີກຄັ້ງຫຼັງບັນທຶກ ແລະ ບໍ່ເຫຼືອຫຍັງຢູ່ໃນໄຟລ໌
+ບັນທຶກ {n} ສຳເນົາສະອາດໃນ “{folder}” ແລ້ວ ອ່ານແຕ່ລະໄຟລອີກຄັ້ງຫຼັງບັນທຶກ ແລະ ບໍ່ເຫຼືອຫຍັງຢູ່ໃນໄຟລ
 
 Saved {n} clean copies in “{folder}”. Each was read again after saving, and nothing was left in it.
-ບັນທຶກ {n} ສຳເນົາສະອາດໃນ “{folder}” ແລ້ວ ອ່ານແຕ່ລະໄຟລ໌ອີກຄັ້ງຫຼັງບັນທຶກ ແລະ ບໍ່ເຫຼືອຫຍັງຢູ່ໃນໄຟລ໌
+ບັນທຶກ {n} ສຳເນົາສະອາດໃນ “{folder}” ແລ້ວ ອ່ານແຕ່ລະໄຟລອີກຄັ້ງຫຼັງບັນທຶກ ແລະ ບໍ່ເຫຼືອຫຍັງຢູ່ໃນໄຟລ
 
 Saved {n} clean copy in “{folder}”. Each was read again after saving.
-ບັນທຶກ {n} ສຳເນົາສະອາດໃນ “{folder}” ແລ້ວ ອ່ານແຕ່ລະໄຟລ໌ອີກຄັ້ງຫຼັງບັນທຶກ
+ບັນທຶກ {n} ສຳເນົາສະອາດໃນ “{folder}” ແລ້ວ ອ່ານແຕ່ລະໄຟລອີກຄັ້ງຫຼັງບັນທຶກ
 
 Saved {n} clean copies in “{folder}”. Each was read again after saving.
-ບັນທຶກ {n} ສຳເນົາສະອາດໃນ “{folder}” ແລ້ວ ອ່ານແຕ່ລະໄຟລ໌ອີກຄັ້ງຫຼັງບັນທຶກ
+ບັນທຶກ {n} ສຳເນົາສະອາດໃນ “{folder}” ແລ້ວ ອ່ານແຕ່ລະໄຟລອີກຄັ້ງຫຼັງບັນທຶກ
 
 Where it was taken
 ຖ່າຍຢູ່ໃສ
@@ -1360,22 +1360,22 @@ The street map is off, but some of its pictures couldn't be deleted: {why}
 ແຜນທີ່ຖະໜົນປິດແລ້ວ ແຕ່ລຶບຮູບບາງສ່ວນຂອງແຜນທີ່ບໍ່ໄດ້: {why}
 
 BridgeCraft couldn't make sense of this file
-BridgeCraft ອ່ານໄຟລ໌ນີ້ບໍ່ເຂົ້າໃຈ
+BridgeCraft ອ່ານໄຟລນີ້ບໍ່ເຂົ້າໃຈ
 
 {n} files left as they were. Only JPEG, PNG, TIFF and RAW photos can be rotated
-{n} ໄຟລ໌ຖືກປະໄວ້ຕາມເດີມ ໝຸນໄດ້ສະເພາະຮູບຖ່າຍ JPEG, PNG, TIFF ແລະ RAW
+{n} ໄຟລຖືກປະໄວ້ຕາມເດີມ ໝຸນໄດ້ສະເພາະຮູບຖ່າຍ JPEG, PNG, TIFF ແລະ RAW
 
 {n} files are online only and can't be rotated. Download them first
-{n} ໄຟລ໌ເປັນອອນລາຍເທົ່ານັ້ນ ແລະ ໝຸນບໍ່ໄດ້ ດາວໂຫຼດກ່ອນ
+{n} ໄຟລເປັນອອນລາຍເທົ່ານັ້ນ ແລະ ໝຸນບໍ່ໄດ້ ດາວໂຫຼດກ່ອນ
 
 {n} files are online only and can't be tagged. Download them first
-{n} ໄຟລ໌ເປັນອອນລາຍເທົ່ານັ້ນ ແລະ ໃສ່ແທັກບໍ່ໄດ້ ດາວໂຫຼດກ່ອນ
+{n} ໄຟລເປັນອອນລາຍເທົ່ານັ້ນ ແລະ ໃສ່ແທັກບໍ່ໄດ້ ດາວໂຫຼດກ່ອນ
 
 The old names are still being put back. Try again in a moment.
 ກຳລັງໃສ່ຊື່ເດີມກັບຄືນຢູ່ ລອງອີກຄັ້ງໃນອີກບໍ່ດົນ
 
 Files are still being moved. Try again in a moment.
-ກຳລັງຍ້າຍໄຟລ໌ຢູ່ ລອງອີກຄັ້ງໃນອີກບໍ່ດົນ
+ກຳລັງຍ້າຍໄຟລຢູ່ ລອງອີກຄັ້ງໃນອີກບໍ່ດົນ
 
 Still saving tags. Try again in a moment.
 ຍັງບັນທຶກແທັກຢູ່ ລອງອີກຄັ້ງໃນອີກບໍ່ດົນ
@@ -1456,10 +1456,10 @@ PowerPoint presentation
 ງານນຳສະເໜີ PowerPoint
 
 Text file
-ໄຟລ໌ຂໍ້ຄວາມ
+ໄຟລຂໍ້ຄວາມ
 
 Markdown file
-ໄຟລ໌ Markdown
+ໄຟລ Markdown
 
 Web page
 ໜ້າເວັບ
@@ -1480,7 +1480,7 @@ Windows program
 ໂປຣແກຣມ Windows
 
 ZIP archive
-ໄຟລ໌ບີບອັດ ZIP
+ໄຟລບີບອັດ ZIP
 
 Font
 ຟອນ
@@ -1507,7 +1507,7 @@ Photoshop patterns
 ລວດລາຍ Photoshop
 
 Photoshop styles
-ສະໄຕລ໌ Photoshop
+ສະໄຕລ Photoshop
 
 Photoshop gradients
 ການໄລ່ສີ Photoshop
@@ -1525,16 +1525,16 @@ Motion graphics template
 ແມ່ແບບກຣາຟິກເຄື່ອນໄຫວ
 
 Drive
-ໄດຣຟ໌
+ໄດຣຟ
 
 Removable drive
-ໄດຣຟ໌ແບບຖອດໄດ້
+ໄດຣຟແບບຖອດໄດ້
 
 Network drive
-ໄດຣຟ໌ເຄືອຂ່າຍ
+ໄດຣຟເຄືອຂ່າຍ
 
 Disc drive
-ໄດຣຟ໌ແຜ່ນດິສກ໌
+ໄດຣຟແຜ່ນດິສກ
 
 Not ready
 ຍັງບໍ່ພ້ອມ
@@ -1558,10 +1558,10 @@ Not answering
 ເອກະສານ {ext}
 
 {ext} file
-ໄຟລ໌ {ext}
+ໄຟລ {ext}
 
 System disk
-ດິສກ໌ລະບົບ
+ດິສກລະບົບ
 
 Memory
 ຄວາມຈຳ
@@ -1648,7 +1648,7 @@ GB
 GB
 
 {n} bytes
-{n} ໄບຕ໌
+{n} ໄບຕ
 
 Today
 ມື້ນີ້
@@ -1726,7 +1726,7 @@ Click to select this day. Hold Shift, or Ctrl (Cmd on a Mac), to add it
 ກົດເພື່ອເລືອກມື້ນີ້ ກົດ Shift ຫຼື Ctrl (Cmd ເທິງ Mac) ຄ້າງໄວ້ເພື່ອເພີ່ມ
 
 {day}, the file's own date. It doesn't say when it was taken
-{day} ວັນທີຂອງຕົວໄຟລ໌ເອງ ບໍ່ໄດ້ບອກວ່າຖ່າຍເມື່ອໃດ
+{day} ວັນທີຂອງຕົວໄຟລເອງ ບໍ່ໄດ້ບອກວ່າຖ່າຍເມື່ອໃດ
 
 Jump to a date
 ໄປທີ່ວັນທີ
@@ -1786,7 +1786,7 @@ You can't change the folder BridgeCraft is in. Download the new version and inst
 ທ່ານປ່ຽນໂຟນເດີທີ່ BridgeCraft ຢູ່ບໍ່ໄດ້ ດາວໂຫຼດເວີຊັນໃໝ່ ແລະ ຕິດຕັ້ງຄືກັບຄັ້ງທຳອິດ
 
 BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk
-BridgeCraft ແທນທີ່ໂຕເອງເທິງດິສກ໌ປະເພດນີ້ບໍ່ໄດ້ ດາວໂຫຼດເວີຊັນໃໝ່ ແລະ ຕິດຕັ້ງຄືກັບຄັ້ງທຳອິດ ຫຼື ຍ້າຍໄປທີ່ດິສກ໌ຂອງ Mac ເຄື່ອງນີ້
+BridgeCraft ແທນທີ່ໂຕເອງເທິງດິສກປະເພດນີ້ບໍ່ໄດ້ ດາວໂຫຼດເວີຊັນໃໝ່ ແລະ ຕິດຕັ້ງຄືກັບຄັ້ງທຳອິດ ຫຼື ຍ້າຍໄປທີ່ດິສກຂອງ Mac ເຄື່ອງນີ້
 
 This copy of BridgeCraft wasn't built to update itself
 BridgeCraft ໂຕນີ້ບໍ່ໄດ້ສ້າງມາໃຫ້ອັບເດດໂຕເອງ
@@ -1798,7 +1798,7 @@ Something is still being saved or downloaded. Try again in a moment
 ຍັງມີບາງຢ່າງກຳລັງບັນທຶກ ຫຼື ດາວໂຫຼດຢູ່ ລອງອີກຄັ້ງໃນອີກບໍ່ດົນ
 
 Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself
-ມື້ລະເທື່ອ BridgeCraft ຈະຖາມ GitHub ວ່າມີເວີຊັນຫຼ້າສຸດບໍ ບໍ່ມີຂໍ້ມູນກ່ຽວກັບທ່ານ ຫຼື ໄຟລ໌ຂອງທ່ານຖືກສົ່ງໄປ ແລະ ຈະບໍ່ຕິດຕັ້ງຫຍັງຈົນກວ່າທ່ານສັ່ງ ຖ້າປິດໄວ້ ໂປຣແກຣມຈະບໍ່ຖາມເອງເລີຍ
+ມື້ລະເທື່ອ BridgeCraft ຈະຖາມ GitHub ວ່າມີເວີຊັນຫຼ້າສຸດບໍ ບໍ່ມີຂໍ້ມູນກ່ຽວກັບທ່ານ ຫຼື ໄຟລຂອງທ່ານຖືກສົ່ງໄປ ແລະ ຈະບໍ່ຕິດຕັ້ງຫຍັງຈົນກວ່າທ່ານສັ່ງ ຖ້າປິດໄວ້ ໂປຣແກຣມຈະບໍ່ຖາມເອງເລີຍ
 
 Check once a day
 ກວດມື້ລະເທື່ອ
@@ -1822,7 +1822,7 @@ Starting BridgeCraft {version}…
 {name} ອອນລາຍເທົ່ານັ້ນ
 
 FILE
-ໄຟລ໌
+ໄຟລ
 
 Rating
 ຄະແນນ
@@ -1831,7 +1831,7 @@ Nothing here yet
 ຍັງບໍ່ມີຫຍັງຢູ່ບ່ອນນີ້
 
 No files match your filters
-ບໍ່ມີໄຟລ໌ທີ່ກົງກັບຕົວກອງ
+ບໍ່ມີໄຟລທີ່ກົງກັບຕົວກອງ
 
 Sort by {name}
 ຮຽງຕາມ {name}
@@ -1852,7 +1852,7 @@ Your friend
 {name} ອອກໄປແລ້ວ ຫ້ອງຍັງເປີດຢູ່
 
 Saved your stars in {n} files
-ບັນທຶກດາວຂອງທ່ານໃນ {n} ໄຟລ໌ແລ້ວ
+ບັນທຶກດາວຂອງທ່ານໃນ {n} ໄຟລແລ້ວ
 
 Your name
 ຊື່ຂອງທ່ານ
@@ -1870,7 +1870,7 @@ Share {n} photos from this view, and pick the best together.
 ແບ່ງປັນ {n} ຮູບຈາກມຸມມອງນີ້ ແລ້ວເລືອກຮູບທີ່ດີທີ່ສຸດນຳກັນ
 
 Your friend gets small copies and the file names. The photos themselves, their folders and where they were taken stay here.
-ໝູ່ຂອງທ່ານຈະໄດ້ສຳເນົາຂະໜາດນ້ອຍ ແລະ ຊື່ໄຟລ໌ ຕົວຮູບຖ່າຍ ໂຟນເດີ ແລະ ບ່ອນທີ່ຖ່າຍຍັງຢູ່ບ່ອນນີ້
+ໝູ່ຂອງທ່ານຈະໄດ້ສຳເນົາຂະໜາດນ້ອຍ ແລະ ຊື່ໄຟລ ຕົວຮູບຖ່າຍ ໂຟນເດີ ແລະ ບ່ອນທີ່ຖ່າຍຍັງຢູ່ບ່ອນນີ້
 
 Start a room
 ເລີ່ມຫ້ອງ
@@ -1888,7 +1888,7 @@ Pictures, names and chat are locked with the room code before they leave this co
 ຮູບ ຊື່ ແລະ ແຊັດຖືກລັອກດ້ວຍລະຫັດຫ້ອງກ່ອນອອກຈາກຄອມພິວເຕີເຄື່ອງນີ້ ໂຕສົ່ງຕໍ່ຂອງ BridgeCraft ສົ່ງຕໍ່ໃຫ້ ແລະ ເປີດອ່ານບໍ່ໄດ້ ແຕ່ເຫັນທີ່ຢູ່ອິນເຕີເນັດຂອງທ່ານ ໃຫ້ລະຫັດກັບໝູ່ຂອງທ່ານເທົ່ານັ້ນ
 
 Your stars for {n} photos aren't saved in the files yet.
-ດາວທີ່ທ່ານໃຫ້ກັບ {n} ຮູບຍັງບໍ່ໄດ້ບັນທຶກລົງໃນໄຟລ໌
+ດາວທີ່ທ່ານໃຫ້ກັບ {n} ຮູບຍັງບໍ່ໄດ້ບັນທຶກລົງໃນໄຟລ
 
 Save and leave
 ບັນທຶກ ແລະ ອອກ
@@ -1924,7 +1924,7 @@ Save my stars
 ບັນທຶກດາວຂອງຂ້ອຍ
 
 Puts your own stars in the files. Your friend's stay here
-ໃສ່ດາວຂອງທ່ານເອງລົງໃນໄຟລ໌ ດາວຂອງໝູ່ຍັງຢູ່ບ່ອນນີ້
+ໃສ່ດາວຂອງທ່ານເອງລົງໃນໄຟລ ດາວຂອງໝູ່ຍັງຢູ່ບ່ອນນີ້
 
 Both picked
 ເລືອກຕົງກັນ
@@ -2008,7 +2008,7 @@ Download a copy
 ດາວໂຫຼດສຳເນົາ
 
 The desktop app opens {n} files in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.
-ແອັບເດັສທັອບເປີດ {n} ໄຟລ໌ໃນ PhotoCraft, Photoshop ແລະ ແອັບ Craft ກັບ Adobe ອື່ນທີ່ທ່ານມີ
+ແອັບເດັສທັອບເປີດ {n} ໄຟລໃນ PhotoCraft, Photoshop ແລະ ແອັບ Craft ກັບ Adobe ອື່ນທີ່ທ່ານມີ
 
 Get the free desktop app
 ຮັບແອັບເດັສທັອບຟຣີ

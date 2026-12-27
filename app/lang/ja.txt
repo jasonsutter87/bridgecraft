@@ -181,7 +181,7 @@ Add to collection
 コレクションに追加
 
 Keep filters when changing folder
-フォルダを変えてもフィルターを保持
+フォルダを変えてもフィルタを保持
 
 Left panels
 左のパネル
@@ -223,7 +223,7 @@ Full
 すべて
 
 Clear filters
-フィルターを消去
+フィルタを消去
 
 Default app
 既定のアプリ
@@ -313,7 +313,7 @@ Reading folders: {n} files so far.
 タイムラインにない項目: {n} 個
 
 {n} hidden by filters
-フィルターで非表示: {n} 個
+フィルタで非表示: {n} 個
 
 {n} selected
 {n} 個を選択中
@@ -1156,7 +1156,7 @@ Collections
 コレクション
 
 Filter
-フィルター
+フィルタ
 
 Metadata
 メタデータ
@@ -1831,7 +1831,7 @@ Nothing here yet
 まだ何もありません
 
 No files match your filters
-フィルターに一致するファイルがありません
+フィルタに一致するファイルがありません
 
 Sort by {name}
 {name}で並べ替え
