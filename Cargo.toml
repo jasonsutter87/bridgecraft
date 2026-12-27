@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["core", "app", "mcp", "room"]
+exclude = ["vendor"]
 
 [workspace.package]
 version = "0.2.0"
@@ -24,3 +25,7 @@ opt-level = "s"
 lto = true
 codegen-units = 1
 strip = "debuginfo" # wasm-bindgen leaves out the rest, after it has read it
+
+# Fixes RUSTSEC-2026-0724, which has no fixed zbus 5: see vendor/README.md.
+[patch.crates-io]
+zbus = { path = "vendor/zbus" }
