@@ -210,3 +210,18 @@ fn a_move_back_that_moves_nothing_can_be_tried_again() {
     until(&mut b, "it came back", |b| !b.moving.is_busy());
     assert_eq!(bridgecraft_core::arranged::read(&dir).unwrap(), order);
 }
+
+/// A link isn't followed, so the names of the photos stay in the file it leads to.
+#[cfg(unix)]
+#[test]
+fn an_order_that_cant_be_changed_is_said() {
+    let (home, _s, mut b) = desk();
+    let (dir, real) = (home.join("in"), home.join("order"));
+    fs::create_dir(&real).unwrap();
+    bridgecraft_core::arranged::save(&real, &["b.png", "a.png"].map(|n| real.join(n))).unwrap();
+    std::os::unix::fs::symlink(real.join(".BridgeSort"), dir.join(".BridgeSort")).unwrap();
+    pick(&mut b, &["b.png"]);
+    b.act(Act::MoveFiles(home.join("out"), false));
+    until(&mut b, "it moved", |b| !b.moving.is_busy());
+    assert!(home.join("out/b.png").exists() && b.message.contains("Your own order couldn't be saved"), "{}", b.message);
+}

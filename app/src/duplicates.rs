@@ -47,6 +47,8 @@ pub struct Duplicates {
 }
 
 impl Duplicates {
+    /// Files are on their way to the trash.
+    pub fn is_clearing(&self) -> bool { self.clearing.is_some() }
     pub fn is_wide(&self) -> bool { self.found.as_ref().is_some_and(|f| !f.sets.is_empty()) }
     fn picked(&self) -> Vec<Set> { self.found.iter().flat_map(|f| f.sets.iter().zip(&self.chosen)).filter(|(_, on)| **on).map(|(s, _)| s.clone()).collect() }
 }
@@ -107,12 +109,13 @@ impl Bridge {
 
     pub fn after_clearing(&mut self, done: Cleared) {
         self.duplicates = Duplicates::default();
+        let mut order = None;
         if self.forms.dialog == Dialog::Duplicates { self.forms.dialog = Dialog::None }
         if !done.moved.is_empty() {
             // Where a duplicate was in a collection, the kept file takes its place.
             let steps: Vec<Step> = done.moved.iter().map(|(from, to)| Step { from: from.clone(), to: to.clone() }).collect();
             // The order only decides how they are shown.
-            let _ = self.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>());
+            order = self.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>()).err();
             self.change_library(move |l| {
                 l.follow(&steps);
                 for c in l.collections.values_mut() { let mut had = HashSet::new(); c.retain(|p| had.insert(p.clone())) }
@@ -125,6 +128,7 @@ impl Bridge {
             [one] => format!("{moved}. {}", tr!("One stayed: {why}", why = one)),
             [first, ..] => format!("{moved}. {}", fill(&tn("{n} stayed. The first: {why}", "{n} stayed. The first: {why}", done.problems.len()), &[("why", first)])),
         };
+        self.say_order(order);
         self.keep_reviewing();
     }
 

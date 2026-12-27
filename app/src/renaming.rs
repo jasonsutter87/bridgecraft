@@ -39,11 +39,12 @@ pub struct TakingBack {
 impl TakingBack {
     pub fn remember(&mut self, undo: Vec<Step>, places: Vec<Left>) { (self.undo, self.places) = (undo, places) }
     /// These files are where they were. If the move back stopped halfway, the rest can still come.
-    pub fn came_back(&mut self, moved: &[Step]) {
+    pub fn came_back(&mut self, moved: &[Step]) -> std::io::Result<()> {
         let came: HashSet<&PathBuf> = moved.iter().map(|s| &s.from).collect();
         self.undo.retain(|s| !came.contains(&s.from));
         // The order only decides how they are shown, so it can't make a move fail.
-        self.places = arranged::remember(std::mem::take(&mut self.places)).unwrap_or_default();
+        self.places = arranged::remember(std::mem::take(&mut self.places))?;
+        Ok(())
     }
     /// A move is one that changed folders.
     fn was_a_move(&self) -> bool { self.undo.iter().any(|s| s.from.parent() != s.to.parent()) }
@@ -86,7 +87,7 @@ impl Bridge {
         self.change_library(move |l| l.follow(&steps));
         self.forms.dialog = Dialog::None;
         self.load();
-        if let Some(e) = lost { self.message += &format!(". {}", tr!("Your own order couldn't be saved: {why}", why = e)) }
+        self.say_order(lost);
     }
 
     /// Takes back the last rename or move.

@@ -62,3 +62,24 @@ fn both_choices_are_in_the_window_menu_and_off() {
     k.s.click_text(&mut k.b, "Stay in the tray when closed");
     assert!(k.b.stays_in_tray() && !k.b.starts_at_login());
 }
+
+#[test]
+fn closing_waits_for_files_that_are_moving_unless_someone_insists() {
+    let mut k = desk();
+    k.b.patience.files = Duration::ZERO;
+    let to = k.home.join("elsewhere");
+    k.b.copy_until_stopped(to.clone());
+    assert!(orders(&mut k, true).contains(&Order::CancelClose) && k.b.message.starts_with("Files are still being moved"));
+    assert!(!orders(&mut k, true).contains(&Order::CancelClose), "the second time it closes");
+    k.b.leave_moving();
+    assert!(!k.b.moving.is_busy(), "and it ended first");
+
+    // Hidden, it goes on. Quit brings the window back to say why it doesn't.
+    k.b.act(Act::StayInTray(true));
+    k.b.copy_until_stopped(to);
+    assert!(orders(&mut k, true).contains(&Order::Visible(false)) && k.b.moving.is_busy());
+    k.b.act(Act::Quit);
+    let o = orders(&mut k, true);
+    assert!(o.contains(&Order::CancelClose) && o.contains(&Order::Visible(true)) && !k.b.tray.hidden);
+    k.b.leave_moving();
+}

@@ -2,6 +2,8 @@
 # Fails if the app opens a connection to anywhere while the daily look for updates and the street
 # map are off. Then it starts again with that look on, which must be seen: otherwise this proves
 # nothing. That is one question to GitHub.   packaging/try-offline.sh PROGRAM [ARGUMENT…]
+# It looks many times a second, so on a Mac and on Windows it can miss a connection that is over
+# at once, and it doesn't see questions for an address (DNS). A firewall sees all of it.
 set -euo pipefail
 # The app looks for updates 10 to 60 seconds after it starts.
 quiet=70
@@ -13,7 +15,7 @@ path() { if command -v cygpath > /dev/null; then cygpath -w "$1"; else echo "$1"
 # as in a container there is no other.
 connections() {
   case $(uname -s) in
-    Darwin) lsof -nP -a -p "$app" -i 2> /dev/null | awk '/->/ { sub(/.*->/, "", $9); print $9 }' ;;
+    Darwin) lsof -nP -a -p "$(echo "$app" $(pgrep -P "$app") | tr ' ' ,)" -i 2> /dev/null | awk '/->/ { sub(/.*->/, "", $9); print $9 }' ;;
     Linux) awk 'FNR > 1 && $3 !~ /^0+:0000$/ && $3 !~ /^(0*|0*FFFF0000)0100007F:/ && $3 !~ /^0*01000000:/ { print $3 }' /proc/net/tcp /proc/net/tcp6 /proc/net/udp /proc/net/udp6 2> /dev/null ;;
     *) netstat -ano | awk -v pid="$(cat "/proc/$app/winpid")" '$NF == pid && $3 !~ /^(0\.0\.0\.0|\[::\]|\*|127\.|\[::1\])/ { print $3 }' ;;
   esac | sort -u

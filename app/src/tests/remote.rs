@@ -567,3 +567,27 @@ fn what_opens_after_a_picture_was_asked_for_is_not_in_it() {
         r.s.rest(&mut r.b);
     }
 }
+
+/// Such as that a hidden folder was put in the trash.
+#[test]
+fn what_the_last_action_said_is_not_in_a_picture() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    r.b.message = "Moved .secret-clients to the Trash".into();
+    let shows = |r: &mut Room| r.s.rest(&mut r.b).iter().any(|t| t.text.contains(".secret-clients"));
+    assert!(shows(&mut r));
+    let posing = r.b.remote.pose();
+    assert!(!shows(&mut r));
+    drop(posing);
+    assert!(shows(&mut r));
+}
+
+#[test]
+fn a_window_that_was_closed_to_the_tray_answers_nothing() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    r.b.tray.hidden = true;
+    for q in [Request::State, Request::Picture] { assert!(r.ask(q).unwrap_err().contains("closed")) }
+    r.b.tray.hidden = false;
+    assert!(r.ask(Request::State).is_ok());
+}

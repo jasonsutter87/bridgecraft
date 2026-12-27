@@ -22,10 +22,15 @@ impl Bridge {
         let gone: Vec<PathBuf> = going.iter().filter(|p| !fsutil::is_taken(p)).cloned().collect();
         let order = self.forget(&gone).err();
         self.message = done.map_or_else(|e| tr!("Couldn't move {why}", why = e), |_| fill(&tn("Moved {n} item to the {trash}", "Moved {n} items to the {trash}", going.len()), &[("trash", trash_name())]));
-        if let Some(e) = order { self.message += &format!(". {}", tr!("Your own order couldn't be saved: {why}", why = e)) }
+        self.say_order(order);
         self.load();
         // While reviewing, carry on with the next picture.
         self.keep_reviewing();
+    }
+
+    /// Adds to the message that the order of a folder isn't right any more.
+    pub fn say_order(&mut self, failed: Option<std::io::Error>) {
+        if let Some(e) = failed { self.message += &format!(". {}", tr!("Your own order couldn't be saved: {why}", why = e)) }
     }
 
     /// Photos that left their place: nothing of ours still names or shows them there.

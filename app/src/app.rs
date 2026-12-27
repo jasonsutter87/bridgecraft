@@ -377,7 +377,7 @@ impl eframe::App for Bridge {
         self.report_start();
     }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
-    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { self.say_goodbye(); bridgecraft_core::pictures::stop_converting() }
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { self.say_goodbye(); self.leave_moving(); bridgecraft_core::pictures::stop_converting() }
     fn save(&mut self, to: &mut dyn eframe::Storage) { 
         to.set_string(CELL, self.look.cell.round().to_string());
         to.set_string(SORT, format!("{}{}", crate::bars::sort_name(self.files.sort.0), if self.files.sort.1 { DOWN } else { "" }));

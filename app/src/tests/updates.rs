@@ -311,3 +311,15 @@ fn a_version_that_was_just_put_in_says_that_it_runs() {
         assert_eq!(fs::read_to_string(&mark).ok(), updated.then(|| env!("CARGO_PKG_VERSION").to_owned()));
     }
 }
+
+#[test]
+fn an_update_waits_for_files_that_are_moving() {
+    let mut k = desk();
+    k.hub.publish("good", "good", "0.2.0");
+    k.look();
+    let to = k.home.join("elsewhere");
+    k.b.copy_until_stopped(to);
+    k.s.click_text(&mut k.b, "Restart to update");
+    assert!(k.b.message.contains("Try again in a moment") && matches!(k.b.updates.stage(), Stage::Ready(_)), "{}", k.b.message);
+    k.b.leave_moving();
+}

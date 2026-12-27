@@ -66,7 +66,7 @@ pub fn plain(b: &[u8]) -> Option<Vec<u8>> {
         left = left.checked_sub(held.len())?;
         let mut held = held.to_vec();
         // Four bytes that nobody reads.
-        held[4..8].fill(0);
+        held.get_mut(4..8)?.fill(0);
         all.push((name, held));
     }
     if all.len() == 2 { return None }

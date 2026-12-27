@@ -304,3 +304,19 @@ fn damage_anywhere_is_no_crash() {
         }
     }
 }
+
+/// The kind of a tag alone, without the rest that a real one has.
+#[test]
+fn a_profile_with_a_tag_cut_short_is_refused() {
+    for kind in [b"mAB ", b"mBA ", b"mpet", b"XYZ ", b"curv", b"para", b"mft1", b"mft2"] {
+        for len in 0..8 {
+            let mut b = vec![0; 128];
+            b[8] = 2;
+            b[12..24].copy_from_slice(b"mntrRGB XYZ ");
+            b[36..40].copy_from_slice(b"acsp");
+            b.extend([1u32.to_be_bytes(), *b"A2B0", 144u32.to_be_bytes(), (len as u32).to_be_bytes()].concat());
+            b.extend([&kind[..], &[0; 4]].concat().iter().take(len));
+            assert!(profile::plain(&b).is_none(), "{kind:?} {len}");
+        }
+    }
+}

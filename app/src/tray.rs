@@ -106,6 +106,11 @@ impl Bridge {
         } else if self.tray.can_hide() && !self.in_room() && !self.updates.is_replaced() {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             self.tray.hide(ctx, true);
+        } else if self.moving.holds_closing() {
+            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+            self.message = t("Files are still being moved. Try again in a moment.").into();
+            self.tray.leaving = false;
+            if self.tray.hidden { self.tray.hide(ctx, false) }
         }
     }
 }

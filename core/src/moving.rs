@@ -124,7 +124,10 @@ impl Plan {
 /// Carries it out. What fails stays where it was, with its sidecar, and the rest goes on.
 pub fn carry_out(plan: Plan, copy: bool, skip_taken: bool, count: &AtomicUsize, stop: &AtomicBool) -> Done {
     let mut done = Done { problems: plan.problems, ..Default::default() };
-    for g in plan.groups {
+    // The plan can be minutes old. Someone may have put a photo there that needs the same tags.
+    let needed = needed_by_others(&plan.groups);
+    for mut g in plan.groups {
+        if let Some(s) = &mut g.side { s.stays |= needed.contains(&s.step.from) }
         if stop.load(SeqCst) { done.stopped = true; break }
         if skip_taken && g.taken { done.skipped += g.files.len(); continue }
         let mut copying = copy;
@@ -135,6 +138,13 @@ pub fn carry_out(plan: Plan, copy: bool, skip_taken: bool, count: &AtomicUsize, 
         }
     }
     done
+}
+
+/// The sidecars that belong to files which stay, as it is now.
+fn needed_by_others(groups: &[Group]) -> HashSet<PathBuf> {
+    let leaving: HashSet<&PathBuf> = groups.iter().flat_map(|g| &g.files).map(|s| &s.from).collect();
+    let folders: HashSet<&Path> = groups.iter().filter_map(|g| g.side.as_ref()?.step.from.parent()).collect();
+    folders.into_iter().flat_map(by_sidecar).filter(|(_, users)| users.iter().any(|u| !leaving.contains(u))).map(|(side, _)| side).collect()
 }
 
 fn one(g: &Group, copying: &mut bool, count: &AtomicUsize) -> Result<(), String> {
@@ -310,6 +320,16 @@ mod tests {
         assert_eq!((done.moved.len(), done.copied), (0, 1));
         assert_eq!(d.see(), (vec!["x.jpg".into(), "x.jpg.xmp".into()], vec!["x.jpg".into(), "x.jpg.xmp".into()]));
         assert_eq!(std::fs::metadata(d.b.join("x.jpg")).unwrap().modified().unwrap(), long_ago);
+    }
+
+    /// Such as the second photo of a camera that is still copying.
+    #[test]
+    fn a_photo_that_comes_after_the_plan_keeps_its_tags() {
+        let d = desk(&["x.cr3", "x.xmp"], &[]);
+        let p = d.plan(&["x.cr3"]);
+        std::fs::write(d.a.join("x.nef"), "late").unwrap();
+        assert_eq!(run(p, false, false).moved.len(), 1);
+        assert_eq!(d.see(), (vec!["x.nef".into(), "x.xmp".into()], vec!["x.cr3".into(), "x.xmp".into()]));
     }
 
     #[test]

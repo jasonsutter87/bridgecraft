@@ -20,7 +20,7 @@ use std::time::Duration;
 
 /// What the thread came back with.
 enum Answer { /** Names are taken: what now? */ Asks(Plan), Did(Done) }
-struct Going { to: PathBuf, total: usize, back: bool, copy: bool, count: Arc<AtomicUsize>, stop: Arc<AtomicBool>, answer: Receiver<Answer> }
+struct Going { to: PathBuf, total: usize, back: bool, copy: bool, count: Arc<AtomicUsize>, stop: Arc<AtomicBool>, answer: Receiver<Answer>, /** Someone tried to close the window since it began. */ was_closing: bool }
 
 #[derive(Default)]
 pub struct Moving {
@@ -31,6 +31,8 @@ pub struct Moving {
 
 impl Moving {
     pub fn is_busy(&self) -> bool { self.going.is_some() }
+    /// Whether closing the window has to wait. Only once for each move: who closes it again means it.
+    pub fn holds_closing(&mut self) -> bool { self.going.as_mut().is_some_and(|g| !std::mem::replace(&mut g.was_closing, true)) }
     pub fn stop(&self) { if let Some(g) = &self.going { g.stop.store(true, SeqCst) } }
     pub fn text(&self) -> Option<String> {
         let g = self.going.as_ref()?;
@@ -71,7 +73,7 @@ impl Bridge {
         let (n, halt) = (count.clone(), stop.clone());
         self.message.clear();
         let answer = away(&self.ctx, move || work(&n, &halt));
-        self.moving.going = Some(Going { to, total, back, copy, count, stop, answer });
+        self.moving.going = Some(Going { to, total, back, copy, count, stop, answer, was_closing: false });
         self.take_moved(self.patience.files);
     }
 
@@ -101,11 +103,19 @@ impl Bridge {
         }
     }
 
+    /// The app is about to go. The file that is on its way gets a moment to arrive.
+    pub fn leave_moving(&mut self) {
+        const MOMENT: Duration = Duration::from_secs(3);
+        self.moving.stop();
+        self.take_moved(MOMENT);
+    }
+
     fn after_moving(&mut self, g: &Going, done: Done) {
+        let mut order = None;
         if !done.moved.is_empty() {
             let steps = done.moved.clone();
-            let left = self.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>());
-            if g.back { self.taking_back.came_back(&steps) } else { self.taking_back.remember(rename::undo(&steps), left.unwrap_or_default()) }
+            let left = self.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>()).unwrap_or_else(|e| { order = Some(e); vec![] });
+            if g.back { order = self.taking_back.came_back(&steps).err().or(order) } else { self.taking_back.remember(rename::undo(&steps), left) }
             self.change_library(move |l| l.follow(&steps));
         }
         // Those that came back are what one wants to see.
@@ -113,6 +123,7 @@ impl Bridge {
         self.load();
         self.sidebar.wilt();
         self.message = said(&name_of(&g.to), g.back, &done);
+        self.say_order(order);
     }
 
     /// In the sidebar: marks the folder that files are held over.

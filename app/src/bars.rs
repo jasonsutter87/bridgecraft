@@ -381,7 +381,8 @@ impl Bridge {
         if let Some(t) = self.download_text() { text += &format!("{t} ") }
         if let Some(n) = self.open.walked() { text += &format!("{} ", tn("Reading folders: {n} file so far.", "Reading folders: {n} files so far.", n)) }
         if let Some(t) = self.moving.text() { text += &format!("{t} ") }
-        if !self.message.is_empty() { text += &format!("{}. ", self.message.trim_end_matches('.')) }
+        // It can name anything, such as a hidden folder that was put in the trash.
+        if !self.message.is_empty() && !self.remote.is_posing() { text += &format!("{}. ", self.message.trim_end_matches('.')) }
         text += &tn("{n} item", "{n} items", f.shown.len());
         if f.left_out > 0 { text += &format!(", {}", tn("{n} not on the timeline", "{n} not on the timeline", f.left_out)) }
         let hidden = f.entries.len() - f.shown.len() - f.left_out;
