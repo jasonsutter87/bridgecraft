@@ -41,7 +41,7 @@ impl Bridge {
 
     /// Selects the files that were dropped, once their folder is listed.
     pub fn pick_dropped(&mut self) {
-        let wanted = std::mem::take(&mut self.open.to_pick);
+        let wanted: std::collections::HashSet<PathBuf> = std::mem::take(&mut self.open.to_pick).into_iter().collect();
         if wanted.is_empty() { return }
         let all: Vec<usize> = (0..self.files.shown.len()).filter(|&i| self.files.at(i).is_some_and(|e| wanted.contains(&e.path))).collect();
         let Some(&first) = all.first() else {

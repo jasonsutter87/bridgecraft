@@ -81,10 +81,17 @@ impl Room {
         let _ = self.orders.send(Order::Stars(item, i.mine));
     }
 
+    /// The newest lines. Someone could send them without end.
+    pub fn said(&mut self, mine: bool, text: String) {
+        const MOST: usize = 500;
+        self.chat.push((mine, text));
+        if self.chat.len() > MOST { self.chat.remove(0); }
+    }
+
     pub fn say(&mut self) {
         let text = std::mem::take(&mut self.typing).trim().to_owned();
         if text.is_empty() || self.friend.is_none() || self.over.is_some() { return }
-        self.chat.push((true, text.clone()));
+        self.said(true, text.clone());
         let _ = self.orders.send(Order::Say(text));
     }
 
@@ -113,7 +120,7 @@ impl Room {
                 News::Small(i, b) => if let Some(i) = self.items.get_mut(i) { i.small = Some(b) },
                 News::Large(i, p) => self.keep(ctx, (i, true), p),
                 News::NoPicture(i) => if let Some(i) = self.items.get_mut(i) { i.no_picture = true },
-                News::Said(t) => self.chat.push((false, t)),
+                News::Said(t) => self.said(false, t),
                 News::Note(t) => self.note = t,
                 News::Over(why) => self.over = Some(why),
             }

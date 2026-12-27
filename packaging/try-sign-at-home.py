@@ -279,9 +279,14 @@ def all_is_shown():
         for file in (f for pattern in files for f in (release.ROOT / part / "src").glob(pattern)):
             for of, names in re.findall(r"\b(crate|bridgecraft_core)::(\w+|\{[^}]*\})", file.read_text("utf-8")):
                 used |= {f"{part if of == 'crate' else 'core'}/src/{n}.rs" for n in re.findall(r"\w+", names)}
+    # And everything that starts programs or goes online, in whatever file it is.
+    reaches_out = re.compile(r"Command::new|NSWorkspace|ShellExecute|ureq::|TcpStream|UdpSocket")
+    for file in (f for part in ("app", "core", "mcp", "room") for f in (release.ROOT / part / "src").rglob("*.rs")):
+        name = file.relative_to(release.ROOT).as_posix()
+        if "/tests" not in name and reaches_out.search(file.read_text("utf-8").split("#[cfg(test)]\nmod")[0]): used.add(name)
     missing = {f for f in used if (release.ROOT / f).exists()} - shown
-    if missing or "core/src/fsutil.rs" not in used or "app/contributors.rs" not in shown: sys.exit(f"not so: SENSITIVE in sign-at-home.py has what the updater uses. Missing: {', '.join(sorted(missing))}")
-    print("ok: the changes to look at include every file that the updater uses")
+    if missing or "core/src/fsutil.rs" not in used or "app/contributors.rs" not in shown: sys.exit(f"not so: SENSITIVE in sign-at-home.py has what the updater uses, and what starts programs or goes online. Missing: {', '.join(sorted(missing))}")
+    print("ok: the changes to look at include every file that the updater uses, and all that starts programs or goes online")
 
 
 def only_plain_steps():

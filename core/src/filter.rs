@@ -51,6 +51,13 @@ impl Filter {
     pub fn has(&self, f: Facet, value: &str) -> bool { self.picked.get(&f).is_some_and(|p| p.contains(value)) }
     pub fn is_empty(&self) -> bool { self.text.trim().is_empty() && self.picked.is_empty() }
 
+    /// One of a person is short. Every file is compared with it, so a huge one would hold up the window for minutes.
+    pub fn is_reasonable(&self) -> bool {
+        const TEXT: usize = 500;
+        const PICKED: usize = 50_000;
+        self.text.len() <= TEXT && self.picked.values().flatten().map(|v| v.len() + 1).sum::<usize>() <= PICKED
+    }
+
     /// Unchecks everything. How keywords combine is a preference, so it stays.
     pub fn clear(&mut self) { self.text.clear(); self.picked.clear() }
 
@@ -87,5 +94,19 @@ impl Filter {
             }
             (f, n)
         }).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_huge_filter_is_told_from_an_ordinary_one() {
+        let mut f = Filter { text: "sea ".repeat(20), ..Filter::default() };
+        for n in 0..500 { f.toggle(Facet::Keyword, &format!("a keyword that is rather long {n}")) }
+        assert!(f.is_reasonable());
+        assert!(!Filter { text: "x".repeat(900_000), ..Filter::default() }.is_reasonable());
+        f.toggle(Facet::Label, &"x".repeat(100_000));
+        assert!(!f.is_reasonable());
     }
 }

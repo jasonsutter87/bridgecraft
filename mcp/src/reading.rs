@@ -269,6 +269,7 @@ impl State {
     pub fn browse(&self, a: Browse) -> Result<Value, String> {
         let (mut found, mut left_out) = self.entries(a.folder.as_deref(), a.collection.as_deref())?;
         let (filter, clock) = (a.filter.filter(), Clock::start());
+        if !filter.is_reasonable() { return Err("the filter is too long".into()) }
         if !filter.is_empty() {
             let mut kept = vec![];
             for e in found {

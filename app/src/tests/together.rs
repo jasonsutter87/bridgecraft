@@ -93,6 +93,9 @@ fn chat_pictures_and_a_friend_who_comes_back() {
     t.b.together.room.as_mut().unwrap().say();
     t.until("chat", |a, _| room(a).chat == [(false, "look at the first".into())]);
     assert!(has(&t.s, &mut t.a, "look at the first"));
+    let r = t.a.together.room.as_mut().unwrap();
+    for n in 0..2000 { r.said(false, n.to_string()) }
+    assert!(r.chat.len() == 500 && r.chat[499].1 == "1999", "only the newest lines are kept");
     // The friend's window draws pictures it has no file for. The large one is asked for by looking.
     let drawn = |t: &mut Two, i: usize, large: bool| {
         let start = Instant::now();
