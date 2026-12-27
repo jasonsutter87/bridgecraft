@@ -2646,3 +2646,36 @@ símbolo desconocido {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Esta carpeta pertenece a una aplicación. Sacar archivos de ella la dañaría
+
+Find a folder
+Buscar una carpeta
+
+Show all folders again
+Mostrar otra vez todas las carpetas
+
+Close all folders
+Cerrar todas las carpetas
+
+Looking for folders…
+Buscando carpetas…
+
+No folder has this in its name
+Ninguna carpeta tiene esto en su nombre
+
+Only the first {n} are shown
+Solo se muestra la primera ({n}) | Solo se muestran las primeras {n}
+
+{n} photos in this folder
+{n} foto en esta carpeta | {n} fotos en esta carpeta
+
+This folder isn't there now. Its drive may not be connected
+Esta carpeta no está ahora. Puede que su unidad no esté conectada
+
+{n} photos with its subfolders
+{n} foto con sus subcarpetas | {n} fotos con sus subcarpetas
+
+Counting those in subfolders…
+Contando las de las subcarpetas…
+
+Open with all folders inside
+Abrir con todas las carpetas de dentro

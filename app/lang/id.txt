@@ -2646,3 +2646,36 @@ token tidak dikenal {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Folder ini milik sebuah aplikasi. Mengeluarkan file darinya akan merusaknya
+
+Find a folder
+Cari folder
+
+Show all folders again
+Tampilkan lagi semua folder
+
+Close all folders
+Tutup semua folder
+
+Looking for folders…
+Mencari folder…
+
+No folder has this in its name
+Tidak ada folder dengan nama ini
+
+Only the first {n} are shown
+Hanya {n} pertama yang ditampilkan
+
+{n} photos in this folder
+{n} foto di folder ini
+
+This folder isn't there now. Its drive may not be connected
+Folder ini sedang tidak ada. Mungkin drive-nya tidak terhubung
+
+{n} photos with its subfolders
+{n} foto dengan subfoldernya
+
+Counting those in subfolders…
+Menghitung isi subfolder…
+
+Open with all folders inside
+Buka dengan semua folder di dalamnya

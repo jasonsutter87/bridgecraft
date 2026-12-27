@@ -6,6 +6,7 @@ What changes for people who use BridgeCraft, newest first.
 
 - Linux: another program could cut BridgeCraft off from the screen reader until it was started again (RUSTSEC-2026-0724, in the library zbus).
   It couldn't read or change anything that way
+- The Folders panel says how many photos each folder has, and with its subfolders when you point at it. It has a box to find a folder by name, and can open or close all folders at once. Your favorites are in it too, and say so when their drive isn't connected. Thanks to @evanwitek
 
 ## 0.2.0
 

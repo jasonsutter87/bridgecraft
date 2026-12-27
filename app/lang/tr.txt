@@ -2646,3 +2646,36 @@ bilinmeyen belirteç {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Bu klasör bir uygulamaya ait. İçinden dosya almak onu bozar
+
+Find a folder
+Klasör bul
+
+Show all folders again
+Tüm klasörleri yeniden göster
+
+Close all folders
+Tüm klasörleri kapat
+
+Looking for folders…
+Klasörler aranıyor…
+
+No folder has this in its name
+Adında bu geçen klasör yok
+
+Only the first {n} are shown
+Yalnızca ilki ({n}) gösteriliyor | Yalnızca ilk {n} tanesi gösteriliyor
+
+{n} photos in this folder
+Bu klasörde {n} fotoğraf | Bu klasörde {n} fotoğraf
+
+This folder isn't there now. Its drive may not be connected
+Bu klasör şu anda yok. Sürücüsü bağlı olmayabilir
+
+{n} photos with its subfolders
+Alt klasörlerle {n} fotoğraf | Alt klasörlerle {n} fotoğraf
+
+Counting those in subfolders…
+Alt klasörler sayılıyor…
+
+Open with all folders inside
+İçindeki tüm klasörlerle aç

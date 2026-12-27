@@ -59,6 +59,7 @@ mod thumbs;
 mod timeline;
 mod trash;
 mod tray;
+mod tree;
 #[cfg_attr(target_arch = "wasm32", path = "web/updates.rs")]
 mod updates;
 mod views;

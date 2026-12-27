@@ -2647,3 +2647,36 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 이 폴더는 앱에 속해 있어요. 파일을 빼내면 망가져요
+
+Find a folder
+폴더 찾기
+
+Show all folders again
+모든 폴더 다시 보기
+
+Close all folders
+모든 폴더 닫기
+
+Looking for folders…
+폴더를 찾는 중…
+
+No folder has this in its name
+이름에 이 단어가 있는 폴더 없음
+
+Only the first {n} are shown
+처음 {n}개만 표시
+
+{n} photos in this folder
+이 폴더의 사진 {n}장
+
+This folder isn't there now. Its drive may not be connected
+이 폴더가 지금 없음. 드라이브 연결을 확인하세요
+
+{n} photos with its subfolders
+하위 폴더 포함 사진 {n}장
+
+Counting those in subfolders…
+하위 폴더를 세는 중…
+
+Open with all folders inside
+안의 모든 폴더와 함께 열기

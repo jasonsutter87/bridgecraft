@@ -57,6 +57,8 @@ impl Bridge {
     /// Review and the dialogs that were asked for.
     fn shot_opens(&mut self) {
         if set("REVIEW") { self.review = true }
+        // The Folders panel with this folder and all inside it open.
+        if let (Some(p), true) = (var("FOLDERS"), self.look.left_top == 0) { self.look.left_top = 1; self.unfold(Path::new(&p)) }
         if set("CLOSE") && self.closeup.says.is_empty() { self.closeup.asked = Some(crate::closeup::Zoom::Swap) }
         if set("DUPLICATES") && self.forms.dialog == Dialog::None {
             self.act(Act::Ask(Dialog::Duplicates));

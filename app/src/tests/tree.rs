@@ -1,0 +1,104 @@
+//! The Folders panel: counts, looking for a folder, and opening and closing all of them.
+use super::*;
+use crate::tree::Count;
+
+fn desk() -> (Scratch, Screen, Bridge) {
+    let home = scratch();
+    for n in ["Documents/taxes", "trips/rome/day 1", "trips/oslo", "work"] { fs::create_dir_all(home.join(n)).unwrap() }
+    for n in ["trips/a.png", "trips/rome/b.png", "trips/rome/c.png", "trips/rome/day 1/d.png", "Documents/e.png"] { picture(&home.join(n)) }
+    let s = Screen::new(vec2(1360.0, 1200.0));
+    let mut b = open(&s.ctx, &home.join("trips"), &home);
+    b.look.left_top = 1;
+    (home, s, b)
+}
+/// The names in the left column.
+fn left(s: &Screen, b: &mut Bridge) -> Vec<String> { s.rest(b).into_iter().filter(|t| t.at.max.x < 300.0).map(|t| t.text).collect() }
+fn shows(all: &[String], what: &str) -> bool { all.iter().any(|t| t == what) }
+fn wait(s: &Screen, b: &mut Bridge, what: &str, ok: impl Fn(&Bridge, &[String]) -> bool) {
+    let start = Instant::now();
+    loop {
+        let all = left(s, b);
+        if ok(b, &all) { return }
+        assert!(start.elapsed() < WAIT, "never came: {what}. {all:?}");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn photos_are_counted_but_not_in_folders_the_system_may_ask_about() {
+    let (home, s, mut b) = desk();
+    b.unfold(&home.join("trips"));
+    let count = |b: &Bridge, n: &str| b.sidebar.shown.count(&home.join(n));
+    wait(&s, &mut b, "the counts", |b, _| count(b, "trips") == Some(Count::Photos(1)) && count(b, "trips/rome") == Some(Count::Photos(2)) && count(b, "trips/rome/day 1") == Some(Count::Photos(1)));
+    for _ in 0..10 { left(&s, &mut b); std::thread::sleep(Duration::from_millis(5)) }
+    assert_eq!((count(&b, "Documents"), count(&b, "work")), (None, None), "until they are opened");
+    // Another app adds one to the open folder.
+    picture(&home.join("trips/new.png"));
+    wait(&s, &mut b, "the new count", |b, _| count(b, "trips") == Some(Count::Photos(2)));
+}
+
+#[test]
+fn a_favorite_is_in_the_tree_and_says_when_it_is_gone() {
+    let (home, s, mut b) = desk();
+    let away = scratch();
+    let far = away.join("on a drive");
+    fs::create_dir(&far).unwrap();
+    picture(&far.join("a.png"));
+    b.act(Act::Favorite(far.clone()));
+    wait(&s, &mut b, "its count", |b, all| shows(all, "on a drive") && b.sidebar.shown.count(&far) == Some(Count::Photos(1)));
+    fs::rename(&far, away.join("elsewhere")).unwrap();
+    b.act(Act::Refresh);
+    wait(&s, &mut b, "that it is gone", |b, all| b.sidebar.shown.count(&far) == Some(Count::Gone) && shows(all, "Not ready"));
+    fs::rename(away.join("elsewhere"), &far).unwrap();
+    b.act(Act::Refresh);
+    wait(&s, &mut b, "that it is back", |_, all| !shows(all, "Not ready"));
+    b.act(Act::Favorite(far.clone()));
+    assert!(!shows(&left(&s, &mut b), "on a drive") && far.join("a.png").exists() && home.exists());
+}
+
+#[test]
+fn a_folder_is_found_by_its_name() {
+    let (_home, s, mut b) = desk();
+    assert!(!shows(&left(&s, &mut b), "day 1"));
+    b.sidebar.shown.words = "DAY".into();
+    wait(&s, &mut b, "the folder", |_, all| shows(all, "day 1") && shows(all, "rome") && !shows(all, "work"));
+    s.click_text(&mut b, "day 1");
+    settle_files(&mut b);
+    assert_eq!(names(&b), ["d.png"]);
+    b.sidebar.shown.words = "no such folder".into();
+    wait(&s, &mut b, "that there is none", |_, all| shows(all, "No folder has this in its name"));
+    b.sidebar.shown.words.clear();
+    assert!(shows(&left(&s, &mut b), "work"), "the whole tree again");
+}
+
+#[test]
+fn all_folders_open_and_close() {
+    let (home, s, mut b) = desk();
+    b.unfold(&home);
+    wait(&s, &mut b, "all of them", |b, all| ["taxes", "rome", "day 1", "oslo"].iter().all(|n| shows(all, n)) && !b.sidebar.shown.is_unfolding());
+    let button = s.rest(&mut b).iter().find(|t| t.text == "Find a folder").map(|t| t.at.center());
+    assert!(button.is_some());
+    b.sidebar.shown.close_all();
+    let all = left(&s, &mut b);
+    assert!(shows(&all, "trips") && !shows(&all, "rome") && !shows(&all, "taxes"), "{all:?}");
+}
+
+/// Hundreds of folders open a few at a time, and it stops at some point.
+#[test]
+fn a_very_large_tree_doesnt_hold_up_the_window() {
+    let (home, s, mut b) = desk();
+    for n in 0..40 { for m in 0..12 { fs::create_dir_all(home.join(format!("trips/{n:02}/{m:02}"))).unwrap() } }
+    b.act(Act::Refresh);
+    b.unfold(&home.join("trips"));
+    let start = Instant::now();
+    let (mut frames, mut slowest) = (0, Duration::ZERO);
+    while b.sidebar.shown.is_unfolding() {
+        let one = Instant::now();
+        s.frame(&mut b, vec![]);
+        (frames, slowest) = (frames + 1, slowest.max(one.elapsed()));
+        assert!(start.elapsed() < WAIT, "it goes on for ever");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(frames > 30, "some in each frame, {frames}");
+    assert!(slowest < Duration::from_millis(1500), "{slowest:?}");
+}

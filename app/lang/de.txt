@@ -2646,3 +2646,36 @@ unbekanntes Token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Dieser Ordner gehört zu einer App. Dateien herauszunehmen würde sie beschädigen
+
+Find a folder
+Ordner suchen
+
+Show all folders again
+Wieder alle Ordner zeigen
+
+Close all folders
+Alle Ordner schließen
+
+Looking for folders…
+Ordner werden gesucht…
+
+No folder has this in its name
+Kein Ordner hat das im Namen
+
+Only the first {n} are shown
+Nur der erste ({n}) wird gezeigt | Nur die ersten {n} werden gezeigt
+
+{n} photos in this folder
+{n} Foto in diesem Ordner | {n} Fotos in diesem Ordner
+
+This folder isn't there now. Its drive may not be connected
+Dieser Ordner ist gerade nicht da. Vielleicht ist sein Laufwerk nicht verbunden
+
+{n} photos with its subfolders
+{n} Foto mit den Unterordnern | {n} Fotos mit den Unterordnern
+
+Counting those in subfolders…
+Fotos in Unterordnern werden gezählt…
+
+Open with all folders inside
+Mit allen Ordnern darin öffnen
