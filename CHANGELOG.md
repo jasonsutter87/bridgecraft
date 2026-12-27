@@ -17,7 +17,7 @@ What changes for people who use BridgeCraft, newest first.
 - Linux: PSD and PSB files show their picture, among the thumbnails and in the preview. On Mac and Windows they show sooner, and very large ones work too. Thanks to u/Pendulla on Reddit
 - Help > About says which graphics card draws the window. On Windows and Linux, `--gpu=dedicated` and `--gpu=integrated` ask for one of two. Thanks to u/Recent-Simple-5991 on Reddit
 - View > "Show files of subfolders" shows the files of all folders inside the open one in one view, each with its folder. Thanks to u/Pendulla on Reddit
-- "Open in" > "Add an app…" adds any app on your computer, by name, and the menu can take it out again. This works on Linux now too. Thanks to u/Pendulla on Reddit
+- "Open in" > "Add an app…" adds any app on your computer, by name, and the menu can take it out again. This works on Linux now too. Thanks to u/Pendulla on Reddit, and to @yangtzu520 on GitHub, who made "Open in" find Craft apps on Linux
 - Linux: "Open in" finds Craft apps that are installed as Flatpaks. Thanks to u/Pendulla on Reddit
 - Linux: drives mounted in /var/mnt are listed, as on Bazzite. Thanks to u/Pendulla on Reddit
 - Tools > "Check before sharing…" says what photos tell besides the picture, such as where they were taken and the camera's serial number, and saves clean copies of JPEG and PNG files. The picture stays exactly the same
@@ -39,7 +39,7 @@ What changes for people who use BridgeCraft, newest first.
 - Rename has buttons that add a number or the current name
 - Mac: "Open in" FilmCraft opens it with your files
 - Windows: the list of installed apps shows BridgeCraft's version
-- Linux: AppImage managers can find new versions, and fetch only what changed. They trust GitHub, and don't check our own signature
+- Linux: AppImage managers can find new versions, and fetch only what changed. They trust GitHub, and don't check our own signature. Thanks to @xmha97 on GitHub
 - Windows: an assistant's change to a photo could fail if BridgeCraft was saving the same photo at that moment
 
 ### Not tried by hand yet
