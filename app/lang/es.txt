@@ -1149,8 +1149,8 @@ Favoritos
 Folders
 Carpetas
 
-Left out of pictures for assistants
-Excluidas de las imágenes para asistentes
+Left out of screenshots for assistants
+Excluidas de las capturas de pantalla para asistentes
 
 Collections
 Colecciones

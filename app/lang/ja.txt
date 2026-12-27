@@ -220,7 +220,7 @@ Private
 非公開
 
 Full
-完全
+すべて
 
 Clear filters
 フィルターを消去
@@ -322,7 +322,7 @@ Saving {n} tags…
 {n} 個のタグを保存中…
 
 Full: assistants you connect can see exactly where your photos were taken, and may send that to the company that runs them.
-すべて: アシスタントは写真の撮影場所を正確に見ることができ、その情報を運営会社に送る場合があります。
+すべて: 接続したアシスタントは写真の撮影場所を正確に見ることができ、その情報を運営会社に送る場合があります。
 
 {percent} of a smaller copy. The full picture can't be read
 {percent}(縮小版)。元の画像は読み込めません
@@ -556,7 +556,7 @@ Create
 作成
 
 Move {n} items to the {trash}?
-{n} 個の項目を{trash}に入れますか?
+{n} 個の項目を{trash}に入れますか？
 
 Here that is a folder of this page, next to the samples.
 ここでは、サンプルの隣にあるこのページのフォルダです。
@@ -565,13 +565,13 @@ Tags stay with their files. You can restore them from there.
 タグはファイルについていきます。そこから元に戻せます。
 
 Move the folder {name} and everything in it to the {trash}?
-フォルダ {name} とその中身すべてを{trash}に入れますか?
+フォルダ {name} とその中身すべてを{trash}に入れますか？
 
 You can restore it from there.
 そこから元に戻せます。
 
 Download {n} files?
-{n} 個のファイルをダウンロードしますか?
+{n} 個のファイルをダウンロードしますか？
 
 BridgeCraft can't check what is in a file before it is here.
 BridgeCraft は、ファイルがここに届くまで中身を確認できません。
@@ -586,16 +586,16 @@ Download and open
 ダウンロードして開く
 
 Open {n} files? It could run a program instead of showing a document.
-{n} 個のファイルを開きますか? ドキュメントを表示せず、プログラムが実行される可能性があります。
+{n} 個のファイルを開きますか？ ドキュメントを表示せず、プログラムが実行される可能性があります。
 
 Open {n} files? That downloads what isn't on this computer yet.
-{n} 個のファイルを開きますか? このコンピュータにまだないものがダウンロードされます。
+{n} 個のファイルを開きますか？ このコンピュータにまだないものがダウンロードされます。
 
 Open {n} files in {app}? It could run a program instead of showing a document.
-{n} 個のファイルを {app} で開きますか? ドキュメントを表示せず、プログラムが実行される可能性があります。
+{n} 個のファイルを {app} で開きますか？ ドキュメントを表示せず、プログラムが実行される可能性があります。
 
 Open {n} files in {app}? That downloads what isn't on this computer yet.
-{n} 個のファイルを {app} で開きますか? このコンピュータにまだないものがダウンロードされます。
+{n} 個のファイルを {app} で開きますか？ このコンピュータにまだないものがダウンロードされます。
 
 Cancel
 キャンセル
@@ -709,7 +709,7 @@ Their stars, labels or keywords differ. Only those of the kept one stay.
 星、ラベル、キーワードが異なります。残すものの内容だけが残ります。
 
 Move {n} duplicates to the {trash}? One of each stays.
-重複 {n} 個を{trash}に入れますか? 各セットで1個は残ります。
+重複 {n} 個を{trash}に入れますか？ 各セットで1個は残ります。
 
 Yes, move
 はい、入れる
@@ -1042,7 +1042,7 @@ Move {n} files to {folder}
 {n} 個のファイルを {folder} に移動
 
 Where should {n} files go?
-{n} 個のファイルをどこに置きますか?
+{n} 個のファイルをどこに置きますか？
 
 A folder, such as ~/Pictures/Rome
 フォルダ(例: ~/Pictures/Rome)
@@ -1149,8 +1149,8 @@ Favorites
 Folders
 フォルダ
 
-Left out of pictures for assistants
-アシスタント向けの写真から除外
+Left out of screenshots for assistants
+アシスタント向けのスクリーンショットには含めません
 
 Collections
 コレクション
@@ -1933,7 +1933,7 @@ Someone else is in this room. If that was you a moment ago, this can take a minu
 ほかの誰かがこのルームにいます。先ほどまであなただった場合は、1〜2分かかることがあります…
 
 Nobody has answered yet. Is the code right, and is the room still open?
-まだ誰も応答していません。コードは合っていますか? ルームはまだ開いていますか?
+まだ誰も応答していません。コードは合っていますか？ ルームはまだ開いていますか？
 
 Something went wrong in this room. Please start a new one
 このルームで問題が発生しました。新しいルームを作成してください

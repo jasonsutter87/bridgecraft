@@ -1,0 +1,1976 @@
+# BridgeCraft in Thai. One English line, then ours. Corrections by native speakers are welcome.
+
+Website: trybridgecraft.com
+เว็บไซต์: trybridgecraft.com
+
+Source code on GitHub
+ซอร์สโค้ดบน GitHub
+
+MIT license
+สัญญาอนุญาต MIT
+
+Changelog
+บันทึกการเปลี่ยนแปลง
+
+Report a problem
+รายงานปัญหา
+
+Drawn by {card}
+วาดโดย {card}
+
+Close
+ปิด
+
+Version {version}
+เวอร์ชัน {version}
+
+Good file. Fetch.
+ไฟล์เก่งมาก ไปคาบมา!
+
+A free, open source file browser for creative work.
+โปรแกรมเรียกดูไฟล์โอเพนซอร์สฟรีสำหรับงานสร้างสรรค์
+
+Thank you
+ขอบคุณ
+
+To everyone who has written code for BridgeCraft:
+ขอบคุณทุกคนที่เขียนโค้ดให้ BridgeCraft:
+
+Familjen Grotesk font · SIL Open Font License 1.1
+ฟอนต์ Familjen Grotesk · SIL Open Font License 1.1
+
+Couldn't save that: {why}
+บันทึกไม่ได้: {why}
+
+This computer has no font for {name}
+คอมพิวเตอร์เครื่องนี้ไม่มีฟอนต์สำหรับ {name}
+
+Assistants can't use this window: {why}
+ผู้ช่วยใช้หน้าต่างนี้ไม่ได้: {why}
+
+Couldn't change what assistants see: {why}
+เปลี่ยนสิ่งที่ผู้ช่วยมองเห็นไม่ได้: {why}
+
+{size} of saved thumbnails cleared. Photos you look at are saved again
+ล้างภาพขนาดย่อที่บันทึกไว้แล้ว {size} ภาพถ่ายที่คุณเปิดดูจะถูกบันทึกใหม่
+
+Pick an app. Then "Open in" can give it the files you select.
+เลือกแอป แล้ว "เปิดด้วย" จะส่งไฟล์ที่คุณเลือกให้แอปนั้นได้
+
+Name, or where the program is
+ชื่อ หรือตำแหน่งของโปรแกรม
+
+Looking for apps…
+กำลังค้นหาแอป…
+
+No app like that. You can also type where the program is.
+ไม่พบแอปแบบนี้ คุณพิมพ์ตำแหน่งของโปรแกรมก็ได้
+
+BridgeCraft only starts it when you choose it, and an AI assistant can't add or start it.
+BridgeCraft จะเริ่มแอปก็ต่อเมื่อคุณเลือกเท่านั้น และผู้ช่วย AI เพิ่มหรือเริ่มแอปไม่ได้
+
+Couldn't save favorites and collections yet: {why}
+ยังบันทึกรายการโปรดและคอลเลกชันไม่ได้: {why}
+
+Your order is only here until you leave this folder. It couldn't be saved: {why}
+ลำดับของคุณจะอยู่ที่นี่จนกว่าคุณจะออกจากโฟลเดอร์นี้ บันทึกไม่ได้: {why}
+
+Couldn't rotate {name}: {why}
+หมุน {name} ไม่ได้: {why}
+
+Couldn't tag {name}: {why}
+ใส่แท็กให้ {name} ไม่ได้: {why}
+
+This won't be remembered: {why}
+ระบบจะไม่จำสิ่งนี้: {why}
+
+Newest first
+ใหม่สุดก่อน
+
+Oldest first
+เก่าสุดก่อน
+
+Your own order
+ลำดับของคุณเอง
+
+Name
+ชื่อ
+
+Date modified
+วันที่แก้ไข
+
+Size
+ขนาด
+
+Type
+ชนิด
+
+Thumbnails
+ภาพขนาดย่อ
+
+Details
+รายละเอียด
+
+List
+รายการ
+
+Timeline
+ไทม์ไลน์
+
+Map
+แผนที่
+
+File
+ไฟล์
+
+Edit
+แก้ไข
+
+View
+มุมมอง
+
+Label
+ป้ายสี
+
+Tools
+เครื่องมือ
+
+Window
+หน้าต่าง
+
+Help
+ความช่วยเหลือ
+
+Open in
+เปิดด้วย
+
+Quit
+ออก
+
+Grid lines
+เส้นตาราง
+
+Sharp thumbnails
+ภาพขนาดย่อคมชัด
+
+Show hidden files
+แสดงไฟล์ที่ซ่อน
+
+Show files of subfolders
+แสดงไฟล์ในโฟลเดอร์ย่อย
+
+Sort by
+เรียงตาม
+
+Street map from the internet
+แผนที่ถนนจากอินเทอร์เน็ต
+
+Descending
+มากไปน้อย
+
+Reject
+ปฏิเสธ
+
+No label
+ไม่มีป้ายสี
+
+Batch rename…
+เปลี่ยนชื่อเป็นกลุ่ม…
+
+Add to collection
+เพิ่มในคอลเลกชัน
+
+Keep filters when changing folder
+คงตัวกรองไว้เมื่อเปลี่ยนโฟลเดอร์
+
+Left panels
+แผงด้านซ้าย
+
+Right panels
+แผงด้านขวา
+
+Language
+ภาษา
+
+An AI assistant that you set up with bridgecraft-mcp can then see what this window shows and change what it shows
+ผู้ช่วย AI ที่คุณตั้งค่าด้วย bridgecraft-mcp จะเห็นสิ่งที่หน้าต่างนี้แสดงและเปลี่ยนสิ่งที่แสดงได้
+
+Let assistants use this window
+ให้ผู้ช่วยใช้หน้าต่างนี้
+
+Minimize
+ย่อ
+
+Same as the computer
+ตามคอมพิวเตอร์
+
+BridgeCraft then opens at once. Its icon beside the clock opens the window again, and has Quit
+BridgeCraft จะเปิดทันที ไอคอนข้างนาฬิกาจะเปิดหน้าต่างอีกครั้ง และมีคำสั่งออก
+
+Stay in the tray when closed
+อยู่ในถาดระบบเมื่อปิดหน้าต่าง
+
+Start with Windows, in the tray
+เริ่มพร้อม Windows ในถาดระบบ
+
+Photo locations for assistants
+ตำแหน่งภาพถ่ายสำหรับผู้ช่วย
+
+Private
+ส่วนตัว
+
+Full
+เต็ม
+
+Clear filters
+ล้างตัวกรอง
+
+Default app
+แอปเริ่มต้น
+
+Take {name} out of this menu
+เอา {name} ออกจากเมนูนี้
+
+{path} isn't there now
+ไม่มี {path} แล้ว
+
+No Craft or Adobe apps found
+ไม่พบแอป Craft หรือ Adobe
+
+Opens every selected file
+เปิดไฟล์ที่เลือกทั้งหมด
+
+Add an app…
+เพิ่มแอป…
+
+Create one in the Collections tab
+สร้างได้ในแท็บคอลเลกชัน
+
+Quick thumbnails, for less memory
+ภาพขนาดย่อแบบเร็ว ใช้หน่วยความจำน้อยลง
+
+Recent folders
+โฟลเดอร์ล่าสุด
+
+Click to reverse
+คลิกเพื่อกลับลำดับ
+
+Sort by date taken
+เรียงตามวันที่ถ่าย
+
+Descending. Click to reverse
+มากไปน้อย คลิกเพื่อกลับลำดับ
+
+Ascending. Click to reverse
+น้อยไปมาก คลิกเพื่อกลับลำดับ
+
+Filter by rating or label
+กรองตามคะแนนหรือป้ายสี
+
+Find in this view
+ค้นหาในมุมมองนี้
+
+With subfolders
+รวมโฟลเดอร์ย่อย
+
+Files of all folders inside this one are shown. Click to show only its own
+แสดงไฟล์ของทุกโฟลเดอร์ภายในโฟลเดอร์นี้ คลิกเพื่อแสดงเฉพาะของโฟลเดอร์นี้
+
+Thumbnails only
+ภาพขนาดย่อเท่านั้น
+
+Hide names and ratings
+ซ่อนชื่อและคะแนน
+
+Stop downloading
+หยุดดาวน์โหลด
+
+Stop reading folders
+หยุดอ่านโฟลเดอร์
+
+Stop moving files
+หยุดย้ายไฟล์
+
+Larger
+ใหญ่ขึ้น
+
+Thumbnail size: {size}
+ขนาดภาพขนาดย่อ: {size}
+
+Smaller
+เล็กลง
+
+Assistants allowed.
+อนุญาตผู้ช่วยแล้ว
+
+Reading folders: {n} files so far.
+กำลังอ่านโฟลเดอร์: ตอนนี้ {n} ไฟล์
+
+{n} items
+{n} รายการ
+
+{n} not on the timeline
+{n} รายการไม่อยู่บนไทม์ไลน์
+
+{n} hidden by filters
+{n} รายการถูกตัวกรองซ่อนไว้
+
+{n} selected
+เลือกอยู่ {n}
+
+Saving {n} tags…
+กำลังบันทึก {n} แท็ก…
+
+Full: assistants you connect can see exactly where your photos were taken, and may send that to the company that runs them.
+เต็ม: ผู้ช่วยที่คุณเชื่อมต่อจะเห็นว่าถ่ายภาพที่ไหนอย่างแม่นยำ และอาจส่งข้อมูลนั้นให้บริษัทที่ให้บริการผู้ช่วย
+
+{percent} of a smaller copy. The full picture can't be read
+{percent} ของสำเนาที่เล็กกว่า อ่านภาพเต็มไม่ได้
+
+{percent} Reading the full picture…
+{percent} กำลังอ่านภาพเต็ม…
+
+Open
+เปิด
+
+Review full size
+ตรวจดูแบบเต็มขนาด
+
+Rename…
+เปลี่ยนชื่อ…
+
+Move to {trash}…
+ย้ายไป {trash}…
+
+New folder…
+โฟลเดอร์ใหม่…
+
+Undo rename or move
+เลิกทำการเปลี่ยนชื่อหรือย้าย
+
+Move or copy to folder…
+ย้ายหรือคัดลอกไปยังโฟลเดอร์…
+
+Select all
+เลือกทั้งหมด
+
+Select none
+ไม่เลือกเลย
+
+Up one folder
+ขึ้นไปหนึ่งโฟลเดอร์
+
+Back
+ย้อนกลับ
+
+Forward
+ไปข้างหน้า
+
+Refresh
+รีเฟรช
+
+Remove from collection
+เอาออกจากคอลเลกชัน
+
+Find duplicates…
+ค้นหาไฟล์ซ้ำ…
+
+Check before sharing…
+ตรวจก่อนแชร์…
+
+Review with a friend…
+ตรวจดูกับเพื่อน…
+
+Move one place earlier
+ย้ายขึ้นหนึ่งตำแหน่ง
+
+Move one place later
+ย้ายลงหนึ่งตำแหน่ง
+
+Add to or take out of "Open in"
+เพิ่มใน "เปิดด้วย" หรือเอาออก
+
+Clear saved thumbnails
+ล้างภาพขนาดย่อที่บันทึกไว้
+
+Rotate left
+หมุนซ้าย
+
+Rotate right
+หมุนขวา
+
+In review: show at 100%, or all of it
+ในโหมดตรวจดู: แสดง 100% หรือทั้งภาพ
+
+In review: zoom in
+ในโหมดตรวจดู: ซูมเข้า
+
+In review: zoom out
+ในโหมดตรวจดู: ซูมออก
+
+Zoom in on the map
+ซูมเข้าแผนที่
+
+Zoom out of the map
+ซูมออกจากแผนที่
+
+Fit all photos on the map
+ปรับให้เห็นภาพถ่ายทั้งหมดบนแผนที่
+
+Keyboard shortcuts
+ปุ่มลัด
+
+Download…
+ดาวน์โหลด…
+
+Check for updates
+ตรวจหาอัปเดต
+
+About BridgeCraft
+เกี่ยวกับ BridgeCraft
+
+Put the old names back
+ใส่ชื่อเดิมกลับ
+
+Show hidden files again
+แสดงไฟล์ที่ซ่อนอีกครั้ง
+
+{name}  (a copy of tags, goes away)
+{name}  (สำเนาแท็ก จะหายไป)
+
+{name}  (hidden now)
+{name}  (ซ่อนอยู่ตอนนี้)
+
+{from}  to  {to}
+{from}  เป็น  {to}
+
+A rename in this folder was cut off before it was done.
+การเปลี่ยนชื่อในโฟลเดอร์นี้ถูกตัดกลางคันก่อนเสร็จ
+
+Some files here are hidden, since a rename was cut off.
+ไฟล์บางไฟล์ที่นี่ถูกซ่อน เพราะการเปลี่ยนชื่อถูกตัดกลางคัน
+
+No name can be put back.
+ไม่มีชื่อที่ใส่กลับได้
+
+This changes {n} files, tag files included:
+การทำนี้จะเปลี่ยน {n} ไฟล์ รวมไฟล์แท็กด้วย:
+
+{n} files keep the name now in place, because of a change since, or because BridgeCraft can't tell which is which.
+{n} ไฟล์ยังใช้ชื่อที่เป็นอยู่ตอนนี้ เพราะมีการเปลี่ยนแปลงหลังจากนั้น หรือเพราะ BridgeCraft แยกไม่ออกว่าอันไหนเป็นอันไหน
+
+Not beside their tags: {names}. The tag files stay under another name, unless they were deleted.
+ไม่อยู่ข้างไฟล์แท็ก: {names} ไฟล์แท็กยังอยู่ภายใต้ชื่ออื่น เว้นแต่ถูกลบไปแล้ว
+
+Not beside their tags: {names} and {n} more. The tag files stay under another name, unless they were deleted.
+ไม่อยู่ข้างไฟล์แท็ก: {names} และอีก {n} ไฟล์แท็กยังอยู่ภายใต้ชื่ออื่น เว้นแต่ถูกลบไปแล้ว
+
+Tags stay with their files, and nothing is replaced.
+แท็กอยู่กับไฟล์ของมัน และไม่มีอะไรถูกเขียนทับ
+
+Nothing is replaced.
+ไม่มีอะไรถูกเขียนทับ
+
+If you keep these names, the old ones are forgotten.
+ถ้าคุณใช้ชื่อเหล่านี้ต่อ ชื่อเดิมจะถูกลืม
+
+Put back
+ใส่กลับ
+
+Show again
+แสดงอีกครั้ง
+
+Keep these names
+ใช้ชื่อเหล่านี้ต่อ
+
+Later
+ไว้ก่อน
+
+The hidden files are here again
+ไฟล์ที่ซ่อนกลับมาแล้ว
+
+The old names are back, but not for {n} files
+ใส่ชื่อเดิมกลับแล้ว แต่ไม่ใช่ {n} ไฟล์
+
+The old names are back
+ใส่ชื่อเดิมกลับแล้ว
+
+The names stay as they are
+ชื่อยังคงเดิม
+
+Putting the names back…
+กำลังใส่ชื่อเดิมกลับ…
+
+Couldn't put the names back
+ใส่ชื่อเดิมกลับไม่ได้
+
+Rename files
+เปลี่ยนชื่อไฟล์
+
+New folder
+โฟลเดอร์ใหม่
+
+Move to {trash}
+ย้ายไป {trash}
+
+Move folder to {trash}
+ย้ายโฟลเดอร์ไป {trash}
+
+Move or copy to folder
+ย้ายหรือคัดลอกไปยังโฟลเดอร์
+
+Names already taken
+ชื่อที่ถูกใช้แล้ว
+
+Could run a program
+อาจรันโปรแกรมได้
+
+Online only
+ออนไลน์เท่านั้น
+
+Download
+ดาวน์โหลด
+
+Street map
+แผนที่ถนน
+
+Review with a friend
+ตรวจดูกับเพื่อน
+
+Leave the room
+ออกจากห้อง
+
+Find duplicates
+ค้นหาไฟล์ซ้ำ
+
+Check before sharing
+ตรวจก่อนแชร์
+
+Add an app to "Open in"
+เพิ่มแอปใน "เปิดด้วย"
+
+Folder name
+ชื่อโฟลเดอร์
+
+Create
+สร้าง
+
+Move {n} items to the {trash}?
+ย้าย {n} รายการไป {trash} ไหม
+
+Here that is a folder of this page, next to the samples.
+ที่นี่หมายถึงโฟลเดอร์ของหน้านี้ ซึ่งอยู่ข้างตัวอย่าง
+
+Tags stay with their files. You can restore them from there.
+แท็กอยู่กับไฟล์ของมัน คุณกู้คืนได้จากที่นั่น
+
+Move the folder {name} and everything in it to the {trash}?
+ย้ายโฟลเดอร์ {name} และทุกอย่างในนั้นไป {trash} ไหม
+
+You can restore it from there.
+คุณกู้คืนได้จากที่นั่น
+
+Download {n} files?
+ดาวน์โหลด {n} ไฟล์ไหม
+
+BridgeCraft can't check what is in a file before it is here.
+BridgeCraft ตรวจสอบไม่ได้ว่าในไฟล์มีอะไรก่อนที่ไฟล์จะมาอยู่ที่นี่
+
+Only open it if you know where it came from.
+เปิดก็ต่อเมื่อคุณรู้ว่าไฟล์มาจากไหน
+
+Open anyway
+เปิดเลย
+
+Download and open
+ดาวน์โหลดและเปิด
+
+Open {n} files? It could run a program instead of showing a document.
+เปิด {n} ไฟล์ไหม ไฟล์อาจรันโปรแกรมแทนที่จะแสดงเอกสาร
+
+Open {n} files? That downloads what isn't on this computer yet.
+เปิด {n} ไฟล์ไหม การเปิดจะดาวน์โหลดไฟล์ที่ยังไม่อยู่ในคอมพิวเตอร์เครื่องนี้
+
+Open {n} files in {app}? It could run a program instead of showing a document.
+เปิด {n} ไฟล์ด้วย {app} ไหม ไฟล์อาจรันโปรแกรมแทนที่จะแสดงเอกสาร
+
+Open {n} files in {app}? That downloads what isn't on this computer yet.
+เปิด {n} ไฟล์ด้วย {app} ไหม การเปิดจะดาวน์โหลดไฟล์ที่ยังไม่อยู่ในคอมพิวเตอร์เครื่องนี้
+
+Cancel
+ยกเลิก
+
+That doesn't fit. BridgeCraft leaves at least {size} free. Select fewer files.
+พื้นที่ไม่พอ BridgeCraft จะเหลือที่ว่างอย่างน้อย {size} เลือกไฟล์ให้น้อยลง
+
+The map provider, OpenStreetMap, can see which area you look at, and never your photos.
+OpenStreetMap ผู้ให้บริการแผนที่ เห็นได้ว่าคุณดูพื้นที่ไหนของแผนที่ แต่ไม่เคยเห็นภาพถ่ายของคุณ
+
+Turn on
+เปิด
+
+Arrow keys
+ปุ่มลูกศร
+
+Move the selection, or the map
+ย้ายส่วนที่เลือก หรือเลื่อนแผนที่
+
+{first} to {last}
+{first} ถึง {last}
+
+Rate 1 to 5 stars
+ให้ 1 ถึง 5 ดาว
+
+Clear the rating
+ล้างคะแนน
+
+Red, yellow, green, blue label
+ป้ายสีแดง เหลือง เขียว น้ำเงิน
+
+In review, the number keys work on their own.
+ในโหมดตรวจดู ปุ่มตัวเลขใช้ได้โดยตรง
+
+{n} stars
+{n} ดาว
+
+Rejected. Click to undo
+ปฏิเสธแล้ว คลิกเพื่อเลิกทำ
+
+What you dropped can't be opened now
+ตอนนี้เปิดสิ่งที่คุณวางไม่ได้
+
+What you dropped is in this folder, but isn't shown now
+สิ่งที่คุณวางอยู่ในโฟลเดอร์นี้ แต่ตอนนี้ไม่ได้แสดง
+
+Drop to open
+วางเพื่อเปิด
+
+Couldn't look through this folder
+ค้นดูโฟลเดอร์นี้ไม่ได้
+
+BridgeCraft stopped halfway. Look again to see what is left
+BridgeCraft หยุดกลางคัน ค้นอีกครั้งเพื่อดูว่าเหลืออะไร
+
+Moved {n} duplicates to the {trash}
+ย้ายไฟล์ซ้ำ {n} ไฟล์ไป {trash} แล้ว
+
+One stayed: {why}
+เหลือไว้หนึ่งไฟล์: {why}
+
+{n} stayed. The first: {why}
+เหลือไว้ {n} ไฟล์ ไฟล์แรก: {why}
+
+Moving duplicates to the {trash}…
+กำลังย้ายไฟล์ซ้ำไป {trash}…
+
+Looking for photos and videos: {n} so far
+กำลังค้นหาภาพถ่ายและวิดีโอ: ตอนนี้ {n}
+
+Comparing {n} of {all} that have the same size as another
+กำลังเปรียบเทียบ {n} จาก {all} ไฟล์ที่ขนาดเท่ากับไฟล์อื่น
+
+Stop
+หยุด
+
+Look in “{folder}” for photos and videos that are there more than once.
+ค้นหาภาพถ่ายและวิดีโอที่มีมากกว่าหนึ่งไฟล์ใน “{folder}”
+
+Also in the folders inside it
+รวมโฟลเดอร์ที่อยู่ข้างในด้วย
+
+Only exact copies count, whatever they are called. One that was resized, edited or saved again is another photo.
+นับเฉพาะสำเนาที่เหมือนกันทุกประการ ไม่ว่าชื่อจะเป็นอะไร ไฟล์ที่ปรับขนาด แก้ไข หรือบันทึกใหม่ถือเป็นอีกภาพหนึ่ง
+
+Look
+ค้นหา
+
+{n} online only and left out.
+{n} ไฟล์เป็นออนไลน์เท่านั้นและถูกข้ามไป
+
+{n} couldn't be read.
+อ่าน {n} ไฟล์ไม่ได้
+
+No exact copies among {n} files.
+ไม่พบสำเนาที่เหมือนกันทุกประการใน {n} ไฟล์
+
+{n} sets
+{n} ชุด
+
+{n} files
+{n} ไฟล์
+
+{sets} of exact copies, among {files}. Click a photo to keep that one instead.
+พบสำเนาที่เหมือนกันทุกประการ {sets} ใน {files} คลิกภาพเพื่อเก็บภาพนั้นแทน
+
+{n} copies, {size} each
+{n} สำเนา ไฟล์ละ {size}
+
+Their stars, labels or keywords differ. Only those of the kept one stay.
+ดาว ป้ายสี หรือคำหลักของไฟล์ไม่เหมือนกัน จะคงไว้เฉพาะของไฟล์ที่เก็บ
+
+Move {n} duplicates to the {trash}? One of each stays.
+ย้ายไฟล์ซ้ำ {n} ไฟล์ไป {trash} ไหม จะเหลือไว้ชุดละหนึ่งไฟล์
+
+Yes, move
+ใช่ ย้ายเลย
+
+No
+ไม่
+
+Move {n} duplicates to the {trash}…
+ย้ายไฟล์ซ้ำ {n} ไฟล์ไป {trash}…
+
+All
+ทั้งหมด
+
+None
+ไม่มี
+
+{size} to win back when you empty the {trash}
+จะได้พื้นที่คืน {size} เมื่อล้าง {trash}
+
+Keep
+เก็บ
+
+Duplicate
+ซ้ำ
+
+Stays
+คงไว้
+
+{mark}: {name}
+{mark}: {name}
+
+Tags can't be read
+อ่านแท็กไม่ได้
+
+{n} keywords
+{n} คำหลัก
+
+the disk is almost full
+ดิสก์เกือบเต็ม
+
+Stopped after {done} of {n} files
+หยุดหลังจาก {done} จาก {n} ไฟล์
+
+Downloading {done} of {all}…
+กำลังดาวน์โหลด {done} จาก {all}…
+
+Downloaded {n} files
+ดาวน์โหลดแล้ว {n} ไฟล์
+
+Couldn't download {why}
+ดาวน์โหลดไม่ได้: {why}
+
+There's no telling how much room the disk has.
+บอกไม่ได้ว่าดิสก์มีที่ว่างเท่าไร
+
+The disk has {size} free.
+ดิสก์มีที่ว่าง {size}
+
+{size} to download.
+ต้องดาวน์โหลด {size}
+
+Labels
+ป้ายสี
+
+Ratings
+คะแนน
+
+File type
+ชนิดไฟล์
+
+Keywords
+คำหลัก
+
+Copyright
+ลิขสิทธิ์
+
+Date created
+วันที่สร้าง
+
+Orientation
+การวางแนว
+
+Aspect ratio
+อัตราส่วนภาพ
+
+Color mode
+โหมดสี
+
+None here
+ไม่มีที่นี่
+
+{n} in all. Search to find others.
+ทั้งหมด {n} ค้นหาเพื่อหาอันอื่น
+
+All keywords
+คำหลักทั้งหมด
+
+Files must have every checked keyword, not just one
+ไฟล์ต้องมีคำหลักที่ติ๊กไว้ครบทุกคำ ไม่ใช่แค่คำเดียว
+
+Preview
+ตัวอย่าง
+
+Select a file to preview it
+เลือกไฟล์เพื่อดูตัวอย่าง
+
+Click to view full size
+คลิกเพื่อดูแบบเต็มขนาด
+
+Nothing selected
+ไม่ได้เลือกอะไร
+
+Its tags can't be read: {why}
+อ่านแท็กของไฟล์นี้ไม่ได้: {why}
+
+This file isn't on this computer. Its picture, tags and details appear once it is downloaded.
+ไฟล์นี้ไม่ได้อยู่ในคอมพิวเตอร์เครื่องนี้ ภาพ แท็ก และรายละเอียดจะแสดงเมื่อดาวน์โหลดแล้ว
+
+The .xmp file with its tags isn't on this computer. The tags appear once it is downloaded.
+ไฟล์ .xmp ที่เก็บแท็กของไฟล์นี้ไม่ได้อยู่ในคอมพิวเตอร์เครื่องนี้ แท็กจะแสดงเมื่อดาวน์โหลดแล้ว
+
+Select files to add keywords
+เลือกไฟล์เพื่อเพิ่มคำหลัก
+
+Add a keyword
+เพิ่มคำหลัก
+
+Add
+เพิ่ม
+
+Remove {keyword}
+เอา {keyword} ออก
+
+and {n} more
+และอีก {n}
+
+{x} ppi
+{x} ppi
+
+{x} × {y} ppi
+{x} × {y} ppi
+
+Width and height in pixels
+ความกว้างและความสูงเป็นพิกเซล
+
+File size
+ขนาดไฟล์
+
+Resolution
+ความละเอียด
+
+Color mode and profile
+โหมดสีและโปรไฟล์
+
+Auto
+อัตโนมัติ
+
+Manual
+กำหนดเอง
+
+File properties
+คุณสมบัติของไฟล์
+
+Date taken
+วันที่ถ่าย
+
+File created
+วันที่สร้างไฟล์
+
+File modified
+วันที่แก้ไขไฟล์
+
+Dimensions
+ขนาดภาพ
+
+{w} × {h} pixels
+{w} × {h} พิกเซล
+
+In inches
+หน่วยนิ้ว
+
+{w} × {h} in
+{w} × {h} นิ้ว
+
+In centimeters
+หน่วยเซนติเมตร
+
+{w} × {h} cm
+{w} × {h} ซม.
+
+Bit depth
+ความลึกบิต
+
+{n} bits per channel
+{n} บิตต่อช่อง
+
+Color profile
+โปรไฟล์สี
+
+Folder
+โฟลเดอร์
+
+Title and credits
+ชื่อเรื่องและเครดิต
+
+Camera
+กล้อง
+
+{n} photos
+{n} ภาพ
+
+near {city}
+ใกล้ {city}
+
+{km} km from {city}
+ห่างจาก {city} {km} กม.
+
+Nearest city: {city}, {km} km
+เมืองที่ใกล้ที่สุด: {city} {km} กม.
+
+Map. The arrow keys move it, plus and minus zoom, and Tab goes from hotspot to hotspot
+แผนที่ ปุ่มลูกศรเลื่อนแผนที่ ปุ่มบวกและลบซูม และปุ่ม Tab ไปทีละกลุ่มภาพ
+
+OpenStreetMap asked us to wait. This is the built-in map
+OpenStreetMap ขอให้รอ นี่คือแผนที่ในตัว
+
+The street map can't be reached. This is the built-in map
+เข้าถึงแผนที่ถนนไม่ได้ นี่คือแผนที่ในตัว
+
+Click to see them below. Double-click to zoom in
+คลิกเพื่อดูภาพด้านล่าง ดับเบิลคลิกเพื่อซูมเข้า
+
+Click to select it
+คลิกเพื่อเลือก
+
+Zoom in
+ซูมเข้า
+
+Zoom out
+ซูมออก
+
+Fit all photos
+ปรับให้เห็นทุกภาพ
+
+Street map from the internet. Click to turn it off
+แผนที่ถนนจากอินเทอร์เน็ต คลิกเพื่อปิด
+
+Street map from the internet. It is off
+แผนที่ถนนจากอินเทอร์เน็ต ปิดอยู่
+
+No photos here
+ไม่มีภาพถ่ายที่นี่
+
+The map shows photos where they were taken. Open a folder that has some.
+แผนที่แสดงภาพถ่ายตรงที่ถ่ายมา เปิดโฟลเดอร์ที่มีภาพถ่ายแบบนั้น
+
+Looking for locations
+กำลังค้นหาตำแหน่ง
+
+{n} photos left to read.
+เหลืออีก {n} ภาพที่ต้องอ่าน
+
+{n} not downloaded
+{n} ภาพยังไม่ได้ดาวน์โหลด
+
+Not on this computer
+ไม่อยู่ในคอมพิวเตอร์เครื่องนี้
+
+This photo is online only, so BridgeCraft can't tell where it was taken. It never downloads files by itself: click "{button}" below to choose some.
+ภาพถ่ายนี้เป็นออนไลน์เท่านั้น BridgeCraft จึงบอกไม่ได้ว่าถ่ายที่ไหน โปรแกรมไม่ดาวน์โหลดไฟล์เองเลย: คลิก "{button}" ด้านล่างเพื่อเลือกไฟล์ที่จะดาวน์โหลด
+
+These {n} photos are online only, so BridgeCraft can't tell where they were taken. It never downloads files by itself: click "{button}" below to choose some.
+ภาพถ่าย {n} ภาพนี้เป็นออนไลน์เท่านั้น BridgeCraft จึงบอกไม่ได้ว่าถ่ายที่ไหน โปรแกรมไม่ดาวน์โหลดไฟล์เองเลย: คลิก "{button}" ด้านล่างเพื่อเลือกไฟล์ที่จะดาวน์โหลด
+
+Nothing to put on the map
+ไม่มีอะไรจะวางบนแผนที่
+
+This photo doesn't say where it was taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+ภาพถ่ายนี้ไม่ได้บอกว่าถ่ายที่ไหน โทรศัพท์และกล้องบางรุ่นจะเพิ่มข้อมูลนี้เมื่อเปิดตำแหน่งที่ตั้งสำหรับกล้อง เว็บไซต์และแอปส่งข้อความจำนวนมากจะลบข้อมูลนี้ออก
+
+These {n} photos don't say where they were taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+ภาพถ่าย {n} ภาพนี้ไม่ได้บอกว่าถ่ายที่ไหน โทรศัพท์และกล้องบางรุ่นจะเพิ่มข้อมูลนี้เมื่อเปิดตำแหน่งที่ตั้งสำหรับกล้อง เว็บไซต์และแอปส่งข้อความจำนวนมากจะลบข้อมูลนี้ออก
+
+Close these photos
+ปิดภาพถ่ายเหล่านี้
+
+Download all…
+ดาวน์โหลดทั้งหมด…
+
+{n} photos have no location
+{n} ภาพไม่มีตำแหน่ง
+
+Show them here
+แสดงที่นี่
+
+These are online only, so BridgeCraft can't tell where they were taken. Click to show them here
+ภาพเหล่านี้เป็นออนไลน์เท่านั้น BridgeCraft จึงบอกไม่ได้ว่าถ่ายที่ไหน คลิกเพื่อแสดงที่นี่
+
+Reading {n} photos…
+กำลังอ่าน {n} ภาพ…
+
+{n} photos with no location
+{n} ภาพที่ไม่มีตำแหน่ง
+
+{n} photos not downloaded
+{n} ภาพที่ยังไม่ได้ดาวน์โหลด
+
+Click a hotspot to see its photos here
+คลิกกลุ่มภาพบนแผนที่เพื่อดูภาพของกลุ่มนั้นที่นี่
+
+Stopping after this file…
+กำลังหยุดหลังไฟล์นี้…
+
+Copying {done} of {all}…
+กำลังคัดลอก {done} จาก {all}…
+
+Moving {done} of {all}…
+กำลังย้าย {done} จาก {all}…
+
+{name}: that folder isn't there
+{name}: ไม่มีโฟลเดอร์นั้น
+
+BridgeCraft stopped halfway. Look in both folders to see what is where
+BridgeCraft หยุดกลางคัน ดูทั้งสองโฟลเดอร์เพื่อดูว่าอะไรอยู่ที่ไหน
+
+Copy {n} files to {folder}
+คัดลอก {n} ไฟล์ไปที่ {folder}
+
+Move {n} files to {folder}
+ย้าย {n} ไฟล์ไปที่ {folder}
+
+Where should {n} files go?
+{n} ไฟล์จะไปที่ไหน
+
+A folder, such as ~/Pictures/Rome
+โฟลเดอร์ เช่น ~/Pictures/Rome
+
+Tags go along. To another disk, files are copied and stay here too.
+แท็กไปด้วย ถ้าไปยังดิสก์อื่น ไฟล์จะถูกคัดลอกและยังอยู่ที่นี่ด้วย
+
+Move
+ย้าย
+
+Copy
+คัดลอก
+
+{n} names are already taken in {folder}:
+มี {n} ชื่อที่ถูกใช้แล้วใน {folder}:
+
+{from} would become {to}
+{from} จะกลายเป็น {to}
+
+Nothing is replaced either way.
+ไม่ว่าแบบไหน ไม่มีอะไรถูกเขียนทับ
+
+Keep both
+เก็บทั้งสอง
+
+Leave that one here
+ปล่อยไฟล์นั้นไว้ที่นี่
+
+Leave those here
+ปล่อยไฟล์เหล่านั้นไว้ที่นี่
+
+Moved {n} files back
+ย้าย {n} ไฟล์กลับแล้ว
+
+Moved {n} files to {folder}
+ย้าย {n} ไฟล์ไปที่ {folder} แล้ว
+
+Copied {n} files to {folder}
+คัดลอก {n} ไฟล์ไปที่ {folder} แล้ว
+
+Left {n} files here
+ปล่อย {n} ไฟล์ไว้ที่นี่
+
+Stopped before the rest
+หยุดก่อนไฟล์ที่เหลือ
+
+Couldn't move {why}
+ย้ายไม่ได้: {why}
+
+Couldn't move {why}, and {n} more
+ย้ายไม่ได้: {why} และอีก {n}
+
+These files are in that folder already
+ไฟล์เหล่านี้อยู่ในโฟลเดอร์นั้นแล้ว
+
+the download was sent to another site
+การดาวน์โหลดถูกส่งไปยังเว็บไซต์อื่น
+
+GitHub can't be reached now
+ตอนนี้เข้าถึง GitHub ไม่ได้
+
+the download was cut off or is too large
+การดาวน์โหลดถูกตัดขาดหรือมีขนาดใหญ่เกินไป
+
+GitHub gave an odd answer
+GitHub ตอบกลับแปลก ๆ
+
+there is nothing to download yet
+ยังไม่มีอะไรให้ดาวน์โหลด
+
+Opened {n} files
+เปิด {n} ไฟล์แล้ว
+
+Sent {n} files to {app}
+ส่ง {n} ไฟล์ไปที่ {app} แล้ว
+
+{name} is no longer in "Open in"
+{name} ไม่อยู่ใน "เปิดด้วย" แล้ว
+
+Added {name}. Select photos, then "Open in" and {name} gives them to it
+เพิ่ม {name} แล้ว เลือกภาพถ่าย จากนั้น "เปิดด้วย" และ {name} จะรับภาพไป
+
+{name} isn't ready. Put in its disc or card, or connect it, and try again
+{name} ยังไม่พร้อม ใส่แผ่นดิสก์หรือการ์ด หรือเชื่อมต่อ แล้วลองอีกครั้ง
+
+Can't open {name}: {why}
+เปิด {name} ไม่ได้: {why}
+
+Can't open {name}
+เปิด {name} ไม่ได้
+
+Stopped. Refresh reads all folders
+หยุดแล้ว รีเฟรชจะอ่านทุกโฟลเดอร์
+
+Opening {name}…
+กำลังเปิด {name}…
+
+{name} isn't answering yet. You can go somewhere else meanwhile
+{name} ยังไม่ตอบสนอง ระหว่างนี้คุณไปที่อื่นได้
+
+Favorites
+รายการโปรด
+
+Folders
+โฟลเดอร์
+
+Left out of screenshots for assistants
+ไม่รวมในภาพหน้าจอสำหรับผู้ช่วย
+
+Collections
+คอลเลกชัน
+
+Filter
+ตัวกรอง
+
+Metadata
+เมทาดาตา
+
+Review
+ตรวจดู
+
+Add this folder
+เพิ่มโฟลเดอร์นี้
+
+Remove from Favorites
+เอาออกจากรายการโปรด
+
+Add to Favorites
+เพิ่มในรายการโปรด
+
+Move folder to {trash}…
+ย้ายโฟลเดอร์ไป {trash}…
+
+Opening…
+กำลังเปิด…
+
+Can't be opened now
+ตอนนี้เปิดไม่ได้
+
+Delete collection
+ลบคอลเลกชัน
+
+Delete it, and leave the files
+ลบคอลเลกชัน แต่เก็บไฟล์ไว้
+
+New collection
+คอลเลกชันใหม่
+
+Starts with the files you have selected.
+เริ่มด้วยไฟล์ที่คุณเลือกไว้
+
+Add number
+เพิ่มตัวเลข
+
+Add current name
+เพิ่มชื่อปัจจุบัน
+
+Restored {n} files
+กู้คืน {n} ไฟล์แล้ว
+
+Renamed {n} files
+เปลี่ยนชื่อ {n} ไฟล์แล้ว
+
+Your own order couldn't be saved: {why}
+บันทึกลำดับของคุณเองไม่ได้: {why}
+
+New name
+ชื่อใหม่
+
+Start at
+เริ่มที่
+
+{name} is the current name, {n} counts up, {n:3} counts 001, 002…
+{name} คือชื่อปัจจุบัน {n} นับขึ้นไป {n:3} นับเป็น 001, 002…
+
+Select some files first.
+เลือกไฟล์ก่อน
+
+Rename {n} files
+เปลี่ยนชื่อ {n} ไฟล์
+
+Click zooms   Arrow keys move   1–5 stars   0 clears   6–9 labels
+คลิกเพื่อซูม   ปุ่มลูกศรเพื่อเลื่อน   1–5 ดาว   0 ล้าง   6–9 ป้ายสี
+
+Some changes to favorites or collections couldn't be saved when BridgeCraft last closed
+การเปลี่ยนแปลงรายการโปรดหรือคอลเลกชันบางอย่างบันทึกไม่ได้ตอนที่ BridgeCraft ปิดครั้งล่าสุด
+
+Favorites and collections won't be saved: {why}
+จะไม่บันทึกรายการโปรดและคอลเลกชัน: {why}
+
+Stopped saving clean copies. Those already made are in “{folder}”
+หยุดบันทึกสำเนาสะอาดแล้ว สำเนาที่ทำไปแล้วอยู่ใน “{folder}”
+
+BridgeCraft stopped halfway. Don't rely on copies it made just now
+BridgeCraft หยุดกลางคัน อย่าเชื่อถือสำเนาที่เพิ่งทำเมื่อครู่
+
+Saving clean copies: {done} of {n} files
+กำลังบันทึกสำเนาสะอาด: {done} จาก {n} ไฟล์
+
+Looking into {done} of {n} files
+กำลังตรวจ {done} จาก {n} ไฟล์
+
+These still tell something. Look before you share them:
+ไฟล์เหล่านี้ยังบอกข้อมูลบางอย่าง ดูก่อนแชร์:
+
+No copy of {n} files:
+ไม่มีสำเนาของ {n} ไฟล์:
+
+Your own photos are as they were. File names stay the same, so check that they tell nothing either.
+ภาพถ่ายต้นฉบับของคุณยังเหมือนเดิม ชื่อไฟล์ยังคงเดิม ดังนั้นตรวจด้วยว่าชื่อไม่ได้บอกอะไรเช่นกัน
+
+Show the copies
+แสดงสำเนา
+
+Save a clean copy
+บันทึกสำเนาสะอาด
+
+Save {n} clean copies
+บันทึก {n} สำเนาสะอาด
+
+In a folder “{folder}” beside them
+ในโฟลเดอร์ “{folder}” ข้างไฟล์ต้นฉบับ
+
+Besides the picture, this file tells:
+นอกจากภาพ ไฟล์นี้บอกว่า:
+
+Besides the pictures, these {n} files tell:
+นอกจากภาพ ไฟล์ทั้ง {n} ไฟล์นี้บอกว่า:
+
+in {n} of {all}
+ใน {n} จาก {all}
+
+{list}, and {n} more
+{list} และอีก {n}
+
+BridgeCraft found nothing besides the picture.
+BridgeCraft ไม่พบอะไรนอกจากภาพ
+
+BridgeCraft can clean only JPEG and PNG so far. This one can carry more than it found, and gets no copy:
+ตอนนี้ BridgeCraft ทำความสะอาดได้เฉพาะ JPEG และ PNG ไฟล์นี้อาจมีมากกว่าที่พบ จึงไม่ได้สำเนา:
+
+BridgeCraft can clean only JPEG and PNG so far. Each of these can carry more than it found, and gets no copy:
+ตอนนี้ BridgeCraft ทำความสะอาดได้เฉพาะ JPEG และ PNG ไฟล์เหล่านี้แต่ละไฟล์อาจมีมากกว่าที่พบ จึงไม่ได้สำเนา:
+
+Couldn't look into:
+ตรวจไม่ได้:
+
+BridgeCraft can't tell what the picture itself shows, such as a street sign or a face, or whether a message is hidden in its pixels.
+BridgeCraft บอกไม่ได้ว่าตัวภาพแสดงอะไร เช่น ป้ายถนนหรือใบหน้า หรือมีข้อความซ่อนอยู่ในพิกเซลหรือไม่
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving, and nothing was left in it.
+บันทึก {n} สำเนาสะอาดใน “{folder}” แล้ว อ่านแต่ละไฟล์อีกครั้งหลังบันทึก และไม่เหลืออะไรอยู่ในไฟล์
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving, and nothing was left in it.
+บันทึก {n} สำเนาสะอาดใน “{folder}” แล้ว อ่านแต่ละไฟล์อีกครั้งหลังบันทึก และไม่เหลืออะไรอยู่ในไฟล์
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving.
+บันทึก {n} สำเนาสะอาดใน “{folder}” แล้ว อ่านแต่ละไฟล์อีกครั้งหลังบันทึก
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving.
+บันทึก {n} สำเนาสะอาดใน “{folder}” แล้ว อ่านแต่ละไฟล์อีกครั้งหลังบันทึก
+
+Where it was taken
+ถ่ายที่ไหน
+
+Serial numbers
+หมายเลขซีเรียล
+
+Names
+ชื่อ
+
+A small preview
+ภาพตัวอย่างเล็ก ๆ
+
+Something behind the picture
+บางอย่างที่อยู่หลังภาพ
+
+Dates
+วันที่
+
+Camera and software
+กล้องและซอฟต์แวร์
+
+Title, keywords and rating
+ชื่อเรื่อง คำหลัก และคะแนน
+
+Other details
+รายละเอียดอื่น ๆ
+
+They tell that photos came from the same camera
+บอกได้ว่าภาพถ่ายมาจากกล้องตัวเดียวกัน
+
+It can show the picture as it was before it was cropped or changed
+อาจแสดงภาพตามที่เป็นก่อนถูกครอบตัดหรือแก้ไข
+
+Such as the short film that some phones add
+เช่น ภาพยนตร์สั้นที่โทรศัพท์บางรุ่นเพิ่มให้
+
+BridgeCraft can't tell what all of it says
+BridgeCraft บอกไม่ได้ว่าทั้งหมดนั้นบอกอะไร
+
+© OpenStreetMap contributors
+© ผู้ร่วมสร้าง OpenStreetMap
+
+Report a map issue
+รายงานปัญหาแผนที่
+
+Couldn't turn the street map on: {why}
+เปิดแผนที่ถนนไม่ได้: {why}
+
+The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {why}
+แผนที่ถนนปิดเฉพาะในหน้าต่างนี้ บันทึกไม่ได้ จึงยังเปิดอยู่ในหน้าต่างอื่นและหลังเริ่มโปรแกรมครั้งหน้า: {why}
+
+The street map is off, but some of its pictures couldn't be deleted: {why}
+แผนที่ถนนปิดแล้ว แต่ลบรูปบางส่วนของแผนที่ไม่ได้: {why}
+
+BridgeCraft couldn't make sense of this file
+BridgeCraft อ่านไฟล์นี้ไม่เข้าใจ
+
+{n} files left as they were. Only JPEG, PNG, TIFF and RAW photos can be rotated
+{n} ไฟล์ถูกปล่อยไว้ตามเดิม หมุนได้เฉพาะภาพถ่าย JPEG, PNG, TIFF และ RAW
+
+{n} files are online only and can't be rotated. Download them first
+{n} ไฟล์เป็นออนไลน์เท่านั้นและหมุนไม่ได้ ดาวน์โหลดก่อน
+
+{n} files are online only and can't be tagged. Download them first
+{n} ไฟล์เป็นออนไลน์เท่านั้นและใส่แท็กไม่ได้ ดาวน์โหลดก่อน
+
+The old names are still being put back. Try again in a moment.
+กำลังใส่ชื่อเดิมกลับอยู่ ลองอีกครั้งในอีกสักครู่
+
+Files are still being moved. Try again in a moment.
+กำลังย้ายไฟล์อยู่ ลองอีกครั้งในอีกสักครู่
+
+Still saving tags. Try again in a moment.
+ยังบันทึกแท็กอยู่ ลองอีกครั้งในอีกสักครู่
+
+This PC
+พีซีเครื่องนี้
+
+This page
+หน้านี้
+
+Computer
+คอมพิวเตอร์
+
+Recycle Bin
+ถังรีไซเคิล
+
+Trash
+ถังขยะ
+
+Red
+แดง
+
+Yellow
+เหลือง
+
+Green
+เขียว
+
+Blue
+น้ำเงิน
+
+Purple
+ม่วง
+
+Application
+แอปพลิเคชัน
+
+JPEG image
+ภาพ JPEG
+
+TIFF image
+ภาพ TIFF
+
+Icon
+ไอคอน
+
+Photoshop document
+เอกสาร Photoshop
+
+Illustrator document
+เอกสาร Illustrator
+
+InDesign document
+เอกสาร InDesign
+
+After Effects project
+โปรเจกต์ After Effects
+
+Premiere Pro project
+โปรเจกต์ Premiere Pro
+
+PhotoCraft document
+เอกสาร PhotoCraft
+
+EffectCraft project
+โปรเจกต์ EffectCraft
+
+FilmCraft project
+โปรเจกต์ FilmCraft
+
+Word document
+เอกสาร Word
+
+Excel spreadsheet
+สเปรดชีต Excel
+
+PowerPoint presentation
+งานนำเสนอ PowerPoint
+
+Text file
+ไฟล์ข้อความ
+
+Markdown file
+ไฟล์ Markdown
+
+Web page
+หน้าเว็บ
+
+AIFF audio
+เสียง AIFF
+
+QuickTime video
+วิดีโอ QuickTime
+
+Shortcut
+ทางลัด
+
+Web shortcut
+ทางลัดเว็บ
+
+Windows program
+โปรแกรม Windows
+
+ZIP archive
+ไฟล์บีบอัด ZIP
+
+Drive
+ไดรฟ์
+
+Removable drive
+ไดรฟ์แบบถอดได้
+
+Network drive
+ไดรฟ์เครือข่าย
+
+Disc drive
+ไดรฟ์แผ่นดิสก์
+
+Not ready
+ยังไม่พร้อม
+
+Not answering
+ไม่ตอบสนอง
+
+{ext} image
+ภาพ {ext}
+
+{ext} RAW photo
+ภาพถ่าย RAW {ext}
+
+{ext} video
+วิดีโอ {ext}
+
+{ext} audio
+เสียง {ext}
+
+{ext} document
+เอกสาร {ext}
+
+{ext} file
+ไฟล์ {ext}
+
+System disk
+ดิสก์ระบบ
+
+Memory
+หน่วยความจำ
+
+Bitmap
+บิตแมป
+
+Grayscale
+โทนสีเทา
+
+Indexed
+อินเด็กซ์
+
+Multichannel
+หลายแชนเนล
+
+Duotone
+ดูโอโทน
+
+Creator
+ผู้สร้าง
+
+Lens
+เลนส์
+
+Aperture
+รูรับแสง
+
+Shutter
+ชัตเตอร์
+
+Exposure bias
+ค่าชดเชยแสง
+
+Focal length
+ความยาวโฟกัส
+
+On 35 mm film
+บนฟิล์ม 35 มม.
+
+Program
+โปรแกรม
+
+Metering
+การวัดแสง
+
+White balance
+ไวต์บาลานซ์
+
+Flash
+แฟลช
+
+Rejected
+ปฏิเสธแล้ว
+
+No rating
+ไม่มีคะแนน
+
+Not known
+ไม่ทราบ
+
+Portrait
+แนวตั้ง
+
+Square
+จัตุรัส
+
+Landscape
+แนวนอน
+
+Other
+อื่น ๆ
+
+Today, {time}
+วันนี้ {time}
+
+KB
+KB
+
+MB
+MB
+
+GB
+GB
+
+{n} bytes
+{n} ไบต์
+
+Today
+วันนี้
+
+Yesterday
+เมื่อวาน
+
+Monday
+วันจันทร์
+
+Tuesday
+วันอังคาร
+
+Wednesday
+วันพุธ
+
+Thursday
+วันพฤหัสบดี
+
+Friday
+วันศุกร์
+
+Saturday
+วันเสาร์
+
+Sunday
+วันอาทิตย์
+
+{weekday}, {day} {month} {year}
+{weekday}ที่ {day} {month} {year}
+
+{month} {year}
+{month} {year}
+
+January
+มกราคม
+
+February
+กุมภาพันธ์
+
+March
+มีนาคม
+
+April
+เมษายน
+
+May
+พฤษภาคม
+
+June
+มิถุนายน
+
+July
+กรกฎาคม
+
+August
+สิงหาคม
+
+September
+กันยายน
+
+October
+ตุลาคม
+
+November
+พฤศจิกายน
+
+December
+ธันวาคม
+
+Select {day}
+เลือก {day}
+
+Click to select this day. Hold Shift, or Ctrl (Cmd on a Mac), to add it
+คลิกเพื่อเลือกวันนี้ กด Shift หรือ Ctrl (Cmd บน Mac) ค้างไว้เพื่อเพิ่ม
+
+{day}, the file's own date. It doesn't say when it was taken
+{day} วันที่ของตัวไฟล์เอง ไม่ได้บอกว่าถ่ายเมื่อไร
+
+Jump to a date
+ไปที่วันที่
+
+No photos or videos here. {n} items in the other views
+ไม่มีภาพถ่ายหรือวิดีโอที่นี่ มี {n} รายการในมุมมองอื่น
+
+Moved {n} items to the {trash}
+ย้าย {n} รายการไป {trash} แล้ว
+
+Moved {name} to the {trash}
+ย้าย {name} ไป {trash} แล้ว
+
+Open BridgeCraft
+เปิด BridgeCraft
+
+Windows didn't take that. Its settings may be managed by someone else
+Windows ไม่ยอมรับ การตั้งค่านั้นอาจมีคนอื่นเป็นผู้จัดการ
+
+another window is doing that now
+ขณะนี้หน้าต่างอื่นกำลังทำอยู่
+
+BridgeCraft {version} is the newest version
+BridgeCraft {version} เป็นเวอร์ชันล่าสุดแล้ว
+
+BridgeCraft {version} is out
+BridgeCraft {version} ออกแล้ว
+
+BridgeCraft {version} is ready to install
+BridgeCraft {version} พร้อมติดตั้ง
+
+Couldn't look for updates: {why}
+ตรวจหาอัปเดตไม่ได้: {why}
+
+it can't be kept: {why}
+เก็บไว้ไม่ได้: {why}
+
+it was turned off
+ถูกปิดไว้
+
+Couldn't update: {why}
+อัปเดตไม่ได้: {why}
+
+Download the new version and install it like the first time
+ดาวน์โหลดเวอร์ชันใหม่และติดตั้งเหมือนครั้งแรก
+
+This copy came as a package for your system, so get the new .deb or .rpm and install it the same way
+สำเนานี้มาเป็นแพ็กเกจสำหรับระบบของคุณ ดังนั้นให้ดาวน์โหลด .deb หรือ .rpm ตัวใหม่และติดตั้งแบบเดียวกัน
+
+Get the new AppImage and put it in place of this one
+ดาวน์โหลด AppImage ตัวใหม่และวางแทนตัวนี้
+
+Move BridgeCraft to your Applications folder first, and open it there
+ย้าย BridgeCraft ไปที่โฟลเดอร์แอปพลิเคชันก่อน แล้วเปิดจากที่นั่น
+
+You can't change the folder BridgeCraft is in. Download the new version and install it like the first time
+คุณเปลี่ยนโฟลเดอร์ที่ BridgeCraft อยู่ไม่ได้ ดาวน์โหลดเวอร์ชันใหม่และติดตั้งเหมือนครั้งแรก
+
+BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk
+BridgeCraft แทนที่ตัวเองบนดิสก์ชนิดนี้ไม่ได้ ดาวน์โหลดเวอร์ชันใหม่และติดตั้งเหมือนครั้งแรก หรือย้ายไปที่ดิสก์ของ Mac เครื่องนี้
+
+This copy of BridgeCraft wasn't built to update itself
+BridgeCraft ตัวนี้ไม่ได้สร้างมาให้อัปเดตตัวเอง
+
+Couldn't change that: {why}
+เปลี่ยนไม่ได้: {why}
+
+Something is still being saved or downloaded. Try again in a moment
+ยังมีบางอย่างกำลังบันทึกหรือดาวน์โหลดอยู่ ลองอีกครั้งในอีกสักครู่
+
+Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself
+วันละครั้ง BridgeCraft จะถาม GitHub ว่ามีเวอร์ชันใหม่ล่าสุดไหม ไม่มีข้อมูลเกี่ยวกับคุณหรือไฟล์ของคุณถูกส่งไป และจะไม่ติดตั้งอะไรจนกว่าคุณจะสั่ง ถ้าปิดไว้ โปรแกรมจะไม่ถามเองเลย
+
+Check once a day
+ตรวจวันละครั้ง
+
+Restart to update
+รีสตาร์ทเพื่ออัปเดต
+
+BridgeCraft {version} is ready. It opens in this folder, and this window closes once it runs
+BridgeCraft {version} พร้อมแล้ว จะเปิดในโฟลเดอร์นี้ และหน้าต่างนี้จะปิดเมื่อโปรแกรมทำงาน
+
+Checking for updates…
+กำลังตรวจหาอัปเดต…
+
+Downloading BridgeCraft {version}…
+กำลังดาวน์โหลด BridgeCraft {version}…
+
+Starting BridgeCraft {version}…
+กำลังเริ่ม BridgeCraft {version}…
+
+{name}, online only
+{name} ออนไลน์เท่านั้น
+
+FILE
+ไฟล์
+
+Rating
+คะแนน
+
+Nothing here yet
+ยังไม่มีอะไรที่นี่
+
+No files match your filters
+ไม่มีไฟล์ที่ตรงกับตัวกรอง
+
+Sort by {name}
+เรียงตาม {name}
+
+in {folder}
+ใน {folder}
+
+Online only · {kind}
+ออนไลน์เท่านั้น · {kind}
+
+Changes apply to all {n} selected.
+การเปลี่ยนแปลงใช้กับทั้ง {n} รายการที่เลือก
+
+Your friend
+เพื่อนของคุณ
+
+{name} left. The room is still open
+{name} ออกไปแล้ว ห้องยังเปิดอยู่
+
+Saved your stars in {n} files
+บันทึกดาวของคุณใน {n} ไฟล์แล้ว
+
+Your name
+ชื่อของคุณ
+
+What your friend sees
+สิ่งที่เพื่อนของคุณเห็น
+
+Share your photos
+แชร์ภาพถ่ายของคุณ
+
+There are no photos here to share.
+ไม่มีภาพถ่ายให้แชร์ที่นี่
+
+Share {n} photos from this view, and pick the best together.
+แชร์ {n} ภาพจากมุมมองนี้ แล้วเลือกภาพที่ดีที่สุดด้วยกัน
+
+Your friend gets small copies and the file names. The photos themselves, their folders and where they were taken stay here.
+เพื่อนของคุณจะได้สำเนาขนาดเล็กและชื่อไฟล์ ตัวภาพถ่าย โฟลเดอร์ และสถานที่ถ่ายยังอยู่ที่นี่
+
+Start a room
+เริ่มห้อง
+
+Join a friend
+เข้าร่วมกับเพื่อน
+
+Room code
+รหัสห้อง
+
+Join
+เข้าร่วม
+
+Pictures, names and chat are locked with the room code before they leave this computer. BridgeCraft's relay passes them on and can't open them, but it can see your internet address. Give the code only to your friend.
+ภาพ ชื่อ และแชตถูกล็อกด้วยรหัสห้องก่อนออกจากคอมพิวเตอร์เครื่องนี้ ตัวส่งต่อของ BridgeCraft ส่งต่อให้และเปิดอ่านไม่ได้ แต่เห็นที่อยู่อินเทอร์เน็ตของคุณ ให้รหัสกับเพื่อนของคุณเท่านั้น
+
+Your stars for {n} photos aren't saved in the files yet.
+ดาวที่คุณให้กับ {n} ภาพยังไม่ได้บันทึกลงในไฟล์
+
+Save and leave
+บันทึกและออก
+
+Leave without saving
+ออกโดยไม่บันทึก
+
+The room is closed
+ห้องถูกปิดแล้ว
+
+Reviewing with {name}
+กำลังตรวจดูกับ {name}
+
+Waiting for your friend
+กำลังรอเพื่อนของคุณ
+
+Joining…
+กำลังเข้าร่วม…
+
+The room code. Give it to your friend
+รหัสห้อง ให้รหัสนี้กับเพื่อนของคุณ
+
+Copy code
+คัดลอกรหัส
+
+Leave
+ออก
+
+Save my stars ({n})
+บันทึกดาวของฉัน ({n})
+
+Save my stars
+บันทึกดาวของฉัน
+
+Puts your own stars in the files. Your friend's stay here
+ใส่ดาวของคุณเองลงในไฟล์ ดาวของเพื่อนยังอยู่ที่นี่
+
+Both picked
+เลือกตรงกัน
+
+Only photos that you both gave enough stars
+เฉพาะภาพที่ทั้งสองคนให้ดาวมากพอ
+
+Arrow keys move   1–5 stars   0 clears   Space full size
+ปุ่มลูกศรเพื่อเลื่อน   1–5 ดาว   0 ล้าง   Space ดูเต็มขนาด
+
+Nothing yet that you both gave {n} stars or more
+ยังไม่มีภาพที่ทั้งสองคนให้ {n} ดาวขึ้นไป
+
+Nothing yet that you both gave {n} stars
+ยังไม่มีภาพที่ทั้งสองคนให้ {n} ดาว
+
+The photos appear here when your friend lets you in
+ภาพถ่ายจะแสดงที่นี่เมื่อเพื่อนของคุณให้คุณเข้า
+
+No preview
+ไม่มีตัวอย่าง
+
+You
+คุณ
+
+Chat
+แชต
+
+Say something
+พิมพ์อะไรสักอย่าง
+
+Send
+ส่ง
+
+Only the two of you can read this.
+มีแค่พวกคุณสองคนที่อ่านข้อความนี้ได้
+
+You can chat once your friend is here.
+คุณจะแชตได้เมื่อเพื่อนของคุณมาถึง
+
+Your friend's connection broke. Waiting for them to come back…
+การเชื่อมต่อของเพื่อนคุณหลุด กำลังรอให้กลับมา…
+
+{name}'s connection broke. Waiting for them to come back…
+การเชื่อมต่อของ {name} หลุด กำลังรอให้กลับมา…
+
+Someone else is in this room. If that was you a moment ago, this can take a minute or two…
+มีคนอื่นอยู่ในห้องนี้ ถ้าเมื่อครู่นั้นเป็นคุณ อาจใช้เวลาหนึ่งถึงสองนาที…
+
+Nobody has answered yet. Is the code right, and is the room still open?
+ยังไม่มีใครตอบ รหัสถูกต้องไหม และห้องยังเปิดอยู่หรือเปล่า
+
+Something went wrong in this room. Please start a new one
+เกิดข้อผิดพลาดในห้องนี้ โปรดเริ่มห้องใหม่
+
+That isn't a room code
+นั่นไม่ใช่รหัสห้อง
+
+The connection broke. Trying again…
+การเชื่อมต่อหลุด กำลังลองอีกครั้ง…
+
+The connection broke and didn't come back
+การเชื่อมต่อหลุดและไม่กลับมา
+
+Someone else is in this room already
+มีคนอื่นอยู่ในห้องนี้แล้ว
+
+Your friend closed the room
+เพื่อนของคุณปิดห้อง
+
+{name} closed the room
+{name} ปิดห้อง
+
+Now at {name}: {tags}
+ตอนนี้ที่ {name}: {tags}
+
+A menu is open
+มีเมนูเปิดอยู่
+
+Download a copy
+ดาวน์โหลดสำเนา
+
+The desktop app opens {n} files in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.
+แอปเดสก์ท็อปเปิด {n} ไฟล์ใน PhotoCraft, Photoshop และแอป Craft กับ Adobe อื่นที่คุณมี
+
+Get the free desktop app
+รับแอปเดสก์ท็อปฟรี
+
+The street map is only in the desktop app
+แผนที่ถนนมีเฉพาะในแอปเดสก์ท็อป
+
