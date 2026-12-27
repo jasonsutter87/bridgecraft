@@ -1,14 +1,19 @@
 //! Debug builds can photograph their own window: set BRIDGECRAFT_SHOT to a PNG path.
 use crate::act::Act;
 use crate::map::Strip;
-use crate::app::{Bridge, View};
+use crate::app::{Bridge, Dialog, View};
 use bridgecraft_core::library::Place;
 use bridgecraft_core::{drives, pictures};
 use eframe::egui;
 use std::path::{Path, PathBuf};
 
+/// What BRIDGECRAFT_SHOT_<name> says.
+fn var(name: &str) -> Option<String> { std::env::var(format!("BRIDGECRAFT_SHOT_{name}")).ok() }
+/// Whether it is there, whatever it says.
+fn set(name: &str) -> bool { std::env::var_os(format!("BRIDGECRAFT_SHOT_{name}")).is_some() }
+
 /// With this set, the window opens on made-up drives.
-pub fn wants_drives() -> bool { std::env::var_os("BRIDGECRAFT_SHOT_DRIVES").is_some() }
+pub fn wants_drives() -> bool { set("DRIVES") }
 pub struct MadeDrives;
 impl drives::Source for MadeDrives {
     fn roots(&self) -> Vec<PathBuf> { "CDEFGZ".chars().map(|l| format!("{l}:\\").into()).collect() }
@@ -24,77 +29,97 @@ impl drives::Source for MadeDrives {
 
 impl Bridge {
     pub fn self_shot(&mut self, ctx: &egui::Context) {
-        let settle = std::env::var("BRIDGECRAFT_SHOT_AFTER").ok().and_then(|s| s.parse().ok()).unwrap_or(3);
+        let settle = var("AFTER").and_then(|s| s.parse().ok()).unwrap_or(3);
         let Some((path, since)) = self.shot.clone() else { return };
-        if wants_drives() && !self.at_computer() { self.act(Act::Go(Place::Computer)); self.look.left_top = std::env::var_os("BRIDGECRAFT_SHOT_TREE").is_some() as usize }
+        self.shot_selects();
+        self.shot_opens();
+        // "start:<file>" writes the room's code there, and "join:<file>" waits for it. "large" shows one photo.
+        #[cfg(not(target_arch = "wasm32"))]
+        self.shot_room();
+        self.shot_looks(ctx);
+        if since.elapsed().as_secs() >= settle {
+            self.shot = None;
+            take_picture(ctx, path);
+        }
+        ctx.request_repaint_after(std::time::Duration::from_millis(200));
+    }
+
+    /// Where it is, and a photo selected there, so that there is something to show.
+    fn shot_selects(&mut self) {
+        if wants_drives() && !self.at_computer() { self.act(Act::Go(Place::Computer)); self.look.left_top = set("TREE") as usize }
         if self.files.selected.is_empty() && !self.files.shown.is_empty() {
             let first = self.files.shown.iter().position(|&i| pictures::can_show(self.files.entries[i].kind)).unwrap_or(0);
             self.files.selected.insert(self.files.entries[self.files.shown[first]].path.clone());
             self.files.cursor = first;
         }
-        if std::env::var_os("BRIDGECRAFT_SHOT_REVIEW").is_some() { self.review = true }
-        if std::env::var_os("BRIDGECRAFT_SHOT_CLOSE").is_some() && self.closeup.says.is_empty() { self.closeup.asked = Some(crate::closeup::Zoom::Swap) }
-        if std::env::var_os("BRIDGECRAFT_SHOT_DUPLICATES").is_some() && self.forms.dialog == crate::app::Dialog::None {
-            self.act(Act::Ask(crate::app::Dialog::Duplicates));
+    }
+
+    /// Review and the dialogs that were asked for.
+    fn shot_opens(&mut self) {
+        if set("REVIEW") { self.review = true }
+        if set("CLOSE") && self.closeup.says.is_empty() { self.closeup.asked = Some(crate::closeup::Zoom::Swap) }
+        if set("DUPLICATES") && self.forms.dialog == Dialog::None {
+            self.act(Act::Ask(Dialog::Duplicates));
             self.act(Act::FindDuplicates);
         }
         // "share" checks all files, "colors" compares color settings, and "move" asks where to.
-        if let (Ok(what), crate::app::Dialog::None) = (std::env::var("BRIDGECRAFT_SHOT_DIALOG"), self.forms.dialog) {
+        if let (Some(what), Dialog::None) = (var("DIALOG"), self.forms.dialog) {
             self.act(Act::SelectAll);
-            self.act(Act::Ask(match what.as_str() { "share" => crate::app::Dialog::Sharing, "colors" => crate::app::Dialog::Colors, _ => crate::app::Dialog::MoveFiles }));
+            self.act(Act::Ask(match what.as_str() { "share" => Dialog::Sharing, "colors" => Dialog::Colors, _ => Dialog::MoveFiles }));
         }
-        if std::env::var_os("BRIDGECRAFT_SHOT_ABOUT").is_some() && self.forms.dialog == crate::app::Dialog::None {
+        if set("ABOUT") && self.forms.dialog == Dialog::None {
             #[cfg(target_os = "macos")]
             crate::mac_menu::choose_about();
             #[cfg(not(target_os = "macos"))]
-            { self.forms.dialog = crate::app::Dialog::About }
+            { self.forms.dialog = Dialog::About }
         }
-        // "start:<file>" writes the room's code there, and "join:<file>" waits for it. "large" shows one photo.
-        #[cfg(not(target_arch = "wasm32"))]
-        self.shot_room();
-        match std::env::var("BRIDGECRAFT_SHOT_VIEW").as_deref() { Ok("details") => self.look.view = View::Details, Ok("list") => self.look.view = View::List, Ok("map") => self.look.view = View::Map, Ok("timeline") => self.set_view(View::Timeline), _ => {} }
+    }
+
+    /// The view, how wide the window is, and what of the map.
+    fn shot_looks(&mut self, ctx: &egui::Context) {
+        match var("VIEW").as_deref() { Some("details") => self.look.view = View::Details, Some("list") => self.look.view = View::List, Some("map") => self.look.view = View::Map, Some("timeline") => self.set_view(View::Timeline), _ => {} }
         // A layout width such as 1920, whatever the size of this screen.
-        if let Some(w) = std::env::var("BRIDGECRAFT_SHOT_WIDTH").ok().and_then(|w| w.parse::<f32>().ok()) {
+        if let Some(w) = var("WIDTH").and_then(|w| w.parse::<f32>().ok()) {
             let now = ctx.content_rect().width() * ctx.zoom_factor();
             ctx.set_zoom_factor(now / w);
         }
         // Where to look on the map, such as "59.9,10.7,6", and which strip to open.
-        if let Ok(at) = std::env::var("BRIDGECRAFT_SHOT_MAP") { self.map.look_at(&at) }
-        let strip = std::env::var("BRIDGECRAFT_SHOT_STRIP").ok().and_then(|s| if s == "none" { Some(Act::MapStrip(Strip::NoPlace)) } else { self.map.largest() });
+        if let Some(at) = var("MAP") { self.map.look_at(&at) }
+        let strip = var("STRIP").and_then(|s| if s == "none" { Some(Act::MapStrip(Strip::NoPlace)) } else { self.map.largest() });
         if let Some(a) = strip { self.act(a) }
-        if since.elapsed().as_secs() >= settle {
-            let done = ctx.clone();
-            self.shot = None;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::ScreenshotCallback::new(move |img| {
-                let bytes: Vec<u8> = img.pixels().iter().flat_map(|p| p.to_array()).collect();
-                if let Err(e) = image::save_buffer(&path, &bytes, img.resolution()[0] as u32, img.resolution()[1] as u32, image::ColorType::Rgba8) {
-                    eprintln!("screenshot failed: {e}");
-                }
-                done.send_viewport_cmd(egui::ViewportCommand::Close);
-                done.request_repaint();
-            })));
-        }
-        ctx.request_repaint_after(std::time::Duration::from_millis(200));
     }
+}
+
+/// Saves what the window shows to `path`, and closes it.
+fn take_picture(ctx: &egui::Context, path: PathBuf) {
+    let done = ctx.clone();
+    ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::ScreenshotCallback::new(move |img| {
+        let bytes: Vec<u8> = img.pixels().iter().flat_map(|p| p.to_array()).collect();
+        if let Err(e) = image::save_buffer(&path, &bytes, img.resolution()[0] as u32, img.resolution()[1] as u32, image::ColorType::Rgba8) {
+            eprintln!("screenshot failed: {e}");
+        }
+        done.send_viewport_cmd(egui::ViewportCommand::Close);
+        done.request_repaint();
+    })));
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl Bridge {
     fn shot_room(&mut self) {
-        let Ok(how) = std::env::var("BRIDGECRAFT_SHOT_ROOM") else { return };
-        if how == "ask" { self.forms.dialog = crate::app::Dialog::Together; return }
+        let Some(how) = var("ROOM") else { return };
+        if how == "ask" { self.forms.dialog = Dialog::Together; return }
         let Some((what, file)) = how.split_once(':') else { return };
         // Two windows in one place: the covered one would never be drawn.
         let at = if what == "start" { egui::pos2(0.0, 40.0) } else { egui::pos2(160.0, 140.0) };
         if !self.in_room() { for c in [egui::ViewportCommand::OuterPosition(at), egui::ViewportCommand::Focus] { self.ctx.send_viewport_cmd(c) } }
         if self.in_room() {
-            let both = std::env::var_os("BRIDGECRAFT_SHOT_BOTH").is_some();
+            let both = set("BOTH");
             let Some(r) = self.together.room.as_mut().filter(|r| r.friend.is_some() && !r.items.is_empty() && r.chat.iter().all(|c| !c.0)) else { return };
             for (i, n) in if what == "start" { [(0, 5), (1, 3), (3, 4), (5, 2)] } else { [(0, 4), (2, 5), (3, 5), (4, 1)] } { r.give(i, n) }
             r.typing = if what == "start" { "What do you think of the first one?" } else { "Love it. The fourth is my favourite" }.into();
             r.say();
             if both { r.both = Some(4) }
-            r.large = std::env::var_os("BRIDGECRAFT_SHOT_LARGE").is_some();
+            r.large = set("LARGE");
         } else if what == "start" && !self.photos_to_share().is_empty() {
             self.together.name = "Ann".into();
             self.files.selected.clear();
