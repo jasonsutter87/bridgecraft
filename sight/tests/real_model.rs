@@ -1,6 +1,7 @@
 //! With the real model, which is too large to keep here. BRIDGECRAFT_MODEL is a folder with its three files:
 //!   BRIDGECRAFT_MODEL=~/model cargo test -p bridgecraft-sight --test real_model -- --ignored --nocapture
-//! `reference.json` has what the model's own tokenizer and Microsoft's ONNX Runtime give for the sample photos.
+//! `sight/model.py` makes them. `reference.json` has what the model's own tokenizer gives, and what the model says
+//! about the sample photos at full size, before its numbers were rounded, in Microsoft's ONNX Runtime.
 use bridgecraft_sight::{likeness, Eyes, Reader, SIZE};
 use serde_json::Value;
 use std::path::PathBuf;
@@ -42,8 +43,7 @@ fn it_sees_and_reads_as_the_reference_does() {
     assert!(photos.iter().chain(&texts).all(|v| v.len() == SIZE && (likeness(v, v) - 1.).abs() < 1e-4));
     assert_eq!(eyes.look(&pictures[0]).unwrap(), photos[0], "the same photo gives the same numbers");
 
-    // The model is rounded to small numbers, so even ONNX Runtime differs from itself by about this much
-    // when it takes another way. Where photos are closer than that, their order says nothing.
+    // What rounding may cost. Where photos are closer than that, their order says nothing.
     const ROUNDING: f32 = 0.025;
     let (mut furthest, mut clear): (f32, usize) = (0., 0);
     for (s, text) in searches.iter().zip(&texts) {
@@ -60,5 +60,5 @@ fn it_sees_and_reads_as_the_reference_does() {
     }
     println!("at most {furthest:.4} from the reference, and {clear} of {} searches with a clear answer", searches.len());
     assert!(furthest < ROUNDING, "{furthest}");
-    assert!(clear >= 5, "only {clear} searches have a clear answer");
+    assert!(clear >= 8, "only {clear} searches have a clear answer");
 }

@@ -16,13 +16,13 @@ use std::path::Path;
 /// How many numbers stand for a photo or a text.
 pub const SIZE: usize = 768;
 
-/// One of the model's files. Only this very file is ever used.
+/// One of the model's files, as `sight/model.py` makes them. Only this very file is ever used.
 pub struct ModelFile { pub name: &'static str, pub len: u64, pub sha256: &'static str }
 
 /// For photos.
-pub const VISION: ModelFile = ModelFile { name: "vision_model_int8.onnx", len: 94_553_333, sha256: "0dd31785a2713f1113ef2272472165c69d580473dae38d7b47568ac587795e70" };
+pub const VISION: ModelFile = ModelFile { name: "photos.onnx", len: 103_393_791, sha256: "1c458417ab2319f5d931dc85339c191338e0894b75ebca191085d1eb8dba5f9f" };
 /// For what someone searches for.
-pub const TEXT: ModelFile = ModelFile { name: "text_model_int8.onnx", len: 283_438_275, sha256: "3a0603d3a00c05a80a6ded4743c16aaac7b1e62cdcc7e362e7ce418659b96400" };
+pub const TEXT: ModelFile = ModelFile { name: "texts.onnx", len: 290_511_012, sha256: "d84671219b31d3c32550220e7e32ea6421b4ffa8212bf5f484bea9f07f4a25a8" };
 /// The parts of words that the text model knows.
 pub const TOKENS: ModelFile = ModelFile { name: "tokenizer.model", len: 4_241_003, sha256: "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2" };
 
