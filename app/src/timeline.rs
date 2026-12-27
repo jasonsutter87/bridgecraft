@@ -121,7 +121,7 @@ impl Bridge {
     /// The day and how many there are. A click selects them all.
     fn day_heading(&self, ui: &mut Ui, r: Rect, files: std::ops::Range<usize>, acts: &mut Vec<Act>) {
         let Some((day, _)) = self.timeline.days.get(files.start) else { return };
-        let mut day = crate::text::day_words(*day, timeline::today());
+        let day = crate::text::day_words(*day, timeline::today());
         // The other days are dates, which stay as the core writes them for now.
         let resp = ui.interact(r, ui.scope_id().with(("day", files.start)), Sense::click());
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("Select {day}", day)));

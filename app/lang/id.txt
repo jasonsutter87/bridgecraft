@@ -1,0 +1,1975 @@
+# BridgeCraft in Indonesian. One English line, then ours. Corrections by native speakers are welcome.
+
+Website: trybridgecraft.com
+Situs web: trybridgecraft.com
+
+Source code on GitHub
+Kode sumber di GitHub
+
+MIT license
+Lisensi MIT
+
+Changelog
+Catatan perubahan
+
+Report a problem
+Laporkan masalah
+
+Drawn by {card}
+Digambar oleh {card}
+
+Close
+Tutup
+
+Version {version}
+Versi {version}
+
+Good file. Fetch.
+Berkas bagus. Ambil!
+
+A free, open source file browser for creative work.
+Penjelajah berkas gratis dan open source untuk karya kreatif.
+
+Thank you
+Terima kasih
+
+To everyone who has written code for BridgeCraft:
+Untuk semua yang telah menulis kode untuk BridgeCraft:
+
+Familjen Grotesk font · SIL Open Font License 1.1
+Font Familjen Grotesk · SIL Open Font License 1.1
+
+Couldn't save that: {why}
+Tidak bisa menyimpan: {why}
+
+This computer has no font for {name}
+Komputer ini tidak punya font untuk {name}
+
+Assistants can't use this window: {why}
+Asisten tidak bisa memakai jendela ini: {why}
+
+Couldn't change what assistants see: {why}
+Tidak bisa mengubah apa yang dilihat asisten: {why}
+
+{size} of saved thumbnails cleared. Photos you look at are saved again
+Thumbnail tersimpan sebesar {size} dihapus. Foto yang Anda lihat akan disimpan lagi
+
+Pick an app. Then "Open in" can give it the files you select.
+Pilih aplikasi. Setelah itu "Buka dengan" bisa memberinya berkas yang Anda pilih.
+
+Name, or where the program is
+Nama, atau lokasi programnya
+
+Looking for apps…
+Mencari aplikasi…
+
+No app like that. You can also type where the program is.
+Tidak ada aplikasi seperti itu. Anda juga bisa mengetik lokasi programnya.
+
+BridgeCraft only starts it when you choose it, and an AI assistant can't add or start it.
+BridgeCraft hanya menjalankannya saat Anda memilihnya, dan asisten AI tidak bisa menambah atau menjalankannya.
+
+Couldn't save favorites and collections yet: {why}
+Favorit dan koleksi belum bisa disimpan: {why}
+
+Your order is only here until you leave this folder. It couldn't be saved: {why}
+Urutan Anda hanya ada di sini sampai Anda meninggalkan folder ini. Urutan tidak bisa disimpan: {why}
+
+Couldn't rotate {name}: {why}
+Tidak bisa memutar {name}: {why}
+
+Couldn't tag {name}: {why}
+Tidak bisa memberi tag pada {name}: {why}
+
+This won't be remembered: {why}
+Ini tidak akan diingat: {why}
+
+Newest first
+Terbaru dulu
+
+Oldest first
+Terlama dulu
+
+Your own order
+Urutan Anda sendiri
+
+Name
+Nama
+
+Date modified
+Tanggal diubah
+
+Size
+Ukuran
+
+Type
+Jenis
+
+Thumbnails
+Thumbnail
+
+Details
+Detail
+
+List
+Daftar
+
+Timeline
+Linimasa
+
+Map
+Peta
+
+File
+Berkas
+
+Edit
+Edit
+
+View
+Tampilan
+
+Label
+Label
+
+Tools
+Alat
+
+Window
+Jendela
+
+Help
+Bantuan
+
+Open in
+Buka dengan
+
+Quit
+Keluar
+
+Grid lines
+Garis kisi
+
+Sharp thumbnails
+Thumbnail tajam
+
+Show hidden files
+Tampilkan berkas tersembunyi
+
+Show files of subfolders
+Tampilkan berkas dari subfolder
+
+Sort by
+Urutkan menurut
+
+Street map from the internet
+Peta jalan dari internet
+
+Descending
+Menurun
+
+Reject
+Tolak
+
+No label
+Tanpa label
+
+Batch rename…
+Ganti nama massal…
+
+Add to collection
+Tambahkan ke koleksi
+
+Keep filters when changing folder
+Pertahankan filter saat berpindah folder
+
+Left panels
+Panel kiri
+
+Right panels
+Panel kanan
+
+Language
+Bahasa
+
+An AI assistant that you set up with bridgecraft-mcp can then see what this window shows and change what it shows
+Asisten AI yang Anda siapkan dengan bridgecraft-mcp lalu bisa melihat apa yang ditampilkan jendela ini dan mengubahnya
+
+Let assistants use this window
+Izinkan asisten memakai jendela ini
+
+Minimize
+Minimalkan
+
+Same as the computer
+Sama dengan komputer
+
+BridgeCraft then opens at once. Its icon beside the clock opens the window again, and has Quit
+BridgeCraft lalu langsung terbuka. Ikonnya di dekat jam membuka jendela lagi, dan punya Keluar
+
+Stay in the tray when closed
+Tetap di baki saat ditutup
+
+Start with Windows, in the tray
+Mulai bersama Windows, di baki
+
+Photo locations for assistants
+Lokasi foto untuk asisten
+
+Private
+Pribadi
+
+Full
+Penuh
+
+Clear filters
+Hapus filter
+
+Default app
+Aplikasi default
+
+Take {name} out of this menu
+Hapus {name} dari menu ini
+
+{path} isn't there now
+{path} tidak ada lagi
+
+No Craft or Adobe apps found
+Tidak ada aplikasi Craft atau Adobe
+
+Opens every selected file
+Membuka semua berkas yang dipilih
+
+Add an app…
+Tambah aplikasi…
+
+Create one in the Collections tab
+Buat di tab Koleksi
+
+Quick thumbnails, for less memory
+Thumbnail cepat, hemat memori
+
+Recent folders
+Folder terbaru
+
+Click to reverse
+Klik untuk membalik
+
+Sort by date taken
+Urutkan menurut tanggal pengambilan
+
+Descending. Click to reverse
+Menurun. Klik untuk membalik
+
+Ascending. Click to reverse
+Menaik. Klik untuk membalik
+
+Filter by rating or label
+Filter menurut peringkat atau label
+
+Find in this view
+Cari di tampilan ini
+
+With subfolders
+Dengan subfolder
+
+Files of all folders inside this one are shown. Click to show only its own
+Berkas dari semua folder di dalam folder ini ditampilkan. Klik untuk hanya menampilkan miliknya sendiri
+
+Thumbnails only
+Hanya thumbnail
+
+Hide names and ratings
+Sembunyikan nama dan peringkat
+
+Stop downloading
+Hentikan pengunduhan
+
+Stop reading folders
+Hentikan pembacaan folder
+
+Stop moving files
+Hentikan pemindahan berkas
+
+Larger
+Lebih besar
+
+Thumbnail size: {size}
+Ukuran thumbnail: {size}
+
+Smaller
+Lebih kecil
+
+Assistants allowed.
+Asisten diizinkan.
+
+Reading folders: {n} files so far.
+Membaca folder: sejauh ini {n} berkas.
+
+{n} items
+{n} item
+
+{n} not on the timeline
+{n} tidak ada di linimasa
+
+{n} hidden by filters
+{n} disembunyikan oleh filter
+
+{n} selected
+{n} dipilih
+
+Saving {n} tags…
+Menyimpan {n} tag…
+
+Full: assistants you connect can see exactly where your photos were taken, and may send that to the company that runs them.
+Penuh: asisten yang Anda hubungkan bisa melihat persis di mana foto Anda diambil, dan bisa mengirimkannya ke perusahaan yang menjalankannya.
+
+{percent} of a smaller copy. The full picture can't be read
+{percent} dari salinan yang lebih kecil. Gambar penuhnya tidak bisa dibaca
+
+{percent} Reading the full picture…
+{percent} Membaca gambar penuh…
+
+Open
+Buka
+
+Review full size
+Tinjau ukuran penuh
+
+Rename…
+Ganti nama…
+
+Move to {trash}…
+Pindahkan ke {trash}…
+
+New folder…
+Folder baru…
+
+Undo rename or move
+Urungkan ganti nama atau pemindahan
+
+Move or copy to folder…
+Pindahkan atau salin ke folder…
+
+Select all
+Pilih semua
+
+Select none
+Batalkan pilihan
+
+Up one folder
+Naik satu folder
+
+Back
+Kembali
+
+Forward
+Maju
+
+Refresh
+Segarkan
+
+Remove from collection
+Hapus dari koleksi
+
+Find duplicates…
+Cari duplikat…
+
+Check before sharing…
+Periksa sebelum berbagi…
+
+Review with a friend…
+Tinjau bersama teman…
+
+Move one place earlier
+Pindah satu tempat lebih awal
+
+Move one place later
+Pindah satu tempat lebih akhir
+
+Add to or take out of "Open in"
+Tambahkan ke atau hapus dari "Buka dengan"
+
+Clear saved thumbnails
+Hapus thumbnail tersimpan
+
+Rotate left
+Putar ke kiri
+
+Rotate right
+Putar ke kanan
+
+In review: show at 100%, or all of it
+Saat ditinjau: tampilkan 100%, atau seluruhnya
+
+In review: zoom in
+Saat ditinjau: perbesar
+
+In review: zoom out
+Saat ditinjau: perkecil
+
+Zoom in on the map
+Perbesar peta
+
+Zoom out of the map
+Perkecil peta
+
+Fit all photos on the map
+Pas semua foto di peta
+
+Keyboard shortcuts
+Pintasan keyboard
+
+Download…
+Unduh…
+
+Check for updates
+Periksa pembaruan
+
+About BridgeCraft
+Tentang BridgeCraft
+
+Put the old names back
+Kembalikan nama lama
+
+Show hidden files again
+Tampilkan lagi berkas tersembunyi
+
+{name}  (a copy of tags, goes away)
+{name}  (salinan tag, akan hilang)
+
+{name}  (hidden now)
+{name}  (sekarang tersembunyi)
+
+{from}  to  {to}
+{from}  menjadi  {to}
+
+A rename in this folder was cut off before it was done.
+Penggantian nama di folder ini terputus sebelum selesai.
+
+Some files here are hidden, since a rename was cut off.
+Beberapa berkas di sini tersembunyi, karena penggantian nama terputus.
+
+No name can be put back.
+Tidak ada nama yang bisa dikembalikan.
+
+This changes {n} files, tag files included:
+Ini mengubah {n} berkas, termasuk berkas tag:
+
+{n} files keep the name now in place, because of a change since, or because BridgeCraft can't tell which is which.
+{n} berkas tetap memakai nama yang sekarang, karena ada perubahan sejak itu, atau karena BridgeCraft tidak bisa membedakan mana yang mana.
+
+Not beside their tags: {names}. The tag files stay under another name, unless they were deleted.
+Tidak di samping tag-nya: {names}. Berkas tag tetap dengan nama lain, kecuali sudah dihapus.
+
+Not beside their tags: {names} and {n} more. The tag files stay under another name, unless they were deleted.
+Tidak di samping tag-nya: {names} dan {n} lagi. Berkas tag tetap dengan nama lain, kecuali sudah dihapus.
+
+Tags stay with their files, and nothing is replaced.
+Tag tetap bersama berkasnya, dan tidak ada yang diganti.
+
+Nothing is replaced.
+Tidak ada yang diganti.
+
+If you keep these names, the old ones are forgotten.
+Jika Anda mempertahankan nama ini, nama lama dilupakan.
+
+Put back
+Kembalikan
+
+Show again
+Tampilkan lagi
+
+Keep these names
+Pertahankan nama ini
+
+Later
+Nanti
+
+The hidden files are here again
+Berkas tersembunyi sudah muncul lagi
+
+The old names are back, but not for {n} files
+Nama lama sudah kembali, kecuali untuk {n} berkas
+
+The old names are back
+Nama lama sudah kembali
+
+The names stay as they are
+Nama tetap seperti sekarang
+
+Putting the names back…
+Mengembalikan nama…
+
+Couldn't put the names back
+Tidak bisa mengembalikan nama
+
+Rename files
+Ganti nama berkas
+
+New folder
+Folder baru
+
+Move to {trash}
+Pindahkan ke {trash}
+
+Move folder to {trash}
+Pindahkan folder ke {trash}
+
+Move or copy to folder
+Pindahkan atau salin ke folder
+
+Names already taken
+Nama sudah dipakai
+
+Could run a program
+Bisa menjalankan program
+
+Online only
+Hanya online
+
+Download
+Unduh
+
+Street map
+Peta jalan
+
+Review with a friend
+Tinjau bersama teman
+
+Leave the room
+Tinggalkan ruangan
+
+Find duplicates
+Cari duplikat
+
+Check before sharing
+Periksa sebelum berbagi
+
+Add an app to "Open in"
+Tambahkan aplikasi ke "Buka dengan"
+
+Folder name
+Nama folder
+
+Create
+Buat
+
+Move {n} items to the {trash}?
+Pindahkan {n} item ke {trash}?
+
+Here that is a folder of this page, next to the samples.
+Di sini itu adalah folder di halaman ini, di samping contoh.
+
+Tags stay with their files. You can restore them from there.
+Tag tetap bersama berkasnya. Anda bisa memulihkannya dari sana.
+
+Move the folder {name} and everything in it to the {trash}?
+Pindahkan folder {name} dan seluruh isinya ke {trash}?
+
+You can restore it from there.
+Anda bisa memulihkannya dari sana.
+
+Download {n} files?
+Unduh {n} berkas?
+
+BridgeCraft can't check what is in a file before it is here.
+BridgeCraft tidak bisa memeriksa isi berkas sebelum berkas itu ada di sini.
+
+Only open it if you know where it came from.
+Buka hanya jika Anda tahu dari mana asalnya.
+
+Open anyway
+Tetap buka
+
+Download and open
+Unduh dan buka
+
+Open {n} files? It could run a program instead of showing a document.
+Buka {n} berkas? Berkas itu bisa menjalankan program, bukan menampilkan dokumen.
+
+Open {n} files? That downloads what isn't on this computer yet.
+Buka {n} berkas? Itu akan mengunduh apa yang belum ada di komputer ini.
+
+Open {n} files in {app}? It could run a program instead of showing a document.
+Buka {n} berkas di {app}? Berkas itu bisa menjalankan program, bukan menampilkan dokumen.
+
+Open {n} files in {app}? That downloads what isn't on this computer yet.
+Buka {n} berkas di {app}? Itu akan mengunduh apa yang belum ada di komputer ini.
+
+Cancel
+Batal
+
+That doesn't fit. BridgeCraft leaves at least {size} free. Select fewer files.
+Itu tidak muat. BridgeCraft menyisakan sedikitnya {size} ruang kosong. Pilih lebih sedikit berkas.
+
+The map provider, OpenStreetMap, can see which area you look at, and never your photos.
+Penyedia peta, OpenStreetMap, bisa melihat area mana yang Anda lihat, dan tidak pernah foto Anda.
+
+Turn on
+Aktifkan
+
+Arrow keys
+Tombol panah
+
+Move the selection, or the map
+Menggeser pilihan, atau peta
+
+{first} to {last}
+{first} sampai {last}
+
+Rate 1 to 5 stars
+Beri 1 sampai 5 bintang
+
+Clear the rating
+Hapus peringkat
+
+Red, yellow, green, blue label
+Label merah, kuning, hijau, biru
+
+In review, the number keys work on their own.
+Saat ditinjau, tombol angka bekerja sendiri.
+
+{n} stars
+{n} bintang
+
+Rejected. Click to undo
+Ditolak. Klik untuk membatalkan
+
+What you dropped can't be opened now
+Yang Anda jatuhkan tidak bisa dibuka sekarang
+
+What you dropped is in this folder, but isn't shown now
+Yang Anda jatuhkan ada di folder ini, tetapi tidak ditampilkan sekarang
+
+Drop to open
+Lepaskan untuk membuka
+
+Couldn't look through this folder
+Tidak bisa memeriksa folder ini
+
+BridgeCraft stopped halfway. Look again to see what is left
+BridgeCraft berhenti di tengah jalan. Cari lagi untuk melihat apa yang tersisa
+
+Moved {n} duplicates to the {trash}
+{n} duplikat dipindahkan ke {trash}
+
+One stayed: {why}
+Satu tetap ada: {why}
+
+{n} stayed. The first: {why}
+{n} tetap ada. Yang pertama: {why}
+
+Moving duplicates to the {trash}…
+Memindahkan duplikat ke {trash}…
+
+Looking for photos and videos: {n} so far
+Mencari foto dan video: sejauh ini {n}
+
+Comparing {n} of {all} that have the same size as another
+Membandingkan {n} dari {all} yang ukurannya sama dengan yang lain
+
+Stop
+Berhenti
+
+Look in “{folder}” for photos and videos that are there more than once.
+Cari di “{folder}” foto dan video yang ada lebih dari satu.
+
+Also in the folders inside it
+Juga di folder di dalamnya
+
+Only exact copies count, whatever they are called. One that was resized, edited or saved again is another photo.
+Hanya salinan yang persis sama yang dihitung, apa pun namanya. Yang diubah ukurannya, diedit, atau disimpan ulang adalah foto lain.
+
+Look
+Cari
+
+{n} online only and left out.
+{n} hanya online dan dilewati.
+
+{n} couldn't be read.
+{n} tidak bisa dibaca.
+
+No exact copies among {n} files.
+Tidak ada salinan persis di antara {n} berkas.
+
+{n} sets
+{n} set
+
+{n} files
+{n} berkas
+
+{sets} of exact copies, among {files}. Click a photo to keep that one instead.
+{sets} salinan persis, di antara {files}. Klik sebuah foto untuk menyimpan yang itu saja.
+
+{n} copies, {size} each
+{n} salinan, masing-masing {size}
+
+Their stars, labels or keywords differ. Only those of the kept one stay.
+Bintang, label, atau kata kuncinya berbeda. Hanya milik yang disimpan yang tetap ada.
+
+Move {n} duplicates to the {trash}? One of each stays.
+Pindahkan {n} duplikat ke {trash}? Satu dari tiap set tetap ada.
+
+Yes, move
+Ya, pindahkan
+
+No
+Tidak
+
+Move {n} duplicates to the {trash}…
+Pindahkan {n} duplikat ke {trash}…
+
+All
+Semua
+
+None
+Tidak ada
+
+{size} to win back when you empty the {trash}
+{size} bisa dipulihkan saat Anda mengosongkan {trash}
+
+Keep
+Simpan
+
+Duplicate
+Duplikat
+
+Stays
+Tetap
+
+{mark}: {name}
+{mark}: {name}
+
+Tags can't be read
+Tag tidak bisa dibaca
+
+{n} keywords
+{n} kata kunci
+
+the disk is almost full
+disk hampir penuh
+
+Stopped after {done} of {n} files
+Berhenti setelah {done} dari {n} berkas
+
+Downloading {done} of {all}…
+Mengunduh {done} dari {all}…
+
+Downloaded {n} files
+{n} berkas diunduh
+
+Couldn't download {why}
+Tidak bisa mengunduh {why}
+
+There's no telling how much room the disk has.
+Tidak bisa diketahui berapa banyak ruang di disk.
+
+The disk has {size} free.
+Disk punya {size} kosong.
+
+{size} to download.
+{size} untuk diunduh.
+
+Labels
+Label
+
+Ratings
+Peringkat
+
+File type
+Jenis berkas
+
+Keywords
+Kata kunci
+
+Copyright
+Hak cipta
+
+Date created
+Tanggal dibuat
+
+Orientation
+Orientasi
+
+Aspect ratio
+Rasio aspek
+
+Color mode
+Mode warna
+
+None here
+Tidak ada di sini
+
+{n} in all. Search to find others.
+Total {n}. Cari untuk menemukan yang lain.
+
+All keywords
+Semua kata kunci
+
+Files must have every checked keyword, not just one
+Berkas harus punya setiap kata kunci yang dicentang, bukan hanya satu
+
+Preview
+Pratinjau
+
+Select a file to preview it
+Pilih berkas untuk melihat pratinjau
+
+Click to view full size
+Klik untuk melihat ukuran penuh
+
+Nothing selected
+Tidak ada yang dipilih
+
+Its tags can't be read: {why}
+Tag-nya tidak bisa dibaca: {why}
+
+This file isn't on this computer. Its picture, tags and details appear once it is downloaded.
+Berkas ini tidak ada di komputer ini. Gambar, tag, dan detailnya muncul setelah diunduh.
+
+The .xmp file with its tags isn't on this computer. The tags appear once it is downloaded.
+Berkas .xmp berisi tag-nya tidak ada di komputer ini. Tag muncul setelah diunduh.
+
+Select files to add keywords
+Pilih berkas untuk menambahkan kata kunci
+
+Add a keyword
+Tambahkan kata kunci
+
+Add
+Tambah
+
+Remove {keyword}
+Hapus {keyword}
+
+and {n} more
+dan {n} lagi
+
+{x} ppi
+{x} ppi
+
+{x} × {y} ppi
+{x} × {y} ppi
+
+Width and height in pixels
+Lebar dan tinggi dalam piksel
+
+File size
+Ukuran berkas
+
+Resolution
+Resolusi
+
+Color mode and profile
+Mode warna dan profil
+
+Auto
+Otomatis
+
+Manual
+Manual
+
+File properties
+Properti berkas
+
+Date taken
+Tanggal pengambilan
+
+File created
+Berkas dibuat
+
+File modified
+Berkas diubah
+
+Dimensions
+Dimensi
+
+{w} × {h} pixels
+{w} × {h} piksel
+
+In inches
+Dalam inci
+
+{w} × {h} in
+{w} × {h} inci
+
+In centimeters
+Dalam sentimeter
+
+{w} × {h} cm
+{w} × {h} cm
+
+Bit depth
+Kedalaman bit
+
+{n} bits per channel
+{n} bit per kanal
+
+Color profile
+Profil warna
+
+Folder
+Folder
+
+Title and credits
+Judul dan kredit
+
+Camera
+Kamera
+
+{n} photos
+{n} foto
+
+near {city}
+dekat {city}
+
+{km} km from {city}
+{km} km dari {city}
+
+Nearest city: {city}, {km} km
+Kota terdekat: {city}, {km} km
+
+Map. The arrow keys move it, plus and minus zoom, and Tab goes from hotspot to hotspot
+Peta. Tombol panah menggesernya, plus dan minus untuk zoom, dan Tab berpindah dari titik ke titik
+
+OpenStreetMap asked us to wait. This is the built-in map
+OpenStreetMap meminta kami menunggu. Ini peta bawaan
+
+The street map can't be reached. This is the built-in map
+Peta jalan tidak bisa dijangkau. Ini peta bawaan
+
+Click to see them below. Double-click to zoom in
+Klik untuk melihatnya di bawah. Klik dua kali untuk memperbesar
+
+Click to select it
+Klik untuk memilihnya
+
+Zoom in
+Perbesar
+
+Zoom out
+Perkecil
+
+Fit all photos
+Pas semua foto
+
+Street map from the internet. Click to turn it off
+Peta jalan dari internet. Klik untuk mematikan
+
+Street map from the internet. It is off
+Peta jalan dari internet. Sedang mati
+
+No photos here
+Tidak ada foto di sini
+
+The map shows photos where they were taken. Open a folder that has some.
+Peta menampilkan foto di tempat foto itu diambil. Buka folder yang punya foto seperti itu.
+
+Looking for locations
+Mencari lokasi
+
+{n} photos left to read.
+{n} foto lagi yang harus dibaca.
+
+{n} not downloaded
+{n} belum diunduh
+
+Not on this computer
+Tidak ada di komputer ini
+
+This photo is online only, so BridgeCraft can't tell where it was taken. It never downloads files by itself: click "{button}" below to choose some.
+Foto ini hanya online, jadi BridgeCraft tidak bisa mengetahui di mana foto ini diambil. BridgeCraft tidak pernah mengunduh berkas dengan sendirinya: klik "{button}" di bawah untuk memilih beberapa.
+
+These {n} photos are online only, so BridgeCraft can't tell where they were taken. It never downloads files by itself: click "{button}" below to choose some.
+{n} foto ini hanya online, jadi BridgeCraft tidak bisa mengetahui di mana foto-foto ini diambil. BridgeCraft tidak pernah mengunduh berkas dengan sendirinya: klik "{button}" di bawah untuk memilih beberapa.
+
+Nothing to put on the map
+Tidak ada yang bisa ditaruh di peta
+
+This photo doesn't say where it was taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+Foto ini tidak menyebutkan di mana foto ini diambil. Ponsel dan beberapa kamera menambahkannya saat lokasi diaktifkan untuk kamera. Banyak situs web dan aplikasi pesan menghapusnya.
+
+These {n} photos don't say where they were taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+{n} foto ini tidak menyebutkan di mana foto-foto ini diambil. Ponsel dan beberapa kamera menambahkannya saat lokasi diaktifkan untuk kamera. Banyak situs web dan aplikasi pesan menghapusnya.
+
+Close these photos
+Tutup foto-foto ini
+
+Download all…
+Unduh semua…
+
+{n} photos have no location
+{n} foto tanpa lokasi
+
+Show them here
+Tampilkan di sini
+
+These are online only, so BridgeCraft can't tell where they were taken. Click to show them here
+Foto-foto ini hanya online, jadi BridgeCraft tidak bisa mengetahui di mana foto-foto ini diambil. Klik untuk menampilkannya di sini
+
+Reading {n} photos…
+Membaca {n} foto…
+
+{n} photos with no location
+{n} foto tanpa lokasi
+
+{n} photos not downloaded
+{n} foto belum diunduh
+
+Click a hotspot to see its photos here
+Klik titik untuk melihat fotonya di sini
+
+Stopping after this file…
+Berhenti setelah berkas ini…
+
+Copying {done} of {all}…
+Menyalin {done} dari {all}…
+
+Moving {done} of {all}…
+Memindahkan {done} dari {all}…
+
+{name}: that folder isn't there
+{name}: folder itu tidak ada
+
+BridgeCraft stopped halfway. Look in both folders to see what is where
+BridgeCraft berhenti di tengah jalan. Lihat di kedua folder untuk mengetahui apa ada di mana
+
+Copy {n} files to {folder}
+Salin {n} berkas ke {folder}
+
+Move {n} files to {folder}
+Pindahkan {n} berkas ke {folder}
+
+Where should {n} files go?
+Ke mana {n} berkas harus pergi?
+
+A folder, such as ~/Pictures/Rome
+Folder, misalnya ~/Pictures/Rome
+
+Tags go along. To another disk, files are copied and stay here too.
+Tag ikut serta. Ke disk lain, berkas disalin dan tetap ada di sini juga.
+
+Move
+Pindahkan
+
+Copy
+Salin
+
+{n} names are already taken in {folder}:
+{n} nama sudah dipakai di {folder}:
+
+{from} would become {to}
+{from} akan menjadi {to}
+
+Nothing is replaced either way.
+Tidak ada yang diganti, apa pun pilihannya.
+
+Keep both
+Simpan keduanya
+
+Leave that one here
+Biarkan yang itu di sini
+
+Leave those here
+Biarkan yang itu di sini
+
+Moved {n} files back
+{n} berkas dikembalikan
+
+Moved {n} files to {folder}
+{n} berkas dipindahkan ke {folder}
+
+Copied {n} files to {folder}
+{n} berkas disalin ke {folder}
+
+Left {n} files here
+{n} berkas dibiarkan di sini
+
+Stopped before the rest
+Berhenti sebelum sisanya
+
+Couldn't move {why}
+Tidak bisa memindahkan {why}
+
+Couldn't move {why}, and {n} more
+Tidak bisa memindahkan {why}, dan {n} lagi
+
+These files are in that folder already
+Berkas-berkas ini sudah ada di folder itu
+
+the download was sent to another site
+unduhan dikirim ke situs lain
+
+GitHub can't be reached now
+GitHub tidak bisa dijangkau sekarang
+
+the download was cut off or is too large
+unduhan terputus atau terlalu besar
+
+GitHub gave an odd answer
+GitHub memberi jawaban yang aneh
+
+there is nothing to download yet
+belum ada yang bisa diunduh
+
+Opened {n} files
+{n} berkas dibuka
+
+Sent {n} files to {app}
+{n} berkas dikirim ke {app}
+
+{name} is no longer in "Open in"
+{name} tidak lagi ada di "Buka dengan"
+
+Added {name}. Select photos, then "Open in" and {name} gives them to it
+{name} ditambahkan. Pilih foto, lalu "Buka dengan" dan {name} akan memberikannya ke aplikasi itu
+
+{name} isn't ready. Put in its disc or card, or connect it, and try again
+{name} belum siap. Masukkan disk atau kartunya, atau sambungkan, lalu coba lagi
+
+Can't open {name}: {why}
+Tidak bisa membuka {name}: {why}
+
+Can't open {name}
+Tidak bisa membuka {name}
+
+Stopped. Refresh reads all folders
+Dihentikan. Segarkan membaca ulang semua folder
+
+Opening {name}…
+Membuka {name}…
+
+{name} isn't answering yet. You can go somewhere else meanwhile
+{name} belum menjawab. Anda bisa pergi ke tempat lain sementara itu
+
+Favorites
+Favorit
+
+Folders
+Folder
+
+Left out of pictures for assistants
+Dikecualikan dari gambar untuk asisten
+
+Collections
+Koleksi
+
+Filter
+Filter
+
+Metadata
+Metadata
+
+Review
+Tinjau
+
+Add this folder
+Tambahkan folder ini
+
+Remove from Favorites
+Hapus dari Favorit
+
+Add to Favorites
+Tambahkan ke Favorit
+
+Move folder to {trash}…
+Pindahkan folder ke {trash}…
+
+Opening…
+Membuka…
+
+Can't be opened now
+Tidak bisa dibuka sekarang
+
+Delete collection
+Hapus koleksi
+
+Delete it, and leave the files
+Hapus, dan biarkan berkasnya
+
+New collection
+Koleksi baru
+
+Starts with the files you have selected.
+Dimulai dengan berkas yang Anda pilih.
+
+Add number
+Tambahkan nomor
+
+Add current name
+Tambahkan nama saat ini
+
+Restored {n} files
+{n} berkas dipulihkan
+
+Renamed {n} files
+{n} berkas diganti namanya
+
+Your own order couldn't be saved: {why}
+Urutan Anda sendiri tidak bisa disimpan: {why}
+
+New name
+Nama baru
+
+Start at
+Mulai dari
+
+{name} is the current name, {n} counts up, {n:3} counts 001, 002…
+{name} adalah nama saat ini, {n} menghitung naik, {n:3} menghitung 001, 002…
+
+Select some files first.
+Pilih beberapa berkas dulu.
+
+Rename {n} files
+Ganti nama {n} berkas
+
+Click zooms   Arrow keys move   1–5 stars   0 clears   6–9 labels
+Klik memperbesar   Tombol panah menggeser   1–5 bintang   0 menghapus   6–9 label
+
+Some changes to favorites or collections couldn't be saved when BridgeCraft last closed
+Beberapa perubahan pada favorit atau koleksi tidak bisa disimpan saat BridgeCraft terakhir ditutup
+
+Favorites and collections won't be saved: {why}
+Favorit dan koleksi tidak akan disimpan: {why}
+
+Stopped saving clean copies. Those already made are in “{folder}”
+Berhenti menyimpan salinan bersih. Yang sudah dibuat ada di “{folder}”
+
+BridgeCraft stopped halfway. Don't rely on copies it made just now
+BridgeCraft berhenti di tengah jalan. Jangan andalkan salinan yang baru dibuatnya
+
+Saving clean copies: {done} of {n} files
+Menyimpan salinan bersih: {done} dari {n} berkas
+
+Looking into {done} of {n} files
+Memeriksa {done} dari {n} berkas
+
+These still tell something. Look before you share them:
+Ini masih menyebutkan sesuatu. Lihat dulu sebelum Anda membagikannya:
+
+No copy of {n} files:
+Tidak ada salinan untuk {n} berkas:
+
+Your own photos are as they were. File names stay the same, so check that they tell nothing either.
+Foto asli Anda tetap seperti semula. Nama berkas tetap sama, jadi periksa bahwa nama itu juga tidak menyebutkan apa-apa.
+
+Show the copies
+Tampilkan salinan
+
+Save a clean copy
+Simpan salinan bersih
+
+Save {n} clean copies
+Simpan {n} salinan bersih
+
+In a folder “{folder}” beside them
+Di folder “{folder}” di sampingnya
+
+Besides the picture, this file tells:
+Selain gambarnya, berkas ini menyebutkan:
+
+Besides the pictures, these {n} files tell:
+Selain gambarnya, {n} berkas ini menyebutkan:
+
+in {n} of {all}
+di {n} dari {all}
+
+{list}, and {n} more
+{list}, dan {n} lagi
+
+BridgeCraft found nothing besides the picture.
+BridgeCraft tidak menemukan apa pun selain gambarnya.
+
+BridgeCraft can clean only JPEG and PNG so far. This one can carry more than it found, and gets no copy:
+BridgeCraft baru bisa membersihkan JPEG dan PNG. Yang ini bisa membawa lebih banyak daripada yang ditemukan, dan tidak mendapat salinan:
+
+BridgeCraft can clean only JPEG and PNG so far. Each of these can carry more than it found, and gets no copy:
+BridgeCraft baru bisa membersihkan JPEG dan PNG. Masing-masing dari ini bisa membawa lebih banyak daripada yang ditemukan, dan tidak mendapat salinan:
+
+Couldn't look into:
+Tidak bisa diperiksa:
+
+BridgeCraft can't tell what the picture itself shows, such as a street sign or a face, or whether a message is hidden in its pixels.
+BridgeCraft tidak bisa mengetahui apa yang ditunjukkan gambar itu sendiri, seperti papan nama jalan atau wajah, atau apakah ada pesan tersembunyi di dalam pikselnya.
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving, and nothing was left in it.
+{n} salinan bersih disimpan di “{folder}”. Masing-masing dibaca ulang setelah disimpan, dan tidak ada yang tersisa di dalamnya.
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving, and nothing was left in it.
+{n} salinan bersih disimpan di “{folder}”. Masing-masing dibaca ulang setelah disimpan, dan tidak ada yang tersisa di dalamnya.
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving.
+{n} salinan bersih disimpan di “{folder}”. Masing-masing dibaca ulang setelah disimpan.
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving.
+{n} salinan bersih disimpan di “{folder}”. Masing-masing dibaca ulang setelah disimpan.
+
+Where it was taken
+Di mana foto diambil
+
+Serial numbers
+Nomor seri
+
+Names
+Nama
+
+A small preview
+Pratinjau kecil
+
+Something behind the picture
+Sesuatu di balik gambar
+
+Dates
+Tanggal
+
+Camera and software
+Kamera dan perangkat lunak
+
+Title, keywords and rating
+Judul, kata kunci, dan peringkat
+
+Other details
+Detail lain
+
+They tell that photos came from the same camera
+Ini menunjukkan bahwa foto berasal dari kamera yang sama
+
+It can show the picture as it was before it was cropped or changed
+Ini bisa menampilkan gambar seperti sebelum dipangkas atau diubah
+
+Such as the short film that some phones add
+Seperti film pendek yang ditambahkan beberapa ponsel
+
+BridgeCraft can't tell what all of it says
+BridgeCraft tidak bisa mengetahui semua yang dikatakannya
+
+© OpenStreetMap contributors
+© kontributor OpenStreetMap
+
+Report a map issue
+Laporkan masalah peta
+
+Couldn't turn the street map on: {why}
+Tidak bisa mengaktifkan peta jalan: {why}
+
+The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {why}
+Peta jalan dimatikan hanya di jendela ini. Itu tidak bisa disimpan, jadi peta tetap aktif di jendela lain dan setelah dimulai berikutnya: {why}
+
+The street map is off, but some of its pictures couldn't be deleted: {why}
+Peta jalan dimatikan, tetapi beberapa gambarnya tidak bisa dihapus: {why}
+
+BridgeCraft couldn't make sense of this file
+BridgeCraft tidak bisa memahami berkas ini
+
+{n} files left as they were. Only JPEG, PNG, TIFF and RAW photos can be rotated
+{n} berkas dibiarkan seperti semula. Hanya foto JPEG, PNG, TIFF, dan RAW yang bisa diputar
+
+{n} files are online only and can't be rotated. Download them first
+{n} berkas hanya online dan tidak bisa diputar. Unduh dulu
+
+{n} files are online only and can't be tagged. Download them first
+{n} berkas hanya online dan tidak bisa diberi tag. Unduh dulu
+
+The old names are still being put back. Try again in a moment.
+Nama lama masih dikembalikan. Coba lagi sebentar lagi.
+
+Files are still being moved. Try again in a moment.
+Berkas masih dipindahkan. Coba lagi sebentar lagi.
+
+Still saving tags. Try again in a moment.
+Tag masih disimpan. Coba lagi sebentar lagi.
+
+This PC
+PC ini
+
+This page
+Halaman ini
+
+Computer
+Komputer
+
+Recycle Bin
+Recycle Bin
+
+Trash
+Tempat Sampah
+
+Red
+Merah
+
+Yellow
+Kuning
+
+Green
+Hijau
+
+Blue
+Biru
+
+Purple
+Ungu
+
+Application
+Aplikasi
+
+JPEG image
+Gambar JPEG
+
+TIFF image
+Gambar TIFF
+
+Icon
+Ikon
+
+Photoshop document
+Dokumen Photoshop
+
+Illustrator document
+Dokumen Illustrator
+
+InDesign document
+Dokumen InDesign
+
+After Effects project
+Proyek After Effects
+
+Premiere Pro project
+Proyek Premiere Pro
+
+PhotoCraft document
+Dokumen PhotoCraft
+
+EffectCraft project
+Proyek EffectCraft
+
+FilmCraft project
+Proyek FilmCraft
+
+Word document
+Dokumen Word
+
+Excel spreadsheet
+Spreadsheet Excel
+
+PowerPoint presentation
+Presentasi PowerPoint
+
+Text file
+Berkas teks
+
+Markdown file
+Berkas Markdown
+
+Web page
+Halaman web
+
+AIFF audio
+Audio AIFF
+
+QuickTime video
+Video QuickTime
+
+Shortcut
+Pintasan
+
+Web shortcut
+Pintasan web
+
+Windows program
+Program Windows
+
+ZIP archive
+Arsip ZIP
+
+Drive
+Drive
+
+Removable drive
+Drive lepasan
+
+Network drive
+Drive jaringan
+
+Disc drive
+Drive disk
+
+Not ready
+Belum siap
+
+Not answering
+Tidak menjawab
+
+{ext} image
+Gambar {ext}
+
+{ext} RAW photo
+Foto RAW {ext}
+
+{ext} video
+Video {ext}
+
+{ext} audio
+Audio {ext}
+
+{ext} document
+Dokumen {ext}
+
+{ext} file
+Berkas {ext}
+
+System disk
+Disk sistem
+
+Memory
+Memori
+
+Bitmap
+Bitmap
+
+Grayscale
+Skala abu-abu
+
+Indexed
+Terindeks
+
+Multichannel
+Multikanal
+
+Duotone
+Duoton
+
+Creator
+Pembuat
+
+Lens
+Lensa
+
+Aperture
+Apertur
+
+Shutter
+Rana
+
+Exposure bias
+Bias eksposur
+
+Focal length
+Panjang fokus
+
+On 35 mm film
+Pada film 35 mm
+
+Program
+Program
+
+Metering
+Pengukuran
+
+White balance
+Keseimbangan putih
+
+Flash
+Flash
+
+Rejected
+Ditolak
+
+No rating
+Tanpa peringkat
+
+Not known
+Tidak diketahui
+
+Portrait
+Potret
+
+Square
+Persegi
+
+Landscape
+Lanskap
+
+Other
+Lainnya
+
+Today, {time}
+Hari ini, {time}
+
+KB
+KB
+
+MB
+MB
+
+GB
+GB
+
+{n} bytes
+{n} byte
+
+Today
+Hari ini
+
+Yesterday
+Kemarin
+
+Monday
+Senin
+
+Tuesday
+Selasa
+
+Wednesday
+Rabu
+
+Thursday
+Kamis
+
+Friday
+Jumat
+
+Saturday
+Sabtu
+
+Sunday
+Minggu
+
+{weekday}, {day} {month} {year}
+{weekday}, {day} {month} {year}
+
+{month} {year}
+{month} {year}
+
+January
+Januari
+
+February
+Februari
+
+March
+Maret
+
+April
+April
+
+May
+Mei
+
+June
+Juni
+
+July
+Juli
+
+August
+Agustus
+
+September
+September
+
+October
+Oktober
+
+November
+November
+
+December
+Desember
+
+Select {day}
+Pilih {day}
+
+Click to select this day. Hold Shift, or Ctrl (Cmd on a Mac), to add it
+Klik untuk memilih hari ini. Tahan Shift, atau Ctrl (Cmd di Mac), untuk menambahkannya
+
+{day}, the file's own date. It doesn't say when it was taken
+{day}, tanggal berkas itu sendiri. Itu tidak menyebutkan kapan foto diambil
+
+Jump to a date
+Lompat ke tanggal
+
+No photos or videos here. {n} items in the other views
+Tidak ada foto atau video di sini. {n} item di tampilan lain
+
+Moved {n} items to the {trash}
+{n} item dipindahkan ke {trash}
+
+Moved {name} to the {trash}
+{name} dipindahkan ke {trash}
+
+Open BridgeCraft
+Buka BridgeCraft
+
+Windows didn't take that. Its settings may be managed by someone else
+Windows tidak menerimanya. Pengaturannya mungkin dikelola oleh orang lain
+
+another window is doing that now
+jendela lain sedang mengerjakannya sekarang
+
+BridgeCraft {version} is the newest version
+BridgeCraft {version} adalah versi terbaru
+
+BridgeCraft {version} is out
+BridgeCraft {version} telah rilis
+
+BridgeCraft {version} is ready to install
+BridgeCraft {version} siap dipasang
+
+Couldn't look for updates: {why}
+Tidak bisa memeriksa pembaruan: {why}
+
+it can't be kept: {why}
+tidak bisa dipertahankan: {why}
+
+it was turned off
+dimatikan
+
+Couldn't update: {why}
+Tidak bisa memperbarui: {why}
+
+Download the new version and install it like the first time
+Unduh versi baru dan pasang seperti pertama kali
+
+This copy came as a package for your system, so get the new .deb or .rpm and install it the same way
+Salinan ini datang sebagai paket untuk sistem Anda, jadi ambil .deb atau .rpm yang baru dan pasang dengan cara yang sama
+
+Get the new AppImage and put it in place of this one
+Ambil AppImage yang baru dan taruh menggantikan yang ini
+
+Move BridgeCraft to your Applications folder first, and open it there
+Pindahkan BridgeCraft ke folder Applications dulu, lalu buka dari sana
+
+You can't change the folder BridgeCraft is in. Download the new version and install it like the first time
+Anda tidak bisa mengubah folder tempat BridgeCraft berada. Unduh versi baru dan pasang seperti pertama kali
+
+BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk
+BridgeCraft tidak bisa menggantikan dirinya sendiri di jenis disk ini. Unduh versi baru dan pasang seperti pertama kali, atau pindahkan ke disk bawaan Mac Anda
+
+This copy of BridgeCraft wasn't built to update itself
+Salinan BridgeCraft ini tidak dibuat untuk memperbarui dirinya sendiri
+
+Couldn't change that: {why}
+Tidak bisa mengubah itu: {why}
+
+Something is still being saved or downloaded. Try again in a moment
+Ada yang masih disimpan atau diunduh. Coba lagi sebentar lagi
+
+Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself
+Sekali sehari, BridgeCraft menanyakan versi terbarunya ke GitHub. Tidak ada apa pun tentang Anda atau berkas Anda yang dikirim, dan tidak ada yang dipasang sebelum Anda menyetujuinya. Mati berarti BridgeCraft tidak pernah bertanya sendiri
+
+Check once a day
+Periksa sekali sehari
+
+Restart to update
+Mulai ulang untuk memperbarui
+
+BridgeCraft {version} is ready. It opens in this folder, and this window closes once it runs
+BridgeCraft {version} sudah siap. Aplikasi terbuka di folder ini, dan jendela ini tertutup setelah aplikasi berjalan
+
+Checking for updates…
+Memeriksa pembaruan…
+
+Downloading BridgeCraft {version}…
+Mengunduh BridgeCraft {version}…
+
+Starting BridgeCraft {version}…
+Memulai BridgeCraft {version}…
+
+{name}, online only
+{name}, hanya online
+
+FILE
+BERKAS
+
+Rating
+Peringkat
+
+Nothing here yet
+Belum ada apa-apa di sini
+
+No files match your filters
+Tidak ada berkas yang cocok dengan filter Anda
+
+Sort by {name}
+Urutkan menurut {name}
+
+in {folder}
+di {folder}
+
+Online only · {kind}
+Hanya online · {kind}
+
+Changes apply to all {n} selected.
+Perubahan berlaku untuk semua {n} yang dipilih.
+
+Your friend
+Teman Anda
+
+{name} left. The room is still open
+{name} pergi. Ruangan masih terbuka
+
+Saved your stars in {n} files
+Bintang Anda disimpan di {n} berkas
+
+Your name
+Nama Anda
+
+What your friend sees
+Yang dilihat teman Anda
+
+Share your photos
+Bagikan foto Anda
+
+There are no photos here to share.
+Tidak ada foto di sini untuk dibagikan.
+
+Share {n} photos from this view, and pick the best together.
+Bagikan {n} foto dari tampilan ini, dan pilih yang terbaik bersama-sama.
+
+Your friend gets small copies and the file names. The photos themselves, their folders and where they were taken stay here.
+Teman Anda mendapat salinan kecil dan nama berkas. Foto aslinya, foldernya, dan lokasi pengambilannya tetap di sini.
+
+Start a room
+Buat ruangan
+
+Join a friend
+Gabung dengan teman
+
+Room code
+Kode ruangan
+
+Join
+Gabung
+
+Pictures, names and chat are locked with the room code before they leave this computer. BridgeCraft's relay passes them on and can't open them, but it can see your internet address. Give the code only to your friend.
+Gambar, nama, dan obrolan dikunci dengan kode ruangan sebelum meninggalkan komputer ini. Relay BridgeCraft meneruskannya dan tidak bisa membukanya, tetapi bisa melihat alamat internet Anda. Berikan kode hanya kepada teman Anda.
+
+Your stars for {n} photos aren't saved in the files yet.
+Bintang Anda untuk {n} foto belum tersimpan di berkas.
+
+Save and leave
+Simpan dan keluar
+
+Leave without saving
+Keluar tanpa menyimpan
+
+The room is closed
+Ruangan ditutup
+
+Reviewing with {name}
+Meninjau bersama {name}
+
+Waiting for your friend
+Menunggu teman Anda
+
+Joining…
+Bergabung…
+
+The room code. Give it to your friend
+Kode ruangan. Berikan kepada teman Anda
+
+Copy code
+Salin kode
+
+Leave
+Keluar
+
+Save my stars ({n})
+Simpan bintang saya ({n})
+
+Save my stars
+Simpan bintang saya
+
+Puts your own stars in the files. Your friend's stay here
+Menaruh bintang Anda sendiri di berkas. Bintang teman Anda tetap di sini
+
+Both picked
+Dipilih berdua
+
+Only photos that you both gave enough stars
+Hanya foto yang sama-sama Anda beri cukup bintang
+
+Arrow keys move   1–5 stars   0 clears   Space full size
+Tombol panah menggeser   1–5 bintang   0 menghapus   Spasi ukuran penuh
+
+Nothing yet that you both gave {n} stars or more
+Belum ada yang sama-sama Anda beri {n} bintang atau lebih
+
+Nothing yet that you both gave {n} stars
+Belum ada yang sama-sama Anda beri {n} bintang
+
+The photos appear here when your friend lets you in
+Foto muncul di sini saat teman Anda mengizinkan Anda masuk
+
+No preview
+Tidak ada pratinjau
+
+You
+Anda
+
+Chat
+Obrolan
+
+Say something
+Katakan sesuatu
+
+Send
+Kirim
+
+Only the two of you can read this.
+Hanya kalian berdua yang bisa membaca ini.
+
+You can chat once your friend is here.
+Anda bisa mengobrol setelah teman Anda ada di sini.
+
+Your friend's connection broke. Waiting for them to come back…
+Koneksi teman Anda terputus. Menunggu mereka kembali…
+
+{name}'s connection broke. Waiting for them to come back…
+Koneksi {name} terputus. Menunggu mereka kembali…
+
+Someone else is in this room. If that was you a moment ago, this can take a minute or two…
+Orang lain ada di ruangan ini. Jika itu Anda beberapa saat lalu, ini bisa memakan satu atau dua menit…
+
+Nobody has answered yet. Is the code right, and is the room still open?
+Belum ada yang menjawab. Apakah kodenya benar, dan apakah ruangannya masih terbuka?
+
+Something went wrong in this room. Please start a new one
+Terjadi kesalahan di ruangan ini. Silakan buat yang baru
+
+That isn't a room code
+Itu bukan kode ruangan
+
+The connection broke. Trying again…
+Koneksi terputus. Mencoba lagi…
+
+The connection broke and didn't come back
+Koneksi terputus dan tidak kembali
+
+Someone else is in this room already
+Orang lain sudah ada di ruangan ini
+
+Your friend closed the room
+Teman Anda menutup ruangan
+
+{name} closed the room
+{name} menutup ruangan
+
+Now at {name}: {tags}
+Sekarang di {name}: {tags}
+
+A menu is open
+Sebuah menu terbuka
+
+Download a copy
+Unduh salinan
+
+The desktop app opens {n} files in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.
+Aplikasi desktop membuka {n} berkas di PhotoCraft, Photoshop, dan aplikasi Craft dan Adobe lain yang Anda punya.
+
+Get the free desktop app
+Dapatkan aplikasi desktop gratis
+
+The street map is only in the desktop app
+Peta jalan hanya ada di aplikasi desktop
