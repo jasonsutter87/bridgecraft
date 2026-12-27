@@ -145,6 +145,9 @@ fn each_photo_is_looked_at_once_until_it_changes() {
     b.act(Act::Refresh);
     settle(&mut b);
     looked(&mut b, 4);
+    // The numbers of all four before the stars, and after.
+    let saved = || all_below(&home.join("config/photo-search/photos")).iter().map(|f| f.1.len() / 800).sum::<usize>();
+    until(&mut b, "saved, also while it stays open", |_| saved() == 8);
     drop(b);
     let (asked, source) = source(99, SEES);
     let mut b = start(&s, &d, &home, source);
