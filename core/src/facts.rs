@@ -64,7 +64,7 @@ pub fn read_without_place(path: &Path) -> Facts { Facts { spot: None, ..read_and
 
 /// Which way up a RAW photo was taken, 1 to 8. None if there is no telling.
 pub(crate) fn orientation(raw: &Path) -> Option<u16> {
-    let e = tiff(BufReader::new(files::open(raw).ok()?))?;
+    let Some(e) = tiff(BufReader::new(files::open(raw).ok()?)) else { return crate::embedded::way_up(raw).map(u16::from).filter(|o| (1..=8).contains(o)) };
     Some(number(&e, Tag::Orientation).map(|o| o as u16).filter(|o| (1..=8).contains(o)).unwrap_or(1))
 }
 

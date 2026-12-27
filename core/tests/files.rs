@@ -398,3 +398,31 @@ fn where_a_picture_was_taken() {
     meta::write(&d.join("a.jpg"), &rate(3)).unwrap();
     assert!(is(facts::read(&d.join("a.jpg")).spot, -12.51, -45.25));
 }
+
+/// Up to version 0.2.0 these weren't known as RAW photos.
+#[test]
+fn tags_of_the_newer_raw_formats_stay_where_they_were() {
+    let d = scratch();
+    for ext in ["3fr", "crw", "dcr", "erf", "fff", "gpr", "iiq", "kdc", "mef", "mos", "mrw", "nrw", "raw", "sr2", "srf", "x3f"] {
+        let p = d.join(format!("a.{ext}"));
+        fs::write(&p, "not really one").unwrap();
+        let e = entry::load(&p).unwrap();
+        assert_eq!((e.kind, e.type_name), (entry::Kind::Raw, format!("{} RAW photo", ext.to_uppercase())));
+        assert_eq!(meta::sidecar(&p), d.join(format!("a.{ext}.xmp")));
+        meta::edit(&p, &[meta::Edit::Rating(4)]).unwrap();
+        assert_eq!((meta::read(&p).unwrap().rating, fs::read(&p).unwrap()), (4, b"not really one".to_vec()));
+    }
+    // Those known before share one with other apps.
+    for ext in ["dng", "cr2", "cr3", "arw", "nef", "raf", "rw2", "rwl", "pef", "orf", "srw"] { assert_eq!(meta::sidecar(&d.join(format!("a.{ext}"))), d.join("a.xmp")) }
+}
+
+#[test]
+fn a_ppm_is_an_ordinary_picture() {
+    let d = scratch();
+    let p = d.join("a.ppm");
+    fs::write(&p, [&b"P6 4 2 255\n"[..], &[200, 10, 10].repeat(8)].concat()).unwrap();
+    let e = entry::load(&p).unwrap();
+    assert_eq!((e.kind, &*e.type_name), (entry::Kind::Image, "PPM image"));
+    let bridgecraft_core::pictures::Ours::Done(Some(i)) = bridgecraft_core::pictures::decode_ourselves(&p, 100) else { panic!("not shown") };
+    assert_eq!(i.get_pixel(0, 0).0, [200, 10, 10, 255]);
+}

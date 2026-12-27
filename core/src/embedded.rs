@@ -34,6 +34,9 @@ pub fn preview(path: &Path, side: u32) -> Option<Opened> {
 /// The largest picture inside, for when nothing makes a larger one.
 pub fn largest(path: &Path) -> Option<Opened> { shown(path, |all| all.into_iter().max_by_key(Found::pixels)) }
 
+/// Which way up it was taken, as EXIF says it.
+pub fn way_up(path: &Path) -> Option<u8> { pictures(&mut BufReader::new(files::open(path).ok()?))?.1 }
+
 /// How large the largest picture inside is, as the camera saved it.
 pub fn largest_size(path: &Path) -> Option<[u32; 2]> {
     pictures(&mut BufReader::new(files::open(path).ok()?))?.0.iter().max_by_key(|f| f.pixels()).map(|f| f.size)

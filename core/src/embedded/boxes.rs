@@ -224,6 +224,12 @@ mod tests {
         assert_eq!(shown(&cr3(&one), 600), Some((500, 750)));
         assert_eq!(shown(&cr3(&[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9]), 600), None);
         survives(&b);
+        // It can be turned, which is noted beside it.
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("a.cr3");
+        std::fs::write(&p, &b).unwrap();
+        crate::meta::turn::turn(&p, true).unwrap();
+        assert_eq!((crate::meta::turn::beside(&p), std::fs::read(&p).unwrap() == b), (1, true));
     }
 
     #[test]

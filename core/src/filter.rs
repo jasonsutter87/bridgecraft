@@ -101,6 +101,7 @@ impl Filter {
             match f {
                 Facet::Rating => n.sort_by_key(|(v, _)| std::cmp::Reverse(v.parse::<i8>().unwrap_or(0))),
                 Facet::Created | Facet::Modified => n.reverse(),
+                Facet::Type => n.sort_by(|a, b| (a.0 != ALL_RAW).cmp(&(b.0 != ALL_RAW)).then_with(|| natural(&a.0, &b.0))),
                 _ => n.sort_by(|a, b| natural(&a.0, &b.0)),
             }
             (f, n)
@@ -111,6 +112,18 @@ impl Filter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn all_raw_photos_can_be_picked_at_once() {
+        let d = tempfile::tempdir().unwrap();
+        let all: Vec<Entry> = ["a.jpg", "b.cr3", "c.NEF", "d.crw", "e.txt"].map(|n| { let p = d.path().join(n); std::fs::write(&p, b"x").unwrap(); crate::entry::load(&p).unwrap() }).into();
+        let mut f = Filter::default();
+        let types = f.count(&all, &HashMap::new(), &HashMap::new()).remove(&Facet::Type).unwrap();
+        assert!(types[0] == (ALL_RAW.into(), 3) && types.contains(&("CR3 RAW photo".into(), 1)) && types.len() == 6, "{types:?}");
+        let mut left = |v: &str| { f.toggle(Facet::Type, v); all.iter().filter(|e| f.allows(e, &Tags::default(), &Facts::default())).map(|e| e.name.clone()).collect::<Vec<_>>() };
+        assert_eq!(left(ALL_RAW), ["b.cr3", "c.NEF", "d.crw"]);
+        assert_eq!(left("TXT file").len() + left("Text file").len(), 3 + 4);
+    }
     #[test]
     fn a_file_with_endless_keywords_does_not_hold_up_the_filter() {
         let d = tempfile::tempdir().unwrap();
