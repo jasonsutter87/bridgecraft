@@ -39,6 +39,13 @@ impl TimelineView {
     pub fn leave(&mut self) { *self = TimelineView::default() }
 }
 
+/// Where to scroll to so that the row at `top` shows, with its day's heading above it if both fit.
+fn shown_at(offset: f32, top: f32, high: f32, room: f32) -> f32 {
+    let (first, last) = (top + high + GAP - room, top - HEADING);
+    // Only as far as needed, so that stepping along a row moves nothing.
+    if first > last { top - (room - high) / 2.0 } else { offset.clamp(first, last) }
+}
+
 impl Bridge {
     /// The one way to another view: the timeline has an order of its own.
     pub fn set_view(&mut self, v: View) {
@@ -84,17 +91,9 @@ impl Bridge {
         let all = self.timeline.rows.high;
         let most = (all - area.height()).max(0.0);
         let mut to = None;
-        if anew && self.timeline.offset > 0.0 {
-            // Looking a file up takes a while in a large folder, but this is only after a change.
-            let kept = self.timeline.top.as_ref().and_then(|(p, above)| Some((self.files.shown.iter().position(|&i| self.files.entries[i].path == *p)?, *above)));
-            to = kept.and_then(|(i, above)| Some(self.timeline.rows.all[self.timeline.rows.of(i)?].top + above));
-        }
+        if anew && self.timeline.offset > 0.0 { to = self.top_again() }
         if std::mem::take(&mut self.look.reveal) {
-            if let Some(r) = self.timeline.rows.of(self.files.cursor).map(|r| &self.timeline.rows.all[r]) {
-                let (first, last) = (r.top + r.high + GAP - area.height(), r.top - HEADING);
-                // Only as far as needed, so that stepping along a row moves nothing.
-                to = Some(if first > last { r.top - (area.height() - r.high) / 2.0 } else { self.timeline.offset.clamp(first, last) });
-            }
+            if let Some(r) = self.timeline.rows.of(self.files.cursor).map(|r| &self.timeline.rows.all[r]) { to = Some(shown_at(self.timeline.offset, r.top, r.high, area.height())) }
         }
         if let Some(y) = self.scrubber(ui, Rect::from_min_max(pos2(area.max.x - STRIP, area.min.y), area.max), most) { to = Some(y) }
 
@@ -103,16 +102,33 @@ impl Bridge {
         let mut left = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(area.min, vec2(wide, area.height()))));
         let out = scroll.show_viewport(&mut left, |ui, sight| {
             ui.set_min_size(vec2(wide, all));
-            let corner = ui.max_rect().min;
-            for n in self.timeline.rows.between(sight.min.y, sight.max.y) {
-                let row = self.timeline.rows.all[n].clone();
-                let y = corner.y + row.top;
-                if row.is_heading() { self.day_heading(ui, Rect::from_min_size(pos2(corner.x, y), vec2(wide, row.high)), row.files, acts); continue }
-                for (i, (x, w)) in row.files.zip(row.spans) { self.timeline_item(ui, i, Rect::from_min_size(pos2(corner.x + x, y), vec2(w, row.high)), acts) }
-            }
+            self.timeline_rows(ui, wide, sight, acts)
         });
         ui.advance_cursor_after_rect(area);
-        let y = out.state.clamped_offset().y;
+        self.remember_top(out.state.clamped_offset().y);
+    }
+
+    /// Where to scroll so that the file that was at the top is there again.
+    fn top_again(&self) -> Option<f32> {
+        let (p, above) = self.timeline.top.as_ref()?;
+        // Looking a file up takes a while in a large folder, but this is only after a change.
+        let i = self.files.position(p)?;
+        Some(self.timeline.rows.all[self.timeline.rows.of(i)?].top + above)
+    }
+
+    /// The headings and pictures that are in sight.
+    fn timeline_rows(&mut self, ui: &mut Ui, wide: f32, sight: Rect, acts: &mut Vec<Act>) {
+        let corner = ui.max_rect().min;
+        for n in self.timeline.rows.between(sight.min.y, sight.max.y) {
+            let row = self.timeline.rows.all[n].clone();
+            let y = corner.y + row.top;
+            if row.is_heading() { self.day_heading(ui, Rect::from_min_size(pos2(corner.x, y), vec2(wide, row.high)), row.files, acts); continue }
+            for (i, (x, w)) in row.files.zip(row.spans) { self.timeline_item(ui, i, Rect::from_min_size(pos2(corner.x + x, y), vec2(w, row.high)), acts) }
+        }
+    }
+
+    /// Where it is scrolled to now, and which file that puts at the top.
+    fn remember_top(&mut self, y: f32) {
         self.timeline.offset = y;
         let first = self.timeline.rows.all[self.timeline.rows.between(y, f32::MAX)].iter().find(|r| !r.is_heading());
         self.timeline.top = first.and_then(|r| Some((self.files.at(r.files.start)?.path.clone(), y - r.top)));
@@ -213,5 +229,20 @@ impl Bridge {
     /// Why the timeline is empty, if it is because nothing here belongs on it.
     pub fn nothing_for_timeline(&self) -> Option<String> {
         (self.files.by_time && self.files.left_out > 0).then(|| tn("No photos or videos here. {n} item in the other views", "No photos or videos here. {n} items in the other views", self.files.left_out))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_row_is_brought_into_sight_and_no_further() {
+        // In sight already, below, and above.
+        assert_eq!(shown_at(200.0, 300.0, 100.0, 500.0), 200.0);
+        assert_eq!(shown_at(0.0, 900.0, 100.0, 500.0), 504.0);
+        assert_eq!(shown_at(800.0, 300.0, 100.0, 500.0), 256.0);
+        // No room for the row and its heading: the row is in the middle.
+        assert_eq!(shown_at(0.0, 300.0, 100.0, 120.0), 290.0);
     }
 }
