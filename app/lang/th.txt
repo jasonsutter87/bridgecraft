@@ -2748,3 +2748,9 @@ the download was damaged. Try again
 
 there isn't enough room. It needs {size}
 พื้นที่ไม่พอ ต้องใช้ {size}
+
+Find similar photos
+ค้นหาภาพที่คล้ายกัน
+
+Similar to {name}
+คล้ายกับ {name}

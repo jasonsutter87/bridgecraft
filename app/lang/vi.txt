@@ -2748,3 +2748,9 @@ phần tải về bị hỏng. Hãy thử lại
 
 there isn't enough room. It needs {size}
 không đủ chỗ trống. Cần {size}
+
+Find similar photos
+Tìm ảnh tương tự
+
+Similar to {name}
+Tương tự {name}

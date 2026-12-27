@@ -2748,3 +2748,9 @@ le téléchargement était endommagé. Réessayez
 
 there isn't enough room. It needs {size}
 il n'y a pas assez de place. Il faut {size}
+
+Find similar photos
+Chercher des photos semblables
+
+Similar to {name}
+Semblables à {name}

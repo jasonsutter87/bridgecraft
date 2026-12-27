@@ -2748,3 +2748,9 @@ la descarga estaba dañada. Inténtelo de nuevo
 
 there isn't enough room. It needs {size}
 no hay espacio suficiente. Necesita {size}
+
+Find similar photos
+Buscar fotos parecidas
+
+Similar to {name}
+Parecidas a {name}

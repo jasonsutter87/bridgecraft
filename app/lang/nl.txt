@@ -2748,3 +2748,9 @@ de download was beschadigd. Probeer het opnieuw
 
 there isn't enough room. It needs {size}
 er is niet genoeg ruimte. Er is {size} nodig
+
+Find similar photos
+Vergelijkbare foto's zoeken
+
+Similar to {name}
+Lijkt op {name}

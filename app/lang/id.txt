@@ -2748,3 +2748,9 @@ unduhan rusak. Coba lagi
 
 there isn't enough room. It needs {size}
 ruang tidak cukup. Perlu {size}
+
+Find similar photos
+Cari foto serupa
+
+Similar to {name}
+Serupa dengan {name}

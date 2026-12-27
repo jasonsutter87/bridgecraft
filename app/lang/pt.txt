@@ -2748,3 +2748,9 @@ o download estava danificado. Tente de novo
 
 there isn't enough room. It needs {size}
 não há espaço suficiente. São necessários {size}
+
+Find similar photos
+Procurar fotos parecidas
+
+Similar to {name}
+Parecidas com {name}

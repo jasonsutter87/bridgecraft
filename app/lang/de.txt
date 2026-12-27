@@ -2748,3 +2748,9 @@ der Download war beschädigt. Versuchen Sie es noch einmal
 
 there isn't enough room. It needs {size}
 es ist nicht genug Platz. Es braucht {size}
+
+Find similar photos
+Ähnliche Fotos suchen
+
+Similar to {name}
+Ähnlich wie {name}

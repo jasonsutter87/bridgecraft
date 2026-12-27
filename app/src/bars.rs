@@ -121,7 +121,7 @@ impl Bridge {
     fn tools_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.row_named(ui, acts, Command::Rename, t("Batch rename…"));
         for c in [Command::Duplicates, Command::Sharing, Command::Colors] { self.row(ui, acts, c) }
-        if !crate::WEB { self.row(ui, acts, Command::Sight) }
+        if !crate::WEB { for c in [Command::Sight, Command::Similar] { self.row(ui, acts, c) } }
         self.row(ui, acts, Command::Droplet);
         self.row(ui, acts, Command::ClearKept);
         ui.separator();
@@ -290,7 +290,8 @@ impl Bridge {
     fn find_box(&mut self, ui: &mut Ui) {
         let wide = (ui.available_width() * 0.3).clamp(90.0, 210.0);
         let by_look = self.sight.on;
-        let (text, hint) = if by_look { (&mut self.sight.words, t("What's in the photo?")) } else { (&mut self.files.filter.text, t("Find in this view")) };
+        let hint = if by_look { self.sight.hint() } else { t("Find in this view").into() };
+        let text = if by_look { &mut self.sight.words } else { &mut self.files.filter.text };
         let find = ui.add(egui::TextEdit::singleline(text).hint_text(hint).desired_width(wide));
         // This row goes from right to left.
         self.sight_button(ui);

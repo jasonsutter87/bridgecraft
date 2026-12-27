@@ -2749,3 +2749,9 @@ the download was damaged. Try again
 
 there isn't enough room. It needs {size}
 공간이 부족합니다. {size}가 필요합니다
+
+Find similar photos
+비슷한 사진 찾기
+
+Similar to {name}
+{name}와 비슷한 사진
