@@ -2,10 +2,12 @@
 //! same frame. A slow one, such as on a drive that doesn't answer, leaves the window free.
 use crate::app::Bridge;
 use crate::draw::Icon;
-use crate::text::{place_name, short};
+use crate::lang::t;
+use crate::tr;
+use crate::text::{computer_name, drive_label, place_name, short};
 use bridgecraft_core::{arranged, background, deep, disk};
 use bridgecraft_core::clock::Instant;
-use bridgecraft_core::drives::{self, Drives, COMPUTER};
+use bridgecraft_core::drives::{self, Drives};
 use bridgecraft_core::entry::{self, Entry, Kind};
 use bridgecraft_core::library::{Place, Source};
 use bridgecraft_core::rename::CutOff;
@@ -120,7 +122,7 @@ pub fn away<T: Send + 'static>(ctx: &egui::Context, work: impl FnOnce() -> T + S
 }
 
 fn not_ready(source: &Arc<dyn drives::Source>, root: &Path) -> bool { source.about(root).is_none() }
-fn not_ready_text(name: &str) -> String { format!("{name} isn't ready. Put in its disc or card, or connect it, and try again") }
+fn not_ready_text(name: &str) -> String { tr!("{name} isn't ready. Put in its disc or card, or connect it, and try again", name) }
 
 impl Bridge {
     pub fn at_computer(&self) -> bool { self.history.place == Place::Computer }
@@ -130,12 +132,12 @@ impl Bridge {
         match place {
             Place::Folder(p) => match self.sidebar.drives.get(p) {
                 // What the drive's volume is called isn't for assistants.
-                Some(d) if self.remote.is_posing() => d.plain_label(),
-                Some(d) => d.label(),
+                Some(d) if self.remote.is_posing() => drive_label(d.plain_label()),
+                Some(d) => drive_label(d.label()),
                 None => crate::text::file_name(p),
             },
             Place::Collection(n) => n.clone(),
-            Place::Computer => COMPUTER.into(),
+            Place::Computer => computer_name().into(),
         }
     }
 
@@ -144,7 +146,7 @@ impl Bridge {
         let place = match &source { Source::Folder(p) | Source::Deep(p) => Some(p.clone()), Source::Files(_) => None };
         let root = place.as_ref().and_then(|p| self.sidebar.drives.root_of(p));
         // This text can stay, also while a picture is taken for an assistant.
-        let name = root.as_ref().and_then(|r| self.sidebar.drives.get(r)).map_or(String::new(), |d| d.plain_label());
+        let name = root.as_ref().and_then(|r| self.sidebar.drives.get(r)).map_or(String::new(), |d| drive_label(d.plain_label()));
         let config = self.config.clone();
         let walk = matches!(source, Source::Deep(_)).then(|| Walk { stop: Arc::default(), so_far: Arc::default(), stopped: false });
         let tell = walk.as_ref().map(|w| (w.stop.clone(), w.so_far.clone()));
@@ -157,7 +159,7 @@ impl Bridge {
                 _ => what.open(with_hidden, &config),
             };
             if let (Source::Folder(p), Ok(_)) = (&what, &all) { bridgecraft_core::fsutil::sweep(p) }
-            all.map(|(files, cut_off)| (files, cut_off, order)).map_err(|e| if root.as_ref().is_some_and(away) { not_ready_text(&name) } else { format!("Can't open {}: {e}", short(&place.unwrap_or_default().to_string_lossy())) })
+            all.map(|(files, cut_off)| (files, cut_off, order)).map_err(|e| if root.as_ref().is_some_and(away) { not_ready_text(&name) } else { tr!("Can't open {name}: {why}", name = short(&place.unwrap_or_default().to_string_lossy()), why = e) })
         });
         Opening { source, with_hidden, since: Instant::now(), answer, walk }
     }
@@ -190,7 +192,7 @@ impl Bridge {
         let answer = match background::wait(&o.answer, wait) {
             Ok(a) => a,
             Err(RecvTimeoutError::Timeout) => { self.show_so_far(); return self.ctx.request_repaint_after(AGAIN) }
-            Err(RecvTimeoutError::Disconnected) => Err(format!("Can't open {}", place_name(&self.history.place))),
+            Err(RecvTimeoutError::Disconnected) => Err(tr!("Can't open {name}", name = place_name(&self.history.place))),
         };
         let Some(Opening { source, with_hidden, walk, .. }) = self.open.opening.take() else { return };
         let stopped = walk.is_some_and(|w| w.stopped);
@@ -201,7 +203,7 @@ impl Bridge {
         self.files.order = order;
         self.files.replace(files);
         // Watching would bring the rest after all.
-        if stopped { self.watcher.rest(); self.message = "Stopped. Refresh reads all folders".into() }
+        if stopped { self.watcher.rest(); self.message = t("Stopped. Refresh reads all folders").into() }
         else { self.watcher.watch(source, with_hidden, self.files.entries.clone()) }
         self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect());
         self.pick_dropped();
@@ -241,14 +243,14 @@ impl Bridge {
         const SLOW: Duration = Duration::from_secs(4);
         let Some(o) = &self.open.opening else { return self.open.trouble.clone() };
         let name = self.name_of(&self.history.place);
-        Some(if o.since.elapsed() < SLOW { format!("Opening {name}…") } else { format!("{name} isn't answering yet. You can go somewhere else meanwhile") })
+        Some(if o.since.elapsed() < SLOW { tr!("Opening {name}…", name) } else { tr!("{name} isn't answering yet. You can go somewhere else meanwhile", name) })
     }
 
     /// Lists the drives as they are known now.
-    fn show_drives(&mut self) {
+    pub fn show_drives(&mut self) {
         self.sidebar.shown_drives = self.sidebar.drives.version();
         self.watcher.rest();
-        self.files.replace(self.sidebar.drives.list().iter().map(|d| d.entry()).collect());
+        self.files.replace(self.sidebar.drives.list().iter().map(|d| { let mut e = d.entry(); e.name = drive_label(e.name); e }).collect());
         self.open.listed = Some(Place::Computer);
     }
     pub fn collect_drives(&mut self) { if self.at_computer() && self.sidebar.shown_drives != self.sidebar.drives.version() { self.show_drives() } }

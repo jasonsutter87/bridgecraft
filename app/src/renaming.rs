@@ -2,7 +2,9 @@
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
 use crate::cut_off::PuttingBack;
-use crate::text::{count, file_name};
+use crate::lang::{t, tn};
+use crate::tr;
+use crate::text::file_name;
 use crate::theme::color;
 use crate::widgets::first_few;
 use bridgecraft_core::arranged::{self, Left};
@@ -17,7 +19,7 @@ pub struct RenameBox { pub pattern: String, pub start: usize, preview: Option<Pr
 impl Default for RenameBox { fn default() -> Self { RenameBox { pattern: "{name}_{n:3}".into(), start: 1, preview: None } } }
 
 /// What the buttons put at the end of the new name.
-pub const PIECES: [(&str, &str); 2] = [("Add number", "{n:3}"), ("Add current name", "{name}")];
+pub fn pieces() -> [(&'static str, &'static str); 2] { [(t("Add number"), "{n:3}"), (t("Add current name"), "{name}")] }
 
 /// The plan on screen, and what it was made from.
 struct Preview { files: Vec<PathBuf>, pattern: String, start: usize, version: u64, plan: Plan }
@@ -78,13 +80,13 @@ impl Bridge {
         if let Some(k) = &self.thumbs.kept { k.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>()) }
         let lost = arranged::follow(&steps).err();
         self.files.selected = steps.iter().map(|s| s.to.clone()).collect();
-        self.message = format!("{} {}", if undoing { "Restored" } else { "Renamed" }, count(steps.len(), "file"));
+        self.message = if undoing { tn("Restored {n} file", "Restored {n} files", steps.len()) } else { tn("Renamed {n} file", "Renamed {n} files", steps.len()) };
         // A rename has no places to give back: it stays in its folder, and the order follows it.
         self.taking_back.remember(if undoing { vec![] } else { rename::undo(&steps) }, vec![]);
         self.change_library(move |l| l.follow(&steps));
         self.forms.dialog = Dialog::None;
         self.load();
-        if let Some(e) = lost { self.message += &format!(". Your own order couldn't be saved: {e}") }
+        if let Some(e) = lost { self.message += &format!(". {}", tr!("Your own order couldn't be saved: {why}", why = e)) }
     }
 
     /// Takes back the last rename or move.
@@ -93,18 +95,18 @@ impl Bridge {
     }
 
     pub fn rename_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        ui.horizontal(|ui| { ui.label("New name"); ui.text_edit_singleline(&mut self.forms.rename.pattern); });
-        ui.horizontal(|ui| { ui.label("Start at"); ui.add(egui::DragValue::new(&mut self.forms.rename.start).range(0..=999_999)); });
-        ui.horizontal(|ui| for (what, code) in PIECES { if ui.button(what).clicked() { self.forms.rename.pattern.push_str(code) } });
-        ui.weak("{name} is the current name, {n} counts up, {n:3} counts 001, 002…");
+        ui.horizontal(|ui| { ui.label(t("New name")); ui.text_edit_singleline(&mut self.forms.rename.pattern); });
+        ui.horizontal(|ui| { ui.label(t("Start at")); ui.add(egui::DragValue::new(&mut self.forms.rename.start).range(0..=999_999)); });
+        ui.horizontal(|ui| for (what, code) in pieces() { if ui.button(what).clicked() { self.forms.rename.pattern.push_str(code) } });
+        ui.weak(t("{name} is the current name, {n} counts up, {n:3} counts 001, 002…"));
         ui.separator();
         match self.shown_plan() {
             Err(e) => { ui.colored_label(color::REJECTED, e); }
-            Ok(s) if s.is_empty() => { ui.weak("Select some files first."); }
+            Ok(s) if s.is_empty() => { ui.weak(t("Select some files first.")); }
             Ok(s) => {
-                first_few(ui, s.iter().map(|x| format!("{}  to  {}", file_name(&x.from), file_name(&x.to)).into()));
+                first_few(ui, s.iter().map(|x| tr!("{from}  to  {to}", from = file_name(&x.from), to = file_name(&x.to)).into()));
                 ui.add_space(6.0);
-                if ui.button(format!("Rename {}", count(s.len(), "file"))).clicked() { acts.push(Act::Rename) }
+                if ui.button(tn("Rename {n} file", "Rename {n} files", s.len())).clicked() { acts.push(Act::Rename) }
             }
         }
     }

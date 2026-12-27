@@ -1,5 +1,6 @@
 //! What the window knows, and how it takes in what happens in the background.
 use crate::lang;
+use crate::tr;
 use crate::tray::Tray;
 use crate::act::Act;
 use crate::fetch::{Fetching, Plan};
@@ -218,7 +219,7 @@ impl Bridge {
 
     /// Takes in the saved library, if it is there within `wait`.
     pub fn collect_library(&mut self, wait: Duration) {
-        if let Err(e) = self.library.collect(wait) { self.message = format!("Couldn't save favorites and collections yet: {e}") }
+        if let Err(e) = self.library.collect(wait) { self.message = tr!("Couldn't save favorites and collections yet: {why}", why = e) }
     }
 
     /// Takes in tags that finished reading or saving in the background.
@@ -228,15 +229,15 @@ impl Bridge {
             if d.did != Did::Read { self.tagger.pending = self.tagger.pending.saturating_sub(1) }
             match d.result {
                 Ok(_) if d.did == Did::Arranged => {}
-                Err(e) if d.did == Did::Arranged => self.message = format!("Your order is only here until you leave this folder. It couldn't be saved: {e}"),
+                Err(e) if d.did == Did::Arranged => self.message = tr!("Your order is only here until you leave this folder. It couldn't be saved: {why}", why = e),
                 Ok(t) => {
                     if let Some((before, after)) = d.stamps { self.watcher.tagged(d.path.clone(), before, after) }
                     // For a RAW photo, what is asked for beside it says so below, whoever wrote that.
                     if d.did == Did::Turned && !bridgecraft_core::entry::is_raw(&bridgecraft_core::entry::ext_of(&d.path)) { self.thumbs.refresh(&d.path) }
                     changed |= self.files.take_tags(d.path, d.ticket, t);
                 }
-                Err(e) if d.did == Did::Turned => self.message = format!("Couldn't rotate {}: {e}", fsutil::name_of(&d.path)),
-                Err(e) if d.did == Did::Tagged => self.message = format!("Couldn't tag {}: {e}", fsutil::name_of(&d.path)),
+                Err(e) if d.did == Did::Turned => self.message = tr!("Couldn't rotate {name}: {why}", name = fsutil::name_of(&d.path), why = e),
+                Err(e) if d.did == Did::Tagged => self.message = tr!("Couldn't tag {name}: {why}", name = fsutil::name_of(&d.path), why = e),
                 Err(e) => self.files.take_problem(d.path, d.ticket, e),
             }
         }
@@ -286,7 +287,7 @@ impl Bridge {
         self.look.hidden_files = on;
         self.sidebar.replant();
         self.load();
-        if let Err(e) = fsutil::remember(&hidden_files(&self.config), on) { self.message = format!("This won't be remembered: {e}") }
+        if let Err(e) = fsutil::remember(&hidden_files(&self.config), on) { self.message = tr!("This won't be remembered: {why}", why = e) }
     }
 
     /// Shows the place that history now points at.

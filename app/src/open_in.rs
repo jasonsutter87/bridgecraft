@@ -3,7 +3,8 @@ use crate::act::Act;
 use crate::app::{Bridge, Dialog};
 use crate::collections::set_listed;
 use crate::fetch::Plan;
-use crate::text::count;
+use crate::lang::{fill, tn};
+use crate::tr;
 use bridgecraft_core::entry::Kind;
 use bridgecraft_core::handoff;
 use bridgecraft_core::library::Place;
@@ -45,10 +46,10 @@ impl Bridge {
     }
 
     fn hand_over(&mut self, files: &[PathBuf], app: Option<&handoff::App>) {
-        let n = count(files.len(), "file");
+        let n = files.len();
         self.message = match app {
-            None => handoff::open_default(files).map_or_else(|e| e, |_| format!("Opened {n}")),
-            Some(a) => handoff::open(a, files).map_or_else(|e| e, |_| format!("Sent {n} to {}", a.name)),
+            None => handoff::open_default(files).map_or_else(|e| e, |_| tn("Opened {n} file", "Opened {n} files", n)),
+            Some(a) => handoff::open(a, files).map_or_else(|e| e, |_| fill(&tn("Sent {n} file to {app}", "Sent {n} files to {app}", n), &[("app", &a.name)])),
         };
     }
 
@@ -72,7 +73,7 @@ impl Bridge {
 
     fn switch_app(&mut self, app: handoff::App) {
         let had = self.library.droplets.contains(&app.path);
-        self.message = if had { format!("{} is no longer in \"Open in\"", app.name) } else { format!("Added {0}. Select photos, then \"Open in\" and {0} gives them to it", app.name) };
+        self.message = if had { tr!("{name} is no longer in \"Open in\"", name = app.name) } else { tr!("Added {name}. Select photos, then \"Open in\" and {name} gives them to it", name = app.name) };
         self.change_library(move |l| set_listed(&mut l.droplets, &app.path, !had));
     }
 }

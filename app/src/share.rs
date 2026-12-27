@@ -2,8 +2,10 @@
 //! that don't. The originals are only read.
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
+use crate::lang::{fill, t, tn};
+use crate::tr;
 use crate::opening::away;
-use crate::text::{count, file_name};
+use crate::text::file_name;
 use crate::theme::color;
 use crate::widgets::first_few;
 use bridgecraft_core::sharing::{self, Carries, Report};
@@ -49,7 +51,7 @@ impl Bridge {
 
     /// The window closed. What was being saved ends after the photo it is at.
     pub fn leave_sharing(&mut self) {
-        if self.sharing.work.as_ref().is_some_and(|w| w.saving) { self.message = format!("Stopped saving clean copies. Those already made are in “{FOLDER}”"); }
+        if self.sharing.work.as_ref().is_some_and(|w| w.saving) { self.message = tr!("Stopped saving clean copies. Those already made are in “{folder}”", folder = FOLDER); }
         self.sharing = Sharing::default();
     }
 
@@ -77,29 +79,30 @@ impl Bridge {
         match answer {
             Ok(Answer::Checked(all)) => self.sharing.checked = all,
             Ok(Answer::Saved(s)) => { self.sharing.saved = Some(s); self.load() }
-            Err(_) => self.sharing.problem = "BridgeCraft stopped halfway. Don't rely on copies it made just now".into(),
+            Err(_) => self.sharing.problem = t("BridgeCraft stopped halfway. Don't rely on copies it made just now").into(),
         }
     }
 
     pub fn sharing_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        let close = |ui: &mut Ui, acts: &mut Vec<Act>| if ui.button("Close").clicked() { acts.push(Act::Ask(Dialog::None)) };
+        let close = |ui: &mut Ui, acts: &mut Vec<Act>| if ui.button(t("Close")).clicked() { acts.push(Act::Ask(Dialog::None)) };
         let s = &self.sharing;
         if let Some(w) = &s.work {
             let n = w.count.load(SeqCst);
-            ui.label(format!("{} {} of {}", if w.saving { "Saving clean copies:" } else { "Looking into" }, n, count(w.total, "file")));
+            let words = if w.saving { tn("Saving clean copies: {done} of {n} file", "Saving clean copies: {done} of {n} files", w.total) } else { tn("Looking into {done} of {n} file", "Looking into {done} of {n} files", w.total) };
+            ui.label(fill(&words, &[("done", &n.to_string())]));
             ui.add(egui::ProgressBar::new(n as f32 / w.total.max(1) as f32));
-            if ui.button("Stop").clicked() { acts.push(Act::Ask(Dialog::None)) }
+            if ui.button(t("Stop")).clicked() { acts.push(Act::Ask(Dialog::None)) }
             return;
         }
         if !s.problem.is_empty() { ui.colored_label(color::REJECTED, &s.problem); return close(ui, acts) }
         if let Some(d) = &s.saved {
-            if !d.files.is_empty() { ui.label(format!("Saved {} in “{}”. Each was read again after saving{}.", if d.files.len() == 1 { "1 clean copy".into() } else { format!("{} clean copies", d.files.len()) }, file_name(&d.folder), if d.left.is_empty() { ", and nothing was left in it" } else { "" })); }
-            if !d.left.is_empty() { ui.colored_label(color::REJECTED, "These still tell something. Look before you share them:"); first_few(ui, d.left.iter().map(RichText::new)); }
-            if !d.problems.is_empty() { ui.colored_label(color::REJECTED, format!("No copy of {}:", count(d.problems.len(), "file"))); first_few(ui, d.problems.iter().map(RichText::new)); }
-            ui.weak("Your own photos are as they were. File names stay the same, so check that they tell nothing either.");
+            if !d.files.is_empty() { ui.label(saved_words(d)); }
+            if !d.left.is_empty() { ui.colored_label(color::REJECTED, t("These still tell something. Look before you share them:")); first_few(ui, d.left.iter().map(RichText::new)); }
+            if !d.problems.is_empty() { ui.colored_label(color::REJECTED, tn("No copy of {n} file:", "No copy of {n} files:", d.problems.len())); first_few(ui, d.problems.iter().map(RichText::new)); }
+            ui.weak(t("Your own photos are as they were. File names stay the same, so check that they tell nothing either."));
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                if !d.files.is_empty() && ui.button("Show the copies").clicked() { acts.push(Act::Ask(Dialog::None)); acts.push(Act::Go(bridgecraft_core::library::Place::Folder(d.folder.clone()))) }
+                if !d.files.is_empty() && ui.button(t("Show the copies")).clicked() { acts.push(Act::Ask(Dialog::None)); acts.push(Act::Go(bridgecraft_core::library::Place::Folder(d.folder.clone()))) }
                 close(ui, acts);
             });
             return;
@@ -110,7 +113,7 @@ impl Bridge {
         ui.add_space(6.0);
         let n = self.sharing.cleanable().len();
         ui.horizontal(|ui| {
-            if n > 0 && ui.button(if n == 1 { "Save a clean copy".into() } else { format!("Save {n} clean copies") }).on_hover_text(format!("In a folder “{FOLDER}” beside them")).clicked() { acts.push(Act::SaveClean) }
+            if n > 0 && ui.button(if n == 1 { t("Save a clean copy").into() } else { tn("Save {n} clean copies", "Save {n} clean copies", n) }).on_hover_text(tr!("In a folder “{folder}” beside them", folder = FOLDER)).clicked() { acts.push(Act::SaveClean) }
             close(ui, acts);
         });
     }
@@ -121,30 +124,61 @@ impl Bridge {
         let read: Vec<&Report> = all.iter().filter_map(|c| c.1.as_ref().ok()).collect();
         let carry = |c: Carries| read.iter().filter(|r| r.found.contains_key(&c)).count();
         if read.iter().any(|r| !r.found.is_empty()) {
-            ui.label(if all.len() == 1 { "Besides the picture, this file tells:".into() } else { format!("Besides the pictures, these {} files tell:", all.len()) });
+            ui.label(if all.len() == 1 { t("Besides the picture, this file tells:").into() } else { tn("Besides the pictures, these {n} files tell:", "Besides the pictures, these {n} files tell:", all.len()) });
             for c in sharing::ALL {
                 let n = carry(c);
                 if n == 0 { continue }
                 ui.horizontal(|ui| {
-                    ui.colored_label(if c <= Carries::Names { color::GOLD } else { color::TEXT }, c.name());
-                    if all.len() > 1 { ui.weak(format!("in {n} of {}", all.len())); }
+                    ui.colored_label(if c <= Carries::Names { color::GOLD } else { color::TEXT }, carries_name(c));
+                    if all.len() > 1 { ui.weak(tr!("in {n} of {all}", n, all = all.len())); }
                 });
                 let mut said: Vec<&str> = vec![];
                 for t in read.iter().filter_map(|r| r.found.get(&c)).flatten() { if !said.contains(&t.as_str()) { said.push(t) } }
                 // Where it was isn't written out: an assistant that may see the window needn't be allowed to know.
-                let line = if c == Carries::Place { String::new() } else { format!("{}{}", said.iter().take(SAID).copied().collect::<Vec<_>>().join(", "), if said.len() > SAID { format!(", and {} more", said.len() - SAID) } else { String::new() }) };
-                for t in [line.as_str(), c.why()] { if !t.is_empty() { ui.add(egui::Label::new(RichText::new(t).weak()).wrap()); } }
+                let first = said.iter().take(SAID).copied().collect::<Vec<_>>().join(", ");
+                let line = if c == Carries::Place { String::new() } else if said.len() <= SAID { first }
+                    else { fill(&tn("{list}, and {n} more", "{list}, and {n} more", said.len() - SAID), &[("list", &first)]) };
+                for text in [line.as_str(), carries_why(c)] { if !text.is_empty() { ui.add(egui::Label::new(RichText::new(text).weak()).wrap()); } }
             }
-        } else if !read.is_empty() { ui.label("BridgeCraft found nothing besides the picture."); }
+        } else if !read.is_empty() { ui.label(t("BridgeCraft found nothing besides the picture.")); }
         let named = |f: &dyn Fn(&Result<Report, String>) -> Option<String>| all.iter().filter_map(|(p, r)| f(r).map(|t| format!("{}{t}", file_name(p)))).collect::<Vec<_>>();
         let cant = named(&|r| r.as_ref().ok().filter(|r| !r.can_clean).map(|_| String::new()));
         if !cant.is_empty() {
-            ui.colored_label(color::REJECTED, format!("BridgeCraft can clean only JPEG and PNG so far. {} can carry more than it found, and gets no copy:", if cant.len() == 1 { "This one" } else { "Each of these" }));
+            ui.colored_label(color::REJECTED, if cant.len() == 1 { t("BridgeCraft can clean only JPEG and PNG so far. This one can carry more than it found, and gets no copy:") }
+                else { t("BridgeCraft can clean only JPEG and PNG so far. Each of these can carry more than it found, and gets no copy:") });
             first_few(ui, cant.iter().map(RichText::new));
         }
         let bad = named(&|r| r.as_ref().err().map(|e| format!(": {e}")));
-        if !bad.is_empty() { ui.colored_label(color::REJECTED, "Couldn't look into:"); first_few(ui, bad.iter().map(RichText::new)); }
-        ui.weak("BridgeCraft can't tell what the picture itself shows, such as a street sign or a face, or whether a message is hidden in its pixels.");
+        if !bad.is_empty() { ui.colored_label(color::REJECTED, t("Couldn't look into:")); first_few(ui, bad.iter().map(RichText::new)); }
+        ui.weak(t("BridgeCraft can't tell what the picture itself shows, such as a street sign or a face, or whether a message is hidden in its pixels."));
+    }
+}
+
+fn saved_words(d: &Saved) -> String {
+    let n = d.files.len();
+    let words = match (d.left.is_empty(), n == 1) {
+        (true, true) => t("Saved {n} clean copy in “{folder}”. Each was read again after saving, and nothing was left in it.").into(),
+        (true, false) => tn("Saved {n} clean copies in “{folder}”. Each was read again after saving, and nothing was left in it.", "Saved {n} clean copies in “{folder}”. Each was read again after saving, and nothing was left in it.", n),
+        (false, true) => t("Saved {n} clean copy in “{folder}”. Each was read again after saving.").into(),
+        (false, false) => tn("Saved {n} clean copies in “{folder}”. Each was read again after saving.", "Saved {n} clean copies in “{folder}”. Each was read again after saving.", n),
+    };
+    fill(&words, &[("n", &n.to_string()), ("folder", &file_name(&d.folder))])
+}
+
+fn carries_name(c: Carries) -> &'static str {
+    match c {
+        Carries::Place => t("Where it was taken"), Carries::Serial => t("Serial numbers"), Carries::Names => t("Names"), Carries::Preview => t("A small preview"),
+        Carries::Behind => t("Something behind the picture"), Carries::Date => t("Dates"), Carries::Camera => t("Camera and software"), Carries::Words => t("Title, keywords and rating"), Carries::Other => t("Other details"),
+    }
+}
+/// Why it matters, where the name alone doesn't say.
+fn carries_why(c: Carries) -> &'static str {
+    match c {
+        Carries::Serial => t("They tell that photos came from the same camera"),
+        Carries::Preview => t("It can show the picture as it was before it was cropped or changed"),
+        Carries::Behind => t("Such as the short film that some phones add"),
+        Carries::Other => t("BridgeCraft can't tell what all of it says"),
+        Carries::Place | Carries::Names | Carries::Date | Carries::Camera | Carries::Words => "",
     }
 }
 
@@ -155,7 +189,7 @@ fn save_all(files: &[PathBuf], folder: PathBuf, n: &AtomicUsize, stop: &AtomicBo
         if stop.load(SeqCst) { break }
         match sharing::save_clean(p, &done.folder) {
             Ok((to, left)) => {
-                if !left.is_empty() { done.left.push(format!("{}: {}", file_name(&to), left.keys().map(|c| c.name()).collect::<Vec<_>>().join(", "))) }
+                if !left.is_empty() { done.left.push(format!("{}: {}", file_name(&to), left.keys().map(|c| carries_name(*c)).collect::<Vec<_>>().join(", "))) }
                 done.files.push(to);
             }
             Err(e) => done.problems.push(format!("{}: {e}", file_name(p))),

@@ -1,6 +1,8 @@
 //! Saves favorites and collections away from the window. A large library takes a while
 //! to write, and another copy of BridgeCraft may be using it. A change that couldn't be
 //! saved is made again together with the next one, and a last time before the app closes.
+use crate::lang::t;
+use crate::tr;
 use bridgecraft_core::background::{self, Next, Worker};
 use bridgecraft_core::clock::Instant;
 use bridgecraft_core::library::{Library, PATIENCE};
@@ -29,10 +31,10 @@ impl SavedLibrary {
     pub fn load(ctx: &egui::Context, file: PathBuf) -> (SavedLibrary, String) {
         match Library::load(&file) {
             Ok(library) => {
-                let lost = if lost_some(&file) { "Some changes to favorites or collections couldn't be saved when BridgeCraft last closed" } else { "" };
+                let lost = if lost_some(&file) { t("Some changes to favorites or collections couldn't be saved when BridgeCraft last closed") } else { "" };
                 (SavedLibrary { library, saver: Some(Saver::new(ctx, file)) }, lost.into())
             }
-            Err(e) => (SavedLibrary { library: Library::default(), saver: None }, format!("Favorites and collections won't be saved: {e}")),
+            Err(e) => (SavedLibrary { library: Library::default(), saver: None }, tr!("Favorites and collections won't be saved: {why}", why = e)),
         }
     }
 

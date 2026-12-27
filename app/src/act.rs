@@ -185,14 +185,16 @@ impl Bridge {
             lang::set(&lang::ALL[0]);
             self.message = tr!("This computer has no font for {name}", name);
         }
+        // The names of the drives were listed in the language before.
+        if self.at_computer() { self.show_drives() }
     }
 
     fn let_assistants(&mut self, on: bool) {
-        if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") }
+        if let Err(e) = self.remote.turn(on) { self.message = tr!("Assistants can't use this window: {why}", why = e) }
     }
 
     fn share_locations(&mut self, l: Locations) {
-        if let Err(e) = self.remote.share_locations(l) { self.message = format!("Couldn't change what assistants see: {e}") }
+        if let Err(e) = self.remote.share_locations(l) { self.message = tr!("Couldn't change what assistants see: {why}", why = e) }
     }
 
     /// The answer to the question about the street map, which closes it.
@@ -203,7 +205,7 @@ impl Bridge {
 
     fn clear_kept(&mut self) {
         let Some(k) = &self.thumbs.kept else { return };
-        self.message = format!("{} of saved thumbnails cleared. Photos you look at are saved again", size_text(k.clear()))
+        self.message = tr!("{size} of saved thumbnails cleared. Photos you look at are saved again", size = size_text(k.clear()))
     }
 
     pub fn can_review(&self) -> bool { self.files.current().is_some_and(|e| can_show(e.kind)) }

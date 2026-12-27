@@ -1,10 +1,12 @@
 //! Moving things to the trash, and what of ours has to forget them.
 use crate::app::{Bridge, Dialog};
+use crate::lang::{fill, tn};
+use crate::tr;
 use crate::opening::away;
-use crate::text::count;
+use crate::text::trash_name;
 use bridgecraft_core::{arranged, disk as fs};
 use bridgecraft_core::library::Place;
-use bridgecraft_core::{background, deep, discard, fsutil};
+use bridgecraft_core::{background, deep, fsutil};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
@@ -19,8 +21,8 @@ impl Bridge {
         // Some of them can have gone even if others couldn't.
         let gone: Vec<PathBuf> = going.iter().filter(|p| !fsutil::is_taken(p)).cloned().collect();
         let order = self.forget(&gone).err();
-        self.message = done.map_or_else(|e| format!("Couldn't move {e}"), |_| format!("Moved {} to the {}", count(going.len(), "item"), discard::NAME));
-        if let Some(e) = order { self.message += &format!(". Your own order couldn't be saved: {e}") }
+        self.message = done.map_or_else(|e| tr!("Couldn't move {why}", why = e), |_| fill(&tn("Moved {n} item to the {trash}", "Moved {n} items to the {trash}", going.len()), &[("trash", trash_name())]));
+        if let Some(e) = order { self.message += &format!(". {}", tr!("Your own order couldn't be saved: {why}", why = e)) }
         self.load();
         // While reviewing, carry on with the next picture.
         self.keep_reviewing();
@@ -88,6 +90,6 @@ impl Bridge {
                 self.enter();
             } else { self.load() }
         } else { self.load() }
-        self.message = done.map_or_else(|e| format!("Couldn't move {e}"), |_| format!("Moved {name} to the {}", discard::NAME));
+        self.message = done.map_or_else(|e| tr!("Couldn't move {why}", why = e), |_| tr!("Moved {name} to the {trash}", name, trash = trash_name()));
     }
 }

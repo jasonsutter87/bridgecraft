@@ -2,16 +2,20 @@
 //! who wrote it. The list comes from git when the app is built (build.rs).
 use crate::act::Act;
 use crate::app::Dialog;
+use crate::lang::t;
+use crate::tr;
 use crate::theme::color;
 use eframe::egui::{self, vec2, RichText, ScrollArea, TextureHandle, Ui};
 
-pub const LINKS: [(&str, &str); 5] = [
-    ("Website: trybridgecraft.com", "https://trybridgecraft.com/"),
-    ("Source code on GitHub", "https://github.com/jasonsutter87/bridgecraft"),
-    ("MIT license", "https://github.com/jasonsutter87/bridgecraft/blob/main/LICENSE"),
-    ("Changelog", "https://github.com/jasonsutter87/bridgecraft/blob/main/CHANGELOG.md"),
-    ("Report a problem", "https://github.com/jasonsutter87/bridgecraft/issues"),
-];
+pub fn links() -> [(&'static str, &'static str); 5] {
+    [
+        (t("Website: trybridgecraft.com"), "https://trybridgecraft.com/"),
+        (t("Source code on GitHub"), "https://github.com/jasonsutter87/bridgecraft"),
+        (t("MIT license"), "https://github.com/jasonsutter87/bridgecraft/blob/main/LICENSE"),
+        (t("Changelog"), "https://github.com/jasonsutter87/bridgecraft/blob/main/CHANGELOG.md"),
+        (t("Report a problem"), "https://github.com/jasonsutter87/bridgecraft/issues"),
+    ]
+}
 
 /// Separated by tabs, which no name can hold.
 pub fn contributors() -> impl Iterator<Item = &'static str> { env!("BRIDGECRAFT_CONTRIBUTORS").split('\t').filter(|n| !n.is_empty()) }
@@ -23,26 +27,26 @@ pub fn about_box(ui: &mut Ui, acts: &mut Vec<Act>, graphics: Option<&str>) {
     ScrollArea::vertical().max_height(tallest).show(ui, |ui| {
         ui.vertical_centered(|ui| {
             heading(ui);
-            if let Some(card) = graphics { ui.weak(format!("Drawn by {card}")); }
+            if let Some(card) = graphics { ui.weak(tr!("Drawn by {card}", card)); }
             ui.add_space(12.0);
-            for (name, to) in LINKS { ui.hyperlink_to(name, to); }
+            for (name, to) in links() { ui.hyperlink_to(name, to); }
             thanks(ui, contributors());
         });
         ui.add_space(12.0);
         font_licence(ui);
     });
     ui.add_space(8.0);
-    ui.vertical_centered(|ui| if ui.button("Close").clicked() { acts.push(Act::Ask(Dialog::None)) });
+    ui.vertical_centered(|ui| if ui.button(t("Close")).clicked() { acts.push(Act::Ask(Dialog::None)) });
 }
 
 fn heading(ui: &mut Ui) {
     let logo = logo(ui.ctx());
     ui.add(egui::Image::new((logo.id(), vec2(96.0, 96.0))));
     ui.label(RichText::new("BridgeCraft").size(26.0).strong());
-    ui.weak(concat!("Version ", env!("CARGO_PKG_VERSION")));
+    ui.weak(tr!("Version {version}", version = env!("CARGO_PKG_VERSION")));
     ui.add_space(8.0);
-    ui.label(RichText::new("Good file. Fetch.").size(17.0).color(color::GOLD));
-    ui.label("A free, open source file browser for creative work.");
+    ui.label(RichText::new(t("Good file. Fetch.")).size(17.0).color(color::GOLD));
+    ui.label(t("A free, open source file browser for creative work."));
 }
 
 /// The app's own icon, loaded once.
@@ -62,14 +66,14 @@ pub fn thanks<'a>(ui: &mut Ui, names: impl Iterator<Item = &'a str>) {
     let mut names = names.peekable();
     if names.peek().is_none() { return }
     ui.add_space(14.0);
-    ui.label(RichText::new("Thank you").size(17.0).strong());
-    ui.weak("To everyone who has written code for BridgeCraft:");
+    ui.label(RichText::new(t("Thank you")).size(17.0).strong());
+    ui.weak(t("To everyone who has written code for BridgeCraft:"));
     ui.add_space(4.0);
     ScrollArea::vertical().max_height(TALLEST).show(ui, |ui| ui.vertical_centered(|ui| for n in names { ui.label(n); }));
 }
 
 fn font_licence(ui: &mut Ui) {
-    ui.collapsing("Familjen Grotesk font · SIL Open Font License 1.1", |ui| {
+    egui::CollapsingHeader::new(t("Familjen Grotesk font · SIL Open Font License 1.1")).id_salt("font licence").show(ui, |ui| {
         ScrollArea::vertical().max_height(140.0).show(ui, |ui| ui.weak(include_str!("../assets/OFL.txt")));
     });
 }

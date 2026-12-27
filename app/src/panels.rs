@@ -3,11 +3,11 @@ use crate::act::Act;
 use crate::app::Bridge;
 use crate::commands::Command;
 use crate::draw::Icon;
-use crate::text::{file_name, keys_text};
+use crate::lang::t;
+use crate::tr;
+use crate::text::{computer_name, file_name, keys_text, trash_name, type_words};
 use crate::theme::color;
 use crate::widgets::{block, bordered, tab, tabs, tinted_row, typed, wide_row};
-use bridgecraft_core::discard;
-use bridgecraft_core::drives::COMPUTER;
 use bridgecraft_core::entry::Kind;
 use bridgecraft_core::library::Place;
 use eframe::egui::{self, Align, Button, Frame, Layout, Margin, Panel, Ui};
@@ -50,17 +50,17 @@ impl Bridge {
 
     fn left_column(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.upper_block(ui, "left_top", 0.52, |b, ui| {
-            tabs(ui, &["Favorites", "Folders"], &mut b.look.left_top);
+            tabs(ui, &[t("Favorites"), t("Folders")], &mut b.look.left_top);
             egui::ScrollArea::both().id_salt(("places", b.look.left_top)).auto_shrink(false).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 1.0;
                 if b.look.left_top == 0 { b.favorites(ui, acts) }
                 // It names folders that an assistant may not have been given.
-                else if b.remote.is_posing() { ui.weak("Left out of pictures for assistants"); }
+                else if b.remote.is_posing() { ui.weak(t("Left out of pictures for assistants")); }
                 else { b.computer(ui, acts) }
             });
         });
         egui::CentralPanel::default().frame(block(PAD)).show(ui, |ui| {
-            tabs(ui, &["Collections", "Filter"], &mut self.look.left_bottom);
+            tabs(ui, &[t("Collections"), t("Filter")], &mut self.look.left_bottom);
             let filter = self.look.left_bottom == 1;
             if filter { Panel::bottom("filter_bar").frame(Frame::NONE).show_separator_line(false).show(ui, |ui| self.filter_bar(ui)); }
             let frame = if filter { bordered() } else { Frame::NONE };
@@ -73,7 +73,7 @@ impl Bridge {
         const ROOMY: f32 = 260.0;
         self.upper_block(ui, "right_top", 0.55, |b, ui| b.preview(ui, acts));
         egui::CentralPanel::default().frame(block(PAD)).show(ui, |ui| {
-            tabs(ui, &["Metadata", "Keywords"], &mut self.look.right_bottom);
+            tabs(ui, &[t("Metadata"), t("Keywords")], &mut self.look.right_bottom);
             let metadata = self.look.right_bottom == 0;
             if metadata && ui.available_height() > ROOMY { return self.metadata(ui, acts, true) }
             rolling(("info", metadata)).show(ui, |ui| if metadata { self.metadata(ui, acts, false) } else { self.keywords(ui, acts) });
@@ -102,11 +102,11 @@ impl Bridge {
     fn header(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let name = self.name_of(&self.history.place);
         ui.horizontal(|ui| ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            for (name, c) in [("Review", Command::Review), ("Rename…", Command::Rename)] {
+            for (name, c) in [(t("Review"), Command::Review), (t("Rename…"), Command::Rename)] {
                 let tip = c.shortcut().map_or(String::new(), |k| format!("{}. {}", c.name().trim_end_matches('…'), keys_text(ui.ctx(), k)));
                 if ui.add_enabled(c.enabled(self), Button::new(name)).on_hover_text(tip).clicked() { acts.push(c.act(self)) }
             }
-            ui.add_enabled_ui(self.files.has_files(), |ui| ui.menu_button("Open in", |ui| self.open_menu(ui, acts)));
+            ui.add_enabled_ui(self.files.has_files(), |ui| ui.menu_button(t("Open in"), |ui| self.open_menu(ui, acts)));
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| tab(ui, &name, true));
         }));
     }
@@ -119,13 +119,13 @@ impl Bridge {
         if let Place::Folder(p) = &self.history.place {
             if !self.sidebar.standard.iter().any(|s| s.1 == *p) && !self.library.favorites.contains(p) {
                 ui.add_space(6.0);
-                if ui.button("Add this folder").clicked() { acts.push(Act::Favorite(p.clone())) }
+                if ui.button(t("Add this folder")).clicked() { acts.push(Act::Favorite(p.clone())) }
             }
         }
     }
 
     fn computer_row(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        if wide_row(ui, (Icon::Computer, None), COMPUTER, "", self.at_computer()).clicked() { acts.push(Act::Go(Place::Computer)) }
+        if wide_row(ui, (Icon::Computer, None), computer_name(), "", self.at_computer()).clicked() { acts.push(Act::Go(Place::Computer)) }
     }
 
     /// The tree: the computer with its drives, and then the person's own folder.
@@ -144,8 +144,8 @@ impl Bridge {
         let here = self.history.place == Place::Folder(p.to_path_buf());
         let r = if let Some(d) = self.sidebar.drives.get(p) {
             // The system isn't asked for an icon, because it might have to wait for the drive.
-            let (note, tint) = if d.is_away() { (d.says(), color::MUTED) } else { ("", color::TEXT) };
-            tinted_row(ui, (Icon::Drive, None), &self.name_of(&Place::Folder(p.into())), note, here, tint)
+            let (note, tint) = if d.is_away() { (type_words(d.says()), color::MUTED) } else { (String::new(), color::TEXT) };
+            tinted_row(ui, (Icon::Drive, None), &self.name_of(&Place::Folder(p.into())), &note, here, tint)
         } else {
             let system = self.thumbs.icon(p, Kind::Folder);
             wide_row(ui, (icon, system), &file_name(p), "", here)
@@ -160,10 +160,10 @@ impl Bridge {
         let can_keep = kept || !self.sidebar.standard.iter().any(|s| s.1 == p);
         if !can_keep && !can_go { return }
         r.context_menu(|ui| {
-            if can_keep && ui.button(if kept { "Remove from Favorites" } else { "Add to Favorites" }).clicked() { acts.push(Act::Favorite(p.to_path_buf())); ui.close() }
+            if can_keep && ui.button(if kept { t("Remove from Favorites") } else { t("Add to Favorites") }).clicked() { acts.push(Act::Favorite(p.to_path_buf())); ui.close() }
             if can_go {
                 ui.separator();
-                if ui.button(format!("Move folder to {}…", discard::NAME)).clicked() { acts.push(Act::AskBinFolder(p.to_path_buf())); ui.close() }
+                if ui.button(tr!("Move folder to {trash}…", trash = trash_name())).clicked() { acts.push(Act::AskBinFolder(p.to_path_buf())); ui.close() }
             }
         });
     }
@@ -176,7 +176,7 @@ impl Bridge {
             if !open { return }
             let b = self.branch(p);
             let (kids, note) = (b.folders.clone(), b.note);
-            if !note.is_empty() { ui.weak(note); }
+            match note { "" => {} "Opening…" => { ui.weak(t("Opening…")); } _ => { ui.weak(t("Can't be opened now")); } }
             for k in kids { self.folder(ui, &k, acts) }
         });
     }
@@ -189,18 +189,18 @@ impl Bridge {
             if r.clicked() { acts.push(Act::Go(Place::Collection(n.clone()))) }
             r.context_menu(|ui| {
                 // It can't be undone, so it takes a second click.
-                ui.menu_button("Delete collection", |ui| {
-                    if ui.button("Delete it, and leave the files").clicked() { acts.push(Act::DeleteCollection(n.clone())); ui.close() }
+                ui.menu_button(t("Delete collection"), |ui| {
+                    if ui.button(t("Delete it, and leave the files")).clicked() { acts.push(Act::DeleteCollection(n.clone())); ui.close() }
                 });
             });
         }
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             let wide = (ui.available_width() - 70.0).max(60.0);
-            if typed(ui, &mut self.forms.new_collection, "New collection", "Create", wide).1 {
+            if typed(ui, &mut self.forms.new_collection, t("New collection"), t("Create"), wide).1 {
                 acts.push(Act::NewCollection(std::mem::take(&mut self.forms.new_collection)));
             }
         });
-        ui.weak("Starts with the files you have selected.");
+        ui.weak(t("Starts with the files you have selected."));
     }
 }

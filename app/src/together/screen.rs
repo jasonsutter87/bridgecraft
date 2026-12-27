@@ -3,7 +3,8 @@ use super::{spaced, Room};
 use crate::act::Act;
 use crate::app::Bridge;
 use crate::draw::{no_star_button, star_button, stars};
-use crate::text::count;
+use crate::lang::{t, tn};
+use crate::tr;
 use crate::theme::color;
 use crate::thumbs::{Pic, PREVIEW, THUMB};
 use crate::widgets::{block, middle, WHOLE};
@@ -64,27 +65,27 @@ impl Bridge {
         let Some(r) = &mut self.together.room else { return };
         ui.horizontal(|ui| {
             let title = match (&r.over, &r.friend) {
-                (Some(_), _) => "The room is closed".into(),
-                (_, Some(_)) => format!("Reviewing with {}", r.friend_name()),
-                _ if r.hosting => "Waiting for your friend".into(),
-                _ => "Joining…".to_owned(),
+                (Some(_), _) => t("The room is closed").into(),
+                (_, Some(_)) => tr!("Reviewing with {name}", name = r.friend_name()),
+                _ if r.hosting => t("Waiting for your friend").into(),
+                _ => t("Joining…").to_owned(),
             };
             ui.label(RichText::new(middle(ui, &title, 14.0, 240.0)).strong()).on_hover_text(&title);
             if r.hosting && r.over.is_none() && r.friend.is_none() {
-                ui.add(Label::new(RichText::new(spaced(&r.code)).monospace().color(color::GOLD)).selectable(true)).on_hover_text("The room code. Give it to your friend");
-                if ui.button("Copy code").clicked() { ui.ctx().copy_text(spaced(&r.code)) }
+                ui.add(Label::new(RichText::new(spaced(&r.code)).monospace().color(color::GOLD)).selectable(true)).on_hover_text(t("The room code. Give it to your friend"));
+                if ui.button(t("Copy code")).clicked() { ui.ctx().copy_text(spaced(&r.code)) }
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui.button("Leave").clicked() { acts.push(Act::LeaveRoom(false)) }
+                if ui.button(t("Leave")).clicked() { acts.push(Act::LeaveRoom(false)) }
                 let n = r.unsaved();
-                if r.hosting && ui.add_enabled(n > 0, Button::new(if n > 0 { format!("Save my stars ({n})") } else { "Save my stars".into() })).on_hover_text("Puts your own stars in the files. Your friend's stay here").clicked() { acts.push(Act::SaveRoomStars) }
+                if r.hosting && ui.add_enabled(n > 0, Button::new(if n > 0 { tr!("Save my stars ({n})", n) } else { t("Save my stars").into() })).on_hover_text(t("Puts your own stars in the files. Your friend's stay here")).clicked() { acts.push(Act::SaveRoomStars) }
                 ui.add_space(8.0);
                 // From the right, so the last of these comes first.
                 if let Some(least) = r.both {
                     for n in (1..=5u8).rev() { if star_button(ui, n as i8, n <= least, color::GOLD).clicked() { r.both = Some(n) } }
                 }
-                if ui.selectable_label(r.both.is_some(), "Both picked").on_hover_text("Only photos that you both gave enough stars").clicked() && r.both.is_none() { r.both = Some(3) }
-                if ui.selectable_label(r.both.is_none(), "All").clicked() { r.both = None }
+                if ui.selectable_label(r.both.is_some(), t("Both picked")).on_hover_text(t("Only photos that you both gave enough stars")).clicked() && r.both.is_none() { r.both = Some(3) }
+                if ui.selectable_label(r.both.is_none(), t("All")).clicked() { r.both = None }
             });
         });
         if let Some(why) = &r.over { ui.colored_label(color::REJECTED, why); } else if !r.note.is_empty() { ui.weak(&r.note); }
@@ -104,9 +105,9 @@ impl Bridge {
                 for n in 1..=5u8 { if star_button(ui, n as i8, n <= mine, color::GOLD).clicked() { r.give(r.at, if n == mine { 0 } else { n }) } }
                 ui.add_space(8.0);
             }
-            ui.weak(count(shown, "photo"));
+            ui.weak(tn("{n} photo", "{n} photos", shown));
             if !self.message.is_empty() { ui.weak(format!("  {}", self.message)); }
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.add(Label::new(RichText::new("Arrow keys move   1–5 stars   0 clears   Space full size").weak()).truncate()));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.add(Label::new(RichText::new(t("Arrow keys move   1–5 stars   0 clears   Space full size")).weak()).truncate()));
         });
     }
 
@@ -115,9 +116,10 @@ impl Bridge {
         let all = r.visible();
         if all.is_empty() {
             let text = match (r.both, r.items.is_empty()) {
-                (Some(n), false) => format!("Nothing yet that you both gave {}{}", count(n.into(), "star"), if n < 5 { " or more" } else { "" }),
+                (Some(n), false) if n < 5 => tn("Nothing yet that you both gave {n} star or more", "Nothing yet that you both gave {n} stars or more", n.into()),
+                (Some(n), false) => tn("Nothing yet that you both gave {n} star", "Nothing yet that you both gave {n} stars", n.into()),
                 _ if r.over.is_some() => String::new(),
-                _ => "The photos appear here when your friend lets you in".into(),
+                _ => t("The photos appear here when your friend lets you in").into(),
             };
             ui.centered_and_justified(|ui| ui.weak(text));
             return;
@@ -177,7 +179,7 @@ impl Bridge {
                 match self.thumbs.get(&path, size) { Pic::Ready(t) => return paint(ui, &t.clone(), area), Pic::Failed | Pic::Pieces(..) => coming = false, Pic::Loading => {} }
             }
         } else if let Some(t) = r.friends_picture(&ctx, i, large) { return paint(ui, &t, area) }
-        ui.painter().text(area.center(), Align2::CENTER_CENTER, if coming { "…" } else { "No preview" }, FontId::proportional(13.0), color::MUTED);
+        ui.painter().text(area.center(), Align2::CENTER_CENTER, if coming { "…" } else { t("No preview") }, FontId::proportional(13.0), color::MUTED);
     }
 }
 
@@ -187,7 +189,7 @@ impl Room {
         let p = ui.painter();
         let friend = middle(ui, self.friend_name(), 12.0, AFTER_NAME - 8.0);
         let next = if apart > 0.0 { vec2(apart, 0.0) } else { vec2(0.0, 18.0) };
-        for (who, n, tint, at) in [("You", self.items[i].mine, color::GOLD, at), (&friend, self.items[i].theirs, color::FRIEND, at + next)] {
+        for (who, n, tint, at) in [(t("You"), self.items[i].mine, color::GOLD, at), (&friend, self.items[i].theirs, color::FRIEND, at + next)] {
             p.text(at, Align2::LEFT_CENTER, who, FontId::proportional(12.0), color::MUTED);
             let left = at + vec2(AFTER_NAME, 0.0);
             if n == 0 { p.text(left, Align2::LEFT_CENTER, "–", FontId::proportional(12.0), color::MUTED); }
@@ -196,21 +198,21 @@ impl Room {
     }
 
     fn chat_panel(&mut self, ui: &mut Ui) {
-        ui.strong("Chat");
+        ui.strong(t("Chat"));
         let can = self.friend.is_some() && self.over.is_none();
         Panel::bottom("room_say").frame(egui::Frame::NONE).show_separator_line(false).show(ui, |ui| {
             ui.add_space(6.0);
             ui.add_enabled_ui(can, |ui| ui.horizontal(|ui| {
                 let wide = ui.available_width() - 58.0;
-                let line = ui.add(egui::TextEdit::singleline(&mut self.typing).hint_text("Say something").char_limit(300).desired_width(wide));
+                let line = ui.add(egui::TextEdit::singleline(&mut self.typing).hint_text(t("Say something")).char_limit(300).desired_width(wide));
                 let enter = line.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                if ui.button("Send").clicked() || enter { self.say(); if enter { line.request_focus() } }
+                if ui.button(t("Send")).clicked() || enter { self.say(); if enter { line.request_focus() } }
             }));
         });
         egui::ScrollArea::vertical().auto_shrink(false).stick_to_bottom(true).show(ui, |ui| {
-            if self.chat.is_empty() { ui.weak(if can { "Only the two of you can read this." } else { "You can chat once your friend is here." }); }
+            if self.chat.is_empty() { ui.weak(if can { t("Only the two of you can read this.") } else { t("You can chat once your friend is here.") }); }
             for (mine, text) in &self.chat {
-                ui.label(RichText::new(if *mine { "You" } else { self.friend_name() }).size(12.0).color(if *mine { color::GOLD } else { color::FRIEND }));
+                ui.label(RichText::new(if *mine { t("You") } else { self.friend_name() }).size(12.0).color(if *mine { color::GOLD } else { color::FRIEND }));
                 ui.add(Label::new(text).wrap());
                 ui.add_space(4.0);
             }

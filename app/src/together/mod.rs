@@ -4,7 +4,8 @@ mod worker;
 
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
-use crate::text::count;
+use crate::lang::{t, tn};
+use crate::tr;
 use crate::theme::color;
 use bridgecraft_core::{meta::Edit, pictures::can_show};
 use bridgecraft_room::{keys, line::Relay, MOST_ITEMS, MOST_STARS};
@@ -72,7 +73,7 @@ impl Room {
     pub fn visible(&self) -> Vec<usize> { (0..self.items.len()).filter(|&i| self.both.is_none_or(|n| self.items[i].mine >= n && self.items[i].theirs >= n)).collect() }
     /// The host's stars that aren't in the files yet.
     pub fn unsaved(&self) -> usize { if self.hosting { self.items.iter().filter(|i| i.mine != i.saved).count() } else { 0 } }
-    pub fn friend_name(&self) -> &str { if self.last.is_empty() { "Your friend" } else { &self.last } }
+    pub fn friend_name(&self) -> &str { if self.last.is_empty() { t("Your friend") } else { &self.last } }
 
     pub fn give(&mut self, item: usize, stars: u8) {
         let Some(i) = self.items.get_mut(item) else { return };
@@ -102,7 +103,7 @@ impl Room {
         while let Ok(n) = self.news.try_recv() {
             match n {
                 News::Friend(f) => {
-                    self.note = match (&f, &self.friend) { (None, Some(_)) => format!("{} left. The room is still open", self.friend_name()), _ => String::new() };
+                    self.note = match (&f, &self.friend) { (None, Some(_)) => tr!("{name} left. The room is still open", name = self.friend_name()), _ => String::new() };
                     // Someone else starts without stars, and the news of that comes too.
                     if let Some(n) = &f { self.last = n.clone() }
                     self.friend = f;
@@ -191,7 +192,7 @@ impl Bridge {
             i.saved = i.mine;
             n += 1;
         }
-        self.message = format!("Saved your stars in {}", count(n, "file"));
+        self.message = tn("Saved your stars in {n} file", "Saved your stars in {n} files", n);
     }
 
     pub fn collect_room(&mut self) { if let Some(r) = &mut self.together.room { r.collect(&self.ctx) } }
@@ -214,35 +215,35 @@ impl Bridge {
         const WIDE: f32 = 260.0;
         let n = self.photos_to_share().len();
         ui.horizontal(|ui| {
-            let l = ui.label("Your name");
-            ui.add(egui::TextEdit::singleline(&mut self.together.name).hint_text("What your friend sees").char_limit(bridgecraft_room::MOST_PERSON).desired_width(WIDE)).labelled_by(l.id);
+            let l = ui.label(t("Your name"));
+            ui.add(egui::TextEdit::singleline(&mut self.together.name).hint_text(t("What your friend sees")).char_limit(bridgecraft_room::MOST_PERSON).desired_width(WIDE)).labelled_by(l.id);
         });
         ui.separator();
-        ui.strong("Share your photos");
-        ui.label(if n == 0 { "There are no photos here to share.".into() } else { format!("Share {} from this view, and pick the best together.", count(n, "photo")) });
-        ui.weak("Your friend gets small copies and the file names. The photos themselves, their folders and where they were taken stay here.");
-        if ui.add_enabled(n > 0, egui::Button::new("Start a room")).clicked() { acts.push(Act::StartRoom) }
+        ui.strong(t("Share your photos"));
+        ui.label(if n == 0 { t("There are no photos here to share.").into() } else { tn("Share {n} photo from this view, and pick the best together.", "Share {n} photos from this view, and pick the best together.", n) });
+        ui.weak(t("Your friend gets small copies and the file names. The photos themselves, their folders and where they were taken stay here."));
+        if ui.add_enabled(n > 0, egui::Button::new(t("Start a room"))).clicked() { acts.push(Act::StartRoom) }
         ui.add_space(6.0);
         ui.separator();
-        ui.strong("Join a friend");
+        ui.strong(t("Join a friend"));
         ui.horizontal(|ui| {
-            let line = ui.add(egui::TextEdit::singleline(&mut self.together.code).hint_text("Room code").char_limit(20).desired_width(WIDE));
+            let line = ui.add(egui::TextEdit::singleline(&mut self.together.code).hint_text(t("Room code")).char_limit(20).desired_width(WIDE));
             let ready = keys::tidy(&self.together.code).is_some();
             let enter = line.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
-            if ui.add_enabled(ready, egui::Button::new("Join")).clicked() || ready && enter { acts.push(Act::JoinRoom) }
+            if ui.add_enabled(ready, egui::Button::new(t("Join"))).clicked() || ready && enter { acts.push(Act::JoinRoom) }
         });
         ui.add_space(6.0);
-        ui.weak("Pictures, names and chat are locked with the room code before they leave this computer. BridgeCraft's relay passes them on and can't open them, but it can see your internet address. Give the code only to your friend.");
+        ui.weak(t("Pictures, names and chat are locked with the room code before they leave this computer. BridgeCraft's relay passes them on and can't open them, but it can see your internet address. Give the code only to your friend."));
     }
 
     pub fn leave_room_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let n = self.together.room.as_ref().map_or(0, Room::unsaved);
-        ui.label(format!("Your stars for {} aren't saved in the files yet.", count(n, "photo")));
+        ui.label(tn("Your stars for {n} photo aren't saved in the files yet.", "Your stars for {n} photos aren't saved in the files yet.", n));
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            if ui.button("Save and leave").clicked() { acts.push(Act::SaveRoomStars); acts.push(Act::LeaveRoom(true)) }
-            if ui.button(egui::RichText::new("Leave without saving").color(color::REJECTED)).clicked() { acts.push(Act::LeaveRoom(true)) }
-            if ui.button("Cancel").clicked() { acts.push(Act::Ask(Dialog::None)) }
+            if ui.button(t("Save and leave")).clicked() { acts.push(Act::SaveRoomStars); acts.push(Act::LeaveRoom(true)) }
+            if ui.button(egui::RichText::new(t("Leave without saving")).color(color::REJECTED)).clicked() { acts.push(Act::LeaveRoom(true)) }
+            if ui.button(t("Cancel")).clicked() { acts.push(Act::Ask(Dialog::None)) }
         });
     }
 }

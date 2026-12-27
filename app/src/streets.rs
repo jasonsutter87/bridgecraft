@@ -5,7 +5,9 @@
 //! operations.osmfoundation.org/policies/tiles: we say who we are, keep pictures as
 //! long as we are told to, and only ask for what is in view. Whatever comes back
 //! could be from anyone, so its size, kind and dimensions are checked first.
+use crate::lang::t;
 use crate::squares::Squares;
+use crate::tr;
 use bridgecraft_core::map::Tile;
 use bridgecraft_core::{files, fsutil};
 use eframe::egui::{self, ColorImage};
@@ -17,8 +19,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use std::{fs, io};
 
 const SERVER: &str = "https://tile.openstreetmap.org";
-pub const CREDIT: (&str, &str) = ("© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright");
-pub const REPORT: (&str, &str) = ("Report a map issue", "https://www.openstreetmap.org/fixthemap");
+/// Each a link: what it says and where it goes.
+pub fn credit() -> (&'static str, &'static str) { (t("© OpenStreetMap contributors"), "https://www.openstreetmap.org/copyright") }
+pub fn report() -> (&'static str, &'static str) { (t("Report a map issue"), "https://www.openstreetmap.org/fixthemap") }
 
 /// As many requests at once.
 const WORKERS: usize = 2;
@@ -251,16 +254,16 @@ impl Streets {
         let file = consent(&self.config);
         if on {
             if !self.is_on() { self.on = None }
-            fsutil::remember(&file, true).map_err(|e| format!("Couldn't turn the street map on: {e}"))?;
+            fsutil::remember(&file, true).map_err(|e| tr!("Couldn't turn the street map on: {why}", why = e))?;
             if self.on.is_none() { self.on = Some(self.start(ctx)) }
             return Ok(());
         }
         // The pictures first: they should go even if the choice can't be saved.
         let shelf = self.on.take().map_or_else(|| Arc::new(Shelf::new(&self.config)), |o| o.shelf);
         let emptied = shelf.close();
-        fsutil::remember(&file, false).map_err(|e| format!("The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {e}"))?;
+        fsutil::remember(&file, false).map_err(|e| tr!("The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {why}", why = e))?;
         // Until now, another window could still keep some.
-        emptied.and_then(|_| shelf.close()).map_err(|e| format!("The street map is off, but some of its pictures couldn't be deleted: {e}"))
+        emptied.and_then(|_| shelf.close()).map_err(|e| tr!("The street map is off, but some of its pictures couldn't be deleted: {why}", why = e))
     }
 
     pub fn squares(&mut self) -> Option<&mut Squares> {

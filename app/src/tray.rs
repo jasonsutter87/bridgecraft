@@ -1,6 +1,8 @@
 //! Staying in the tray of Windows when the window is closed, and starting there at login. Both are
 //! off until someone turns them on, under Window.
 use crate::app::Bridge;
+use crate::lang::t;
+use crate::tr;
 use bridgecraft_core::tray::{Icon, Said};
 use bridgecraft_core::{at_login, disk, fsutil};
 use eframe::egui::{self, ViewportCommand};
@@ -61,7 +63,7 @@ impl Bridge {
     pub fn stays_in_tray(&self) -> bool { self.tray.on }
 
     pub fn stay_in_tray(&mut self, on: bool) {
-        if let Err(e) = fsutil::remember(&self.tray.file, on) { self.message = format!("Couldn't save that: {e}"); return }
+        if let Err(e) = fsutil::remember(&self.tray.file, on) { self.message = tr!("Couldn't save that: {why}", why = e); return }
         self.tray.on = on;
         self.tray.show_icon(&self.ctx);
     }
@@ -69,7 +71,7 @@ impl Bridge {
     pub fn starts_at_login(&self) -> bool { std::env::current_exe().is_ok_and(|e| at_login::is_on(&e)) }
 
     pub fn start_at_login(&mut self, on: bool) {
-        if !std::env::current_exe().is_ok_and(|e| at_login::turn(&e, on)) { self.message = "Windows didn't take that. Its settings may be managed by someone else".into() }
+        if !std::env::current_exe().is_ok_and(|e| at_login::turn(&e, on)) { self.message = t("Windows didn't take that. Its settings may be managed by someone else").into() }
     }
 
     /// Closes for good, also if closing would otherwise only hide the window.

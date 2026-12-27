@@ -1,4 +1,5 @@
 //! BridgeCraft's own icons and stars, drawn from shapes rather than a font.
+use crate::lang::{t, tn};
 use crate::theme::color;
 use bridgecraft_core::entry::Kind;
 use eframe::egui::{self, vec2, Color32, Mesh, Painter, Pos2, Rect, Response, Sense, Shape, Stroke, Ui};
@@ -113,7 +114,7 @@ pub fn icon_button(ui: &mut Ui, what: Icon, on: bool, name: &str) -> Response {
 
 pub fn star_button(ui: &mut Ui, n: i8, on: bool, color: Color32) -> Response {
     let (r, resp): (Rect, Response) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
-    let name = if n == 1 { "1 star".to_owned() } else { format!("{n} stars") };
+    let name = tn("{n} star", "{n} stars", n.max(0) as usize);
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &name));
     star(ui.painter(), r.center(), if resp.hovered() { 9.0 } else { 7.5 }, color, on);
     resp.on_hover_text(name)
@@ -122,7 +123,7 @@ pub fn star_button(ui: &mut Ui, n: i8, on: bool, color: Color32) -> Response {
 /// Clears a rating, or rejects a file that has none.
 pub fn no_star_button(ui: &mut Ui, rating: i8) -> Response {
     let (r, resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
-    let name = match rating { 0 => "Reject", -1 => "Rejected. Click to undo", _ => "Clear the rating" };
+    let name = match rating { 0 => t("Reject"), -1 => t("Rejected. Click to undo"), _ => t("Clear the rating") };
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     let color = if rating < 0 { color::REJECTED } else { ui.style().interact(&resp).fg_stroke.color };
     let s = Stroke::new(1.4, color);

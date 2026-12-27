@@ -1,4 +1,6 @@
 //! The conversation with the friend, on its own thread. The window sends orders and gets news.
+use crate::lang::t;
+use crate::tr;
 use bridgecraft_room::{guest::Guest, host::Host, keys::Keys, line::{Line, Lost, Relay}, wire};
 use eframe::egui;
 use std::path::PathBuf;
@@ -45,12 +47,12 @@ impl Side {
     /// Something is wrong at the friend's side, or nobody is there.
     fn trouble(&self, waited: Duration) -> String {
         const LONG: Duration = Duration::from_secs(8);
-        let gone = |name: &str| format!("{}'s connection broke. Waiting for them to come back…", if name.is_empty() { "Your friend" } else { name });
+        let gone = |name: &str| if name.is_empty() { t("Your friend's connection broke. Waiting for them to come back…").into() } else { tr!("{name}'s connection broke. Waiting for them to come back…", name) };
         match self {
             Side::Host(h) if h.is_away() => gone(&h.guest_name),
             Side::Guest(g) if g.is_away() => gone(&g.host_name),
-            Side::Guest(g) if g.full => "Someone else is in this room. If that was you a moment ago, this can take a minute or two…".into(),
-            Side::Guest(g) if !g.joined() && waited > LONG => "Nobody has answered yet. Is the code right, and is the room still open?".into(),
+            Side::Guest(g) if g.full => t("Someone else is in this room. If that was you a moment ago, this can take a minute or two…").into(),
+            Side::Guest(g) if !g.joined() && waited > LONG => t("Nobody has answered yet. Is the code right, and is the room still open?").into(),
             _ => String::new(),
         }
     }
@@ -72,7 +74,7 @@ pub fn start(ctx: egui::Context, plan: Plan, orders: Receiver<Order>, news: Send
     std::thread::spawn(move || {
         let end = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| talk(&ctx, plan, &orders, &news)));
         // The window must not wait for someone who isn't there any more.
-        if let Err(why) = end.unwrap_or_else(|_| Err("Something went wrong in this room. Please start a new one".into())) { let _ = news.send(News::Over(why)); }
+        if let Err(why) = end.unwrap_or_else(|_| Err(t("Something went wrong in this room. Please start a new one").into())) { let _ = news.send(News::Over(why)); }
         ctx.request_repaint();
     });
 }
@@ -86,7 +88,7 @@ fn talk(ctx: &egui::Context, plan: Plan, orders: &Receiver<Order>, news: &Sender
     const LONGEST_REST: Duration = Duration::from_secs(10);
     const GIVE_UP: Duration = Duration::from_secs(10 * 60);
     const NAP: Duration = Duration::from_millis(30);
-    let keys = Keys::of(&plan.code).ok_or("That isn't a room code")?;
+    let keys = Keys::of(&plan.code).ok_or_else(|| t("That isn't a room code"))?;
     let room = keys.room.clone();
     let mut side = match plan.role {
         Role::Host(photos) => Side::Host(Host::new(keys, &plan.name, &photos)),
@@ -111,10 +113,10 @@ fn talk(ctx: &egui::Context, plan: Plan, orders: &Receiver<Order>, news: &Sender
                 }
             }
         }
-        let note = if line.is_none() { "The connection broke. Trying again…".into() } else { side.trouble(start.elapsed()) };
+        let note = if line.is_none() { t("The connection broke. Trying again…").into() } else { side.trouble(start.elapsed()) };
         if note != told.note { told.note = note.clone(); let _ = news.send(News::Note(note)); ctx.request_repaint() }
         let Some(l) = &mut line else {
-            if since.elapsed() > GIVE_UP { return Err("The connection broke and didn't come back".into()) }
+            if since.elapsed() > GIVE_UP { return Err(t("The connection broke and didn't come back").into()) }
             if Instant::now() < next { std::thread::sleep(NAP); continue }
             let hello = side.hello();
             match Line::open(plan.relay, &room, hello) {
@@ -154,8 +156,8 @@ fn what_is_new(side: &mut Side, told: &mut Told) -> Result<Vec<News>, String> {
             // It can be this same person, whose connection broke or who opened BridgeCraft again.
             const GHOST: Duration = Duration::from_secs(120);
             told.full = g.full.then(|| told.full.unwrap_or_else(Instant::now));
-            if told.full.is_some_and(|t| t.elapsed() > GHOST) { return Err("Someone else is in this room already".into()) }
-            if g.over { return Err(format!("{} closed the room", if g.host_name.is_empty() { "Your friend" } else { &g.host_name })) }
+            if told.full.is_some_and(|t| t.elapsed() > GHOST) { return Err(t("Someone else is in this room already").into()) }
+            if g.over { return Err(if g.host_name.is_empty() { t("Your friend closed the room").into() } else { tr!("{name} closed the room", name = g.host_name) }) }
             if !g.joined() { return Ok(out) }
             if told.friend.is_none() { told.friend = Some(g.host_name.clone()); out.push(News::Friend(told.friend.clone())) }
             // The names come in a few messages, one right after the other.
