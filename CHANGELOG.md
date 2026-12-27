@@ -2,6 +2,10 @@
 
 What changes for people who use BridgeCraft, newest first.
 
+## Next
+
+- The filmstrip shows several photos side by side when you select them, with Shift or with Cmd or Ctrl. Click one to see it alone. Thanks to @Babykeks-030
+
 ## 0.2.0
 
 - Review with a friend: Tools > "Review with a friend…" opens a room where two people give stars to the same

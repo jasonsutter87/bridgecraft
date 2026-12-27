@@ -2647,3 +2647,9 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 这个文件夹属于某个应用。从中取出文件会损坏它
+
+Only the first {n} are shown
+只显示前 {n} 张
+
+Click to see only this one
+点击只看这一张

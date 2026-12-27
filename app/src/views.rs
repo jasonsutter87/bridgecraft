@@ -20,7 +20,7 @@ use bridgecraft_core::pictures::has_thumbnail;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
 
 pub const GAP: f32 = 8.0;
-const NAME: f32 = 13.0;
+pub const NAME: f32 = 13.0;
 const SMALL: f32 = 12.0;
 /// Two lines of `NAME` text.
 pub const NAME_ROWS: f32 = 36.0;
@@ -47,7 +47,7 @@ fn is_away(e: &Entry) -> bool { matches!(e.drive, Some(State::NotReady | State::
 fn name_tint(e: &Entry) -> Color32 { if is_away(e) { color::MUTED } else { color::TEXT } }
 
 /// Text cut to `rows` lines, ending in "…" when it doesn't fit.
-fn cut(ui: &Ui, text: &str, size: f32, tint: Color32, wide: f32, rows: usize) -> std::sync::Arc<egui::Galley> {
+pub fn cut(ui: &Ui, text: &str, size: f32, tint: Color32, wide: f32, rows: usize) -> std::sync::Arc<egui::Galley> {
     let mut job = egui::text::LayoutJob::simple(text.to_owned(), FontId::proportional(size), tint, wide);
     job.wrap.max_rows = rows;
     job.wrap.break_anywhere = rows == 1;
@@ -357,7 +357,7 @@ impl Bridge {
 }
 
 /// The label and rating. On a selected file every star can be clicked.
-fn rating_row(ui: &mut Ui, e: &Entry, tags: &Tags, on: bool, row: Rect, acts: &mut Vec<Act>) {
+pub fn rating_row(ui: &mut Ui, e: &Entry, tags: &Tags, on: bool, row: Rect, acts: &mut Vec<Act>) {
     if is_away(e) { ui.painter().text(row.left_center(), Align2::LEFT_CENTER, type_words(&e.type_name), FontId::proportional(SMALL), color::MUTED); }
     if e.kind == Kind::Folder { return }
     let dot = label_color(&tags.label);

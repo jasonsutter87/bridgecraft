@@ -2647,3 +2647,9 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 このフォルダはアプリのものです。ファイルを取り出すと壊れてしまいます
+
+Only the first {n} are shown
+最初の{n}枚だけを表示しています
+
+Click to see only this one
+クリックするとこの1枚だけを表示します
