@@ -37,6 +37,10 @@ ended() { ! runs; }
 same() { [ "$(cksum < "$app/$program")" = "$before" ]; }
 new() { [ "$(cat "$work/home/updates/started" 2> /dev/null)" = "$version" ]; }
 clean() { [ ! -e "$beside" ]; }
+answers() { kill -0 "$web" 2> /dev/null && curl -fs -m 5 -o /dev/null "http://127.0.0.1:$port/"; }
+
+# The app asks once and then not for an hour, so the server has to be there first.
+must "the server answers" wait_for answers
 
 echo "== a package that was changed on the way"
 publish "$files"

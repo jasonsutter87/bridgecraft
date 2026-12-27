@@ -117,7 +117,7 @@ One command does all of it, and stops at the first thing that isn't right. Then 
 1. The commit that you tagged, the tag on GitHub and your folder are the same, it is on `main`, and no ready-made programs are hidden in it.
 2. The version is the one you type, and higher than the last release. If your computer has a tag of a later one than GitHub, it stops: a release may have been deleted there. It also stops if immutable releases are off.
 3. You know what changed. It lists every change since the last release, however many, and shows you line by line what is new in how releases are built, signed and updated. **Do read that.** Whether a change is yours is the one thing that it can't know. Long lists come page by page: Space goes on, `q` ends it. For a first release it gives you the commit instead, to compare with the one that was reviewed.
-4. There is one draft, with the eleven files of a release and nothing else.
+4. There is one draft, with the thirteen files of a release and nothing else.
 5. GitHub confirms that it built each file from that very commit.
 6. It signs them, on your Mac. minisign itself asks for the password.
 7. It looks again whether GitHub's tag is still the same, and adds four small files to the draft: the signatures, and the lists that they are for.
