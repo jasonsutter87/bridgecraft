@@ -270,6 +270,11 @@ def a_key(d):
     print("ok: only the kept script makes a key, and puts its public half in the project")
 
 
+# Ways to start a program, open a page or go online. `process::id` and `exit` do none of that.
+REACHES_OUT = re.compile(r"\bprocess\s*::(?!id\b|exit\b)|\bprocess\s*(?:,|\}|as\b)|NSWorkspace|ShellExecute|CreateProcess|WinExec|libc::system|\bexec[lv]\w*\(|posix_spawn|open_url|OpenUrl|hyperlink"
+                         r"|ureq|rustls|\bTcp\w+|\bUdp\w+|Unix\w*(?:Stream|Listener|Socket)|std::net|\bnet::|to_socket_addrs|\bextern\s+\"|link_name|libloading|asm!|#\[path")
+
+
 def all_is_shown():
     """The list of what decides how a release is built and updated has every file that the updater uses."""
     listed = ast.literal_eval(re.search(r"^SENSITIVE = (\[.*?\])", (release.ROOT / "packaging/sign-at-home.py").read_text("utf-8"), re.M | re.S)[1])
@@ -280,10 +285,13 @@ def all_is_shown():
             for of, names in re.findall(r"\b(crate|bridgecraft_core)::(\w+|\{[^}]*\})", file.read_text("utf-8")):
                 used |= {f"{part if of == 'crate' else 'core'}/src/{n}.rs" for n in re.findall(r"\w+", names)}
     # And everything that starts programs or goes online, in whatever file it is.
-    reaches_out = re.compile(r"Command::new|NSWorkspace|ShellExecute|ureq::|TcpStream|UdpSocket")
+    # All of a file is looked at, its tests too. It is for noticing, and doesn't replace reading a pull request.
+    for sample in ("use std::process::{self, Command as C};", "std::process\n    ::Command", "use std::{fs, process};", "ctx.open_url(x)", "OpenUrl::new_tab(x)", "ui.hyperlink_to(a, b)", "TcpListener::bind(x)",
+                   "UnixStream::connect(x)", "libc::system(x)", "CreateProcessW(x)", 'extern "C" {', "libc::execvp(x)", "ureq::get(x)", "use std::net as n;"):
+        if not REACHES_OUT.search(sample): sys.exit(f"not so: {sample} is noticed")
     for file in (f for part in ("app", "core", "mcp", "room") for f in (release.ROOT / part / "src").rglob("*.rs")):
         name = file.relative_to(release.ROOT).as_posix()
-        if "/tests" not in name and reaches_out.search(file.read_text("utf-8").split("#[cfg(test)]\nmod")[0]): used.add(name)
+        if "/tests" not in name and REACHES_OUT.search(file.read_text("utf-8")): used.add(name)
     missing = {f for f in used if (release.ROOT / f).exists()} - shown
     if missing or "core/src/fsutil.rs" not in used or "app/contributors.rs" not in shown: sys.exit(f"not so: SENSITIVE in sign-at-home.py has what the updater uses, and what starts programs or goes online. Missing: {', '.join(sorted(missing))}")
     print("ok: the changes to look at include every file that the updater uses, and all that starts programs or goes online")
