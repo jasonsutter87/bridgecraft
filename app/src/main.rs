@@ -19,8 +19,10 @@ mod dropped;
 mod duplicates;
 mod fetch;
 mod filters;
+mod fonts;
 mod history;
 mod info;
+mod lang;
 mod listing;
 #[cfg(target_os = "macos")]
 mod mac_menu;

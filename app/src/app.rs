@@ -1,4 +1,5 @@
 //! What the window knows, and how it takes in what happens in the background.
+use crate::lang;
 use crate::tray::Tray;
 use crate::act::Act;
 use crate::fetch::{Fetching, Plan};
@@ -163,6 +164,7 @@ pub struct Bridge {
 
 impl Bridge {
     pub fn new(ctx: &egui::Context, mut setup: Setup) -> Self {
+        lang::start(&setup.config);
         theme::apply(ctx);
         let drives = look_for_drives(ctx, setup.drives.clone());
         let (library, message) = SavedLibrary::load(ctx, setup.config.join("library.json"));

@@ -2,6 +2,7 @@
 use crate::act::Act;
 use crate::app::{Bridge, Dialog, View};
 use crate::commands::{Command, digit_act, DIGITS, item};
+use crate::lang::{self, t};
 use crate::draw::{icon, Icon, icon_button};
 use crate::streets::REPORT;
 use crate::text::{count, facet_text, file_name, place_name};
@@ -128,8 +129,10 @@ impl Bridge {
     }
 
     fn window_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        outlined(ui, |ui| ui.checkbox(&mut self.look.left_open, "Left panels"));
-        outlined(ui, |ui| ui.checkbox(&mut self.look.right_open, "Right panels"));
+        outlined(ui, |ui| ui.checkbox(&mut self.look.left_open, t("Left panels")));
+        outlined(ui, |ui| ui.checkbox(&mut self.look.right_open, t("Right panels")));
+        ui.separator();
+        ui.menu_button(t("Language"), |ui| self.language_menu(ui, acts));
         if crate::WEB { return }
         ui.separator();
         let mut on = self.remote.is_on();
@@ -139,6 +142,18 @@ impl Bridge {
         ui.separator();
         if crate::tray::THERE { self.tray_choices(ui, acts); ui.separator(); }
         if ui.button("Minimize").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Minimized(true)); ui.close() }
+    }
+
+    /// Each by its own name if there are letters for it, so that people find theirs.
+    fn language_menu(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        let chosen = lang::chosen(&self.config);
+        if outlined(ui, |ui| ui.radio(chosen.is_none(), t("Same as the computer"))).clicked() { acts.push(Act::Language(None)); ui.close() }
+        ui.separator();
+        let font = egui::TextStyle::Button.resolve(ui.style());
+        for l in lang::ALL {
+            let name = if ui.fonts_mut(|f| f.has_glyphs(&font, l.name)) { l.name } else { l.english };
+            if outlined(ui, |ui| ui.radio(chosen.is_some_and(|c| c.code == l.code), name)).clicked() { acts.push(Act::Language(Some(l))); ui.close() }
+        }
     }
 
     fn tray_choices(&self, ui: &mut Ui, acts: &mut Vec<Act>) {

@@ -23,6 +23,7 @@ mod drives;
 mod duplicates;
 mod hidden;
 mod keys;
+mod language;
 mod layout;
 mod live;
 mod map;
