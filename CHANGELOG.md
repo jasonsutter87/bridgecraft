@@ -42,6 +42,12 @@ What changes for people who use BridgeCraft, newest first.
 - Linux: AppImage managers can find new versions, and fetch only what changed. They trust GitHub, and don't check our own signature
 - Windows: an assistant's change to a photo could fail if BridgeCraft was saving the same photo at that moment
 
+### Not tried by hand yet
+
+Automatic tests cover these, but nobody has used them on a real computer yet: the tray and dragging photos on Windows,
+dragging photos on Linux, a review room between two different networks, Photoshop droplets, and shared color settings with Adobe's
+own apps. If one of them doesn't work for you, please [tell us](https://github.com/jasonsutter87/bridgecraft/issues)
+
 ### Security review
 
 Before this release we attacked BridgeCraft ourselves, and fixed what turned up. We know of nobody
