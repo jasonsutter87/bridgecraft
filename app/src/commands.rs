@@ -150,36 +150,57 @@ impl Bridge {
             if on_map && self.map.focus.is_some() { ctx.input_mut(|i| self.map_keys(i, acts)) }
             return;
         }
-        let row = if self.review { 1 } else { self.look.columns as isize };
-        let (up, down) = if self.look.view == View::Timeline && !self.review && !self.files.selected.is_empty() { (self.timeline.steps(self.files.cursor, false), self.timeline.steps(self.files.cursor, true)) } else { (-row, row) };
         ctx.input_mut(|i| {
-            for (n, s) in DIGITS.iter().enumerate() {
-                // This one fits the map.
-                if crate::WEB && on_map && n == 0 { continue }
-                // In review the numbers work on their own.
-                if i.consume_shortcut(s) || (self.review && i.consume_key(Modifiers::NONE, s.logical_key)) { acts.push(digit_act(n)) }
-            }
+            self.digit_keys(i, on_map, acts);
             if on_map { self.map_keys(i, acts) }
-            // As on the map, plus needs no Shift. Taken here, these keys don't make the whole window larger.
-            if self.can_zoom() && (i.consume_key(Modifiers::COMMAND, Key::Equals) || i.consume_key(Modifiers::NONE, Key::Equals) || i.consume_key(Modifiers::NONE, Key::Plus)) { acts.push(ZoomIn.act(self)) }
-            if self.can_zoom() && i.consume_key(Modifiers::NONE, Key::Minus) { acts.push(ZoomOut.act(self)) }
-            // One photo at a time has no folders to go back to, so there they rotate as in Bridge.
-            for (c, k) in [(TurnLeft, Key::OpenBracket), (TurnRight, Key::CloseBracket)] {
-                if self.review && i.consume_key(Modifiers::COMMAND, k) && c.enabled(self) { acts.push(c.act(self)) }
-            }
+            self.photo_keys(i, acts);
             for c in Command::ALL {
                 // Outside review these belong to the window itself.
                 if matches!(c, ZoomIn | ZoomOut) && !c.enabled(self) { continue }
                 if c.shortcut().is_some_and(|s| i.consume_shortcut(&s)) && c.enabled(self) { acts.push(c.act(self)) }
             }
-            for (k, x, y) in [(Key::ArrowLeft, 1.0, 0.0), (Key::ArrowRight, -1.0, 0.0), (Key::ArrowUp, 0.0, 1.0), (Key::ArrowDown, 0.0, -1.0)] {
-                const STEP: f64 = 90.0;
-                if on_map && i.consume_key(Modifiers::NONE, k) { acts.push(Act::MapPan([x * STEP, y * STEP])) }
-            }
-            for (k, by) in [(Key::ArrowLeft, -1), (Key::ArrowRight, 1), (Key::ArrowUp, up), (Key::ArrowDown, down)] {
-                if i.consume_key(Modifiers::NONE, k) { acts.push(Act::Step(by)) }
-            }
+            if on_map { pan_keys(i, acts) }
+            self.arrow_keys(i, acts);
             if i.consume_key(Modifiers::NONE, Key::Escape) { acts.push(Act::Review(false)) }
         });
+    }
+
+    /// Stars and labels.
+    fn digit_keys(&self, i: &mut egui::InputState, on_map: bool, acts: &mut Vec<Act>) {
+        for (n, s) in DIGITS.iter().enumerate() {
+            // This one fits the map.
+            if crate::WEB && on_map && n == 0 { continue }
+            // In review the numbers work on their own.
+            if i.consume_shortcut(s) || (self.review && i.consume_key(Modifiers::NONE, s.logical_key)) { acts.push(digit_act(n)) }
+        }
+    }
+
+    /// Keys for one photo close up, besides those the menus show.
+    fn photo_keys(&self, i: &mut egui::InputState, acts: &mut Vec<Act>) {
+        // As on the map, plus needs no Shift. Taken here, these keys don't make the whole window larger.
+        if self.can_zoom() && (i.consume_key(Modifiers::COMMAND, Key::Equals) || i.consume_key(Modifiers::NONE, Key::Equals) || i.consume_key(Modifiers::NONE, Key::Plus)) { acts.push(ZoomIn.act(self)) }
+        if self.can_zoom() && i.consume_key(Modifiers::NONE, Key::Minus) { acts.push(ZoomOut.act(self)) }
+        // One photo at a time has no folders to go back to, so there they rotate as in Bridge.
+        for (c, k) in [(TurnLeft, Key::OpenBracket), (TurnRight, Key::CloseBracket)] {
+            if self.review && i.consume_key(Modifiers::COMMAND, k) && c.enabled(self) { acts.push(c.act(self)) }
+        }
+    }
+
+    /// From one file to another.
+    fn arrow_keys(&self, i: &mut egui::InputState, acts: &mut Vec<Act>) {
+        let row = if self.review { 1 } else { self.look.columns as isize };
+        // The rows of the timeline differ, so it says how far up and down are.
+        let (up, down) = if self.look.view == View::Timeline && !self.review && !self.files.selected.is_empty() { (self.timeline.steps(self.files.cursor, false), self.timeline.steps(self.files.cursor, true)) } else { (-row, row) };
+        for (k, by) in [(Key::ArrowLeft, -1), (Key::ArrowRight, 1), (Key::ArrowUp, up), (Key::ArrowDown, down)] {
+            if i.consume_key(Modifiers::NONE, k) { acts.push(Act::Step(by)) }
+        }
+    }
+}
+
+/// The arrows move the map.
+fn pan_keys(i: &mut egui::InputState, acts: &mut Vec<Act>) {
+    const STEP: f64 = 90.0;
+    for (k, x, y) in [(Key::ArrowLeft, 1.0, 0.0), (Key::ArrowRight, -1.0, 0.0), (Key::ArrowUp, 0.0, 1.0), (Key::ArrowDown, 0.0, -1.0)] {
+        if i.consume_key(Modifiers::NONE, k) { acts.push(Act::MapPan([x * STEP, y * STEP])) }
     }
 }
