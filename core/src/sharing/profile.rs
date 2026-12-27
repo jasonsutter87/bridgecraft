@@ -5,6 +5,7 @@
 //! Source: ICC.1:2022, sections 7 (header and tags) and 10 (the types of tags), and ICC.1:2001-04
 //! for how version 2 writes a description.
 use std::collections::HashMap;
+use std::rc::Rc;
 
 const HEADER: usize = 128;
 const ROW: usize = 12;
@@ -58,15 +59,22 @@ pub fn plain(b: &[u8]) -> Option<Vec<u8>> {
     let is_new = b[8] >= 4;
     if !KINDS.contains(&b.get(12..16)?.try_into().ok()?) || !LIGHTS.contains(&b.get(20..24)?.try_into().ok()?) { return None }
     let mut left = b.len() * 2;
-    let mut all: Vec<([u8; 4], Vec<u8>)> = vec![(*b"desc", description(is_new)), (*b"cprt", rights(is_new))];
+    let mut all: Vec<([u8; 4], Rc<[u8]>)> = vec![(*b"desc", description(is_new).into()), (*b"cprt", rights(is_new).into())];
+    // Often several point at one place, such as the curves of red, green and blue. That one counts,
+    // and is copied, once.
+    let mut places: HashMap<(usize, usize), Rc<[u8]>> = HashMap::new();
     for (name, held) in tags(b)? {
         if !NEEDED.contains(&&name) || all.iter().any(|a| a.0 == name) { continue }
         let held = exact(held)?;
-        // Many can point at one place, which a few of the curves do.
+        let place = (held.as_ptr() as usize, held.len());
+        if let Some(known) = places.get(&place) { all.push((name, known.clone())); continue }
+        // Places that only overlap could add up to anything.
         left = left.checked_sub(held.len())?;
         let mut held = held.to_vec();
         // Four bytes that nobody reads.
         held.get_mut(4..8)?.fill(0);
+        let held: Rc<[u8]> = held.into();
+        places.insert(place, held.clone());
         all.push((name, held));
     }
     if all.len() == 2 { return None }
@@ -79,13 +87,13 @@ pub fn plain(b: &[u8]) -> Option<Vec<u8>> {
     head[24..36].copy_from_slice(&[7, 208, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0]);
     let (mut rows, mut body) = ((all.len() as u32).to_be_bytes().to_vec(), vec![]);
     let start = HEADER + 4 + all.len() * ROW;
-    // Often the curves of red, green and blue are the same one.
-    let mut known: HashMap<Vec<u8>, usize> = HashMap::new();
+    // Equal ones can also be in several places.
+    let mut known: HashMap<Rc<[u8]>, usize> = HashMap::new();
     for (name, held) in all {
         let len = held.len() as u32;
         let at = *known.entry(held).or_insert_with_key(|held| {
             let at = start + body.len();
-            body.extend(held);
+            body.extend(&held[..]);
             body.resize(body.len().next_multiple_of(4), 0);
             at
         });

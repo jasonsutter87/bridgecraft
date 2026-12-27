@@ -133,7 +133,7 @@ fn finished(r: &mut (impl Read + Seek), h: &Head, side: u32, profile: Option<Vec
     }
     // Even the worst way to squeeze a row makes it only a little longer, and the best makes two bytes of
     // 128. A file that says otherwise is damaged, or small and out to take a lot of memory.
-    if places.iter().any(|&(_, len)| len as usize > line * 2 + 64 || (len as usize) < line.div_ceil(128) * 2) { return None }
+    if places.iter().any(|&(_, len)| len as usize > line * 2 + 64 || squeezed && (len as usize) < line.div_ceil(128) * 2) { return None }
     // The colours of a pixel side by side, as they are needed next, so that there is only one copy.
     let mut px = vec![0u8; (w as usize * rows as usize).checked_mul(used)?];
     for (n, (at, len)) in places.into_iter().enumerate() {
@@ -227,6 +227,15 @@ mod tests {
             let b = File { large, depth, squeeze, ..file(RGB) }.write(3, halves);
             let o = shown(&b, 1000).unwrap();
             assert_eq!((o.img.width(), o.img.height(), at(&o, 3, 5), at(&o, 59, 39)), (60, 40, [200, 10, 20], [15, 180, 30]), "{large} {depth} {squeeze}");
+        } } }
+    }
+
+    #[test]
+    fn a_line_can_be_a_single_pixel_wide() {
+        for squeeze in [false, true] { for depth in [8, 16] { for size in [[1, 9], [2, 9], [3, 1]] {
+            if squeeze && size[0] * depth as u32 == 8 { continue } // Our own way to write them needs two bytes.
+            let o = shown(&File { size, depth, squeeze, ..file(GRAY) }.write(1, |_, y| vec![y as u8 + 1]), 1000).unwrap();
+            assert_eq!((o.img.width(), at(&o, 0, size[1] - 1)), (size[0], [size[1] as u8; 3]));
         } } }
     }
 
