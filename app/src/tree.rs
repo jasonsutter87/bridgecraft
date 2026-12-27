@@ -107,7 +107,9 @@ impl Bridge {
         ui.push_id("favorites", |ui| for p in kept { self.folder(ui, &p, &mut budget, acts) });
         // The rest follows in the next frames, and it ends when nothing more comes.
         let Some(u) = &mut self.sidebar.shown.unfolding else { return };
-        let waits = self.sidebar.tree.iter().any(|(p, b)| b.note == "Opening…" && p.starts_with(&u.top));
+        // Until those above it are open, it isn't in the tree itself.
+        let above = u.opened.is_empty();
+        let waits = self.sidebar.tree.iter().any(|(p, b)| b.note == "Opening…" && (p.starts_with(&u.top) || above && u.top.starts_with(p)));
         u.quiet = if budget < EACH_FRAME || waits { 0 } else { u.quiet + 1 };
         if u.quiet > 5 { self.sidebar.shown.unfolding = None } else if !waits { ui.ctx().request_repaint() }
     }

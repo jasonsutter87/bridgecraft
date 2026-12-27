@@ -83,6 +83,20 @@ fn all_folders_open_and_close() {
     assert!(shows(&all, "trips") && !shows(&all, "rome") && !shows(&all, "taxes"), "{all:?}");
 }
 
+/// On a slow disk, the folder above it may take a while to open.
+#[test]
+fn unfolding_waits_for_the_folder_above() {
+    let (home, s, mut b) = desk();
+    let mut slow = crate::opening::Branch::default();
+    slow.note = "Opening…";
+    b.sidebar.tree.insert(home.to_path_buf(), slow);
+    b.unfold(&home.join("trips"));
+    for _ in 0..4 { left(&s, &mut b); }
+    assert!(b.sidebar.shown.is_unfolding());
+    b.sidebar.replant();
+    wait(&s, &mut b, "all in it", |b, all| shows(all, "day 1") && !b.sidebar.shown.is_unfolding());
+}
+
 /// Hundreds of folders open a few at a time, and it stops at some point.
 #[test]
 fn a_very_large_tree_doesnt_hold_up_the_window() {
