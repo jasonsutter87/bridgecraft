@@ -2646,3 +2646,9 @@ simbolo sconosciuto {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Questa cartella appartiene a un'app. Togliere file da qui la danneggerebbe
+
+Only the first {n} are shown
+Sono mostrate solo le prime {n}
+
+Click to see only this one
+Fai clic per vedere solo questa

@@ -2646,3 +2646,9 @@ onbekend token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Deze map hoort bij een app. Bestanden eruit halen zou die beschadigen
+
+Only the first {n} are shown
+Alleen de eerste {n} worden getoond
+
+Click to see only this one
+Klik om alleen deze te zien

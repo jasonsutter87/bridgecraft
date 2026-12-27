@@ -188,8 +188,15 @@ fn a_package_that_stays_wrong_isnt_fetched_every_hour() {
     k.look();
     k.source.first = Duration::ZERO;
     let packages = |hub: &Hub| hub.asked.lock().unwrap().iter().filter(|a| a.starts_with("download/")).count();
-    let mut after = |hours: u64| { k.now.fetch_add(hours * 3600, SeqCst); k.again(); std::thread::sleep(Duration::from_millis(300)); packages(&k.hub) };
-    assert_eq!([after(1), after(1), after(5), after(20)], [2, 2, 2, 3], "after an hour, and then once a day");
+    let (hub, config) = (k.hub.clone(), k.home.join("config"));
+    for (hours, so_far) in [(1, 2), (1, 2), (5, 2), (20, 3)] {
+        k.now.fetch_add(hours * 3600, SeqCst);
+        k.again();
+        // The window before, or this one, may still be at it.
+        k.wait("the fetch", |_| packages(&hub) >= so_far && turn(&config).is_some());
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(packages(&hub), so_far, "after an hour, and then once a day");
+    }
 }
 
 /// It is turned off while each of the three answers is on its way.
