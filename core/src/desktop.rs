@@ -174,6 +174,8 @@ mod tests {
         let found = all(&[own.path().into(), shared.path().into(), "/none here".into()]);
         assert_eq!(found.iter().map(|f| f.1.name.as_str()).collect::<Vec<_>>(), ["Mine"]);
     }
+    // On Windows "/home/ann" isn't a whole path.
+    #[cfg(unix)]
     #[test]
     fn flatpaks_are_looked_for_in_both_their_folders() {
         assert_eq!(folders_from(Some("/home/ann".into()), None, None), [
@@ -185,6 +187,7 @@ mod tests {
             "/var/lib/snapd/desktop/applications",
         ].map(PathBuf::from), "the person's own first, then the system's, each once");
     }
+    #[cfg(unix)]
     #[test]
     fn the_xdg_settings_take_the_place_of_the_usual_folders() {
         let home = || Some("/home/ann".into());
