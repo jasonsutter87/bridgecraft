@@ -187,6 +187,24 @@ mod tests {
         assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong[..wrong.len().min(60)].join("\n"));
     }
 
+    /// Addresses, such as trybridgecraft.com. Not "z.B.", which German has.
+    fn addresses(words: &str) -> BTreeSet<&str> {
+        words.split(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '.' | '-' | '/' | ':')).map(|w| w.trim_matches(['.', ':', '/', '-']))
+            .filter(|w| w.contains("//") || w.split('.').count() > 1 && w.split('.').all(|p| p.len() > 1)).collect()
+    }
+    /// They draw nothing, or turn around what comes after them.
+    fn is_hidden(c: char) -> bool { c.is_control() || matches!(c, '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{e0000}'..='\u{e0fff}') }
+
+    /// Anyone can send us a translation, and few of us can read it.
+    #[test]
+    fn no_language_hides_something_or_names_another_address() {
+        assert_eq!(addresses("Siehe z.B. evil.example. Oder https://x/y"), ["evil.example", "https://x/y"].into());
+        for l in &ALL[1..] {
+            assert!(!l.list.chars().any(|c| c != '\n' && is_hidden(c)), "{}", l.code);
+            for (english, own) in read(l.list) { assert!(addresses(own).is_subset(&addresses(english)), "{}: {own}", l.code) }
+        }
+    }
+
     #[test]
     fn what_is_put_in_is_left_alone() {
         assert_eq!(fill("{b} and {a}", &[("a", "{b}"), ("b", "1")]), "1 and {b}");

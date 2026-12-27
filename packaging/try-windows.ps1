@@ -4,6 +4,8 @@
 # Mesa draws without a graphics card, which such a computer doesn't have.
 param([string]$Files, [string]$Version, [string]$Mesa)
 $ErrorActionPreference = 'Stop'
+# It replaces the BridgeCraft of whoever runs it, and removes it.
+if (-not $env:CI) { throw 'Only for a computer that is thrown away. Set CI=true there.' }
 function Must($What, $Is) { if (-not $Is) { throw "not so: $What" } else { "ok: $What" } }
 function Silently($Exe) { (Start-Process $Exe /S -Wait -PassThru).ExitCode }
 function Starts($Exe) { & 'C:\Program Files\Git\bin\bash.exe' packaging/try-start.sh $Version ($Exe -replace '\\', '/'); Must 'try-start.sh is content' ($LASTEXITCODE -eq 0) }

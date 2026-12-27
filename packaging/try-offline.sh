@@ -22,7 +22,7 @@ connections() {
 # Starts the app on a picture, and says where it connects to.
 watch() {
   local home=$1 seconds=$2; shift 2
-  app=0; connections > "$work/before" 2> /dev/null || true; : > "$work/seen"
+  app=; connections > "$work/before" 2> /dev/null || true; : > "$work/seen"
   BRIDGECRAFT_HOME=$(path "$home") "$@" "$(path "$work/pictures")" > "$work/said" 2>&1 & app=$!
   local end=$((SECONDS + seconds))
   while [ $SECONDS -lt $end ]; do

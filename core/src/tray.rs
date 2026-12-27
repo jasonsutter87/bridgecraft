@@ -39,8 +39,11 @@ mod windows_tray {
     const CLASS: PCWSTR = w!("BridgeCraftTray");
     const ID: u32 = 1;
     const CLICKED: u32 = WM_APP + 1;
-    /// From a copy that has just been started. The answer is 1 if this one opens its window for it.
+    /// From a copy that has just been started, with its version. The answer is 1 if this one opens its window for it.
     const WAKE: u32 = WM_APP + 2;
+    /// Windows says the time every so often, until the icon is there.
+    const RETRY: usize = 1;
+    const RETRY_MS: u32 = 2000;
     const OPEN: usize = 1;
     const QUIT: usize = 2;
 
@@ -95,8 +98,13 @@ mod windows_tray {
     }
     pub fn there_is_another() -> bool { another().is_some() }
 
-    /// Lets the BridgeCraft that rests in the tray open its window. False if none does.
-    pub fn wake_another() -> bool {
+    /// This version as one number, to compare it with that of another copy.
+    fn version() -> usize { env!("CARGO_PKG_VERSION").split(['.', '-']).take(3).fold(0, |all, n| all << 16 | n.parse::<u16>().unwrap_or(0) as usize) }
+
+    /// Lets the BridgeCraft that rests in the tray open its window. False if none does. One of another
+    /// version quits instead, because people get the one that they started, such as after an update by hand.
+    pub fn wake_another() -> bool { wake(version()) }
+    fn wake(version: usize) -> bool {
         const PATIENCE: u32 = 2000;
         let Some(window) = another() else { return false };
         let (mut process, mut answer) = (0, 0);
@@ -105,7 +113,7 @@ mod windows_tray {
             GetWindowThreadProcessId(window, Some(&mut process));
             // Without this Windows would only let its button blink.
             let _ = AllowSetForegroundWindow(process);
-            SendMessageTimeoutW(window, WAKE, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, PATIENCE, Some(&mut answer));
+            SendMessageTimeoutW(window, WAKE, WPARAM(version), LPARAM(0), SMTO_ABORTIFHUNG, PATIENCE, Some(&mut answer));
         }
         answer == 1
     }
@@ -144,7 +152,10 @@ mod windows_tray {
         // SAFETY: `d` says how large it is and lives until after the call. Shared icons needn't be freed.
         unsafe {
             d.hIcon = GetModuleHandleW(None).and_then(|p| LoadIconW(Some(p.into()), APP)).or_else(|_| LoadIconW(None, IDI_APPLICATION)).unwrap_or_default();
-            shared.shows.store(Shell_NotifyIconW(NIM_ADD, &d).as_bool(), SeqCst);
+            let shows = Shell_NotifyIconW(NIM_ADD, &d).as_bool();
+            shared.shows.store(shows, SeqCst);
+            // Right after login the taskbar may be too busy for it.
+            if shows { let _ = KillTimer(Some(window), RETRY); } else { SetTimer(Some(window), RETRY, RETRY_MS, None); }
         }
     }
 
@@ -160,11 +171,15 @@ mod windows_tray {
             },
             WAKE => {
                 let rests = OURS.with_borrow(|o| o.as_ref().is_some_and(|o| o.shared.rests.load(SeqCst)));
-                if rests { say(Said::Open) }
-                return LRESULT(rests.into());
+                let is_same = w.0 == version();
+                if rests { say(if is_same { Said::Open } else { Said::Quit }) }
+                return LRESULT((rests && is_same).into());
             }
+            WM_TIMER => OURS.with_borrow(|o| if let Some(o) = o { show(window, &o.shared) }),
             WM_DESTROY => {
-                OURS.with_borrow(|o| if let Some(o) = o { o.shared.shows.store(false, SeqCst) });
+                // If something else closed it, nobody could get a hidden window back. So it comes back now.
+                let alone = OURS.with_borrow(|o| o.as_ref().is_some_and(|o| { o.shared.shows.store(false, SeqCst); o.shared.rests.load(SeqCst) && !o.shared.stop.load(SeqCst) }));
+                if alone { say(Said::Open) }
                 // SAFETY: as in `show`, and the window is this thread's.
                 unsafe { let _ = Shell_NotifyIconW(NIM_DELETE, &data(window)); PostQuitMessage(0) }
             }
@@ -212,6 +227,8 @@ mod windows_tray {
             icon.rests(true);
             assert!(wake_another());
             assert_eq!(said.recv_timeout(SOON), Ok(Said::Open));
+            assert!(!wake(version() + 1), "another version opens by itself");
+            assert_eq!(said.recv_timeout(SOON), Ok(Said::Quit));
             let waits = Icon::new(["Open", "Quit"], |_| {});
             thread::sleep(Duration::from_millis(100));
             assert!(!waits.shows());
@@ -219,6 +236,18 @@ mod windows_tray {
             assert!(there_is_another());
             drop(icon);
             assert!(!there_is_another() && !wake_another());
+            assert!(said.try_recv().is_err(), "leaving opens nothing");
+
+            let (send, said) = mpsc::channel();
+            let icon = Icon::new(["Open", "Quit"], move |s| { let _ = send.send(s); });
+            let start = std::time::Instant::now();
+            while !there_is_another() { assert!(start.elapsed() < SOON); thread::sleep(Duration::from_millis(20)) }
+            icon.rests(true);
+            // As a program does that closes every window.
+            close(&icon.shared);
+            assert_eq!(said.recv_timeout(SOON), Ok(Said::Open));
+            while there_is_another() { assert!(start.elapsed() < SOON); thread::sleep(Duration::from_millis(20)) }
+            assert!(!icon.shows());
         }
     }
 }
