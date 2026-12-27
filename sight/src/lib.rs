@@ -20,9 +20,9 @@ pub const SIZE: usize = 768;
 pub struct ModelFile { pub name: &'static str, pub len: u64, pub sha256: &'static str }
 
 /// For photos.
-pub const VISION: ModelFile = ModelFile { name: "photos.onnx", len: 103_393_791, sha256: "1c458417ab2319f5d931dc85339c191338e0894b75ebca191085d1eb8dba5f9f" };
+pub const VISION: ModelFile = ModelFile { name: "photos.onnx", len: 103_393_791, sha256: "25075fd4b3a1fc318ed49b202de9d64d79661b800be433265786e992a568a24e" };
 /// For what someone searches for.
-pub const TEXT: ModelFile = ModelFile { name: "texts.onnx", len: 290_511_012, sha256: "d84671219b31d3c32550220e7e32ea6421b4ffa8212bf5f484bea9f07f4a25a8" };
+pub const TEXT: ModelFile = ModelFile { name: "texts.onnx", len: 290_511_012, sha256: "b543112f854682bfcb636f727bda79c8dab5332b03c8c01d1e86a9315c89d071" };
 /// The parts of words that the text model knows.
 pub const TOKENS: ModelFile = ModelFile { name: "tokenizer.model", len: 4_241_003, sha256: "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2" };
 

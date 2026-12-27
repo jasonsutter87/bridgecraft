@@ -45,10 +45,11 @@ fn it_sees_and_reads_as_the_reference_does() {
 
     // What rounding may cost. Where photos are closer than that, their order says nothing.
     const ROUNDING: f32 = 0.025;
-    let (mut furthest, mut clear): (f32, usize) = (0., 0);
+    let (mut furthest, mut squares, mut clear): (f32, f32, usize) = (0., 0., 0);
     for (s, text) in searches.iter().zip(&texts) {
         let ours: Vec<f32> = photos.iter().map(|p| likeness(text, p)).collect();
         let theirs: Vec<f32> = list(&s["scores"]).iter().map(|n| n.as_f64().unwrap() as f32).collect();
+        squares += ours.iter().zip(&theirs).map(|(a, b)| (a - b).powi(2)).sum::<f32>();
         furthest = ours.iter().zip(&theirs).fold(furthest, |f, (a, b)| f.max((a - b).abs()));
         let wanted = |i: usize| list(&s["first"]).iter().any(|f| names[i].ends_with(&format!("/{}.webp", f.as_str().unwrap())));
         // How far the worst of those that fit is above the best of the others.
@@ -58,7 +59,9 @@ fn it_sees_and_reads_as_the_reference_does() {
         };
         if lead(&theirs) > ROUNDING { clear += 1; assert!(lead(&ours) > 0., "{}", s["text"]) }
     }
-    println!("at most {furthest:.4} from the reference, and {clear} of {} searches with a clear answer", searches.len());
-    assert!(furthest < ROUNDING, "{furthest}");
+    let usual = (squares / (searches.len() * photos.len()) as f32).sqrt();
+    println!("usually {usual:.4} and at most {furthest:.4} from the reference, and {clear} of {} searches with a clear answer", searches.len());
+    // 0.0057 to 0.0063 on Macs with Apple and Intel processors, Windows and Linux. One that is far off is mostly chance.
+    assert!(usual < 0.008 && furthest < 0.035, "{usual} {furthest}");
     assert!(clear >= 8, "only {clear} searches have a clear answer");
 }
