@@ -13,6 +13,7 @@ use crate::{attributes, files, fsutil};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 pub const NAME: &str = ".BridgeSort";
 const MOST_BYTES: u64 = 16 << 20;
@@ -27,7 +28,7 @@ fn names(file: &Path) -> io::Result<Vec<String>> {
     let text = files::text(file, MOST_BYTES)?;
     let damaged = || io::Error::new(io::ErrorKind::InvalidData, t("its order can't be read"));
     // As with XMP: more than this is no list of files, and would take long. Each file is a tag and its `key`.
-    const MOST_NAMES: usize = 1_000_000;
+    const MOST_NAMES: usize = 400_000;
     crate::xmp::size_within(&text, MOST_BYTES as usize, MOST_NAMES).map_err(|_| damaged())?;
     let doc = roxmltree::Document::parse(&text).map_err(|_| damaged())?;
     let list = doc.root_element().children().find(|n| n.has_tag_name("files")).ok_or_else(damaged)?;
@@ -72,6 +73,17 @@ pub fn follow(steps: &[Step]) -> io::Result<()> {
 /// The order of one folder before and after files left it.
 pub struct Left { dir: PathBuf, was: Vec<PathBuf>, is: Vec<PathBuf> }
 
+/// How long to look for the files of an order. The window waits, a list can be made with hundreds of
+/// thousands of names, and a drive in the network takes its time for each.
+const MOMENT: Duration = Duration::from_secs(1);
+
+/// Without those that are gone, as far as that can be found out in time.
+fn still_there(all: Vec<PathBuf>, time: Duration) -> Vec<PathBuf> {
+    // A page has no such clock, and its files are in memory.
+    let start = (!cfg!(target_arch = "wasm32")).then(Instant::now);
+    all.into_iter().filter(|p| start.is_some_and(|s| s.elapsed() >= time) || fsutil::is_taken(p)).collect()
+}
+
 /// Takes files that left out of the order of their folder. Their names would stay in the hidden
 /// file, for whoever gets the folder later.
 pub fn forget(gone: &[PathBuf]) -> io::Result<Vec<Left>> {
@@ -82,7 +94,7 @@ pub fn forget(gone: &[PathBuf]) -> io::Result<Vec<Left>> {
         let is: Vec<PathBuf> = was.iter().filter(|p| !gone.contains(p)).cloned().collect();
         if is.len() == was.len() { continue }
         // Those that went with another program needn't stay either.
-        let is: Vec<PathBuf> = is.into_iter().filter(|p| fsutil::is_taken(p)).collect();
+        let is = still_there(is, MOMENT);
         save(dir, &is)?;
         all.push(Left { dir: dir.into(), was, is });
     }
@@ -94,7 +106,7 @@ pub fn forget(gone: &[PathBuf]) -> io::Result<Vec<Left>> {
 pub fn remember(left: Vec<Left>) -> io::Result<Vec<Left>> {
     let mut rest = vec![];
     for l in left.into_iter().filter(|l| read(&l.dir).is_some_and(|now| now == l.is)) {
-        let is: Vec<PathBuf> = l.was.iter().filter(|p| fsutil::is_taken(p)).cloned().collect();
+        let is = still_there(l.was.clone(), MOMENT);
         save(&l.dir, &is)?;
         if is.len() < l.was.len() { rest.push(Left { is, ..l }) }
     }
@@ -112,6 +124,15 @@ pub fn sort(items: &mut [Entry], order: &[PathBuf]) {
 mod tests {
     use super::*;
     use crate::entry;
+
+    #[test]
+    fn looking_for_what_is_gone_ends_in_time() {
+        let d = tempfile::tempdir().unwrap();
+        let all: Vec<PathBuf> = ["a.jpg", "gone.jpg"].iter().map(|n| d.path().join(n)).collect();
+        std::fs::write(&all[0], b"x").unwrap();
+        assert_eq!(still_there(all.clone(), MOMENT), all[..1]);
+        assert_eq!(still_there(all.clone(), Duration::ZERO), all, "nobody loses their place because a drive is slow");
+    }
 
     /// One of 3.5 MB took 20 seconds, wherever its folder was opened.
     #[test]

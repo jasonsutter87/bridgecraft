@@ -25,7 +25,7 @@ impl Facet {
             Facet::Label => vec![t.label.clone()],
             Facet::Rating => vec![t.rating.to_string()],
             Facet::Type => vec![e.type_name.clone()],
-            Facet::Keyword => t.keywords.clone(),
+            Facet::Keyword => counted(t).to_vec(),
             Facet::Copyright => named(&x.credits, "Copyright").map(str::to_owned).into_iter().collect(),
             Facet::Orientation => x.orientation().map(str::to_owned).into_iter().collect(),
             Facet::Aspect => x.aspect().map(str::to_owned).into_iter().collect(),
@@ -35,6 +35,13 @@ impl Facet {
             Facet::Modified => e.modified.and_then(day).into_iter().collect(),
         }
     }
+}
+
+/// The keywords of a file that the filter knows. One can be made with hundreds of thousands,
+/// which would hold up the window each time.
+fn counted(t: &Tags) -> &[String] {
+    const MOST: usize = 1000;
+    &t.keywords[..t.keywords.len().min(MOST)]
 }
 
 pub type Counts = BTreeMap<Facet, Vec<(String, usize)>>;
@@ -70,9 +77,9 @@ impl Filter {
     /// Any checked value in a group will do, but every group with a check must agree.
     pub fn allows(&self, e: &Entry, t: &Tags, x: &Facts) -> bool {
         let text = self.text.trim().to_lowercase();
-        (text.is_empty() || e.name.to_lowercase().contains(&text) || t.keywords.iter().any(|k| k.to_lowercase().contains(&text)))
+        (text.is_empty() || e.name.to_lowercase().contains(&text) || counted(t).iter().any(|k| k.to_lowercase().contains(&text)))
             && self.picked.iter().all(|(f, p)| {
-                if *f == Facet::Keyword && self.all_keywords { return p.iter().all(|k| t.keywords.contains(k)) }
+                if *f == Facet::Keyword && self.all_keywords { return p.iter().all(|k| counted(t).contains(k)) }
                 f.values(e, t, x).iter().any(|v| p.contains(v))
             })
     }
@@ -100,6 +107,17 @@ impl Filter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_file_with_endless_keywords_does_not_hold_up_the_filter() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("a.jpg");
+        std::fs::write(&p, b"x").unwrap();
+        let e = crate::entry::load(&p).unwrap();
+        let tags = HashMap::from([(p, Tags { keywords: (0..400_000).map(|n| format!("k{n}")).collect(), ..Tags::default() })]);
+        let counts = Filter::default().count(&[e], &tags, &HashMap::new());
+        assert_eq!(counts[&Facet::Keyword].len(), 1000);
+    }
+
     #[test]
     fn a_huge_filter_is_told_from_an_ordinary_one() {
         let mut f = Filter { text: "sea ".repeat(20), ..Filter::default() };

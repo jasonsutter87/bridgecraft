@@ -60,6 +60,7 @@ In 0.1.0:
   Now it stays, as in the folder tree
 - Tiny RAW, BMP, GIF and PNG files could claim to be huge, as JPEGs could
 - An assistant could hold up the window for minutes by asking for a filter with an enormous text
+- Photos made with hundreds of thousands of keywords could hold up the window. The filter knows the first 1,000 of a photo now
 - Mac: if another user of the computer began an update and didn't finish it, BridgeCraft now says that
 
 In what is new here, before anyone had it:
@@ -87,7 +88,8 @@ In what is new here, before anyone had it:
 - If one drive can be reached in two ways, a photo could count as its own duplicate. Now it is never moved to the Trash for that
 - The filmstrip kept the last photo you zoomed into in memory
 - Dropping tens of thousands of photos onto the window could freeze it
-- A folder's hidden file with its order could be made so that it took minutes to read
+- A folder's hidden file with its order could be made so that it took minutes to read,
+  or that moving a photo from there held up the window
 
 ## 0.1.0
 
