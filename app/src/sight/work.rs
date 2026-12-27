@@ -30,6 +30,8 @@ const IDLE: Duration = Duration::from_secs(45);
 /// What was seen is saved after so many photos, or after this long.
 const SAVE_AFTER: usize = 64;
 const SAVE_EVERY: Duration = Duration::from_secs(10);
+/// With nothing left to look at, such as after a star, this soon.
+const SAVE_SOON: Duration = Duration::from_secs(2);
 /// While photos are still looked at, the answer is brought up to date this often.
 const AGAIN: Duration = Duration::from_millis(800);
 /// The size of the picture that the model gets. It makes it smaller itself.
@@ -90,9 +92,11 @@ impl Worker {
     /// Until BridgeCraft closes or this is turned off.
     pub fn run(mut self, orders: &Receiver<Order>) {
         loop {
-            let first = if self.state.to_do.is_empty() { orders.recv_timeout(IDLE) } else { orders.try_recv().map_err(|e| if e == std::sync::mpsc::TryRecvError::Empty { RecvTimeoutError::Timeout } else { RecvTimeoutError::Disconnected }) };
+            let saved = self.state.unsaved.is_empty();
+            let first = if self.state.to_do.is_empty() { orders.recv_timeout(if saved { IDLE } else { SAVE_SOON }) } else { orders.try_recv().map_err(|e| if e == std::sync::mpsc::TryRecvError::Empty { RecvTimeoutError::Timeout } else { RecvTimeoutError::Disconnected }) };
             let went = match first {
                 Err(RecvTimeoutError::Disconnected) => return self.save(),
+                Err(RecvTimeoutError::Timeout) if self.state.to_do.is_empty() && !saved => { self.save(); Ok(()) }
                 Err(RecvTimeoutError::Timeout) if self.state.to_do.is_empty() => { (self.state.eyes, self.state.reader) = (None, None); Ok(()) }
                 Err(RecvTimeoutError::Timeout) => self.look_at_next(),
                 Ok(first) => self.heed(std::iter::once(first).chain(orders.try_iter())),
