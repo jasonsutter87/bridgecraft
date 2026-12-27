@@ -103,7 +103,7 @@ All names start with `bridgecraft_`.
 | `photos_in_area` | Finds a folder's photos by where they were taken. Only with Full, see above |
 | `look_at_file` | Shows the assistant a picture |
 | `library` | Collections, favorites and recent folders |
-| `apps` | The Craft and Adobe apps it can open files in |
+| `apps` | The Craft and Adobe apps it can open files in, and Capture One |
 | `rename_preview`, `trash_preview` | What a rename or a move to the Trash would do |
 | `window_state`, `window_picture` | What the BridgeCraft window shows |
 

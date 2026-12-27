@@ -57,23 +57,25 @@ fn rename_never_overwrites() {
 #[test]
 fn finds_craft_and_yearly_adobe_apps() {
     let d = scratch();
-    for p in ["PhotoCraft.app", "Adobe Photoshop 2026/Adobe Photoshop 2026.app", "Adobe Photoshop 2026/Uninstall Adobe Photoshop.app", "Other.app"] {
+    for p in ["PhotoCraft.app", "Adobe Photoshop 2026/Adobe Photoshop 2026.app", "Adobe Photoshop 2026/Uninstall Adobe Photoshop.app", "Other.app",
+        "Capture One.app", "Capture One 16.3.app", "Capture One Live.app", "Capture Onerous.app"] {
         fs::create_dir_all(d.join(p)).unwrap();
     }
     let names: Vec<_> = handoff::find_mac(std::slice::from_ref(&*d)).into_iter().map(|a| a.name).collect();
-    assert_eq!(names, ["Adobe Photoshop 2026", "PhotoCraft"]);
+    assert_eq!(names, ["Adobe Photoshop 2026", "Capture One", "Capture One 16.3", "PhotoCraft"]);
 }
 
 #[test]
 fn finds_windows_programs() {
     let d = scratch();
     for p in ["Adobe Photoshop 2026/Photoshop.exe", "Adobe After Effects 2026/Support Files/AfterFX.exe", "Adobe Lightroom Classic/Lightroom.exe",
-        "Adobe Premiere Pro 2026/Adobe Premiere Pro.exe", "PhotoCraft/PhotoCraft.exe", "Adobe Photoshop Elements 2026/Photoshop.exe", "FilmCraft/readme.txt"] {
+        "Adobe Premiere Pro 2026/Adobe Premiere Pro.exe", "PhotoCraft/PhotoCraft.exe", "Adobe Photoshop Elements 2026/Photoshop.exe", "FilmCraft/readme.txt",
+        "Capture One 20/CaptureOne.exe", "Capture One 12/unins000.exe"] {
         fs::create_dir_all(d.join(p).parent().unwrap()).unwrap();
         fs::write(d.join(p), "").unwrap();
     }
     let names: Vec<_> = handoff::find_windows(std::slice::from_ref(&*d)).into_iter().map(|a| a.name).collect();
-    assert_eq!(names, ["Adobe After Effects 2026", "Adobe Lightroom Classic", "Adobe Photoshop 2026", "Adobe Premiere Pro 2026", "PhotoCraft"]);
+    assert_eq!(names, ["Adobe After Effects 2026", "Adobe Lightroom Classic", "Adobe Photoshop 2026", "Adobe Premiere Pro 2026", "Capture One 20", "PhotoCraft"]);
 }
 
 /// Marks something as hidden without changing its name, where the system can.
