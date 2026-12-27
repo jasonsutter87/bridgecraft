@@ -425,6 +425,26 @@ mod tests {
         std::fs::set_permissions(&photo, std::fs::Permissions::from_mode(0o755)).unwrap();
         assert_eq!(droplet(&photo), None);
     }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    #[test]
+    fn an_app_found_as_a_program_and_as_a_flatpak_is_listed_once() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = tempfile::tempdir().unwrap();
+        let program = d.path().join("opt/photo/PhotoCraft");
+        std::fs::create_dir_all(program.parent().unwrap()).unwrap();
+        std::fs::write(&program, "x").unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let exports = d.path().join("exports");
+        std::fs::create_dir(&exports).unwrap();
+        let flatpak = exports.join("com.example.PhotoCraft.desktop");
+        std::fs::write(&flatpak, "[Desktop Entry]\nType=Application\nName=PhotoCraft\nExec=/usr/bin/flatpak run --file-forwarding com.example.PhotoCraft @@u %U @@\n").unwrap();
+        // What "Open in" finds: the program, and the Flatpak beside it.
+        let mut found = find_linux(&[d.path().join("opt")]);
+        found.extend(described(desktop::all(&[exports]), known));
+        assert_eq!(found, [App { name: "PhotoCraft".into(), path: program.clone() }, App { name: "PhotoCraft".into(), path: flatpak }], "both are found");
+        // The same app twice is listed once: as the program itself, which comes first.
+        assert_eq!(sorted(found), [App { name: "PhotoCraft".into(), path: program }]);
+    }
     #[test]
     fn the_apps_of_this_computer_can_be_listed() {
         let all = all_apps();
