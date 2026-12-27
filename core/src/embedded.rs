@@ -4,6 +4,7 @@
 //! Most RAW formats are TIFF files (specification 6.0, section 2; DNG 1.7 for the previews).
 //! Where a picture is comes from the file, so nothing here is believed before it is checked.
 use crate::files;
+use crate::pictures::{space_of, Opened};
 use image::{codecs::jpeg::JpegDecoder, metadata::Orientation, DynamicImage, ImageDecoder};
 use std::collections::HashSet;
 use std::io::{BufReader, Cursor, Read, Seek, SeekFrom};
@@ -18,7 +19,7 @@ const MOST_PIXELS: u64 = 200_000_000;
 struct Found { at: u64, len: u32, size: [u32; 2] }
 
 /// The smallest picture inside that is at least this large, the right way up.
-pub fn preview(path: &Path, side: u32) -> Option<DynamicImage> {
+pub fn preview(path: &Path, side: u32) -> Option<Opened> {
     let mut r = BufReader::new(files::open(path).ok()?);
     let (all, up) = pictures(&mut r)?;
     let best = all.into_iter().filter(|f| f.size[0].max(f.size[1]) >= side).min_by_key(|f| f.size[0] as u64 * f.size[1] as u64)?;
@@ -27,9 +28,10 @@ pub fn preview(path: &Path, side: u32) -> Option<DynamicImage> {
     r.take(best.len as u64).read_to_end(&mut b).ok()?;
     let mut d = JpegDecoder::new(Cursor::new(b)).ok()?;
     let own = d.orientation().ok()?;
+    let space = space_of(&mut d);
     let mut img = DynamicImage::from_decoder(d).ok()?;
     img.apply_orientation(up.and_then(Orientation::from_exif).unwrap_or(own));
-    Some(img)
+    Some(Opened { img, space })
 }
 
 /// All JPEG pictures that a camera would show, and which way up they go if the file says so.
@@ -156,7 +158,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let p = d.path().join("a.cr2");
         std::fs::write(&p, b).unwrap();
-        preview(&p, side).map(|i| (i.width(), i.height()))
+        preview(&p, side).map(|o| (o.img.width(), o.img.height()))
     }
 
     #[test]

@@ -1,6 +1,7 @@
 //! Turns a file into pixels: our own decoders first, then the system's.
+use crate::colours::{self, Space};
 use crate::entry::{ext_of, Kind};
-use crate::files;
+use crate::{files, photoshop};
 use crate::icons::Session;
 use image::codecs::jpeg::JpegEncoder;
 use image::{metadata::Orientation, DynamicImage, ImageDecoder, ImageReader, RgbaImage};
@@ -28,6 +29,16 @@ pub const OWN_SIZE: u32 = u32::MAX;
 /// Even then no larger than this many pixels, which take 600 MB.
 const MOST_AT_ONCE: u64 = 150_000_000;
 
+/// A picture as it was decoded, and what its numbers mean.
+pub struct Opened { pub img: DynamicImage, pub space: Space }
+
+/// As it goes to the screen. The colours come last, when there are fewer pixels to change.
+fn finished(o: Opened, side: u32) -> RgbaImage {
+    let mut img = sized(o.img, side);
+    colours::to_srgb(&mut img, &o.space);
+    img
+}
+
 fn sized(img: DynamicImage, side: u32) -> RgbaImage {
     let (w, h) = (img.width() as u64, img.height() as u64);
     if side != OWN_SIZE { return img.thumbnail(side, side).to_rgba8() }
@@ -41,17 +52,21 @@ pub enum Ours { Done(Option<RgbaImage>), AskSystem }
 
 /// The quick part: never waits for another program.
 pub fn decode_ourselves(path: &Path, side: u32) -> Ours {
+    // Posters can have more pixels than we would open. This reads only some of them.
+    if matches!(ext_of(path).as_str(), "psd" | "psb") {
+        if let Some(o) = photoshop::picture(path, side) { return Ours::Done(Some(finished(o, side))) }
+    }
     // Before anything opens it, and whatever its name says it is.
     let Ok(size) = pixels(path) else { return Ours::Done(None) };
     if size.is_some_and(|n| n > MOST_PIXELS) { return Ours::Done(None) }
     // To see a RAW photo's own pixels, it has to be developed.
     if Kind::of(path) == Kind::Raw && side != OWN_SIZE {
-        if let Some(img) = crate::embedded::preview(path, side) { return Ours::Done(Some(sized(turned(img, path), side))) }
+        if let Some(o) = crate::embedded::preview(path, side) { return Ours::Done(Some(finished(turned(o, path), side))) }
     }
     let ours = Kind::of(path) == Kind::Image && !matches!(ext_of(path).as_str(), "heic" | "avif" | "jxl" | "svg" | "exr" | "hdr");
     let own = if ours { open(path) } else { Err(Why::Unreadable) };
     match own {
-        Ok(img) => Ours::Done(Some(sized(img, side))),
+        Ok(o) => Ours::Done(Some(finished(o, side))),
         Err(Why::TooLarge) => Ours::Done(None),
         Err(Why::Unreadable) => Ours::AskSystem,
     }
@@ -63,13 +78,19 @@ const MOST_FROM_SYSTEM: u32 = 8192;
 /// For what our own decoders can't read. This can take many seconds.
 pub fn decode_by_system(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
     if files::is_online_only(path) { return None }
-    let img = converter(path, side).or_else(|| session.thumbnail(path, side.min(MOST_FROM_SYSTEM)).map(DynamicImage::from))?;
-    Some(sized(turned(img, path), side))
+    let o = converter(path, side).or_else(|| session.thumbnail(path, side.min(MOST_FROM_SYSTEM)).map(|i| Opened { img: i.into(), space: Space::Srgb })).or_else(|| photoshop::small(path))?;
+    Some(finished(turned(o, path), side))
 }
 
 /// As the `.xmp` file beside a RAW photo asks for.
-fn turned(img: DynamicImage, path: &Path) -> DynamicImage {
-    match crate::meta::turn::beside(path) { 1 => img.rotate90(), 2 => img.rotate180(), 3 => img.rotate270(), _ => img }
+fn turned(o: Opened, path: &Path) -> Opened {
+    let img = match crate::meta::turn::beside(path) { 1 => o.img.rotate90(), 2 => o.img.rotate180(), 3 => o.img.rotate270(), _ => o.img };
+    Opened { img, ..o }
+}
+
+/// What a decoder found about colours. Whatever is wrong with that, the picture can still be shown.
+pub fn space_of(d: &mut impl ImageDecoder) -> Space {
+    match d.icc_profile() { Ok(Some(b)) => Space::Icc(b), _ => colours::said_in_exif(d.exif_metadata().ok().flatten()) }
 }
 
 /// How many pixels a file claims to have, going by what is in it. `None` if
@@ -112,7 +133,7 @@ fn could_hold(bytes: u64, (w, h): (u32, u32)) -> bool {
 
 enum Why { TooLarge, Unreadable }
 
-fn open(path: &Path) -> Result<DynamicImage, Why> {
+fn open(path: &Path) -> Result<Opened, Why> {
     let file = files::open(path).map_err(|_| Why::Unreadable)?;
     // Some decoders read all of it first.
     if file.metadata().is_ok_and(|m| m.len() > files::LARGEST) { return Err(Why::TooLarge) }
@@ -123,15 +144,16 @@ fn open(path: &Path) -> Result<DynamicImage, Why> {
     if d.total_bytes() > MOST_BYTES { return Err(Why::TooLarge) }
     if is_jpeg && !could_hold(size, d.dimensions()) { return Err(Why::TooLarge) }
     let turn = d.orientation().unwrap_or(Orientation::NoTransforms);
+    let space = space_of(&mut d);
     let mut img = DynamicImage::from_decoder(d).map_err(|_| Why::Unreadable)?;
     img.apply_orientation(turn);
-    Ok(img)
+    Ok(Opened { img, space })
 }
 
 /// Another program that draws the file. On a Mac, its own image converter does that for RAW,
 /// layered and HEIC files and PDFs. On Linux, only PDFs have one.
 #[cfg(unix)]
-fn converter(path: &Path, side: u32) -> Option<DynamicImage> {
+fn converter(path: &Path, side: u32) -> Option<Opened> {
     if !cfg!(target_os = "macos") && !is_pdf(path) { return None }
     use std::os::unix::fs::PermissionsExt;
     let version = version(path)?;
@@ -203,7 +225,7 @@ pub fn stop_converting() {
     }
 }
 #[cfg(not(unix))]
-fn converter(_: &Path, _: u32) -> Option<DynamicImage> { None }
+fn converter(_: &Path, _: u32) -> Option<Opened> { None }
 
 /// Large RAW photos take a few seconds, and more from a slow disk.
 #[cfg(unix)]
@@ -299,6 +321,29 @@ mod tests {
         let clear = image::load_from_memory(&jpeg(RgbaImage::new(8, 8), 20_000).unwrap()).unwrap().to_rgb8();
         assert!(clear.pixels().all(|p| p.0 == [255; 3]));
         assert!(jpeg(RgbaImage::new(8, 8), 10).is_err());
+    }
+    #[test]
+    fn photos_look_the_same_whatever_their_profile() {
+        use image::{codecs::{jpeg::JpegEncoder, png::PngEncoder}, ExtendedColorType::Rgb8, ImageEncoder};
+        use moxcms::ColorProfile;
+        let d = tempfile::tempdir().unwrap();
+        let green = [60u8, 160, 80];
+        let all = [("srgb", green, None), ("named", green, Some(ColorProfile::new_srgb())), ("adobe", [102, 159, 86], Some(ColorProfile::new_adobe_rgb())), ("p3", [89, 158, 89], Some(ColorProfile::new_display_p3()))];
+        for (name, c, profile) in all {
+            let px = c.repeat(64 * 48);
+            for ending in ["jpg", "png"] {
+                let (p, mut out) = (d.path().join(format!("{name}.{ending}")), vec![]);
+                let icc = profile.as_ref().map(|p| p.encode().unwrap());
+                if ending == "jpg" { let mut e = JpegEncoder::new_with_quality(&mut out, 100); if let Some(b) = icc { e.set_icc_profile(b).unwrap() } e.write_image(&px, 64, 48, Rgb8).unwrap() }
+                else { let mut e = PngEncoder::new(&mut out); if let Some(b) = icc { e.set_icc_profile(b).unwrap() } e.write_image(&px, 64, 48, Rgb8).unwrap() }
+                std::fs::write(&p, &out).unwrap();
+                for side in [32, OWN_SIZE] {
+                    let Ours::Done(Some(i)) = decode_ourselves(&p, side) else { panic!("{name}.{ending}") };
+                    assert!(i.pixels().all(|x| (0..3).all(|n| x.0[n].abs_diff(green[n]) <= 4)), "{name}.{ending}: {:?}", i[(5, 5)]);
+                }
+                assert_eq!(std::fs::read(&p).unwrap(), out, "nothing is written to it");
+            }
+        }
     }
     /// One page, 200 by 100 points: red, with a blue right half.
     #[cfg(unix)]

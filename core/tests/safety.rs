@@ -281,7 +281,8 @@ fn two_copies_of_the_app_share_one_library() {
     let d = scratch();
     let file = d.join("library.json");
     let each = |who: &'static str| { let file = file.clone(); std::thread::spawn(move || for i in 0..25 {
-        Library::update(&file, |l| { l.collections.insert(format!("{who}{i}"), vec![]); }).unwrap();
+        // They save without a pause, and on a slow computer one can wait long for its turn. What counts is that nothing is lost.
+        Library::update_within(std::time::Duration::from_secs(60), &file, |l| { l.collections.insert(format!("{who}{i}"), vec![]); }).unwrap();
     }) };
     for t in [each("a"), each("b")] { t.join().unwrap() }
     assert_eq!(Library::load(&file).unwrap().collections.len(), 50);

@@ -8,6 +8,7 @@ mod attributes;
 use web::attributes;
 pub mod background;
 pub mod clock;
+pub mod colours;
 pub mod deep;
 pub mod desktop;
 pub mod discard;
@@ -31,6 +32,7 @@ pub mod locations;
 pub mod map;
 pub mod meta;
 pub mod moving;
+pub mod photoshop;
 pub mod pictures;
 pub mod places;
 #[cfg(windows)]
