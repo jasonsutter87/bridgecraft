@@ -194,6 +194,16 @@ impl MapView {
         let whereabouts = world::ready().zip(at.filter(together)).and_then(|(w, a)| whereabouts(w, a));
         format!("{}{}", tn("{n} photo", "{n} photos", photos.len()), whereabouts.map_or(String::new(), |w| format!(", {w}")))
     }
+    /// What the photos of the strip are.
+    fn strip_title(&self, photos: &[usize]) -> String {
+        match &self.strip {
+            Strip::NoPlace => tn("{n} photo with no location", "{n} photos with no location", photos.len()),
+            Strip::Away => tn("{n} photo not downloaded", "{n} photos not downloaded", photos.len()),
+            Strip::Picked(_) => self.describe(photos, self.strip_at),
+            Strip::Empty if self.places.is_empty() => String::new(),
+            Strip::Empty => t("Click a hotspot to see its photos here").into(),
+        }
+    }
     pub fn show_strip(&mut self, files: &Listing, which: Strip) { self.strip = which; self.fill_strip(files) }
 }
 
@@ -411,13 +421,17 @@ impl Bridge {
 
     /// The photos of the hotspot that was clicked, side by side.
     fn strip(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        const CELL: f32 = 74.0;
-        const GAP: f32 = 6.0;
+        let photos = self.map.strip_photos.clone();
+        self.strip_head(ui, &photos, acts);
+        if !photos.is_empty() { self.strip_row(ui, &photos, acts) }
+    }
+
+    /// The line above them: what they are, and what else can be shown.
+    fn strip_head(&self, ui: &mut Ui, photos: &[usize], acts: &mut Vec<Act>) {
         let m = &self.map;
-        let photos = m.strip_photos.clone();
         ui.allocate_ui_with_layout(vec2(ui.available_width(), 22.0), Layout::right_to_left(Align::Center), |ui| {
             if m.strip != Strip::Empty && icon_button(ui, Icon::Clear, false, t("Close these photos")).clicked() { acts.push(Act::MapStrip(Strip::Empty)) }
-            if m.strip == Strip::Away && ui.button(RichText::new(t("Download all…")).size(13.0)).clicked() { acts.push(Act::PickAll(photos.clone(), photos[0])); acts.push(Act::Ask(Dialog::Download)) }
+            if m.strip == Strip::Away && ui.button(RichText::new(t("Download all…")).size(13.0)).clicked() { acts.push(Act::PickAll(photos.to_vec(), photos[0])); acts.push(Act::Ask(Dialog::Download)) }
             if m.strip != Strip::NoPlace && !m.nowhere.is_empty() {
                 let n = m.nowhere.len();
                 let text = tn("{n} photo has no location", "{n} photos have no location", n);
@@ -428,19 +442,18 @@ impl Bridge {
                 if ui.button(RichText::new(tn("{n} not downloaded", "{n} not downloaded", m.away.len())).size(13.0)).on_hover_text(tip).clicked() { acts.push(Act::MapStrip(Strip::Away)) }
             }
             if m.unread > 0 { ui.label(RichText::new(tn("Reading {n} photo…", "Reading {n} photos…", m.unread)).size(13.0).weak()); }
-            let title = match &m.strip {
-                Strip::NoPlace => tn("{n} photo with no location", "{n} photos with no location", photos.len()),
-                Strip::Away => tn("{n} photo not downloaded", "{n} photos not downloaded", photos.len()),
-                Strip::Picked(_) => m.describe(&photos, m.strip_at),
-                Strip::Empty if m.places.is_empty() => String::new(),
-                Strip::Empty => t("Click a hotspot to see its photos here").into(),
-            };
+            let title = m.strip_title(photos);
             let quiet = m.strip == Strip::Empty;
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 ui.add(egui::Label::new(RichText::new(title).size(13.0).color(if quiet { color::MUTED } else { color::TEXT })).truncate());
             });
         });
-        if photos.is_empty() { return }
+    }
+
+    /// Only those in view are drawn: there can be thousands.
+    fn strip_row(&mut self, ui: &mut Ui, photos: &[usize], acts: &mut Vec<Act>) {
+        const CELL: f32 = 74.0;
+        const GAP: f32 = 6.0;
         ui.style_mut().scroll_animation = egui::style::ScrollAnimation::none();
         ui.style_mut().always_scroll_the_only_direction = true;
         let area = egui::ScrollArea::horizontal().id_salt(("strip", photos[0], photos.len())).auto_shrink(false);
@@ -452,7 +465,7 @@ impl Bridge {
             let last = ((view.max.x / (CELL + GAP)).max(0.0) as usize + 1).min(photos.len());
             for n in first..last {
                 let r = Rect::from_min_size(origin + vec2(n as f32 * (CELL + GAP), 0.0), vec2(CELL, CELL));
-                self.strip_item(ui, r, &photos, n, acts);
+                self.strip_item(ui, r, photos, n, acts);
             }
         });
     }
