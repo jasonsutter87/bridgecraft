@@ -2647,6 +2647,51 @@ nieznany token {token}
 This folder belongs to an app. Taking files out of it would break it
 Ten folder należy do aplikacji. Wyjęcie z niego plików uszkodziłoby go
 
+Only the first {n} are shown
+Widać tylko pierwsze {n}
+
+Click to see only this one
+Kliknij, aby zobaczyć tylko to zdjęcie
+
+All RAW photos
+Wszystkie zdjęcia RAW
+
+Camera's preview
+Podgląd z aparatu
+
+Find a folder
+Znajdź folder
+
+Show all folders again
+Pokaż znowu wszystkie foldery
+
+Close all folders
+Zamknij wszystkie foldery
+
+Looking for folders…
+Szukanie folderów…
+
+No folder has this in its name
+Żaden folder nie ma tego w nazwie
+
+{n} photos in this folder
+{n} zdjęcie w tym folderze | {n} zdjęcia w tym folderze | {n} zdjęć w tym folderze
+
+This folder isn't there now. Its drive may not be connected
+Tego folderu teraz nie ma. Być może jego dysk nie jest podłączony
+
+{n} photos with its subfolders
+{n} zdjęcie z podfolderami | {n} zdjęcia z podfolderami | {n} zdjęć z podfolderami
+
+Counting those in subfolders…
+Liczenie w podfolderach…
+
+Open with all folders inside
+Otwórz ze wszystkimi folderami w środku
+
+Only the first {n} folders are shown
+Widać tylko pierwszy ({n}) | Widać tylko pierwsze {n} | Widać tylko pierwszych {n}
+
 Downloaded {done} of {all}. You can close this window meanwhile.
 Pobrano {done} z {all}. W tym czasie można zamknąć to okno.
 

@@ -2647,6 +2647,51 @@ symbole inconnu {token}
 This folder belongs to an app. Taking files out of it would break it
 Ce dossier appartient à une application. En retirer des fichiers l'endommagerait
 
+Only the first {n} are shown
+Seules les {n} premières sont affichées
+
+Click to see only this one
+Cliquez pour ne voir que celle-ci
+
+All RAW photos
+Toutes les photos RAW
+
+Camera's preview
+Aperçu de l’appareil
+
+Find a folder
+Chercher un dossier
+
+Show all folders again
+Afficher de nouveau tous les dossiers
+
+Close all folders
+Fermer tous les dossiers
+
+Looking for folders…
+Recherche de dossiers…
+
+No folder has this in its name
+Aucun dossier n'a cela dans son nom
+
+{n} photos in this folder
+{n} photo dans ce dossier | {n} photos dans ce dossier
+
+This folder isn't there now. Its drive may not be connected
+Ce dossier n'est pas là pour l'instant. Son disque n'est peut-être pas connecté
+
+{n} photos with its subfolders
+{n} photo avec ses sous-dossiers | {n} photos avec ses sous-dossiers
+
+Counting those in subfolders…
+Comptage des sous-dossiers…
+
+Open with all folders inside
+Ouvrir avec tous les dossiers qu'il contient
+
+Only the first {n} folders are shown
+Seul le premier ({n}) est affiché | Seuls les {n} premiers sont affichés
+
 Downloaded {done} of {all}. You can close this window meanwhile.
 {done} téléchargés sur {all}. Vous pouvez fermer cette fenêtre en attendant.
 

@@ -186,6 +186,7 @@ fn groups(ui: &mut Ui, e: &Entry, f: &Facts, keywords: &[String]) {
         (t("File modified"), e.modified.and_then(moment).map(moment_words)),
         (t("File size"), (e.kind != Kind::Folder).then(|| size_words(e.size))),
         (t("Dimensions"), f.size.map(|[w, h]| tr!("{w} × {h} pixels", w, h))),
+        (t("Camera's preview"), f.preview.map(|[w, h]| tr!("{w} × {h} pixels", w, h))),
         (t("In inches"), printed.map(|[w, h]| tr!("{w} × {h} in", w = decimal(&format!("{w:.1}")), h = decimal(&format!("{h:.1}"))))),
         (t("In centimeters"), printed.map(|[w, h]| tr!("{w} × {h} cm", w = decimal(&format!("{:.1}", w * CM_PER_INCH)), h = decimal(&format!("{:.1}", h * CM_PER_INCH))))),
         (t("Resolution"), f.dpi.map(dpi_text)),

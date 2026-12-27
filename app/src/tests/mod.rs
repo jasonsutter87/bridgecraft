@@ -49,6 +49,7 @@ mod dropped;
 mod timeline;
 mod startup;
 mod tray;
+mod tree;
 mod updates;
 mod window;
 mod work;

@@ -281,6 +281,7 @@ impl Bridge {
         let Some(entries) = listing else { return };
         let folders = |all: &[Entry]| all.iter().filter(|e| e.kind == Kind::Folder).map(|e| e.path.clone()).collect::<HashSet<_>>();
         if folders(&entries) != folders(&self.files.entries) { self.sidebar.wilt() }
+        if let Place::Folder(p) = &self.history.place { self.sidebar.shown.recount(p) }
         self.open.trouble = None;
         // Something that assistants may not see could have come in while a picture is taken.
         self.remote.moved_on();
@@ -408,7 +409,7 @@ impl Bridge {
         if self.look.view != View::Map || self.review || self.in_room() { self.streets.rest() }
         let mut acts = Vec::new();
         if self.in_room() { self.room_keys(&ctx, &mut acts) } else { self.keys(&ctx, &mut acts) }
-        if !self.is_close_up() || self.in_room() { self.leave_closeup() }
+        if !self.is_close_up() || self.is_side_by_side() || self.in_room() { self.leave_closeup() }
         if self.in_room() { self.room_screen(ui, &mut acts) } else if self.review { self.review_screen(ui, &mut acts) } else { self.panels(ui, &mut acts) }
         // A room stays with the photos it was opened with.
         if !self.in_room() { self.drops(&ctx, &mut acts) }

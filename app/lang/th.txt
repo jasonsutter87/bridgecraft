@@ -2647,6 +2647,51 @@ unknown token {token}
 This folder belongs to an app. Taking files out of it would break it
 โฟลเดอร์นี้เป็นของแอป การนำไฟล์ออกจะทำให้เสียหาย
 
+Only the first {n} are shown
+แสดงเฉพาะ {n} ภาพแรก
+
+Click to see only this one
+คลิกเพื่อดูเฉพาะภาพนี้
+
+All RAW photos
+ภาพ RAW ทั้งหมด
+
+Camera's preview
+ตัวอย่างจากกล้อง
+
+Find a folder
+ค้นหาโฟลเดอร์
+
+Show all folders again
+แสดงโฟลเดอร์ทั้งหมดอีกครั้ง
+
+Close all folders
+ปิดโฟลเดอร์ทั้งหมด
+
+Looking for folders…
+กำลังค้นหาโฟลเดอร์…
+
+No folder has this in its name
+ไม่มีโฟลเดอร์ที่มีชื่อนี้
+
+{n} photos in this folder
+{n} ภาพในโฟลเดอร์นี้
+
+This folder isn't there now. Its drive may not be connected
+โฟลเดอร์นี้ไม่อยู่ในขณะนี้ ไดรฟ์อาจไม่ได้เชื่อมต่อ
+
+{n} photos with its subfolders
+{n} ภาพรวมโฟลเดอร์ย่อย
+
+Counting those in subfolders…
+กำลังนับในโฟลเดอร์ย่อย…
+
+Open with all folders inside
+เปิดพร้อมโฟลเดอร์ทั้งหมดข้างใน
+
+Only the first {n} folders are shown
+แสดงเฉพาะ {n} รายการแรก
+
 Downloaded {done} of {all}. You can close this window meanwhile.
 ดาวน์โหลดแล้ว {done} จาก {all} ระหว่างนี้ปิดหน้าต่างนี้ได้
 

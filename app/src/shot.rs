@@ -52,6 +52,8 @@ impl Bridge {
             self.files.selected.insert(self.files.entries[self.files.shown[first]].path.clone());
             self.files.cursor = first;
         }
+        // "4" selects the first four files.
+        if let Some(n) = var("SELECT").and_then(|n| n.parse::<usize>().ok()) { if self.files.selected.len() < n { self.act(Act::PickAll((0..n).collect(), 0)) } }
     }
 
     /// Review and the dialogs that were asked for.
@@ -59,6 +61,8 @@ impl Bridge {
         if set("REVIEW") { self.review = true }
         // Searches by what's in photos, if that is turned on.
         if let Some(words) = var("SIGHT") { self.sight.on = true; self.sight.words = words }
+        // The Folders panel with this folder and all inside it open.
+        if let (Some(p), true) = (var("FOLDERS"), self.look.left_top == 0) { self.look.left_top = 1; self.unfold(Path::new(&p)) }
         if set("CLOSE") && self.closeup.says.is_empty() { self.closeup.asked = Some(crate::closeup::Zoom::Swap) }
         if set("DUPLICATES") && self.forms.dialog == Dialog::None {
             self.act(Act::Ask(Dialog::Duplicates));

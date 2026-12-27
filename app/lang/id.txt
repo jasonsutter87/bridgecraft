@@ -2647,6 +2647,51 @@ token tidak dikenal {token}
 This folder belongs to an app. Taking files out of it would break it
 Folder ini milik sebuah aplikasi. Mengeluarkan file darinya akan merusaknya
 
+Only the first {n} are shown
+Hanya {n} yang pertama ditampilkan
+
+Click to see only this one
+Klik untuk melihat yang ini saja
+
+All RAW photos
+Semua foto RAW
+
+Camera's preview
+Pratinjau kamera
+
+Find a folder
+Cari folder
+
+Show all folders again
+Tampilkan lagi semua folder
+
+Close all folders
+Tutup semua folder
+
+Looking for folders…
+Mencari folder…
+
+No folder has this in its name
+Tidak ada folder dengan nama ini
+
+{n} photos in this folder
+{n} foto di folder ini
+
+This folder isn't there now. Its drive may not be connected
+Folder ini sedang tidak ada. Mungkin drive-nya tidak terhubung
+
+{n} photos with its subfolders
+{n} foto dengan subfoldernya
+
+Counting those in subfolders…
+Menghitung isi subfolder…
+
+Open with all folders inside
+Buka dengan semua folder di dalamnya
+
+Only the first {n} folders are shown
+Hanya {n} pertama yang ditampilkan
+
 Downloaded {done} of {all}. You can close this window meanwhile.
 Terunduh {done} dari {all}. Sementara itu Anda boleh menutup jendela ini.
 

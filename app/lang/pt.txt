@@ -2647,6 +2647,51 @@ O {app} já está aberto e só recebe arquivos ao iniciar. Feche o {app} e tente
 This folder belongs to an app. Taking files out of it would break it
 Esta pasta pertence a um aplicativo. Tirar arquivos dela a danificaria
 
+Only the first {n} are shown
+Só as primeiras {n} são mostradas
+
+Click to see only this one
+Clique para ver só esta
+
+All RAW photos
+Todas as fotos RAW
+
+Camera's preview
+Pré-visualização da câmera
+
+Find a folder
+Procurar uma pasta
+
+Show all folders again
+Mostrar de novo todas as pastas
+
+Close all folders
+Fechar todas as pastas
+
+Looking for folders…
+Procurando pastas…
+
+No folder has this in its name
+Nenhuma pasta tem isto no nome
+
+{n} photos in this folder
+{n} foto nesta pasta | {n} fotos nesta pasta
+
+This folder isn't there now. Its drive may not be connected
+Esta pasta não está aqui agora. Talvez a unidade não esteja conectada
+
+{n} photos with its subfolders
+{n} foto com as subpastas | {n} fotos com as subpastas
+
+Counting those in subfolders…
+Contando as das subpastas…
+
+Open with all folders inside
+Abrir com todas as pastas dentro
+
+Only the first {n} folders are shown
+Só a primeira ({n}) é mostrada | Só as primeiras {n} são mostradas
+
 Downloaded {done} of {all}. You can close this window meanwhile.
 Baixados {done} de {all}. Enquanto isso, você pode fechar esta janela.
 
