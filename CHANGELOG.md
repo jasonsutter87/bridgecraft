@@ -2,6 +2,10 @@
 
 What changes for people who use BridgeCraft, newest first.
 
+## Next
+
+- "Open in" finds Capture One by itself, on Mac and Windows. Thanks to @evanwitek
+
 ## 0.2.0
 
 - Review with a friend: Tools > "Review with a friend…" opens a room where two people give stars to the same

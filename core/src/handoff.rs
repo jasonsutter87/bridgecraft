@@ -1,4 +1,4 @@
-//! "Open in": finds installed Craft and Adobe apps and passes files to them.
+//! "Open in": finds installed Craft and Adobe apps and Capture One, and passes files to them.
 use crate::words::t;
 use crate::tr;
 use crate::entry::ext_of;
@@ -9,10 +9,11 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-/// Names to look for. Adobe adds the year, so these match as prefixes.
-pub const APPS: [&str; 9] = [
+/// Names to look for. Adobe adds the year and Capture One its version, so these match as prefixes.
+pub const APPS: [&str; 10] = [
     "PhotoCraft", "LightCraft", "EffectCraft", "FilmCraft", "FontCraft",
     "Adobe Photoshop", "Adobe Lightroom", "Adobe After Effects", "Adobe Premiere Pro",
+    "Capture One",
 ];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -20,10 +21,10 @@ pub struct App { pub name: String, pub path: PathBuf }
 
 fn list(d: &Path) -> Vec<PathBuf> { disk::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).collect() }
 
-/// True for a known app name, with or without a year or "Classic"/"CC" after it.
+/// True for a known app name, with or without a year, a version or "Classic"/"CC" after it.
 fn known(name: &str) -> bool {
     APPS.iter().any(|a| name.strip_prefix(a).is_some_and(|rest| {
-        rest.split_whitespace().all(|w| w == "Classic" || w == "CC" || w.chars().all(|c| c.is_ascii_digit()))
+        rest.split_whitespace().all(|w| w == "Classic" || w == "CC" || w.chars().all(|c| c.is_ascii_digit() || c == '.'))
             && (rest.is_empty() || rest.starts_with(' '))
     }))
 }
@@ -51,7 +52,7 @@ fn mac_apps(roots: &[PathBuf], wanted: impl Fn(&str) -> bool) -> Vec<App> {
 /// Windows: a program folder with a known name, and the program inside it.
 /// Adobe's program names don't always match the folder, so those are listed.
 pub fn find_windows(roots: &[PathBuf]) -> Vec<App> {
-    const PROGRAMS: [&str; 5] = ["Photoshop.exe", "Lightroom.exe", "Support Files/AfterFX.exe", "Adobe Premiere Pro.exe", "lightroom.exe"];
+    const PROGRAMS: [&str; 6] = ["CaptureOne.exe", "Photoshop.exe", "Lightroom.exe", "Support Files/AfterFX.exe", "Adobe Premiere Pro.exe", "lightroom.exe"];
     let mut found = Vec::new();
     for dir in roots.iter().flat_map(|r| list(r)) {
         let name = dir.file_name().unwrap_or_default().to_string_lossy().into_owned();
@@ -86,7 +87,7 @@ fn can_run(p: &Path) -> bool {
 #[cfg(not(unix))]
 fn can_run(p: &Path) -> bool { disk::is_file(p) }
 
-/// The Craft and Adobe apps on this computer.
+/// The Craft and Adobe apps on this computer, and Capture One.
 pub fn installed() -> Vec<App> {
     let var = |k: &str| std::env::var_os(k).map(PathBuf::from);
     if cfg!(target_os = "macos") {
@@ -96,7 +97,9 @@ pub fn installed() -> Vec<App> {
     if cfg!(windows) {
         let files = var("ProgramFiles");
         let own = var("LOCALAPPDATA").map(|d| d.join("Programs"));
-        return find_windows(&[files.clone().map(|f| f.join("Adobe")), files, own].into_iter().flatten().collect::<Vec<_>>());
+        // Capture One was made by Phase One until version 20.
+        let makers = files.iter().flat_map(|f| ["Adobe", "Capture One", "Phase One"].map(|m| f.join(m))).collect::<Vec<_>>();
+        return find_windows(&makers.into_iter().chain(files).chain(own).collect::<Vec<_>>());
     }
     if cfg!(target_os = "linux") {
         let own = var("HOME").map(|h| h.join(".local"));
