@@ -6,7 +6,6 @@ What changes for people who use BridgeCraft, newest first.
 
 - Linux: another program could cut BridgeCraft off from the screen reader until it was started again (RUSTSEC-2026-0724, in the library zbus).
   It couldn't read or change anything that way
-- The filmstrip shows several photos side by side when you select them, with Shift or with Cmd or Ctrl. Click one to see it alone. Thanks to @Babykeks-030
 
 ## 0.2.0
 
