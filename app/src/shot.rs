@@ -61,6 +61,8 @@ impl Bridge {
         if set("REVIEW") { self.review = true }
         // Searches by what's in photos, if that is turned on.
         if let Some(words) = var("SIGHT") { self.sight.on = true; self.sight.words = words }
+        // And by a photo like the selected one, once that is there.
+        if set("SIMILAR") && !self.sight.on { self.act(Act::Similar) }
         // The Folders panel with this folder and all inside it open.
         if let (Some(p), true) = (var("FOLDERS"), self.look.left_top == 0) { self.look.left_top = 1; self.unfold(Path::new(&p)) }
         if set("CLOSE") && self.closeup.says.is_empty() { self.closeup.asked = Some(crate::closeup::Zoom::Swap) }

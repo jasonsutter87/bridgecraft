@@ -244,7 +244,7 @@ impl Bridge {
 
     /// Why nothing is shown, if this is why.
     pub fn nothing_like_that(&self) -> Option<String> {
-        if self.sight.question().is_none() { return None }
+        self.sight.question()?;
         let (n, all) = self.sight.looked();
         Some(if !self.sight.answered || n < all { tr!("Looking at the photos: {n} of {all}", n, all) } else { t("No photo here seems to show that").into() })
     }
