@@ -94,6 +94,15 @@ pub fn remove_file(p: &Path) -> io::Result<()> {
     match t.get(p) { Some(Item::File(_)) => { t.remove(p); Ok(()) } Some(_) => Err(ErrorKind::IsADirectory.into()), None => missing() }
 }
 
+/// Only an empty one.
+pub fn remove_dir(p: &Path) -> io::Result<()> {
+    let mut t = tree();
+    if !has_folder(&t, p) { return if t.contains_key(p) { Err(ErrorKind::NotADirectory.into()) } else { missing() } }
+    if t.keys().any(|k| k != p && k.starts_with(p)) { return Err(ErrorKind::DirectoryNotEmpty.into()) }
+    t.remove(p);
+    Ok(())
+}
+
 /// Replaces a file that has the name already, but never a folder.
 pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
     let mut t = tree();
@@ -207,6 +216,16 @@ mod tests {
         assert_eq!((names(top), names(&top.join("c/b"))), (vec!["ab.png".to_owned(), "c".into()], vec!["x.png".into()]));
         assert!(!there_is(&top.join("a")) && is_file(&top.join("c/b/x.png")));
         assert!(rename(&top.join("c"), &top.join("c/b/c")).is_err(), "not into itself");
+    }
+    #[test]
+    fn only_an_empty_folder_can_be_removed() {
+        let top = Path::new("/removes");
+        create_dir_all(&top.join("a")).unwrap();
+        write(&top.join("a/x"), b"x").unwrap();
+        assert!(remove_dir(&top.join("a")).is_err() && remove_dir(&top.join("a/x")).is_err() && remove_dir(&top.join("b")).is_err());
+        remove_file(&top.join("a/x")).unwrap();
+        remove_dir(&top.join("a")).unwrap();
+        assert!(names(top).is_empty());
     }
     #[test]
     fn a_file_is_replaced_by_a_rename_and_a_folder_never() {

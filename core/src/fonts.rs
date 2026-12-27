@@ -78,7 +78,7 @@ fn line(font: &FontRef, ink: &mut Ink, letters: &[char], [x, y, wide, high]: [f3
     for (g, advance) in glyphs {
         let mut pen = Pen::new(scale, [at, base]);
         // A damaged letter leaves a gap, and the others are still worth seeing.
-        if outlines.get(g).is_some_and(|o| o.draw(plain(), &mut pen).is_ok()) { for [a, b] in pen.lines { ink.edge(a, b); } }
+        if outlines.get(g).is_some_and(|o| o.draw(plain(), &mut pen).is_ok()) { ink.letter(&pen.lines); }
         at += advance * scale;
     }
 }
@@ -128,11 +128,23 @@ impl OutlinePen for Pen {
 
 /// How much of each pixel is inside the letters. Each edge says what changes from its pixel on,
 /// and adding that up along a row gives the ink.
-struct Ink { wide: usize, high: usize, change: Vec<f32> }
+struct Ink { wide: usize, high: usize, change: Vec<f32>, /** How many more pixels the edges may touch. */ left: f64 }
 
 impl Ink {
+    /// The letters of real fonts touch less than a tenth of this. One made to be slow could take minutes.
+    const MOST: f64 = 20_000_000.0;
+
     /// Two more in a row, for what is right of the picture.
-    fn new(wide: usize, high: usize) -> Ink { Ink { wide, high, change: vec![0.0; (wide + 2) * high] } }
+    fn new(wide: usize, high: usize) -> Ink { Ink { wide, high, change: vec![0.0; (wide + 2) * high], left: Ink::MOST } }
+
+    /// All of a letter, or none of it if that is too much work: half an outline would leave streaks.
+    fn letter(&mut self, lines: &[[Point; 2]]) {
+        let within = |a: f32, b: f32, most: usize| (a.clamp(0.0, most as f32) - b.clamp(0.0, most as f32)).abs() + 1.0;
+        let work: f64 = lines.iter().map(|[a, b]| f64::from(within(a[0], b[0], self.wide) + within(a[1], b[1], self.high))).sum();
+        if work > self.left { return }
+        self.left -= work;
+        for [a, b] in lines { self.edge(*a, *b) }
+    }
 
     fn edge(&mut self, a: Point, b: Point) {
         if a[1] == b[1] { return }
@@ -222,6 +234,17 @@ mod tests {
     }
 
     #[test]
+    fn a_letter_that_is_too_much_work_is_left_out() {
+        let square: [[Point; 2]; 4] = [[[2.0, 2.0], [900.0, 2.0]], [[900.0, 2.0], [900.0, 900.0]], [[900.0, 900.0], [2.0, 900.0]], [[2.0, 900.0], [2.0, 2.0]]];
+        let slow: Vec<_> = square.iter().cycle().take(Pen::MOST).copied().collect();
+        let mut i = Ink::new(1000, 1000);
+        i.letter(&slow);
+        assert!(i.change.iter().all(|c| *c == 0.0));
+        i.letter(&square);
+        assert!((dark(&i.finish().unwrap()) - 898.0 * 898.0).abs() < 10.0, "the others are still drawn");
+    }
+
+    #[test]
     fn a_font_shows_its_letters() {
         let (small, large) = (draw(OURS, 256).unwrap(), draw(OURS, 1024).unwrap());
         assert_eq!((small.dimensions(), large.dimensions()), ((256, 192), (1024, 768)));
@@ -232,6 +255,11 @@ mod tests {
             assert!((0..img.height()).all(|y| img.get_pixel(0, y)[0] == 255 && img.get_pixel(img.width() - 1, y)[0] == 255));
         }
         assert!(draw(OURS, LARGEST_SIDE).is_some());
+        // A real font is far from the limit.
+        let font = FontRef::new(OURS).unwrap();
+        let mut ink = Ink::new(2048, 1536);
+        for (i, r) in ROWS.iter().enumerate() { line(&font, &mut ink, &known(&font, r), [0.0, 300.0 * i as f32, 2048.0, 300.0]) }
+        assert!(Ink::MOST - ink.left < Ink::MOST / 10.0, "{}", ink.left);
     }
 
     /// To look at by hand: `LOOK=/a/folder cargo test -p bridgecraft-core look_at -- --ignored`

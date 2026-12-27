@@ -117,7 +117,7 @@ pub fn bring(shared: &Path, here: &Places, names: &[String], keep: &Path) -> Bro
         match bring_one(shared, here, name, keep, &mut time) { Ok(()) => out.count += 1, Err(why) => out.failed.push((name.clone(), why)) }
     }
     // Empty if nothing was replaced. One with something in it stays.
-    if !time.kept.is_empty() { let _ = fs::remove_dir(keep.join(&time.kept)); }
+    if !time.kept.is_empty() { let emptied = keep.join(&time.kept); let _ = fs::remove_dir(&emptied); }
     out
 }
 fn bring_one(shared: &Path, here: &Places, name: &str, keep: &Path, time: &mut Time) -> Result<(), String> {
@@ -141,7 +141,8 @@ fn folder_for(keep: &Path, others: &[Time]) -> io::Result<String> {
     // First, because it closes the folder to others.
     library::make_home(&note(keep)).map_err(io::Error::other)?;
     let name = (1..).map(|n| fsutil::with_number("before", n)).find(|n| !fsutil::is_taken(&keep.join(n)) && !others.iter().any(|t| t.kept == *n)).unwrap_or_default();
-    fs::create_dir(keep.join(&name))?;
+    let new = keep.join(&name);
+    fs::create_dir(&new)?;
     Ok(name)
 }
 

@@ -131,30 +131,32 @@ fn finished(r: &mut (impl Read + Seek), h: &Head, side: u32, profile: Option<Vec
         start = r.stream_position().ok()?;
         for c in 0..used as u64 { for y in (0..h.h as u64).step_by(step as usize) { places.push(((c * h.h as u64 + y) * line as u64, line as u32)) } }
     }
-    let mut planes = vec![0u8; (w as usize * rows as usize).checked_mul(used)?];
-    for ((at, len), out) in places.into_iter().zip(planes.chunks_exact_mut(w as usize)) {
-        // Even the worst way to squeeze a row makes it only a little longer.
-        if len as usize > line * 2 + 64 { return None }
+    // Even the worst way to squeeze a row makes it only a little longer, and the best makes two bytes of
+    // 128. A file that says otherwise is damaged, or small and out to take a lot of memory.
+    if places.iter().any(|&(_, len)| len as usize > line * 2 + 64 || (len as usize) < line.div_ceil(128) * 2) { return None }
+    // The colours of a pixel side by side, as they are needed next, so that there is only one copy.
+    let mut px = vec![0u8; (w as usize * rows as usize).checked_mul(used)?];
+    for (n, (at, len)) in places.into_iter().enumerate() {
+        let (colour, row) = (n / rows as usize, n % rows as usize);
+        let out = px[row * w as usize * used..][..w as usize * used].iter_mut().skip(colour).step_by(used);
         let now = r.stream_position().ok()?;
         r.seek_relative((start + at).checked_signed_diff(now)?).ok()?;
         let b = block(r, len)?;
         let b = if squeezed { unpacked(&b, line) } else { b };
         // Of two bytes the first says nearly all.
-        for (o, v) in out.iter_mut().zip(b.iter().step_by(deep * step as usize)) { *o = *v }
+        for (o, v) in out.zip(b.iter().step_by(deep * step as usize)) { *o = *v }
     }
-    let n = w as usize * rows as usize;
-    let of = |c: usize, i: usize| planes[c * n + i];
     let mut space = profile.clone().map_or(Space::Srgb, Space::Icc);
     let px: Vec<u8> = match h.mode {
-        RGB => (0..n).flat_map(|i| [of(0, i), of(1, i), of(2, i)]).collect(),
-        INDEXED => { let p = Some(&h.palette).filter(|p| p.len() == 768)?; (0..n).flat_map(|i| [0, 256, 512].map(|c| p[c + of(0, i) as usize])).collect() }
+        RGB => px,
+        INDEXED => { let p = Some(&h.palette).filter(|p| p.len() == 768)?; px.iter().flat_map(|&v| [0, 256, 512].map(|c| p[c + v as usize])).collect() }
         CMYK => {
             space = Space::Srgb;
             // 0 is full ink in the file.
-            let ink: Vec<u8> = (0..n).flat_map(|i| [0, 1, 2, 3].map(|c| 255 - of(c, i))).collect();
-            profile.and_then(|p| colours::from_ink(&ink, &p)).unwrap_or_else(|| (0..n).flat_map(|i| [0, 1, 2].map(|c| (of(c, i) as u16 * of(3, i) as u16 / 255) as u8)).collect())
+            for v in &mut px { *v = 255 - *v }
+            profile.and_then(|p| colours::from_ink(&px, &p)).unwrap_or_else(|| px.as_chunks::<4>().0.iter().flat_map(|c| [0, 1, 2].map(|i| ((255 - c[i] as u16) * (255 - c[3] as u16) / 255) as u8)).collect())
         }
-        _ => (0..n).flat_map(|i| [of(0, i); 3]).collect(),
+        _ => px.iter().flat_map(|&v| [v; 3]).collect(),
     };
     Some(Opened { img: DynamicImage::from(RgbImage::from_raw(w, rows, px)?), space })
 }
@@ -270,6 +272,18 @@ mod tests {
         std::fs::write(&p, b).unwrap();
         let o = small(&p).unwrap();
         assert!(o.img.width() == 160 && at(&o, 9, 9)[2] > 180);
+    }
+
+    /// A few bytes for a row of thousands would be a small file that takes a lot of memory.
+    #[test]
+    fn rows_that_hold_too_little_are_refused() {
+        let f = File { size: [2000, 20], ..file(GRAY) };
+        let good = f.write(1, |_, _| vec![7]);
+        assert!(shown(&good, u32::MAX).is_some());
+        let head = good.len() - (0..20).map(|y| { let at = 26 + 4 + 4 + 4 + 10 + 2 + y * 2; u16::from_be_bytes([good[at], good[at + 1]]) as usize }).sum::<usize>() - 40;
+        let least = 2000usize.div_ceil(128) * 2;
+        let with = |len: usize| [&good[..head], &(len as u16).to_be_bytes().repeat(20), &[129u8, 7].repeat(len * 10)].concat();
+        assert!(shown(&with(least), u32::MAX).is_some_and(|o| at(&o, 1999, 19) == [7; 3]) && shown(&with(least - 2), u32::MAX).is_none());
     }
 
     #[test]

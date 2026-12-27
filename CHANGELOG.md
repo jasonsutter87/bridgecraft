@@ -58,6 +58,12 @@ In 0.1.0:
 
 In what is new here, before anyone had it:
 
+- Closing BridgeCraft or updating it could cut off files that were still being moved. An update waits now, and closing says so first
+- A photo that arrived while another of the same name was being moved could lose its tags
+- "Put the old ones back" for shared color settings only knew the last time, and couldn't be tried again. Now each time can be taken back
+- A link in a shared color folder could copy a private file of yours next to Adobe's settings. Links are left alone now
+- An assistant's picture of the window could show the name of a hidden file in the line at the bottom
+- A photo with a damaged color profile could stop "Check before sharing", and a font or PSD made for it could take many seconds or a lot of memory
 - Clean copies kept the photo's color profile whole, and that can name a person or a computer. They get a new one
   with the same colors now, and more places where something could hide are found and left out
 - A folder that you or the system need could be moved to the Trash through a link to it. The main folders of cloud services are safe
