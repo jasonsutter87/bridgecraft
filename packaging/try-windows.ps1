@@ -54,7 +54,18 @@ Must 'it stays, whole, if it is open' ($off.ExitCode -ne 0 -and (Test-Path $app)
 $open.Kill(); $open.WaitForExit()
 
 # In the tray, as at login: no window until it is started again, and closing hides it if that is on.
-function Shown($P) { $P.Refresh(); $P.MainWindowHandle -ne 0 }
+# MainWindowHandle won't do: once ours is hidden, that is an empty helper window of winit, which is always "visible".
+Add-Type -Namespace Trial -Name Windows -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string name, string title);
+[DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+[DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr window, uint message, IntPtr w, IntPtr l);
+public static IntPtr Of(int process) {
+  for (IntPtr w = IntPtr.Zero; (w = FindWindowExW(IntPtr.Zero, w, "Window Class", "BridgeCraft")) != IntPtr.Zero;) { uint p; GetWindowThreadProcessId(w, out p); if (p == process) return w; }
+  return IntPtr.Zero;
+}
+'@
+function Shown($P) { [Trial.Windows]::IsWindowVisible([Trial.Windows]::Of($P.Id)) }
 function Until($What, $Is) { for ($i = 0; $i -lt 60 -and -not (& $Is); $i++) { Start-Sleep 0.5 }; Must $What (& $Is) }
 Set-Content "$env:BRIDGECRAFT_HOME\stay-in-tray" ''
 $open = Runs $app '--in-tray'
@@ -64,9 +75,10 @@ Must 'and it does nothing' (($open.TotalProcessorTime - $before).TotalMillisecon
 $again = Start-Process $app -PassThru
 Until 'starting it again opens that one' { $again.HasExited -and (Shown $open) }
 Start-Sleep 3
-$null = $open.CloseMainWindow()
+$window = [Trial.Windows]::Of($open.Id); $closing = 0x10
+Must 'it is asked to close' ([Trial.Windows]::PostMessageW($window, $closing, 0, 0))
 Until 'closing only hides it' { -not (Shown $open) }
-Must 'and it still runs' (-not $open.HasExited)
+Must 'and it still runs' (-not $open.HasExited -and [Trial.Windows]::Of($open.Id) -eq $window)
 Start-Sleep 3; $open.Refresh(); $before = $open.TotalProcessorTime; Start-Sleep 5; $open.Refresh()
 Must 'hidden it does next to nothing' (($open.TotalProcessorTime - $before).TotalMilliseconds -lt 500)
 $again = Start-Process $app -PassThru
