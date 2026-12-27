@@ -1,5 +1,5 @@
 //! The side that was invited. Nothing it is told is trusted: numbers are checked before use.
-use crate::{clean, keys::{random, Keys}, messages::{ToGuest, ToHost}, wire::{self, Pen}, MOST_CHAT, MOST_ITEMS, MOST_NAME, MOST_PERSON, MOST_PICTURE, MOST_SMALL, MOST_STARS};
+use crate::{clean, keys::{random, Keys}, messages::{Part, ToGuest, ToHost}, wire::{self, Pen}, MOST_CHAT, MOST_ITEMS, MOST_NAME, MOST_PERSON, MOST_PICTURE, MOST_SMALL, MOST_STARS};
 use std::collections::VecDeque;
 
 /// Say so after this many messages with pictures.
@@ -13,10 +13,25 @@ impl Picture {
     /// The same, once: it isn't kept here after that.
     pub fn collect(&mut self) -> Option<Vec<u8>> { self.whole()?; self.had = true; Some(std::mem::take(&mut self.bytes)) }
     fn is_here(&self) -> bool { self.had || self.whole().is_some() }
+    /// Adds the part that begins at `at`, of a picture of `total` bytes. It is left out if the
+    /// picture is larger than `most`, the part is out of turn, or it says another size than the first.
+    fn add(&mut self, at: usize, total: usize, most: usize, part: &[u8]) {
+        if at == 0 { *self = Picture { bytes: vec![], total, had: false } }
+        if total <= most && total == self.total && at == self.bytes.len() && at.checked_add(part.len()).is_some_and(|end| end <= total) { self.bytes.extend(part) }
+    }
 }
 
 #[derive(Default)]
 pub struct Seen { pub name: String, pub mine: u8, pub theirs: u8, pub no_picture: bool, pub small: Picture, pub large: Picture, wanted: bool }
+impl Seen {
+    fn add(&mut self, p: Part, bytes: &[u8]) {
+        // Only what was asked for, and once. Else a host could fill this computer's memory.
+        if if p.large { !self.wanted } else { self.small.is_here() } { return }
+        let (pic, most) = if p.large { (&mut self.large, MOST_PICTURE) } else { (&mut self.small, MOST_SMALL) };
+        pic.add(p.at, p.total, most, bytes);
+        if p.large && self.large.is_here() { self.wanted = false }
+    }
+}
 
 pub struct Guest {
     keys: Keys, pen: Pen, name: String,
@@ -96,43 +111,49 @@ impl Guest {
             ToGuest::End => self.over |= self.joined(),
             // Unless we are asking already.
             ToGuest::Back => if self.open { self.again(); self.ask() },
-            ToGuest::Welcome { host, items, tries, chat } => if tries == self.tries && !self.open && items <= MOST_ITEMS && (!self.joined() || items == self.items.len()) {
-                (self.host, self.host_at, self.host_name) = (Some(m.who), m.from, clean(&host, MOST_PERSON));
-                // The host's photos stay the same ones, so another number was refused.
-                self.items.resize_with(items, Seen::default);
-                (self.open, self.full) = (true, false);
-                self.say.clear();
-                for (n, text) in self.said.iter().enumerate().skip(chat) { self.say.push_back(ToHost::Chat { n, text: text.clone() }) }
-                for (item, _) in self.items.iter().enumerate().filter(|(_, i)| i.wanted) { self.say.push_back(ToHost::Large { item }) }
-            },
+            ToGuest::Welcome { host, items, tries, chat } => self.welcomed((m.who, m.from), &host, items, tries, chat),
             // The rest was meant for before the connection broke.
             _ if !self.open => {}
-            ToGuest::Items { from, items } => for (n, (seen, (name, theirs, mine))) in self.items.iter_mut().skip(from).zip(items).enumerate() {
-                seen.theirs = theirs.min(MOST_STARS);
-                if seen.name.is_empty() { seen.mine = mine.min(MOST_STARS) }
-                // Given while there was no connection.
-                else if seen.mine != mine { self.say.push_back(ToHost::Stars { item: from + n, stars: seen.mine }) }
-                seen.name = named(&name);
-            },
-            ToGuest::Pictures(parts) => {
-                self.got += 1;
-                (self.quiet, self.patience) = (0, PATIENCE);
-                let mut rest = &m.blob[..];
-                for p in parts {
-                    let Some((bytes, after)) = rest.split_at_checked(p.len) else { return };
-                    rest = after;
-                    let Some(seen) = self.items.get_mut(p.item) else { continue };
-                    // Only what was asked for, and once. Else a host could fill this computer's memory.
-                    if if p.large { !seen.wanted } else { seen.small.is_here() } { continue }
-                    let (pic, most) = if p.large { (&mut seen.large, MOST_PICTURE) } else { (&mut seen.small, MOST_SMALL) };
-                    if p.at == 0 { *pic = Picture { bytes: vec![], total: p.total, had: false } }
-                    if p.total <= most && p.total == pic.total && p.at == pic.bytes.len() && p.at.checked_add(p.len).is_some_and(|end| end <= p.total) { pic.bytes.extend(bytes) }
-                    if p.large && seen.large.is_here() { seen.wanted = false }
-                }
-            }
+            ToGuest::Items { from, items } => self.listed(from, items),
+            ToGuest::Pictures(parts) => self.pictures(parts, &m.blob),
             ToGuest::NoPicture { item, large } => if let Some(i) = self.items.get_mut(item) { if large { i.wanted = false } else { i.no_picture = true } },
             ToGuest::Stars { item, stars } => if let Some(i) = self.items.get_mut(item) { i.theirs = stars.min(MOST_STARS) },
             ToGuest::Chat { n, text } => if n == self.heard_chat { self.heard_chat += 1; self.chat.push((true, clean(&text, MOST_CHAT))) },
+        }
+    }
+
+    /// We are let in. What the host may have missed is said again.
+    fn welcomed(&mut self, (who, from): (String, String), host: &str, items: usize, tries: u64, chat: usize) {
+        if !(tries == self.tries && !self.open && items <= MOST_ITEMS && (!self.joined() || items == self.items.len())) { return }
+        (self.host, self.host_at, self.host_name) = (Some(who), from, clean(host, MOST_PERSON));
+        // The host's photos stay the same ones, so another number was refused.
+        self.items.resize_with(items, Seen::default);
+        (self.open, self.full) = (true, false);
+        self.say.clear();
+        for (n, text) in self.said.iter().enumerate().skip(chat) { self.say.push_back(ToHost::Chat { n, text: text.clone() }) }
+        for (item, _) in self.items.iter().enumerate().filter(|(_, i)| i.wanted) { self.say.push_back(ToHost::Large { item }) }
+    }
+
+    /// The names and stars of some of the photos, from the `from`th on.
+    fn listed(&mut self, from: usize, items: Vec<(String, u8, u8)>) {
+        for (n, (seen, (name, theirs, mine))) in self.items.iter_mut().skip(from).zip(items).enumerate() {
+            seen.theirs = theirs.min(MOST_STARS);
+            if seen.name.is_empty() { seen.mine = mine.min(MOST_STARS) }
+            // Given while there was no connection.
+            else if seen.mine != mine { self.say.push_back(ToHost::Stars { item: from + n, stars: seen.mine }) }
+            seen.name = named(&name);
+        }
+    }
+
+    /// Parts of pictures, one after another in `blob`.
+    fn pictures(&mut self, parts: Vec<Part>, blob: &[u8]) {
+        self.got += 1;
+        (self.quiet, self.patience) = (0, PATIENCE);
+        let mut rest = blob;
+        for p in parts {
+            let Some((bytes, after)) = rest.split_at_checked(p.len) else { return };
+            rest = after;
+            if let Some(seen) = self.items.get_mut(p.item) { seen.add(p, bytes) }
         }
     }
 
@@ -160,5 +181,24 @@ impl Guest {
             return Some(self.pen.seal(&self.keys.guest, &ToHost::Got(self.got), &[]));
         }
         self.say.pop_front().map(|m| self.pen.seal(&self.keys.guest, &m, &[]))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_picture_takes_only_the_parts_that_fit() {
+        let mut p = Picture::default();
+        p.add(0, 4, 9, b"ab");
+        // Out of turn, of another size, and too long for what is left.
+        for (at, total, part) in [(3, 4, &b"d"[..]), (2, 5, b"cd"), (2, 4, b"cde")] { p.add(at, total, 9, part) }
+        assert_eq!((p.whole(), p.bytes.len()), (None, 2));
+        p.add(2, 4, 9, b"cd");
+        assert_eq!(p.whole(), Some(&b"abcd"[..]));
+        // Larger than a picture may be.
+        p.add(0, 10, 9, b"abcdefghij");
+        assert_eq!((p.whole(), p.bytes.len()), (None, 0));
     }
 }
