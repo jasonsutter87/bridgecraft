@@ -16,6 +16,7 @@ pub mod disk;
 pub mod drives;
 pub mod duplicates;
 pub mod embedded;
+pub mod embeddings;
 pub mod entry;
 pub mod facts;
 pub mod files;

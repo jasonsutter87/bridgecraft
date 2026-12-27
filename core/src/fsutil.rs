@@ -138,6 +138,19 @@ pub fn replace_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
     save(path, bytes, true, attributes::swap)
 }
 
+/// Writes `bytes` to a file at `path` that must not be there yet, so that only
+/// this user can read it. The bytes go into a temporary file beside it first,
+/// and the move is made with [`rename_new`], which never replaces anything: if
+/// something already has that name the answer is `AlreadyExists` and what is
+/// there is untouched (the caller can take the next name). The temporary file
+/// is removed on any failure.
+pub fn save_new_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let tmp = temp_beside(path);
+    let result = write_new(&tmp, bytes, path, None, true).and_then(|()| rename_new(&tmp, path));
+    if result.is_err() { let _ = fs::remove_file(&tmp); }
+    result
+}
+
 /// Replaces a file only if it is still as it was when it was read, so what
 /// another app saved in between isn't lost. `None` means there was no file.
 pub fn replace_unchanged(path: &Path, bytes: &[u8], was: Option<Stamp>) -> io::Result<()> {
@@ -252,6 +265,22 @@ mod tests {
         assert!(twice(|| fs::read(d.path().join("none"))).is_err());
         assert_eq!(looks, 2);
     }
+    #[test]
+    fn a_new_private_file_never_replaces_one_that_is_there() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("shard.bin");
+        save_new_private(&p, b"first").unwrap();
+        assert_eq!(fs::read(&p).unwrap(), b"first");
+        // The name is taken: refused, the old bytes stay, and no temporary is left beside it.
+        assert_eq!(save_new_private(&p, b"second").unwrap_err().kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(fs::read(&p).unwrap(), b"first");
+        assert_eq!(fs::read_dir(d.path()).unwrap().count(), 1);
+        // Another free name works.
+        let q = d.path().join("shaRd2.bin");
+        save_new_private(&q, b"second").unwrap();
+        assert_eq!(fs::read(&q).unwrap(), b"second");
+    }
+
     #[test]
     fn a_rename_never_replaces_what_is_there() {
         for rename in [rename_new, rename_carefully] {
