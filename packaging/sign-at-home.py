@@ -30,7 +30,7 @@ ADDED = {"update.json", "update.json.minisig", "SHA256SUMS", "SHA256SUMS.minisig
 SENSITIVE = [".github", "packaging", "core/keys", ":(glob)**/Cargo.toml", "Cargo.lock", ":(glob)**/.cargo/**", ":(glob)**/build.rs", "app/contributors.rs", ":(glob)**/.gitattributes",
              ":(glob)rust-toolchain*", "core/src/update*", "app/src/updates.rs",
              # All that goes online, and what assistants can do.
-             "app/src/net.rs", "app/src/streets.rs", "app/src/together", "app/src/remote.rs", "room", "mcp", "deny.toml",
+             "app/src/net.rs", "app/src/streets.rs", "app/src/together", "app/src/remote.rs", "room", "mcp", "deny.toml", "vendor",
              # What the updater uses. try-sign-at-home.py fails if one is missing.
              "core/src/attributes.rs", "core/src/background.rs", "core/src/disk*", "core/src/entry.rs", "core/src/files.rs", "core/src/fsutil.rs", "core/src/lib.rs", "core/src/library.rs", "core/src/registry.rs", "core/src/words.rs",
              # What starts programs, or makes BridgeCraft start.
