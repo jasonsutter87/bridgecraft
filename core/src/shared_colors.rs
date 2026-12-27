@@ -320,4 +320,13 @@ mod tests {
         assert!(states(&s).contains(&("Link.csf".into(), State::Unusable)));
         assert!(bring(&s.shared, &s.here, &names(&["Link.csf"]), &s.keep).count == 0 && !s.here.settings.exists());
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn nobody_else_can_look_at_what_was_kept() {
+        use std::os::unix::fs::PermissionsExt;
+        let s = studio();
+        assert!(bring(&s.shared, &s.here, &names(&["House.csf"]), &s.keep).count == 1);
+        assert_eq!(s.keep.metadata().unwrap().permissions().mode() & 0o077, 0);
+    }
 }
