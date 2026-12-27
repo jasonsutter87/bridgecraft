@@ -8,6 +8,7 @@ use crate::{disk as fs, files, fsutil, library};
 use serde::{Deserialize, Serialize};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 /// The largest profiles for printing are about 10 MB.
 const LARGEST: u64 = 64 * 1024 * 1024;
@@ -84,13 +85,27 @@ pub struct Brought { pub count: usize, pub failed: Vec<(String, String)> }
 pub struct Back { /** Someone changed them since then, or the old ones are gone. */ pub left: Vec<String>, /** With the reason. These can be tried again. */ pub failed: Vec<(String, String)> }
 
 fn note(keep: &Path) -> PathBuf { keep.join("last.json") }
-/// The times that can still be undone, the last one at the end.
-fn times(keep: &Path) -> Vec<Time> {
+/// The times that can still be undone, the last one at the end. None if the note can't be read.
+fn times(keep: &Path) -> Vec<Time> { read_times(keep).unwrap_or_default() }
+fn read_times(keep: &Path) -> io::Result<Vec<Time>> {
     const LONGEST: u64 = 4 * 1024 * 1024;
-    files::read(&note(keep), LONGEST).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    match files::read(&note(keep), LONGEST) {
+        Ok(b) => Ok(serde_json::from_slice(&b)?),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(vec![]),
+        Err(e) => Err(e),
+    }
 }
+/// A note that can't be read makes room for a new one. It says which folder holds what, so it is
+/// kept for whoever wants to look by hand.
+fn set_aside(keep: &Path) -> io::Result<()> {
+    if read_times(keep).is_ok() { return Ok(()) }
+    let place = (1..).map(|n| keep.join(fsutil::with_number("damaged.json", n))).find(|p| !fsutil::is_taken(p)).unwrap_or_default();
+    fsutil::rename_new(&note(keep), &place)
+}
+/// One window at a time, or two would write over each other's note.
+fn turn(keep: &Path) -> Result<impl Sized, String> { library::turn(&note(keep), Duration::from_secs(10)) }
 pub fn can_undo(keep: &Path) -> bool { !times(keep).is_empty() }
-/// Notes how this time stands now. The others stay as they are, also if another window added one.
+/// Notes how this time stands now. The others stay as they are.
 fn write_down(keep: &Path, time: &Time) -> Result<(), String> {
     const MOST_TIMES: usize = 50;
     let mut all = times(keep);
@@ -113,6 +128,8 @@ fn is_name(name: &str) -> bool { Path::new(name).file_name().is_some_and(|n| n =
 /// if that fails the file stays as it is.
 pub fn bring(shared: &Path, here: &Places, names: &[String], keep: &Path) -> Brought {
     let (mut out, mut time) = (Brought::default(), Time::default());
+    let ready = turn(keep).and_then(|turn| set_aside(keep).map(|()| turn).map_err(plain));
+    let _turn = match ready { Ok(t) => t, Err(why) => { out.failed = names.iter().map(|n| (n.clone(), why.clone())).collect(); return out } };
     for name in names {
         match bring_one(shared, here, name, keep, &mut time) { Ok(()) => out.count += 1, Err(why) => out.failed.push((name.clone(), why)) }
     }
@@ -150,6 +167,8 @@ fn folder_for(keep: &Path, others: &[Time]) -> io::Result<String> {
 /// alone and named. What was kept stays in `keep`.
 pub fn take_back(here: &Places, keep: &Path) -> Back {
     let mut out = Back::default();
+    if !can_undo(keep) { return out }
+    let _turn = match turn(keep) { Ok(t) => t, Err(why) => { out.failed = times(keep).pop().into_iter().flat_map(|t| t.done).map(|w| (w.name, why.clone())).collect(); return out } };
     let Some(mut time) = times(keep).pop() else { return out };
     // A note that someone else wrote could name any folder.
     let kept = is_name(&time.kept).then(|| keep.join(&time.kept));
@@ -328,5 +347,31 @@ mod tests {
         let s = studio();
         assert!(bring(&s.shared, &s.here, &names(&["House.csf"]), &s.keep).count == 1);
         assert_eq!(s.keep.metadata().unwrap().permissions().mode() & 0o077, 0);
+    }
+
+    #[test]
+    fn a_damaged_note_is_kept_and_a_new_one_begins() {
+        let s = studio();
+        fs::create_dir_all(&s.here.settings).unwrap();
+        let own = s.here.settings.join("House.csf");
+        fs::write(&own, "old").unwrap();
+        fs::create_dir(&s.keep).unwrap();
+        fs::write(note(&s.keep), "[{\"done\":").unwrap();
+        assert!(!can_undo(&s.keep));
+        assert_eq!(bring(&s.shared, &s.here, &names(&["House.csf"]), &s.keep).count, 1);
+        assert_eq!(fs::read_to_string(s.keep.join("damaged.json")).unwrap(), "[{\"done\":");
+        assert!(can_undo(&s.keep) && take_back(&s.here, &s.keep) == Back::default());
+        assert_eq!(fs::read_to_string(own).unwrap(), "old");
+    }
+
+    #[test]
+    fn two_windows_at_once_take_turns() {
+        let s = studio();
+        fs::create_dir_all(&s.here.settings).unwrap();
+        let all: Vec<String> = (0..20).map(|n| format!("{n}.csf")).collect();
+        for n in &all { for (d, b) in [(&s.shared, "new"), (&s.here.settings, "old")] { fs::write(d.join(n), b).unwrap() } }
+        std::thread::scope(|t| for half in all.chunks(10) { let s = &s; t.spawn(move || assert_eq!(bring(&s.shared, &s.here, half, &s.keep), Brought { count: 10, failed: vec![] })); });
+        for _ in 0..2 { assert_eq!(take_back(&s.here, &s.keep), Back::default()) }
+        assert!(all.iter().all(|n| fs::read_to_string(s.here.settings.join(n)).unwrap() == "old"));
     }
 }

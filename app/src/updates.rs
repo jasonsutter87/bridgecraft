@@ -329,7 +329,7 @@ impl Bridge {
     /// Something that an update would cut off.
     fn is_busy(&self) -> bool {
         self.tagger.pending > 0 || self.fetching.is_some() || self.taking_back.putting_back.is_some()
-            || self.moving.is_busy() || self.colors.is_busy() || self.sharing.is_busy() || self.duplicates.is_clearing()
+            || self.moving.is_busy() || self.colors.is_changing() || self.sharing.is_busy() || self.duplicates.is_clearing()
     }
 
     /// Takes in what the thread has to say. The window closes once the new version runs.

@@ -200,7 +200,8 @@ mod tests {
     fn no_language_hides_something_or_names_another_address() {
         assert_eq!(addresses("Siehe z.B. evil.example. Oder https://x/y"), ["evil.example", "https://x/y"].into());
         for l in &ALL[1..] {
-            assert!(!l.list.chars().any(|c| c != '\n' && is_hidden(c)), "{}", l.code);
+            // By line, because Git ends them in its own way on Windows.
+            assert!(!l.list.lines().flat_map(str::chars).any(is_hidden), "{}", l.code);
             for (english, own) in read(l.list) { assert!(addresses(own).is_subset(&addresses(english)), "{}: {own}", l.code) }
         }
     }

@@ -580,6 +580,13 @@ fn what_the_last_action_said_is_not_in_a_picture() {
     assert!(!shows(&mut r));
     drop(posing);
     assert!(shows(&mut r));
+    // The same in full-size review, which has a line of its own.
+    r.b.act(Act::Pick(1));
+    r.b.act(Act::Review(true));
+    r.b.message = "Moved .secret-clients to the Trash".into();
+    assert!(shows(&mut r));
+    let _posing = r.b.remote.pose();
+    assert!(!shows(&mut r));
 }
 
 #[test]

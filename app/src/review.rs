@@ -20,7 +20,7 @@ impl Bridge {
                 if let Some(c) = label_color(&tags.label) { ui.colored_label(c, label_name(&tags.label)); }
             }
             if !self.closeup.says.is_empty() { ui.label(&self.closeup.says); }
-            ui.weak(&self.message);
+            ui.weak(self.said());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.button(t("Close")).clicked() { acts.push(Act::Review(false)) }
                 ui.weak(t("Click zooms   Arrow keys move   1–5 stars   0 clears   6–9 labels"));

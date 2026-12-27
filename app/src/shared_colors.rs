@@ -24,6 +24,8 @@ pub struct Colors {
     /// Where Adobe's apps look. `None` where there are none, as on Linux.
     pub places: Option<Places>,
     work: Option<Receiver<Answer>>,
+    /// Whether that work changes files. Only looking can take very long, if a network doesn't answer.
+    changes: bool,
     compared: Option<Compared>,
     brought: Option<Brought>,
     back: Option<Back>,
@@ -33,6 +35,7 @@ pub struct Colors {
 impl Colors {
     pub fn new(home: &Path) -> Colors { Colors { places: Places::of(home), ..Default::default() } }
     pub fn is_busy(&self) -> bool { self.work.is_some() }
+    pub fn is_changing(&self) -> bool { self.is_busy() && self.changes }
     fn news(&self) -> Vec<String> { self.with(&[State::Missing, State::Different]) }
     fn with(&self, states: &[State]) -> Vec<String> {
         self.compared.iter().flatten().flatten().filter(|i| states.contains(&i.state)).map(|i| i.name.clone()).collect()
@@ -53,7 +56,7 @@ impl Bridge {
 
     /// Looks whether this computer has what the shared folder has. Changes nothing.
     pub fn compare_colors(&mut self) {
-        self.color_work(|shared, here, _| Answer::Compared(compare(&shared, &here)));
+        self.color_work(false, |shared, here, _| Answer::Compared(compare(&shared, &here)));
     }
 
     /// The open folder is the shared one from now on, or none is.
@@ -66,18 +69,19 @@ impl Bridge {
     pub fn bring_colors(&mut self) {
         let names = self.colors.news();
         if names.is_empty() { return }
-        self.color_work(move |shared, here, keep| { let b = core::bring(&shared, &here, &names, &keep); Answer::Brought(b, compare(&shared, &here)) });
+        self.color_work(true, move |shared, here, keep| { let b = core::bring(&shared, &here, &names, &keep); Answer::Brought(b, compare(&shared, &here)) });
     }
 
     pub fn put_colors_back(&mut self) {
-        self.color_work(|shared, here, keep| { let b = core::take_back(&here, &keep); Answer::Back(b, compare(&shared, &here)) });
+        self.color_work(true, |shared, here, keep| { let b = core::take_back(&here, &keep); Answer::Back(b, compare(&shared, &here)) });
     }
 
     /// The folder is often on a network, which can take long to answer.
-    fn color_work(&mut self, work: impl FnOnce(PathBuf, Places, PathBuf) -> Answer + Send + 'static) {
+    fn color_work(&mut self, changes: bool, work: impl FnOnce(PathBuf, Places, PathBuf) -> Answer + Send + 'static) {
         if self.colors.is_busy() { return }
         let (Some(shared), Some(here)) = (self.library.color_folder.clone(), self.colors.places.clone()) else { return };
         let keep = self.kept_colors();
+        self.colors.changes = changes;
         self.colors.work = Some(away(&self.ctx, move || work(shared, here, keep)));
         self.take_colors(self.patience.files);
     }
@@ -170,3 +174,19 @@ fn not_copied(ui: &mut Ui, failed: &[(String, String)]) {
 }
 
 fn compare(shared: &Path, here: &Places) -> Compared { core::compare(shared, here).map_err(|e| e.to_string()) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_looking_holds_nothing_up() {
+        let (_answer, work) = std::sync::mpsc::channel();
+        let mut c = Colors { work: Some(work), ..Default::default() };
+        assert!(c.is_busy() && !c.is_changing());
+        c.changes = true;
+        assert!(c.is_changing());
+        c.work = None;
+        assert!(!c.is_changing());
+    }
+}
