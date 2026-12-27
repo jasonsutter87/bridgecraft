@@ -69,9 +69,13 @@ fn parse(text: &str) -> Result<Document<'_>, String> {
 
 /// One quick pass that counts what makes a packet slow to read. It needn't notice
 /// damage: up to where a packet is damaged, it counts what the reader will see.
-fn check_size(text: &str) -> Result<Size, String> {
+fn check_size(text: &str) -> Result<Size, String> { size_within(text, MOST_BYTES, MOST_NAMES) }
+
+/// The same with other limits, for a file that is a long list. What takes the most time isn't its
+/// length but many attributes in one place, and those limits stay.
+pub(crate) fn size_within(text: &str, most_bytes: usize, most_names: usize) -> Result<Size, String> {
     let too_much = || Err(t("its XMP is too large or too complicated to read safely").into());
-    if text.len() > MOST_BYTES { return too_much() }
+    if text.len() > most_bytes { return too_much() }
     let (mut rest, mut levels, mut all) = (text, 0usize, Size::default());
     while let Some(at) = rest.find('<') {
         rest = &rest[at..];
@@ -90,7 +94,7 @@ fn check_size(text: &str) -> Result<Size, String> {
         if !tag.text.ends_with("/>") { levels += 1 }
         all.levels = all.levels.max(levels);
         if levels > MOST_LEVELS { return too_much() }
-        if tag.attributes > MOST_ATTRIBUTES || all.names > MOST_NAMES { return too_much() }
+        if tag.attributes > MOST_ATTRIBUTES || all.names > most_names { return too_much() }
         if tag.longest_namespace > LONGEST_NAMESPACE { return too_much() }
         if all.namespaces > MOST_NAMESPACES { return too_much() }
     }
@@ -98,7 +102,7 @@ fn check_size(text: &str) -> Result<Size, String> {
 }
 
 #[derive(Debug, Default)]
-struct Size { levels: usize, names: usize, namespaces: usize }
+pub(crate) struct Size { levels: usize, names: usize, namespaces: usize }
 struct Tag<'a> { text: &'a str, attributes: usize, namespaces: usize, longest_namespace: usize }
 
 /// One tag, up to the first `>` that isn't in quotes, and what follows it. Stops

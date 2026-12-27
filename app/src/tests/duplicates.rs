@@ -72,3 +72,16 @@ fn closing_the_window_ends_the_search() {
     assert!(b.duplicates.found.is_none() && b.forms.dialog == Dialog::None);
 }
 fn throughout_short(b: &mut Bridge) { for _ in 0..20 { until(b, "", |_| true); std::thread::sleep(Duration::from_millis(5)) } }
+
+#[test]
+fn a_library_of_another_app_is_not_searched() {
+    let (d, _home, s, mut b) = copies();
+    let library = d.join("Mine.photoslibrary");
+    fs::rename(d.join("old"), &library).unwrap();
+    b.act(Act::Go(Place::Folder(library)));
+    settle_files(&mut b);
+    b.act(Act::Ask(Dialog::Duplicates));
+    b.act(Act::FindDuplicates);
+    assert!(b.duplicates.search.is_none() && b.duplicates.found.is_none());
+    assert!(s.rest(&mut b).iter().any(|t| t.text.starts_with("This folder belongs to an app")));
+}

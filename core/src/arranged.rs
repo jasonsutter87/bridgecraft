@@ -26,9 +26,9 @@ pub fn read(dir: &Path) -> Option<Vec<PathBuf>> { names(&dir.join(NAME)).ok().ma
 fn names(file: &Path) -> io::Result<Vec<String>> {
     let text = files::text(file, MOST_BYTES)?;
     let damaged = || io::Error::new(io::ErrorKind::InvalidData, t("its order can't be read"));
-    // As with XMP: more than this is no list of files, and would take long.
-    const MOST_NAMES: usize = 500_000;
-    if text.matches('<').take(MOST_NAMES + 1).count() > MOST_NAMES { return Err(damaged()) }
+    // As with XMP: more than this is no list of files, and would take long. Each file is a tag and its `key`.
+    const MOST_NAMES: usize = 1_000_000;
+    crate::xmp::size_within(&text, MOST_BYTES as usize, MOST_NAMES).map_err(|_| damaged())?;
     let doc = roxmltree::Document::parse(&text).map_err(|_| damaged())?;
     let list = doc.root_element().children().find(|n| n.has_tag_name("files")).ok_or_else(damaged)?;
     Ok(list.children().filter(|n| n.has_tag_name("item")).filter_map(|n| n.attribute("key")).filter_map(|key| {
@@ -112,6 +112,23 @@ pub fn sort(items: &mut [Entry], order: &[PathBuf]) {
 mod tests {
     use super::*;
     use crate::entry;
+
+    /// One of 3.5 MB took 20 seconds, wherever its folder was opened.
+    #[test]
+    fn an_order_made_to_be_slow_is_refused_at_once() {
+        let d = tempfile::tempdir().unwrap();
+        for word in ["a", "xmlns:a"] {
+            let many: String = (0..60_000).map(|n| format!(" {word}{n}='x'")).collect();
+            std::fs::write(d.path().join(NAME), format!("<dirinfo><files>{}</files></dirinfo>", format!("<item{many}/>").repeat(6))).unwrap();
+            let start = std::time::Instant::now();
+            assert!(read(d.path()).is_none());
+            assert!(start.elapsed().as_secs() < 3, "{word}: {:?}", start.elapsed());
+        }
+        // A long honest one is still read.
+        let items: String = (0..100_000).map(|n| format!("<item key='{n}.jpg{NO_TIME}' />\n")).collect();
+        std::fs::write(d.path().join(NAME), format!("<dirinfo><files>{items}</files></dirinfo>")).unwrap();
+        assert_eq!(read(d.path()).unwrap().len(), 100_000);
+    }
 
     #[test]
     fn bridges_own_file_is_understood() {
