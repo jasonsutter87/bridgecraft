@@ -231,7 +231,7 @@ mod tests {
             // Nothing is cut off at the sides.
             assert!((0..img.height()).all(|y| img.get_pixel(0, y)[0] == 255 && img.get_pixel(img.width() - 1, y)[0] == 255));
         }
-        assert!(draw(OURS, u32::MAX.min(LARGEST_SIDE)).is_some());
+        assert!(draw(OURS, LARGEST_SIDE).is_some());
     }
 
     /// To look at by hand: `LOOK=/a/folder cargo test -p bridgecraft-core look_at -- --ignored`
