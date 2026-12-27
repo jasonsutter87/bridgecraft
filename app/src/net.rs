@@ -81,7 +81,7 @@ mod tests {
     #[test]
     fn nothing_else_uses_the_network() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let (mut folders, mut files) = (["core/src", "app/src", "mcp/src", "room/src"].map(|p| root.join(p)).to_vec(), 0);
+        let (mut folders, mut files) = (["core/src", "app/src", "mcp/src", "room/src", "sight/src"].map(|p| root.join(p)).to_vec(), 0);
         while let Some(d) = folders.pop() {
             for f in std::fs::read_dir(d).unwrap().map(|f| f.unwrap().path()).filter(|f| !f.ends_with("net.rs") && !f.ends_with("app/src/streets.rs") && !f.ends_with("room/src/line.rs") && !f.ends_with("room/src/relay.rs")) {
                 if f.is_dir() { folders.push(f); continue }
