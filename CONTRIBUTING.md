@@ -29,6 +29,18 @@ feature/*  ->  develop  ->  staging  ->  main  ->  tag v1.2.3
 All three take pull requests only. `staging` takes them from `develop`, and `main` from `staging`; the **flow** check sees to that.
 [How a release is made](docs/RELEASING.md)
 
+## Translations
+
+Each language is one plain text file, `app/lang/<code>.txt`: a line in English, the same in that language, and an empty line.
+To correct something, change the second line and open a pull request, or tell us in an issue. You don't need to know Rust.
+
+- Leave names in braces such as `{folder}` as they are. You can move them in the sentence
+- ` | ` divides the forms for one and for many, such as `{n} Datei | {n} Dateien`
+- Texts about privacy, deleting and replacing must say exactly what the English says
+
+`cargo test every_language` finds missing texts and broken braces. After a change to Japanese, Korean, Chinese, Thai or Lao,
+`cargo test browser_version_brings` says whether the browser version needs more letters. If so, run `web/fonts.sh`.
+
 ## Two rules
 
 - **Clean-room.** Don't use code, icons, texts or pictures from Adobe's apps, or code under the GPL or AGPL.

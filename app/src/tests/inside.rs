@@ -39,10 +39,10 @@ fn one_view_has_the_files_of_all_folders_and_says_where_they_are() {
     b.act(Act::Pick(i));
     b.act(Act::MoveFiles(home.join("out"), false));
     until(&mut b, "it moved", |b| !b.moving.is_busy());
-    assert!(home.join("out/b.png").exists() && b.inside && !names(&b).contains(&"b.png"));
+    assert!(home.join("out/b.png").exists() && b.open.inside && !names(&b).contains(&"b.png"));
     s.click_text(&mut b, "With subfolders");
     settle_files(&mut b);
-    assert_eq!((names(&b), b.inside), (vec!["trip", "a.png"], false));
+    assert_eq!((names(&b), b.open.inside), (vec!["trip", "a.png"], false));
 }
 
 #[test]
@@ -50,15 +50,15 @@ fn going_elsewhere_ends_it_and_a_stop_keeps_what_was_found() {
     let (home, _s, mut b) = desk();
     b.act(Act::Inside(true));
     b.act(Act::Go(Place::Folder(home.join("out"))));
-    assert!(!b.inside && names(&b).is_empty());
+    assert!(!b.open.inside && names(&b).is_empty());
     for n in 0..300 { fs::create_dir_all(home.join(format!("many/{n}/x"))).unwrap(); fs::write(home.join(format!("many/{n}/x/{n}.txt")), "x").unwrap() }
     b.act(Act::Go(Place::Folder(home.join("many"))));
     b.patience.files = Duration::ZERO;
     b.act(Act::Inside(true));
     b.act(Act::StopReading);
-    until(&mut b, "it ended", |b| b.walked().is_none());
+    until(&mut b, "it ended", |b| b.open.walked().is_none());
     let found = names(&b).len();
     throughout(&mut b, "the rest stays away", |b| names(b).len() == found);
     b.act(Act::Refresh);
-    until(&mut b, "all are there", |b| b.walked().is_none() && names(b).len() == 300);
+    until(&mut b, "all are there", |b| b.open.walked().is_none() && names(b).len() == 300);
 }

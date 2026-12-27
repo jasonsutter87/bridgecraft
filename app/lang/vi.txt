@@ -1,0 +1,2089 @@
+# BridgeCraft in Vietnamese. One English line, then ours. Corrections by native speakers are welcome.
+
+Website: trybridgecraft.com
+Trang web: trybridgecraft.com
+
+Source code on GitHub
+Mã nguồn trên GitHub
+
+MIT license
+Giấy phép MIT
+
+Changelog
+Nhật ký thay đổi
+
+Report a problem
+Báo cáo sự cố
+
+Drawn by {card}
+Do {card} vẽ
+
+Close
+Đóng
+
+Version {version}
+Phiên bản {version}
+
+Good file. Fetch.
+Tệp ngoan. Tha về!
+
+A free, open source file browser for creative work.
+Trình duyệt tệp miễn phí, mã nguồn mở cho công việc sáng tạo.
+
+Thank you
+Cảm ơn
+
+To everyone who has written code for BridgeCraft:
+Gửi tới tất cả những ai đã viết mã cho BridgeCraft:
+
+Familjen Grotesk font · SIL Open Font License 1.1
+Phông Familjen Grotesk · SIL Open Font License 1.1
+
+Couldn't save that: {why}
+Không thể lưu: {why}
+
+This computer has no font for {name}
+Máy tính này không có phông cho {name}
+
+Assistants can't use this window: {why}
+Trợ lý không thể dùng cửa sổ này: {why}
+
+Couldn't change what assistants see: {why}
+Không thể đổi những gì trợ lý nhìn thấy: {why}
+
+{size} of saved thumbnails cleared. Photos you look at are saved again
+Đã xóa {size} hình thu nhỏ đã lưu. Ảnh bạn xem sẽ được lưu lại
+
+Pick an app. Then "Open in" can give it the files you select.
+Chọn một ứng dụng. Sau đó "Mở bằng" có thể đưa cho nó các tệp bạn chọn.
+
+Name, or where the program is
+Tên, hoặc nơi chứa chương trình
+
+Looking for apps…
+Đang tìm ứng dụng…
+
+No app like that. You can also type where the program is.
+Không có ứng dụng như vậy. Bạn cũng có thể gõ nơi chứa chương trình.
+
+BridgeCraft only starts it when you choose it, and an AI assistant can't add or start it.
+BridgeCraft chỉ khởi động nó khi bạn chọn, và trợ lý AI không thể thêm hay khởi động nó.
+
+Couldn't save favorites and collections yet: {why}
+Chưa thể lưu mục yêu thích và bộ sưu tập: {why}
+
+Your order is only here until you leave this folder. It couldn't be saved: {why}
+Thứ tự của bạn chỉ có ở đây cho đến khi bạn rời thư mục này. Không thể lưu: {why}
+
+Couldn't rotate {name}: {why}
+Không thể xoay {name}: {why}
+
+Couldn't tag {name}: {why}
+Không thể gắn thẻ cho {name}: {why}
+
+This won't be remembered: {why}
+Điều này sẽ không được ghi nhớ: {why}
+
+Newest first
+Mới nhất trước
+
+Oldest first
+Cũ nhất trước
+
+Your own order
+Thứ tự riêng của bạn
+
+Name
+Tên
+
+Date modified
+Ngày sửa đổi
+
+Size
+Kích thước
+
+Type
+Loại
+
+Thumbnails
+Hình thu nhỏ
+
+Details
+Chi tiết
+
+List
+Danh sách
+
+Timeline
+Dòng thời gian
+
+Map
+Bản đồ
+
+File
+Tệp
+
+Edit
+Chỉnh sửa
+
+View
+Xem
+
+Label
+Nhãn
+
+Tools
+Công cụ
+
+Window
+Cửa sổ
+
+Help
+Trợ giúp
+
+Open in
+Mở bằng
+
+Quit
+Thoát
+
+Grid lines
+Đường lưới
+
+Sharp thumbnails
+Hình thu nhỏ sắc nét
+
+Show hidden files
+Hiện tệp ẩn
+
+Show files of subfolders
+Hiện tệp của thư mục con
+
+Sort by
+Sắp xếp theo
+
+Street map from the internet
+Bản đồ đường phố từ internet
+
+Descending
+Giảm dần
+
+Reject
+Từ chối
+
+No label
+Không có nhãn
+
+Batch rename…
+Đổi tên hàng loạt…
+
+Add to collection
+Thêm vào bộ sưu tập
+
+Keep filters when changing folder
+Giữ bộ lọc khi đổi thư mục
+
+Left panels
+Bảng bên trái
+
+Right panels
+Bảng bên phải
+
+Language
+Ngôn ngữ
+
+An AI assistant that you set up with bridgecraft-mcp can then see what this window shows and change what it shows
+Trợ lý AI mà bạn thiết lập bằng bridgecraft-mcp khi đó có thể xem cửa sổ này đang hiện gì và thay đổi nội dung hiển thị
+
+Let assistants use this window
+Cho phép trợ lý dùng cửa sổ này
+
+Minimize
+Thu nhỏ
+
+Same as the computer
+Giống máy tính
+
+BridgeCraft then opens at once. Its icon beside the clock opens the window again, and has Quit
+BridgeCraft khi đó mở ngay lập tức. Biểu tượng của nó cạnh đồng hồ sẽ mở lại cửa sổ, và có Thoát
+
+Stay in the tray when closed
+Ở lại khay hệ thống khi đóng
+
+Start with Windows, in the tray
+Khởi động cùng Windows, trong khay hệ thống
+
+Photo locations for assistants
+Vị trí ảnh cho trợ lý
+
+Private
+Riêng tư
+
+Full
+Đầy đủ
+
+Clear filters
+Xóa bộ lọc
+
+Default app
+Ứng dụng mặc định
+
+Take {name} out of this menu
+Bỏ {name} khỏi menu này
+
+{path} isn't there now
+{path} hiện không có ở đó
+
+No Craft or Adobe apps found
+Không tìm thấy ứng dụng Craft hay Adobe nào
+
+Opens every selected file
+Mở mọi tệp đã chọn
+
+Add an app…
+Thêm ứng dụng…
+
+Create one in the Collections tab
+Tạo một bộ trong tab Bộ sưu tập
+
+Quick thumbnails, for less memory
+Hình thu nhỏ nhanh, tốn ít bộ nhớ hơn
+
+Recent folders
+Thư mục gần đây
+
+Click to reverse
+Nhấp để đảo ngược
+
+Sort by date taken
+Sắp xếp theo ngày chụp
+
+Descending. Click to reverse
+Giảm dần. Nhấp để đảo ngược
+
+Ascending. Click to reverse
+Tăng dần. Nhấp để đảo ngược
+
+Filter by rating or label
+Lọc theo xếp hạng hoặc nhãn
+
+Find in this view
+Tìm trong chế độ xem này
+
+With subfolders
+Có thư mục con
+
+Files of all folders inside this one are shown. Click to show only its own
+Tệp của mọi thư mục bên trong thư mục này đang được hiện. Nhấp để chỉ hiện tệp của riêng nó
+
+Thumbnails only
+Chỉ hình thu nhỏ
+
+Hide names and ratings
+Ẩn tên và xếp hạng
+
+Stop downloading
+Dừng tải xuống
+
+Stop reading folders
+Dừng đọc thư mục
+
+Stop moving files
+Dừng di chuyển tệp
+
+Larger
+Lớn hơn
+
+Thumbnail size: {size}
+Kích thước hình thu nhỏ: {size}
+
+Smaller
+Nhỏ hơn
+
+Assistants allowed.
+Đã cho phép trợ lý.
+
+Reading folders: {n} files so far.
+Đang đọc thư mục: đến giờ có {n} tệp.
+
+{n} items
+{n} mục
+
+{n} not on the timeline
+{n} không có trên dòng thời gian
+
+{n} hidden by filters
+{n} bị bộ lọc ẩn
+
+{n} selected
+Đã chọn {n}
+
+Saving {n} tags…
+Đang lưu {n} thẻ…
+
+Full: assistants you connect can see exactly where your photos were taken, and may send that to the company that runs them.
+Đầy đủ: trợ lý bạn kết nối có thể thấy chính xác nơi ảnh của bạn được chụp, và có thể gửi thông tin đó cho công ty vận hành chúng.
+
+{percent} of a smaller copy. The full picture can't be read
+{percent} của một bản sao nhỏ hơn. Không thể đọc ảnh đầy đủ
+
+{percent} Reading the full picture…
+{percent} Đang đọc ảnh đầy đủ…
+
+Open
+Mở
+
+Review full size
+Xem lại cỡ đầy đủ
+
+Rename…
+Đổi tên…
+
+Move to {trash}…
+Chuyển vào {trash}…
+
+New folder…
+Thư mục mới…
+
+Undo rename or move
+Hoàn tác đổi tên hoặc di chuyển
+
+Move or copy to folder…
+Di chuyển hoặc sao chép vào thư mục…
+
+Select all
+Chọn tất cả
+
+Select none
+Bỏ chọn
+
+Up one folder
+Lên một thư mục
+
+Back
+Quay lại
+
+Forward
+Tiến tới
+
+Refresh
+Làm mới
+
+Remove from collection
+Bỏ khỏi bộ sưu tập
+
+Find duplicates…
+Tìm tệp trùng lặp…
+
+Check before sharing…
+Kiểm tra trước khi chia sẻ…
+
+Review with a friend…
+Xem lại cùng bạn bè…
+
+Move one place earlier
+Chuyển lên một vị trí
+
+Move one place later
+Chuyển xuống một vị trí
+
+Add to or take out of "Open in"
+Thêm vào hoặc bỏ khỏi "Mở bằng"
+
+Clear saved thumbnails
+Xóa hình thu nhỏ đã lưu
+
+Rotate left
+Xoay trái
+
+Rotate right
+Xoay phải
+
+In review: show at 100%, or all of it
+Khi xem lại: hiện ở 100%, hoặc toàn bộ
+
+In review: zoom in
+Khi xem lại: phóng to
+
+In review: zoom out
+Khi xem lại: thu nhỏ
+
+Zoom in on the map
+Phóng to bản đồ
+
+Zoom out of the map
+Thu nhỏ bản đồ
+
+Fit all photos on the map
+Vừa tất cả ảnh trên bản đồ
+
+Keyboard shortcuts
+Phím tắt
+
+Download…
+Tải xuống…
+
+Check for updates
+Kiểm tra cập nhật
+
+About BridgeCraft
+Giới thiệu về BridgeCraft
+
+Put the old names back
+Trả lại tên cũ
+
+Show hidden files again
+Hiện lại các tệp ẩn
+
+{name}  (a copy of tags, goes away)
+{name}  (một bản sao của thẻ, sẽ biến mất)
+
+{name}  (hidden now)
+{name}  (đang ẩn)
+
+{from}  to  {to}
+{from}  thành  {to}
+
+A rename in this folder was cut off before it was done.
+Một lần đổi tên trong thư mục này đã bị ngắt trước khi xong.
+
+Some files here are hidden, since a rename was cut off.
+Một số tệp ở đây bị ẩn, vì một lần đổi tên đã bị ngắt.
+
+No name can be put back.
+Không thể trả lại tên nào.
+
+This changes {n} files, tag files included:
+Việc này thay đổi {n} tệp, kể cả các tệp thẻ:
+
+{n} files keep the name now in place, because of a change since, or because BridgeCraft can't tell which is which.
+{n} tệp giữ tên hiện tại, vì đã có thay đổi sau đó, hoặc vì BridgeCraft không phân biệt được cái nào là cái nào.
+
+Not beside their tags: {names}. The tag files stay under another name, unless they were deleted.
+Không nằm cạnh thẻ của chúng: {names}. Các tệp thẻ giữ tên khác, trừ khi đã bị xóa.
+
+Not beside their tags: {names} and {n} more. The tag files stay under another name, unless they were deleted.
+Không nằm cạnh thẻ của chúng: {names} và {n} tệp nữa. Các tệp thẻ giữ tên khác, trừ khi đã bị xóa.
+
+Tags stay with their files, and nothing is replaced.
+Thẻ ở lại cùng tệp của chúng, và không có gì bị thay thế.
+
+Nothing is replaced.
+Không có gì bị thay thế.
+
+If you keep these names, the old ones are forgotten.
+Nếu bạn giữ các tên này, tên cũ sẽ bị quên.
+
+Put back
+Trả lại
+
+Show again
+Hiện lại
+
+Keep these names
+Giữ các tên này
+
+Later
+Để sau
+
+The hidden files are here again
+Các tệp ẩn đã hiện lại
+
+The old names are back, but not for {n} files
+Tên cũ đã được trả lại, trừ {n} tệp
+
+The old names are back
+Tên cũ đã được trả lại
+
+The names stay as they are
+Các tên được giữ nguyên
+
+Putting the names back…
+Đang trả lại tên…
+
+Couldn't put the names back
+Không thể trả lại tên
+
+Rename files
+Đổi tên tệp
+
+New folder
+Thư mục mới
+
+Move to {trash}
+Chuyển vào {trash}
+
+Move folder to {trash}
+Chuyển thư mục vào {trash}
+
+Move or copy to folder
+Di chuyển hoặc sao chép vào thư mục
+
+Names already taken
+Tên đã có người dùng
+
+Could run a program
+Có thể chạy một chương trình
+
+Online only
+Chỉ trực tuyến
+
+Download
+Tải xuống
+
+Street map
+Bản đồ đường phố
+
+Review with a friend
+Xem lại cùng bạn bè
+
+Leave the room
+Rời phòng
+
+Find duplicates
+Tìm tệp trùng lặp
+
+Check before sharing
+Kiểm tra trước khi chia sẻ
+
+Add an app to "Open in"
+Thêm ứng dụng vào "Mở bằng"
+
+Folder name
+Tên thư mục
+
+Create
+Tạo
+
+Move {n} items to the {trash}?
+Chuyển {n} mục vào {trash}?
+
+Here that is a folder of this page, next to the samples.
+Ở đây đó là một thư mục của trang này, cạnh các ví dụ.
+
+Tags stay with their files. You can restore them from there.
+Thẻ ở lại cùng tệp của chúng. Bạn có thể khôi phục chúng từ đó.
+
+Move the folder {name} and everything in it to the {trash}?
+Chuyển thư mục {name} và mọi thứ trong đó vào {trash}?
+
+You can restore it from there.
+Bạn có thể khôi phục nó từ đó.
+
+Download {n} files?
+Tải xuống {n} tệp?
+
+BridgeCraft can't check what is in a file before it is here.
+BridgeCraft không thể kiểm tra nội dung của một tệp trước khi nó có mặt ở đây.
+
+Only open it if you know where it came from.
+Chỉ mở nếu bạn biết nó đến từ đâu.
+
+Open anyway
+Vẫn mở
+
+Download and open
+Tải xuống và mở
+
+Open {n} files? It could run a program instead of showing a document.
+Mở {n} tệp? Chúng có thể chạy một chương trình thay vì hiện một tài liệu.
+
+Open {n} files? That downloads what isn't on this computer yet.
+Mở {n} tệp? Việc đó sẽ tải xuống những gì chưa có trên máy tính này.
+
+Open {n} files in {app}? It could run a program instead of showing a document.
+Mở {n} tệp bằng {app}? Chúng có thể chạy một chương trình thay vì hiện một tài liệu.
+
+Open {n} files in {app}? That downloads what isn't on this computer yet.
+Mở {n} tệp bằng {app}? Việc đó sẽ tải xuống những gì chưa có trên máy tính này.
+
+Cancel
+Hủy
+
+That doesn't fit. BridgeCraft leaves at least {size} free. Select fewer files.
+Không đủ chỗ. BridgeCraft để trống ít nhất {size}. Hãy chọn ít tệp hơn.
+
+The map provider, OpenStreetMap, can see which area you look at, and never your photos.
+Nhà cung cấp bản đồ, OpenStreetMap, có thể thấy bạn xem khu vực nào, và không bao giờ thấy ảnh của bạn.
+
+Turn on
+Bật
+
+Arrow keys
+Phím mũi tên
+
+Move the selection, or the map
+Di chuyển vùng chọn, hoặc bản đồ
+
+{first} to {last}
+{first} đến {last}
+
+Rate 1 to 5 stars
+Xếp hạng từ 1 đến 5 sao
+
+Clear the rating
+Xóa xếp hạng
+
+Red, yellow, green, blue label
+Nhãn đỏ, vàng, xanh lục, xanh lam
+
+In review, the number keys work on their own.
+Khi xem lại, các phím số hoạt động riêng.
+
+{n} stars
+{n} sao
+
+Rejected. Click to undo
+Đã từ chối. Nhấp để hoàn tác
+
+What you dropped can't be opened now
+Hiện không thể mở những gì bạn đã thả
+
+What you dropped is in this folder, but isn't shown now
+Những gì bạn đã thả nằm trong thư mục này, nhưng hiện không được hiển thị
+
+Drop to open
+Thả để mở
+
+Couldn't look through this folder
+Không thể xem qua thư mục này
+
+BridgeCraft stopped halfway. Look again to see what is left
+BridgeCraft đã dừng giữa chừng. Hãy tìm lại để xem còn lại gì
+
+Moved {n} duplicates to the {trash}
+Đã chuyển {n} tệp trùng lặp vào {trash}
+
+One stayed: {why}
+Một tệp ở lại: {why}
+
+{n} stayed. The first: {why}
+{n} tệp ở lại. Tệp đầu tiên: {why}
+
+Moving duplicates to the {trash}…
+Đang chuyển tệp trùng lặp vào {trash}…
+
+Looking for photos and videos: {n} so far
+Đang tìm ảnh và video: đến giờ có {n}
+
+Comparing {n} of {all} that have the same size as another
+Đang so sánh {n} trên {all} tệp có cùng kích thước với tệp khác
+
+Stop
+Dừng
+
+Look in “{folder}” for photos and videos that are there more than once.
+Tìm trong “{folder}” các ảnh và video xuất hiện nhiều hơn một lần.
+
+Also in the folders inside it
+Cả trong các thư mục bên trong
+
+Only exact copies count, whatever they are called. One that was resized, edited or saved again is another photo.
+Chỉ tính bản sao y hệt, bất kể tên gì. Ảnh đã đổi kích thước, chỉnh sửa hoặc lưu lại là một ảnh khác.
+
+Look
+Tìm
+
+{n} online only and left out.
+{n} chỉ có trực tuyến và bị bỏ qua.
+
+{n} couldn't be read.
+{n} không đọc được.
+
+No exact copies among {n} files.
+Không có bản sao y hệt trong {n} tệp.
+
+{n} sets
+{n} nhóm
+
+{n} files
+{n} tệp
+
+{sets} of exact copies, among {files}. Click a photo to keep that one instead.
+{sets} bản sao y hệt, trong {files}. Nhấp vào một ảnh để giữ ảnh đó thay vì ảnh kia.
+
+{n} copies, {size} each
+{n} bản sao, mỗi bản {size}
+
+Their stars, labels or keywords differ. Only those of the kept one stay.
+Sao, nhãn hoặc từ khóa của chúng khác nhau. Chỉ những cái của ảnh được giữ là còn lại.
+
+Move {n} duplicates to the {trash}? One of each stays.
+Chuyển {n} tệp trùng lặp vào {trash}? Mỗi nhóm giữ lại một tệp.
+
+Yes, move
+Có, chuyển
+
+No
+Không
+
+Move {n} duplicates to the {trash}…
+Chuyển {n} tệp trùng lặp vào {trash}…
+
+All
+Tất cả
+
+None
+Không có
+
+{size} to win back when you empty the {trash}
+Thu hồi {size} khi bạn dọn sạch {trash}
+
+Keep
+Giữ
+
+Duplicate
+Trùng lặp
+
+Stays
+Ở lại
+
+{mark}: {name}
+{mark}: {name}
+
+Tags can't be read
+Không đọc được thẻ
+
+{n} keywords
+{n} từ khóa
+
+the disk is almost full
+đĩa gần đầy
+
+Stopped after {done} of {n} files
+Đã dừng sau {done} trên {n} tệp
+
+Downloading {done} of {all}…
+Đang tải xuống {done} trên {all}…
+
+Downloaded {n} files
+Đã tải xuống {n} tệp
+
+Couldn't download {why}
+Không thể tải xuống {why}
+
+There's no telling how much room the disk has.
+Không biết đĩa còn bao nhiêu chỗ.
+
+The disk has {size} free.
+Đĩa còn trống {size}.
+
+{size} to download.
+{size} cần tải xuống.
+
+Labels
+Nhãn
+
+Ratings
+Xếp hạng
+
+File type
+Loại tệp
+
+Keywords
+Từ khóa
+
+Copyright
+Bản quyền
+
+Date created
+Ngày tạo
+
+Orientation
+Hướng
+
+Aspect ratio
+Tỷ lệ khung hình
+
+Color mode
+Chế độ màu
+
+None here
+Không có ở đây
+
+{n} in all. Search to find others.
+Tổng cộng {n}. Hãy tìm kiếm để thấy các mục khác.
+
+All keywords
+Tất cả từ khóa
+
+Files must have every checked keyword, not just one
+Tệp phải có mọi từ khóa đã chọn, không chỉ một
+
+Preview
+Xem trước
+
+Select a file to preview it
+Chọn một tệp để xem trước
+
+Click to view full size
+Nhấp để xem cỡ đầy đủ
+
+Nothing selected
+Chưa chọn gì
+
+Its tags can't be read: {why}
+Không đọc được thẻ của nó: {why}
+
+This file isn't on this computer. Its picture, tags and details appear once it is downloaded.
+Tệp này không có trên máy tính này. Ảnh, thẻ và chi tiết của nó sẽ hiện sau khi tải xuống.
+
+The .xmp file with its tags isn't on this computer. The tags appear once it is downloaded.
+Tệp .xmp chứa thẻ của nó không có trên máy tính này. Thẻ sẽ hiện sau khi tải xuống.
+
+Select files to add keywords
+Chọn tệp để thêm từ khóa
+
+Add a keyword
+Thêm một từ khóa
+
+Add
+Thêm
+
+Remove {keyword}
+Bỏ {keyword}
+
+and {n} more
+và {n} mục nữa
+
+{x} ppi
+{x} ppi
+
+{x} × {y} ppi
+{x} × {y} ppi
+
+Width and height in pixels
+Chiều rộng và chiều cao tính bằng pixel
+
+File size
+Kích thước tệp
+
+Resolution
+Độ phân giải
+
+Color mode and profile
+Chế độ màu và hồ sơ
+
+Auto
+Tự động
+
+Manual
+Thủ công
+
+File properties
+Thuộc tính tệp
+
+Date taken
+Ngày chụp
+
+File created
+Tệp được tạo
+
+File modified
+Tệp được sửa đổi
+
+Dimensions
+Kích thước ảnh
+
+{w} × {h} pixels
+{w} × {h} pixel
+
+In inches
+Tính bằng inch
+
+{w} × {h} in
+{w} × {h} in
+
+In centimeters
+Tính bằng xentimét
+
+{w} × {h} cm
+{w} × {h} cm
+
+Bit depth
+Độ sâu bit
+
+{n} bits per channel
+{n} bit mỗi kênh
+
+Color profile
+Hồ sơ màu
+
+Folder
+Thư mục
+
+Title and credits
+Tiêu đề và ghi công
+
+Camera
+Máy ảnh
+
+{n} photos
+{n} ảnh
+
+near {city}
+gần {city}
+
+{km} km from {city}
+cách {city} {km} km
+
+Nearest city: {city}, {km} km
+Thành phố gần nhất: {city}, {km} km
+
+Map. The arrow keys move it, plus and minus zoom, and Tab goes from hotspot to hotspot
+Bản đồ. Phím mũi tên di chuyển nó, cộng và trừ để thu phóng, và Tab chuyển từ điểm nóng này sang điểm nóng khác
+
+OpenStreetMap asked us to wait. This is the built-in map
+OpenStreetMap yêu cầu chúng tôi chờ. Đây là bản đồ tích hợp sẵn
+
+The street map can't be reached. This is the built-in map
+Không kết nối được bản đồ đường phố. Đây là bản đồ tích hợp sẵn
+
+Click to see them below. Double-click to zoom in
+Nhấp để xem chúng bên dưới. Nhấp đúp để phóng to
+
+Click to select it
+Nhấp để chọn nó
+
+Zoom in
+Phóng to
+
+Zoom out
+Thu nhỏ
+
+Fit all photos
+Vừa tất cả ảnh
+
+Street map from the internet. Click to turn it off
+Bản đồ đường phố từ internet. Nhấp để tắt
+
+Street map from the internet. It is off
+Bản đồ đường phố từ internet. Đang tắt
+
+No photos here
+Không có ảnh ở đây
+
+The map shows photos where they were taken. Open a folder that has some.
+Bản đồ hiện ảnh ở nơi chúng được chụp. Hãy mở một thư mục có ảnh như vậy.
+
+Looking for locations
+Đang tìm vị trí
+
+{n} photos left to read.
+Còn {n} ảnh cần đọc.
+
+{n} not downloaded
+{n} chưa tải xuống
+
+Not on this computer
+Không có trên máy tính này
+
+This photo is online only, so BridgeCraft can't tell where it was taken. It never downloads files by itself: click "{button}" below to choose some.
+Ảnh này chỉ có trực tuyến, nên BridgeCraft không biết nó được chụp ở đâu. BridgeCraft không bao giờ tự tải tệp xuống: hãy nhấp "{button}" bên dưới để chọn một số tệp.
+
+These {n} photos are online only, so BridgeCraft can't tell where they were taken. It never downloads files by itself: click "{button}" below to choose some.
+{n} ảnh này chỉ có trực tuyến, nên BridgeCraft không biết chúng được chụp ở đâu. BridgeCraft không bao giờ tự tải tệp xuống: hãy nhấp "{button}" bên dưới để chọn một số tệp.
+
+Nothing to put on the map
+Không có gì để đặt lên bản đồ
+
+This photo doesn't say where it was taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+Ảnh này không cho biết nó được chụp ở đâu. Điện thoại và một số máy ảnh thêm thông tin đó khi vị trí được bật cho máy ảnh. Nhiều trang web và ứng dụng nhắn tin xóa nó đi.
+
+These {n} photos don't say where they were taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+{n} ảnh này không cho biết chúng được chụp ở đâu. Điện thoại và một số máy ảnh thêm thông tin đó khi vị trí được bật cho máy ảnh. Nhiều trang web và ứng dụng nhắn tin xóa nó đi.
+
+Close these photos
+Đóng các ảnh này
+
+Download all…
+Tải xuống tất cả…
+
+{n} photos have no location
+{n} ảnh không có vị trí
+
+Show them here
+Hiện chúng ở đây
+
+These are online only, so BridgeCraft can't tell where they were taken. Click to show them here
+Các ảnh này chỉ có trực tuyến, nên BridgeCraft không biết chúng được chụp ở đâu. Nhấp để hiện chúng ở đây
+
+Reading {n} photos…
+Đang đọc {n} ảnh…
+
+{n} photos with no location
+{n} ảnh không có vị trí
+
+{n} photos not downloaded
+{n} ảnh chưa tải xuống
+
+Click a hotspot to see its photos here
+Nhấp vào một điểm nóng để xem ảnh của nó ở đây
+
+Stopping after this file…
+Sẽ dừng sau tệp này…
+
+Copying {done} of {all}…
+Đang sao chép {done} trên {all}…
+
+Moving {done} of {all}…
+Đang di chuyển {done} trên {all}…
+
+{name}: that folder isn't there
+{name}: không có thư mục đó
+
+BridgeCraft stopped halfway. Look in both folders to see what is where
+BridgeCraft đã dừng giữa chừng. Hãy xem cả hai thư mục để biết cái gì ở đâu
+
+Copy {n} files to {folder}
+Sao chép {n} tệp vào {folder}
+
+Move {n} files to {folder}
+Di chuyển {n} tệp vào {folder}
+
+Where should {n} files go?
+{n} tệp nên để ở đâu?
+
+A folder, such as ~/Pictures/Rome
+Một thư mục, chẳng hạn ~/Pictures/Rome
+
+Tags go along. To another disk, files are copied and stay here too.
+Thẻ đi theo. Sang đĩa khác, tệp được sao chép và vẫn còn ở đây.
+
+Move
+Di chuyển
+
+Copy
+Sao chép
+
+{n} names are already taken in {folder}:
+{n} tên đã có người dùng trong {folder}:
+
+{from} would become {to}
+{from} sẽ thành {to}
+
+Nothing is replaced either way.
+Dù chọn cách nào cũng không có gì bị thay thế.
+
+Keep both
+Giữ cả hai
+
+Leave that one here
+Để tệp đó ở đây
+
+Leave those here
+Để các tệp đó ở đây
+
+Moved {n} files back
+Đã chuyển {n} tệp trở lại
+
+Moved {n} files to {folder}
+Đã chuyển {n} tệp vào {folder}
+
+Copied {n} files to {folder}
+Đã sao chép {n} tệp vào {folder}
+
+Left {n} files here
+Đã để {n} tệp ở đây
+
+Stopped before the rest
+Đã dừng trước phần còn lại
+
+Couldn't move {why}
+Không thể di chuyển {why}
+
+Couldn't move {why}, and {n} more
+Không thể di chuyển {why}, và {n} tệp nữa
+
+These files are in that folder already
+Các tệp này đã ở trong thư mục đó rồi
+
+the download was sent to another site
+bản tải xuống bị gửi sang một trang khác
+
+GitHub can't be reached now
+hiện không kết nối được GitHub
+
+the download was cut off or is too large
+bản tải xuống bị ngắt hoặc quá lớn
+
+GitHub gave an odd answer
+GitHub trả lời lạ
+
+there is nothing to download yet
+chưa có gì để tải xuống
+
+Opened {n} files
+Đã mở {n} tệp
+
+Sent {n} files to {app}
+Đã gửi {n} tệp cho {app}
+
+{name} is no longer in "Open in"
+{name} không còn trong "Mở bằng"
+
+Added {name}. Select photos, then "Open in" and {name} gives them to it
+Đã thêm {name}. Chọn ảnh, rồi "Mở bằng" và {name} sẽ đưa chúng cho nó
+
+{name} isn't ready. Put in its disc or card, or connect it, and try again
+{name} chưa sẵn sàng. Hãy đưa đĩa hoặc thẻ vào, hoặc kết nối nó, rồi thử lại
+
+Can't open {name}: {why}
+Không thể mở {name}: {why}
+
+Can't open {name}
+Không thể mở {name}
+
+Stopped. Refresh reads all folders
+Đã dừng. Làm mới sẽ đọc lại mọi thư mục
+
+Opening {name}…
+Đang mở {name}…
+
+{name} isn't answering yet. You can go somewhere else meanwhile
+{name} chưa phản hồi. Bạn có thể sang nơi khác trong lúc chờ
+
+Favorites
+Yêu thích
+
+Folders
+Thư mục
+
+Left out of screenshots for assistants
+Không đưa vào ảnh chụp màn hình cho trợ lý
+
+Collections
+Bộ sưu tập
+
+Filter
+Bộ lọc
+
+Metadata
+Siêu dữ liệu
+
+Review
+Xem lại
+
+Add this folder
+Thêm thư mục này
+
+Remove from Favorites
+Bỏ khỏi Yêu thích
+
+Add to Favorites
+Thêm vào Yêu thích
+
+Move folder to {trash}…
+Chuyển thư mục vào {trash}…
+
+Opening…
+Đang mở…
+
+Can't be opened now
+Hiện không thể mở
+
+Delete collection
+Xóa bộ sưu tập
+
+Delete it, and leave the files
+Xóa nó, và để lại các tệp
+
+New collection
+Bộ sưu tập mới
+
+Starts with the files you have selected.
+Bắt đầu với các tệp bạn đã chọn.
+
+Add number
+Thêm số
+
+Add current name
+Thêm tên hiện tại
+
+Restored {n} files
+Đã khôi phục {n} tệp
+
+Renamed {n} files
+Đã đổi tên {n} tệp
+
+Your own order couldn't be saved: {why}
+Không thể lưu thứ tự riêng của bạn: {why}
+
+New name
+Tên mới
+
+Start at
+Bắt đầu từ
+
+{name} is the current name, {n} counts up, {n:3} counts 001, 002…
+{name} là tên hiện tại, {n} đếm tăng dần, {n:3} đếm 001, 002…
+
+Select some files first.
+Hãy chọn vài tệp trước.
+
+Rename {n} files
+Đổi tên {n} tệp
+
+Click zooms   Arrow keys move   1–5 stars   0 clears   6–9 labels
+Nhấp để phóng to   Phím mũi tên di chuyển   1–5 sao   0 xóa   6–9 nhãn
+
+Some changes to favorites or collections couldn't be saved when BridgeCraft last closed
+Một số thay đổi với mục yêu thích hoặc bộ sưu tập không lưu được khi BridgeCraft đóng lần trước
+
+Favorites and collections won't be saved: {why}
+Mục yêu thích và bộ sưu tập sẽ không được lưu: {why}
+
+Stopped saving clean copies. Those already made are in “{folder}”
+Đã dừng lưu bản sao sạch. Những bản đã làm xong nằm trong “{folder}”
+
+BridgeCraft stopped halfway. Don't rely on copies it made just now
+BridgeCraft đã dừng giữa chừng. Đừng tin vào các bản sao nó vừa làm
+
+Saving clean copies: {done} of {n} files
+Đang lưu bản sao sạch: {done} trên {n} tệp
+
+Looking into {done} of {n} files
+Đang xem xét {done} trên {n} tệp
+
+These still tell something. Look before you share them:
+Những tệp này vẫn tiết lộ điều gì đó. Hãy xem trước khi chia sẻ:
+
+No copy of {n} files:
+Không có bản sao của {n} tệp:
+
+Your own photos are as they were. File names stay the same, so check that they tell nothing either.
+Ảnh gốc của bạn vẫn như cũ. Tên tệp giữ nguyên, nên hãy kiểm tra xem chúng cũng không tiết lộ gì.
+
+Show the copies
+Hiện các bản sao
+
+Save a clean copy
+Lưu bản sao sạch
+
+Save {n} clean copies
+Lưu {n} bản sao sạch
+
+In a folder “{folder}” beside them
+Trong thư mục “{folder}” bên cạnh chúng
+
+Besides the picture, this file tells:
+Ngoài hình ảnh, tệp này cho biết:
+
+Besides the pictures, these {n} files tell:
+Ngoài hình ảnh, {n} tệp này cho biết:
+
+in {n} of {all}
+trong {n} trên {all}
+
+{list}, and {n} more
+{list}, và {n} nữa
+
+BridgeCraft found nothing besides the picture.
+BridgeCraft không tìm thấy gì ngoài hình ảnh.
+
+BridgeCraft can clean only JPEG and PNG so far. This one can carry more than it found, and gets no copy:
+Hiện BridgeCraft chỉ làm sạch được JPEG và PNG. Tệp này có thể mang nhiều hơn những gì đã tìm thấy, và không có bản sao:
+
+BridgeCraft can clean only JPEG and PNG so far. Each of these can carry more than it found, and gets no copy:
+Hiện BridgeCraft chỉ làm sạch được JPEG và PNG. Mỗi tệp này có thể mang nhiều hơn những gì đã tìm thấy, và không có bản sao:
+
+Couldn't look into:
+Không thể xem xét:
+
+BridgeCraft can't tell what the picture itself shows, such as a street sign or a face, or whether a message is hidden in its pixels.
+BridgeCraft không biết bản thân hình ảnh cho thấy gì, chẳng hạn biển tên đường hay một khuôn mặt, hay có thông điệp nào ẩn trong các điểm ảnh của nó không.
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving, and nothing was left in it.
+Đã lưu {n} bản sao sạch trong “{folder}”. Mỗi bản đã được đọc lại sau khi lưu, và không còn gì sót lại trong đó.
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving, and nothing was left in it.
+Đã lưu {n} bản sao sạch trong “{folder}”. Mỗi bản đã được đọc lại sau khi lưu, và không còn gì sót lại trong đó.
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving.
+Đã lưu {n} bản sao sạch trong “{folder}”. Mỗi bản đã được đọc lại sau khi lưu.
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving.
+Đã lưu {n} bản sao sạch trong “{folder}”. Mỗi bản đã được đọc lại sau khi lưu.
+
+Where it was taken
+Nơi ảnh được chụp
+
+Serial numbers
+Số sê-ri
+
+Names
+Tên
+
+A small preview
+Một bản xem trước nhỏ
+
+Something behind the picture
+Thứ gì đó phía sau hình ảnh
+
+Dates
+Ngày
+
+Camera and software
+Máy ảnh và phần mềm
+
+Title, keywords and rating
+Tiêu đề, từ khóa và xếp hạng
+
+Other details
+Chi tiết khác
+
+They tell that photos came from the same camera
+Chúng cho biết các ảnh đến từ cùng một máy ảnh
+
+It can show the picture as it was before it was cropped or changed
+Nó có thể hiện hình ảnh như trước khi bị cắt hoặc thay đổi
+
+Such as the short film that some phones add
+Chẳng hạn đoạn phim ngắn mà một số điện thoại thêm vào
+
+BridgeCraft can't tell what all of it says
+BridgeCraft không biết tất cả những gì nó nói
+
+© OpenStreetMap contributors
+© những người đóng góp OpenStreetMap
+
+Report a map issue
+Báo cáo sự cố bản đồ
+
+Couldn't turn the street map on: {why}
+Không thể bật bản đồ đường phố: {why}
+
+The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {why}
+Bản đồ đường phố chỉ tắt trong cửa sổ này. Không lưu được điều đó, nên nó vẫn bật ở các cửa sổ khác và sau lần khởi động tới: {why}
+
+The street map is off, but some of its pictures couldn't be deleted: {why}
+Bản đồ đường phố đã tắt, nhưng một số hình của nó không xóa được: {why}
+
+BridgeCraft couldn't make sense of this file
+BridgeCraft không hiểu được tệp này
+
+{n} files left as they were. Only JPEG, PNG, TIFF and RAW photos can be rotated
+{n} tệp được để nguyên. Chỉ ảnh JPEG, PNG, TIFF và RAW mới xoay được
+
+{n} files are online only and can't be rotated. Download them first
+{n} tệp chỉ có trực tuyến và không xoay được. Hãy tải xuống trước
+
+{n} files are online only and can't be tagged. Download them first
+{n} tệp chỉ có trực tuyến và không gắn thẻ được. Hãy tải xuống trước
+
+The old names are still being put back. Try again in a moment.
+Các tên cũ vẫn đang được trả lại. Hãy thử lại sau giây lát.
+
+Files are still being moved. Try again in a moment.
+Các tệp vẫn đang được di chuyển. Hãy thử lại sau giây lát.
+
+Still saving tags. Try again in a moment.
+Thẻ vẫn đang được lưu. Hãy thử lại sau giây lát.
+
+This PC
+Máy tính này
+
+This page
+Trang này
+
+Computer
+Máy tính
+
+Recycle Bin
+Thùng rác
+
+Trash
+Thùng rác
+
+Red
+Đỏ
+
+Yellow
+Vàng
+
+Green
+Xanh lục
+
+Blue
+Xanh lam
+
+Purple
+Tím
+
+Application
+Ứng dụng
+
+JPEG image
+Ảnh JPEG
+
+TIFF image
+Ảnh TIFF
+
+Icon
+Biểu tượng
+
+Photoshop document
+Tài liệu Photoshop
+
+Illustrator document
+Tài liệu Illustrator
+
+InDesign document
+Tài liệu InDesign
+
+After Effects project
+Dự án After Effects
+
+Premiere Pro project
+Dự án Premiere Pro
+
+PhotoCraft document
+Tài liệu PhotoCraft
+
+EffectCraft project
+Dự án EffectCraft
+
+FilmCraft project
+Dự án FilmCraft
+
+Word document
+Tài liệu Word
+
+Excel spreadsheet
+Bảng tính Excel
+
+PowerPoint presentation
+Bản trình chiếu PowerPoint
+
+Text file
+Tệp văn bản
+
+Markdown file
+Tệp Markdown
+
+Web page
+Trang web
+
+AIFF audio
+Âm thanh AIFF
+
+QuickTime video
+Video QuickTime
+
+Shortcut
+Lối tắt
+
+Web shortcut
+Lối tắt web
+
+Windows program
+Chương trình Windows
+
+ZIP archive
+Tệp nén ZIP
+
+Font
+Phông chữ
+
+Font collection
+Bộ phông chữ
+
+Web font
+Phông chữ web
+
+LightCraft preset
+Thiết lập sẵn LightCraft
+
+Lightroom preset
+Thiết lập sẵn Lightroom
+
+Color lookup table
+Bảng tra cứu màu
+
+Photoshop brushes
+Cọ Photoshop
+
+Photoshop patterns
+Mẫu hoa văn Photoshop
+
+Photoshop styles
+Kiểu Photoshop
+
+Photoshop gradients
+Dải màu Photoshop
+
+Photoshop actions
+Tác vụ Photoshop
+
+After Effects preset
+Thiết lập sẵn After Effects
+
+Premiere Pro preset
+Thiết lập sẵn Premiere Pro
+
+Motion graphics template
+Mẫu đồ họa chuyển động
+
+Drive
+Ổ đĩa
+
+Removable drive
+Ổ đĩa di động
+
+Network drive
+Ổ đĩa mạng
+
+Disc drive
+Ổ đĩa quang
+
+Not ready
+Chưa sẵn sàng
+
+Not answering
+Không phản hồi
+
+{ext} image
+Ảnh {ext}
+
+{ext} RAW photo
+Ảnh RAW {ext}
+
+{ext} video
+Video {ext}
+
+{ext} audio
+Âm thanh {ext}
+
+{ext} document
+Tài liệu {ext}
+
+{ext} file
+Tệp {ext}
+
+System disk
+Đĩa hệ thống
+
+Memory
+Bộ nhớ
+
+Bitmap
+Bitmap
+
+Grayscale
+Thang độ xám
+
+Indexed
+Màu chỉ mục
+
+Multichannel
+Đa kênh
+
+Duotone
+Hai tông màu
+
+Creator
+Tác giả
+
+Lens
+Ống kính
+
+Aperture
+Khẩu độ
+
+Shutter
+Tốc độ cửa trập
+
+Exposure bias
+Bù phơi sáng
+
+Focal length
+Tiêu cự
+
+On 35 mm film
+Trên phim 35 mm
+
+Program
+Chương trình
+
+Metering
+Đo sáng
+
+White balance
+Cân bằng trắng
+
+Flash
+Đèn flash
+
+Rejected
+Đã từ chối
+
+No rating
+Chưa xếp hạng
+
+Not known
+Không rõ
+
+Portrait
+Chân dung
+
+Square
+Vuông
+
+Landscape
+Phong cảnh
+
+Other
+Khác
+
+Today, {time}
+Hôm nay, {time}
+
+KB
+KB
+
+MB
+MB
+
+GB
+GB
+
+{n} bytes
+{n} byte
+
+Today
+Hôm nay
+
+Yesterday
+Hôm qua
+
+Monday
+Thứ Hai
+
+Tuesday
+Thứ Ba
+
+Wednesday
+Thứ Tư
+
+Thursday
+Thứ Năm
+
+Friday
+Thứ Sáu
+
+Saturday
+Thứ Bảy
+
+Sunday
+Chủ Nhật
+
+{weekday}, {day} {month} {year}
+{weekday}, {day} {month} năm {year}
+
+{month} {year}
+{month} năm {year}
+
+January
+tháng 1
+
+February
+tháng 2
+
+March
+tháng 3
+
+April
+tháng 4
+
+May
+tháng 5
+
+June
+tháng 6
+
+July
+tháng 7
+
+August
+tháng 8
+
+September
+tháng 9
+
+October
+tháng 10
+
+November
+tháng 11
+
+December
+tháng 12
+
+Select {day}
+Chọn {day}
+
+Click to select this day. Hold Shift, or Ctrl (Cmd on a Mac), to add it
+Nhấp để chọn ngày này. Giữ Shift, hoặc Ctrl (Cmd trên Mac), để thêm nó
+
+{day}, the file's own date. It doesn't say when it was taken
+{day}, ngày của chính tệp. Nó không cho biết ảnh được chụp khi nào
+
+Jump to a date
+Chuyển đến ngày
+
+No photos or videos here. {n} items in the other views
+Không có ảnh hay video ở đây. {n} mục ở các chế độ xem khác
+
+Moved {n} items to the {trash}
+Đã chuyển {n} mục vào {trash}
+
+Moved {name} to the {trash}
+Đã chuyển {name} vào {trash}
+
+Open BridgeCraft
+Mở BridgeCraft
+
+Windows didn't take that. Its settings may be managed by someone else
+Windows không chấp nhận điều đó. Cài đặt của nó có thể do người khác quản lý
+
+another window is doing that now
+một cửa sổ khác đang làm việc đó
+
+BridgeCraft {version} is the newest version
+BridgeCraft {version} là phiên bản mới nhất
+
+BridgeCraft {version} is out
+BridgeCraft {version} đã ra mắt
+
+BridgeCraft {version} is ready to install
+BridgeCraft {version} đã sẵn sàng để cài đặt
+
+Couldn't look for updates: {why}
+Không thể kiểm tra cập nhật: {why}
+
+it can't be kept: {why}
+không thể giữ lại: {why}
+
+it was turned off
+nó đã bị tắt
+
+Couldn't update: {why}
+Không thể cập nhật: {why}
+
+Download the new version and install it like the first time
+Hãy tải xuống phiên bản mới và cài đặt như lần đầu
+
+This copy came as a package for your system, so get the new .deb or .rpm and install it the same way
+Bản này được cung cấp dưới dạng gói cho hệ thống của bạn, nên hãy lấy tệp .deb hoặc .rpm mới và cài đặt theo cách tương tự
+
+Get the new AppImage and put it in place of this one
+Hãy lấy AppImage mới và đặt vào chỗ của bản này
+
+Move BridgeCraft to your Applications folder first, and open it there
+Hãy chuyển BridgeCraft vào thư mục Applications trước, rồi mở nó từ đó
+
+You can't change the folder BridgeCraft is in. Download the new version and install it like the first time
+Bạn không thể thay đổi thư mục chứa BridgeCraft. Hãy tải xuống phiên bản mới và cài đặt như lần đầu
+
+BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk
+BridgeCraft không thể tự thay thế mình trên loại đĩa này. Hãy tải xuống phiên bản mới và cài đặt như lần đầu, hoặc chuyển nó sang đĩa riêng của máy Mac
+
+This copy of BridgeCraft wasn't built to update itself
+Bản BridgeCraft này không được tạo ra để tự cập nhật
+
+Couldn't change that: {why}
+Không thể thay đổi điều đó: {why}
+
+Something is still being saved or downloaded. Try again in a moment
+Vẫn còn thứ đang được lưu hoặc tải xuống. Hãy thử lại sau giây lát
+
+Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself
+Mỗi ngày một lần, BridgeCraft hỏi GitHub phiên bản mới nhất của nó. Không có gì về bạn hay các tệp của bạn được gửi đi, và không có gì được cài đặt cho đến khi bạn đồng ý. Tắt nghĩa là nó không bao giờ tự hỏi
+
+Check once a day
+Kiểm tra mỗi ngày một lần
+
+Restart to update
+Khởi động lại để cập nhật
+
+BridgeCraft {version} is ready. It opens in this folder, and this window closes once it runs
+BridgeCraft {version} đã sẵn sàng. Nó mở trong thư mục này, và cửa sổ này đóng lại khi nó chạy
+
+Checking for updates…
+Đang kiểm tra cập nhật…
+
+Downloading BridgeCraft {version}…
+Đang tải xuống BridgeCraft {version}…
+
+Starting BridgeCraft {version}…
+Đang khởi động BridgeCraft {version}…
+
+{name}, online only
+{name}, chỉ trực tuyến
+
+FILE
+TỆP
+
+Rating
+Xếp hạng
+
+Nothing here yet
+Chưa có gì ở đây
+
+No files match your filters
+Không có tệp nào khớp với bộ lọc của bạn
+
+Sort by {name}
+Sắp xếp theo {name}
+
+in {folder}
+trong {folder}
+
+Online only · {kind}
+Chỉ trực tuyến · {kind}
+
+Changes apply to all {n} selected.
+Thay đổi áp dụng cho tất cả {n} mục đã chọn.
+
+Your friend
+Bạn của bạn
+
+{name} left. The room is still open
+{name} đã rời đi. Phòng vẫn đang mở
+
+Saved your stars in {n} files
+Đã lưu sao của bạn trong {n} tệp
+
+Your name
+Tên của bạn
+
+What your friend sees
+Những gì bạn của bạn thấy
+
+Share your photos
+Chia sẻ ảnh của bạn
+
+There are no photos here to share.
+Ở đây không có ảnh nào để chia sẻ.
+
+Share {n} photos from this view, and pick the best together.
+Chia sẻ {n} ảnh từ chế độ xem này, và cùng chọn ra ảnh đẹp nhất.
+
+Your friend gets small copies and the file names. The photos themselves, their folders and where they were taken stay here.
+Bạn của bạn nhận được các bản sao nhỏ và tên tệp. Bản thân ảnh, thư mục của chúng và nơi chúng được chụp vẫn ở lại đây.
+
+Start a room
+Mở một phòng
+
+Join a friend
+Tham gia cùng bạn bè
+
+Room code
+Mã phòng
+
+Join
+Tham gia
+
+Pictures, names and chat are locked with the room code before they leave this computer. BridgeCraft's relay passes them on and can't open them, but it can see your internet address. Give the code only to your friend.
+Ảnh, tên và tin nhắn được khóa bằng mã phòng trước khi rời khỏi máy tính này. Máy chuyển tiếp của BridgeCraft chuyển chúng đi và không thể mở chúng, nhưng nó thấy được địa chỉ internet của bạn. Chỉ đưa mã cho bạn của bạn.
+
+Your stars for {n} photos aren't saved in the files yet.
+Sao của bạn cho {n} ảnh chưa được lưu vào các tệp.
+
+Save and leave
+Lưu và rời đi
+
+Leave without saving
+Rời đi mà không lưu
+
+The room is closed
+Phòng đã đóng
+
+Reviewing with {name}
+Đang xem lại cùng {name}
+
+Waiting for your friend
+Đang chờ bạn của bạn
+
+Joining…
+Đang tham gia…
+
+The room code. Give it to your friend
+Mã phòng. Hãy đưa nó cho bạn của bạn
+
+Copy code
+Sao chép mã
+
+Leave
+Rời đi
+
+Save my stars ({n})
+Lưu sao của tôi ({n})
+
+Save my stars
+Lưu sao của tôi
+
+Puts your own stars in the files. Your friend's stay here
+Đưa sao của riêng bạn vào các tệp. Sao của bạn của bạn ở lại đây
+
+Both picked
+Cả hai đã chọn
+
+Only photos that you both gave enough stars
+Chỉ những ảnh mà cả hai bạn đều cho đủ số sao
+
+Arrow keys move   1–5 stars   0 clears   Space full size
+Phím mũi tên di chuyển   1–5 sao   0 xóa   Dấu cách xem cỡ đầy đủ
+
+Nothing yet that you both gave {n} stars or more
+Chưa có ảnh nào mà cả hai bạn đều cho từ {n} sao trở lên
+
+Nothing yet that you both gave {n} stars
+Chưa có ảnh nào mà cả hai bạn đều cho {n} sao
+
+The photos appear here when your friend lets you in
+Ảnh sẽ hiện ở đây khi bạn của bạn cho bạn vào
+
+No preview
+Không có bản xem trước
+
+You
+Bạn
+
+Chat
+Trò chuyện
+
+Say something
+Nói gì đó đi
+
+Send
+Gửi
+
+Only the two of you can read this.
+Chỉ hai bạn đọc được điều này.
+
+You can chat once your friend is here.
+Bạn có thể trò chuyện khi bạn của bạn có mặt ở đây.
+
+Your friend's connection broke. Waiting for them to come back…
+Kết nối của bạn của bạn bị ngắt. Đang chờ họ quay lại…
+
+{name}'s connection broke. Waiting for them to come back…
+Kết nối của {name} bị ngắt. Đang chờ họ quay lại…
+
+Someone else is in this room. If that was you a moment ago, this can take a minute or two…
+Có người khác đang ở trong phòng này. Nếu đó là bạn mới đây, việc này có thể mất một hai phút…
+
+Nobody has answered yet. Is the code right, and is the room still open?
+Chưa ai trả lời. Mã có đúng không, và phòng còn mở không?
+
+Something went wrong in this room. Please start a new one
+Đã có lỗi trong phòng này. Hãy mở một phòng mới
+
+That isn't a room code
+Đó không phải mã phòng
+
+The connection broke. Trying again…
+Kết nối bị ngắt. Đang thử lại…
+
+The connection broke and didn't come back
+Kết nối bị ngắt và không quay lại
+
+Someone else is in this room already
+Đã có người khác trong phòng này
+
+Your friend closed the room
+Bạn của bạn đã đóng phòng
+
+{name} closed the room
+{name} đã đóng phòng
+
+Now at {name}: {tags}
+Bây giờ ở {name}: {tags}
+
+A menu is open
+Một menu đang mở
+
+Download a copy
+Tải xuống một bản sao
+
+The desktop app opens {n} files in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.
+Ứng dụng máy tính mở {n} tệp trong PhotoCraft, Photoshop và các ứng dụng Craft và Adobe khác mà bạn có.
+
+Get the free desktop app
+Tải ứng dụng máy tính miễn phí
+
+The street map is only in the desktop app
+Bản đồ đường phố chỉ có trong ứng dụng máy tính
+
+Shared color settings
+Cài đặt màu dùng chung
+
+Shared color settings…
+Cài đặt màu dùng chung…
+
+BridgeCraft couldn't finish that
+BridgeCraft không thể hoàn tất việc đó
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+Cài đặt màu dùng chung khác với cài đặt của máy tính này. Xem Công cụ > Cài đặt màu dùng chung
+
+Shared folder: “{folder}”
+Thư mục dùng chung: “{folder}”
+
+Comparing…
+Đang so sánh…
+
+Use another folder
+Dùng thư mục khác
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+Dành cho các máy tính cần dùng cùng một cài đặt màu Adobe. Đặt các tệp cài đặt (.csf) và hồ sơ màu (.icc) vào một thư mục mà tất cả đều mở được. Sau đó mở thư mục đó trong BridgeCraft và chọn nó ở đây.
+
+Use “{folder}”
+Dùng “{folder}”
+
+Open that folder first.
+Trước tiên hãy mở thư mục đó.
+
+That folder can't be read: {why}
+Không đọc được thư mục đó: {why}
+
+There are no color settings or profiles in it.
+Trong đó không có cài đặt màu hay hồ sơ màu nào.
+
+Not on this computer yet:
+Chưa có trên máy tính này:
+
+Different on this computer:
+Khác trên máy tính này:
+
+Can't be used:
+Không dùng được:
+
+The same on this computer:
+Giống trên máy tính này:
+
+Copied {n} files.
+Đã sao chép {n} tệp.
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+Ứng dụng Adobe chỉ dùng cài đặt sau khi bạn chọn chúng một lần trong ứng dụng đó, tại Edit > Color Settings.
+
+Couldn't copy:
+Không sao chép được:
+
+Everything is as it was before.
+Mọi thứ đã trở lại như trước.
+
+Left alone, because they changed since then or the old ones are gone:
+Được giữ nguyên, vì đã thay đổi từ đó hoặc bản cũ không còn:
+
+Copy {n} files to this computer
+Sao chép {n} tệp vào máy tính này
+
+Put the old ones back
+Khôi phục bản cũ
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+Không có gì được sao chép cho đến khi bạn nhấp. Những gì bị thay thế được giữ lại, nên bạn có thể khôi phục.

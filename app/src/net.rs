@@ -1,6 +1,7 @@
 //! The only way from here to the internet. The street map uses it, which is off until
 //! someone turns it on, and so do updates, which can be turned off. A room to review in
 //! has its own way (room/src/line.rs), when someone starts one or joins one.
+use crate::lang::t;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
@@ -32,16 +33,16 @@ pub fn from_github(url: &str, most: u64) -> Result<Vec<u8>, String> {
     let agent = AGENT.get_or_init(|| agent("*/*", LONGEST));
     let mut url = url.to_owned();
     for _ in 0..MOST_HOPS {
-        if !is_github(&url) { return Err("the download was sent to another site".into()) }
-        let mut r = agent.get(&url).call().map_err(|_| "GitHub can't be reached now")?;
+        if !is_github(&url) { return Err(t("the download was sent to another site").into()) }
+        let mut r = agent.get(&url).call().map_err(|_| t("GitHub can't be reached now"))?;
         match r.status().as_u16() {
-            200 => return r.body_mut().with_config().limit(most).read_to_vec().map_err(|_| "the download was cut off or is too large".into()),
-            301 | 302 | 303 | 307 | 308 => url = r.headers().get("location").and_then(|v| v.to_str().ok()).ok_or("GitHub gave an odd answer")?.into(),
-            404 => return Err("there is nothing to download yet".into()),
-            _ => return Err("GitHub gave an odd answer".into()),
+            200 => return r.body_mut().with_config().limit(most).read_to_vec().map_err(|_| t("the download was cut off or is too large").into()),
+            301 | 302 | 303 | 307 | 308 => url = r.headers().get("location").and_then(|v| v.to_str().ok()).ok_or_else(|| t("GitHub gave an odd answer"))?.into(),
+            404 => return Err(t("there is nothing to download yet").into()),
+            _ => return Err(t("GitHub gave an odd answer").into()),
         }
     }
-    Err("GitHub gave an odd answer".into())
+    Err(t("GitHub gave an odd answer").into())
 }
 
 fn is_github(url: &str) -> bool {

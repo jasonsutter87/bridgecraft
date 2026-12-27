@@ -101,10 +101,10 @@ fn a_drive_that_hangs_or_is_empty_never_stops_the_window() {
     assert!(![Command::NewFolder, Command::Bin, Command::Review].iter().any(|c| c.enabled(&k.b)));
     // Coming back again and again doesn't start another thread each time.
     for _ in 0..5 { k.b.act(Act::Up); assert_eq!(names(&k.b), ALL); k.go("slow") }
-    assert!(k.b.opening.is_some() && k.b.late.is_empty());
+    assert!(k.b.open.opening.is_some() && k.b.open.late.is_empty());
     k.go("empty");
-    until(&mut k.b, "an answer", |b| b.opening.is_none());
-    assert!(k.says("isn't ready") && !Command::NewFolder.enabled(&k.b), "{:?}", k.b.trouble);
+    until(&mut k.b, "an answer", |b| b.open.opening.is_none());
+    assert!(k.says("isn't ready") && !Command::NewFolder.enabled(&k.b), "{:?}", k.b.open.trouble);
     k.go("one");
     until(&mut k.b, "a drive that works", |b| names(b) == ["sub", "a.jpg"]);
     // The tree opens the slow one, and goes on without it.
@@ -156,7 +156,7 @@ fn nothing_can_be_done_to_a_drive() {
     assert_eq!(picked(&k.b).len(), 4);
     for c in [Command::Rename, Command::Bin, Command::NewFolder, Command::Review, Command::Download, Command::TakeOut, Command::Up, Command::MapIn, Command::MapOut, Command::MapFit] { assert!(!c.enabled(&k.b), "{c:?}") }
     for a in [Act::Bin, Act::Rename, Act::NewFolder("x".into()), Act::Tag(Edit::Rating(5)), Act::Review(true), Act::TakeOut, Act::NewCollection("All".into())] { k.b.act(a) }
-    assert!(!k.b.review && k.b.library.collections["All"].is_empty() && k.b.undo.is_empty() && k.b.tagger.pending == 0);
+    assert!(!k.b.review && k.b.library.collections["All"].is_empty() && k.b.taking_back.undo.is_empty() && k.b.tagger.pending == 0);
     let mut there: Vec<_> = fs::read_dir(&*k.d).unwrap().map(|f| f.unwrap().file_name()).collect();
     there.sort();
     assert_eq!(there, ["empty", "one", "slow", "two"]);
@@ -215,7 +215,7 @@ fn pictures_dont_say_what_a_drive_is_called() {
     let named = |k: &mut Desk| k.s.rest(&mut k.b).iter().filter(|t| t.text.contains("Work Drive")).count();
     k.b.look.left_top = 1;
     k.s.rest(&mut k.b);
-    until(&mut k.b, "its name", |b| b.drives.list().iter().any(|d| d.label() == "Work Drive"));
+    until(&mut k.b, "its name", |b| b.sidebar.drives.list().iter().any(|d| d.label() == "Work Drive"));
     k.b.look.left_top = 0;
     assert_eq!(named(&mut k), 2, "the heading and Favorites");
     let picture = k.b.remote.pose();

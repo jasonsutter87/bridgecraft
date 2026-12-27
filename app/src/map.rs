@@ -5,10 +5,12 @@ use crate::app::{Bridge, Dialog};
 use crate::bars::street_act;
 use crate::commands::Command;
 use crate::draw::{self, Icon, icon_button};
+use crate::lang::{fill, t, tn};
+use crate::tr;
 use crate::listing::Listing;
 use crate::squares::Squares;
 use crate::streets::{self, Trouble};
-use crate::text::{count, keys_text};
+use crate::text::keys_text;
 use crate::theme::color;
 use crate::views::told;
 use crate::thumbs::{Pic, THUMB};
@@ -190,7 +192,17 @@ impl MapView {
         let place = |i: &usize| self.places.binary_search_by_key(&(*i as u32), |p| p.0).ok().map(|n| self.places[n].1);
         let together = |at: &Flat| photos.iter().filter_map(place).all(|p| round(p).km_to(round(*at)) < TOGETHER);
         let whereabouts = world::ready().zip(at.filter(together)).and_then(|(w, a)| whereabouts(w, a));
-        format!("{}{}", count(photos.len(), "photo"), whereabouts.map_or(String::new(), |w| format!(", {w}")))
+        format!("{}{}", tn("{n} photo", "{n} photos", photos.len()), whereabouts.map_or(String::new(), |w| format!(", {w}")))
+    }
+    /// What the photos of the strip are.
+    fn strip_title(&self, photos: &[usize]) -> String {
+        match &self.strip {
+            Strip::NoPlace => tn("{n} photo with no location", "{n} photos with no location", photos.len()),
+            Strip::Away => tn("{n} photo not downloaded", "{n} photos not downloaded", photos.len()),
+            Strip::Picked(_) => self.describe(photos, self.strip_at),
+            Strip::Empty if self.places.is_empty() => String::new(),
+            Strip::Empty => t("Click a hotspot to see its photos here").into(),
+        }
     }
     pub fn show_strip(&mut self, files: &Listing, which: Strip) { self.strip = which; self.fill_strip(files) }
 }
@@ -199,10 +211,10 @@ impl MapView {
 fn whereabouts(world: &World, at: Flat) -> Option<String> {
     const NEAR: f64 = 25.0;
     let (city, km) = world.nearest(round(at))?;
-    Some(if km < NEAR { format!("near {}", city.name) } else { format!("{km:.0} km from {}", city.name) })
+    Some(if km < NEAR { tr!("near {city}", city = city.name) } else { tr!("{km} km from {city}", km = format!("{km:.0}"), city = city.name) })
 }
 
-fn nearest_city(at: Flat) -> Option<String> { world::ready()?.nearest(round(at)).map(|(c, km)| format!("Nearest city: {}, {km:.0} km", c.name)) }
+fn nearest_city(at: Flat) -> Option<String> { world::ready()?.nearest(round(at)).map(|(c, km)| tr!("Nearest city: {city}, {km} km", city = c.name, km = format!("{km:.0}"))) }
 
 fn on(area: Rect, p: [f64; 2]) -> Pos2 { area.min + vec2(p[0] as f32, p[1] as f32) }
 
@@ -213,6 +225,12 @@ fn label(painter: &egui::Painter, at: Pos2, g: std::sync::Arc<egui::Galley>) {
 }
 
 impl Bridge {
+    /// Selects the photos of a hotspot. The first of them that stays selected is the current one.
+    pub fn pick_place(&mut self, photos: &[usize], at: Flat, more: bool) {
+        let all = self.map.pick(&self.files, photos, Some(at), more);
+        self.files.pick_all(&all, photos.iter().copied().min().filter(|p| all.contains(p)).or(all.first().copied()).unwrap_or(0));
+    }
+
     pub fn map_view(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.map.refresh(&self.files, ui.ctx());
         ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
@@ -233,7 +251,7 @@ impl Bridge {
         }
         // Not something to stop at with Tab: the arrow keys work without it.
         let back = ui.interact(area, ui.scope_id().with("map"), Sense::CLICK | Sense::DRAG);
-        back.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Group, true, "Map. The arrow keys move it, plus and minus zoom, and Tab goes from hotspot to hotspot"));
+        back.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Group, true, t("Map. The arrow keys move it, plus and minus zoom, and Tab goes from hotspot to hotspot")));
         self.move_map(ui, area, &back);
 
         let painter = ui.painter_at(area);
@@ -282,12 +300,12 @@ impl Bridge {
         ui.scope_builder(egui::UiBuilder::new().max_rect(row).layout(Layout::right_to_left(Align::Max)), |ui| {
             Frame::new().fill(color::PANEL).corner_radius(3).inner_margin(Margin::symmetric(6, 2)).show(ui, |ui| {
                 let link = |ui: &mut Ui, (text, to): (&str, &str)| { ui.hyperlink_to(RichText::new(text).size(11.5), to); };
-                link(ui, streets::CREDIT);
-                if area.width() > ROOMY { link(ui, streets::REPORT) }
+                link(ui, streets::credit());
+                if area.width() > ROOMY { link(ui, streets::report()) }
             });
         });
-        let Some(t) = self.streets.trouble() else { return };
-        let text = if t == Trouble::Refused { "OpenStreetMap asked us to wait. This is the built-in map" } else { "The street map can't be reached. This is the built-in map" };
+        let Some(trouble) = self.streets.trouble() else { return };
+        let text = if trouble == Trouble::Refused { t("OpenStreetMap asked us to wait. This is the built-in map") } else { t("The street map can't be reached. This is the built-in map") };
         let g = ui.painter().layout(text.into(), FontId::proportional(12.5), color::TEXT, (area.width() - 80.0).max(80.0));
         label(&ui.painter_at(area), area.min + vec2(12.0, 10.0), g);
     }
@@ -349,23 +367,23 @@ impl Bridge {
         if resp.double_clicked() { acts.push(Act::MapTo(h.at)) } else if resp.clicked() { acts.push(Act::PickPlace(photos.clone(), h.at, more)) }
         resp.on_hover_ui(|ui| {
             ui.label(self.map.describe(&photos, Some(h.at)));
-            ui.weak(if photos.len() > 1 { "Click to see them below. Double-click to zoom in" } else { "Click to select it" });
+            ui.weak(if photos.len() > 1 { t("Click to see them below. Double-click to zoom in") } else { t("Click to select it") });
         });
     }
 
     fn map_buttons(&mut self, ui: &mut Ui, area: Rect, acts: &mut Vec<Act>) {
-        const ALL: [(Icon, Command, &str); 3] = [(Icon::Plus, Command::MapIn, "Zoom in"), (Icon::Minus, Command::MapOut, "Zoom out"), (Icon::Fit, Command::MapFit, "Fit all photos")];
+        let all = [(Icon::Plus, Command::MapIn, t("Zoom in")), (Icon::Minus, Command::MapOut, t("Zoom out")), (Icon::Fit, Command::MapFit, t("Fit all photos"))];
         let r = Rect::from_min_size(area.right_top() + vec2(-44.0, 10.0), vec2(34.0, 114.0));
         ui.scope_builder(egui::UiBuilder::new().max_rect(r), |ui| {
             Frame::new().fill(color::PANEL).stroke(Stroke::new(1.0, color::BORDER)).corner_radius(6).inner_margin(Margin::same(3)).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
-                for (what, c, name) in ALL {
+                for (what, c, name) in all {
                     let tip = c.shortcut().map_or(name.to_owned(), |k| format!("{name}. {}", keys_text(ui.ctx(), k)));
                     if icon_button(ui, what, false, &tip).clicked() { acts.push(c.act(self)) }
                 }
                 if crate::WEB { return }
                 let on = self.streets.is_on();
-                if icon_button(ui, Icon::Streets, on, if on { "Street map from the internet. Click to turn it off" } else { "Street map from the internet. It is off" }).clicked() { acts.push(street_act(!on)) }
+                if icon_button(ui, Icon::Streets, on, if on { t("Street map from the internet. Click to turn it off") } else { t("Street map from the internet. It is off") }).clicked() { acts.push(street_act(!on)) }
             });
         });
     }
@@ -376,16 +394,17 @@ impl Bridge {
         const BUTTONS: f32 = 52.0;
         let m = &self.map;
         if !m.places.is_empty() { return }
-        let (title, text) = if m.photos() == 0 { ("No photos here", "The map shows photos where they were taken. Open a folder that has some.".to_owned()) }
-            else if m.unread > 0 { ("Looking for locations", format!("{} left to read.", count(m.unread, "photo"))) }
+        let (title, text) = if m.photos() == 0 { (t("No photos here"), t("The map shows photos where they were taken. Open a folder that has some.").to_owned()) }
+            else if m.unread > 0 { (t("Looking for locations"), tn("{n} photo left to read.", "{n} photos left to read.", m.unread)) }
             else if m.nowhere.is_empty() {
-                ("Not on this computer", format!("{} online only, so BridgeCraft can't tell where {} taken. It never downloads files by itself: click \"{} not downloaded\" below to choose some.",
-                    if m.photos() == 1 { "This photo is".to_owned() } else { format!("These {} photos are", m.photos()) }, if m.photos() == 1 { "it was" } else { "they were" }, m.away.len()))
+                let button = tn("{n} not downloaded", "{n} not downloaded", m.away.len());
+                (t("Not on this computer"), if m.photos() == 1 { tr!("This photo is online only, so BridgeCraft can't tell where it was taken. It never downloads files by itself: click \"{button}\" below to choose some.", button) }
+                    else { fill(&tn("These {n} photos are online only, so BridgeCraft can't tell where they were taken. It never downloads files by itself: click \"{button}\" below to choose some.", "These {n} photos are online only, so BridgeCraft can't tell where they were taken. It never downloads files by itself: click \"{button}\" below to choose some.", m.photos()), &[("button", &button)]) })
             }
             else {
                 let n = m.nowhere.len();
-                let who = if n == 1 { "This photo doesn't".to_owned() } else { format!("These {n} photos don't") };
-                ("Nothing to put on the map", format!("{who} say where {} taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.", if n == 1 { "it was" } else { "they were" }))
+                (t("Nothing to put on the map"), if n == 1 { t("This photo doesn't say where it was taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.").into() }
+                    else { tn("These {n} photos don't say where they were taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.", "These {n} photos don't say where they were taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.", n) })
             };
         // Never over the buttons, which still work.
         let wide = WIDE.min(area.width() - 2.0 * BUTTONS);
@@ -402,36 +421,39 @@ impl Bridge {
 
     /// The photos of the hotspot that was clicked, side by side.
     fn strip(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        const CELL: f32 = 74.0;
-        const GAP: f32 = 6.0;
+        let photos = self.map.strip_photos.clone();
+        self.strip_head(ui, &photos, acts);
+        if !photos.is_empty() { self.strip_row(ui, &photos, acts) }
+    }
+
+    /// The line above them: what they are, and what else can be shown.
+    fn strip_head(&self, ui: &mut Ui, photos: &[usize], acts: &mut Vec<Act>) {
         let m = &self.map;
-        let photos = m.strip_photos.clone();
         ui.allocate_ui_with_layout(vec2(ui.available_width(), 22.0), Layout::right_to_left(Align::Center), |ui| {
-            if m.strip != Strip::Empty && icon_button(ui, Icon::Clear, false, "Close these photos").clicked() { acts.push(Act::MapStrip(Strip::Empty)) }
-            if m.strip == Strip::Away && ui.button(RichText::new("Download all…").size(13.0)).clicked() { acts.push(Act::PickAll(photos.clone(), photos[0])); acts.push(Act::Ask(Dialog::Download)) }
+            if m.strip != Strip::Empty && icon_button(ui, Icon::Clear, false, t("Close these photos")).clicked() { acts.push(Act::MapStrip(Strip::Empty)) }
+            if m.strip == Strip::Away && ui.button(RichText::new(t("Download all…")).size(13.0)).clicked() { acts.push(Act::PickAll(photos.to_vec(), photos[0])); acts.push(Act::Ask(Dialog::Download)) }
             if m.strip != Strip::NoPlace && !m.nowhere.is_empty() {
                 let n = m.nowhere.len();
-                let text = format!("{} {} no location", count(n, "photo"), if n == 1 { "has" } else { "have" });
-                if ui.button(RichText::new(text).size(13.0)).on_hover_text("Show them here").clicked() { acts.push(Act::MapStrip(Strip::NoPlace)) }
+                let text = tn("{n} photo has no location", "{n} photos have no location", n);
+                if ui.button(RichText::new(text).size(13.0)).on_hover_text(t("Show them here")).clicked() { acts.push(Act::MapStrip(Strip::NoPlace)) }
             }
             if m.strip != Strip::Away && !m.away.is_empty() {
-                let tip = "These are online only, so BridgeCraft can't tell where they were taken. Click to show them here";
-                if ui.button(RichText::new(format!("{} not downloaded", m.away.len())).size(13.0)).on_hover_text(tip).clicked() { acts.push(Act::MapStrip(Strip::Away)) }
+                let tip = t("These are online only, so BridgeCraft can't tell where they were taken. Click to show them here");
+                if ui.button(RichText::new(tn("{n} not downloaded", "{n} not downloaded", m.away.len())).size(13.0)).on_hover_text(tip).clicked() { acts.push(Act::MapStrip(Strip::Away)) }
             }
-            if m.unread > 0 { ui.label(RichText::new(format!("Reading {}…", count(m.unread, "photo"))).size(13.0).weak()); }
-            let title = match &m.strip {
-                Strip::NoPlace => format!("{} with no location", count(photos.len(), "photo")),
-                Strip::Away => format!("{} not downloaded", count(photos.len(), "photo")),
-                Strip::Picked(_) => m.describe(&photos, m.strip_at),
-                Strip::Empty if m.places.is_empty() => String::new(),
-                Strip::Empty => "Click a hotspot to see its photos here".into(),
-            };
+            if m.unread > 0 { ui.label(RichText::new(tn("Reading {n} photo…", "Reading {n} photos…", m.unread)).size(13.0).weak()); }
+            let title = m.strip_title(photos);
             let quiet = m.strip == Strip::Empty;
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 ui.add(egui::Label::new(RichText::new(title).size(13.0).color(if quiet { color::MUTED } else { color::TEXT })).truncate());
             });
         });
-        if photos.is_empty() { return }
+    }
+
+    /// Only those in view are drawn: there can be thousands.
+    fn strip_row(&mut self, ui: &mut Ui, photos: &[usize], acts: &mut Vec<Act>) {
+        const CELL: f32 = 74.0;
+        const GAP: f32 = 6.0;
         ui.style_mut().scroll_animation = egui::style::ScrollAnimation::none();
         ui.style_mut().always_scroll_the_only_direction = true;
         let area = egui::ScrollArea::horizontal().id_salt(("strip", photos[0], photos.len())).auto_shrink(false);
@@ -443,7 +465,7 @@ impl Bridge {
             let last = ((view.max.x / (CELL + GAP)).max(0.0) as usize + 1).min(photos.len());
             for n in first..last {
                 let r = Rect::from_min_size(origin + vec2(n as f32 * (CELL + GAP), 0.0), vec2(CELL, CELL));
-                self.strip_item(ui, r, &photos, n, acts);
+                self.strip_item(ui, r, photos, n, acts);
             }
         });
     }
@@ -508,7 +530,7 @@ fn scale_bar(painter: &egui::Painter, area: Rect, sight: &Sight, whereabouts: Op
     let most = LONGEST * km_per_point;
     let step = 10f64.powf(most.log10().floor());
     let km = [5.0, 2.0, 1.0].into_iter().map(|n| n * step).find(|k| *k <= most).unwrap_or(step);
-    let name = |n: f64, large: &str, small: &str, per: f64| if n >= 1.0 { format!("{} {large}", if n < 10.0 { (n * 10.0).round() / 10.0 } else { n.round() }) } else { format!("{:.0} {small}", n * per) };
+    let name = |n: f64, large: &str, small: &str, per: f64| if n >= 1.0 { format!("{} {large}", crate::text::decimal(&(if n < 10.0 { (n * 10.0).round() / 10.0 } else { n.round() }).to_string())) } else { format!("{:.0} {small}", n * per) };
     let mut text = format!("{} · {}", name(km, "km", "m", 1000.0), name(km / MILE, "mi", "ft", 5280.0));
     if let Some(w) = whereabouts { text += &format!("     {w}") }
     let left = area.left_bottom() + vec2(12.0, -12.0);

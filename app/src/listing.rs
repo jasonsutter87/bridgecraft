@@ -7,10 +7,44 @@ use bridgecraft_core::facts::Facts;
 use bridgecraft_core::filter::{Counts, Filter};
 use bridgecraft_core::rename::Step;
 use bridgecraft_core::arranged;
+use bridgecraft_core::clock::Instant;
 use bridgecraft_core::timeline;
 use bridgecraft_core::xmp::Tags;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+/// When to filter again, after tags or facts came in from the background.
+pub struct Refilter {
+    /// Tags or facts came in that the filter hasn't seen, when it last ran, and how long that took.
+    news: bool,
+    filtered: (Instant, Duration),
+}
+
+impl Default for Refilter { fn default() -> Refilter { Refilter { news: false, filtered: (Instant::now(), Duration::ZERO) } } }
+
+impl Refilter {
+    /// Filters if there is news and it is time for that, and says whether it did.
+    pub fn catch_up(&mut self, files: &mut Listing, changed: bool) -> bool {
+        self.news |= changed;
+        // Filtering a large folder takes a moment. While its files are being read,
+        // leave most of the time to the window.
+        const LARGE: usize = 1000;
+        const REST: u32 = 5;
+        let (since, took) = self.filtered;
+        if !self.news || (files.entries.len() > LARGE && since.elapsed() < took * REST) { return false }
+        let start = Instant::now();
+        files.refilter();
+        (self.news, self.filtered) = (false, (Instant::now(), start.elapsed()));
+        true
+    }
+
+    /// While there is news left, when to look again.
+    pub fn waiting(&self) -> Option<Duration> { self.news.then_some(self.filtered.1) }
+
+    #[cfg(test)]
+    pub fn just_ran(&mut self, took: Duration) { self.filtered = (Instant::now(), took) }
+}
 
 #[derive(Default)]
 pub struct Listing {
@@ -64,6 +98,8 @@ impl Listing {
     }
     /// The entry at a place in the view.
     pub fn at(&self, i: usize) -> Option<&Entry> { self.shown.get(i).map(|&e| &self.entries[e]) }
+    /// Where a file is among those shown.
+    pub fn position(&self, p: &Path) -> Option<usize> { self.shown.iter().position(|&i| self.entries[i].path == p) }
     pub fn current(&self) -> Option<&Entry> { self.at(self.cursor).filter(|e| self.selected.contains(&e.path)) }
     pub fn selection(&self) -> impl Iterator<Item = &Entry> {
         self.shown.iter().map(|&i| &self.entries[i]).filter(|e| self.selected.contains(&e.path))
@@ -259,7 +295,7 @@ impl Listing {
         let visible: HashSet<&PathBuf> = self.shown.iter().map(|&i| &self.entries[i].path).collect();
         self.selected.retain(|p| visible.contains(p));
         self.counts = self.filter.count(&self.entries, &self.tags, &self.facts);
-        let [cursor, anchor] = marks.map(|p| p.and_then(|p| self.shown.iter().position(|&i| self.entries[i].path == p)));
+        let [cursor, anchor] = marks.map(|p| p.and_then(|p| self.position(&p)));
         let last = self.shown.len().saturating_sub(1);
         // If its file is gone, the cursor goes to the one that took its place.
         let next = || { let all = self.unhidden().0; all.get(place).or(all.last()).copied() };

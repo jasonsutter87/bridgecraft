@@ -1,5 +1,6 @@
 //! Taking files to another folder, with their sidecars. On the same disk they move. On another
 //! one they are copied, and stay where they were. Nothing is ever replaced.
+use crate::clock::Instant;
 use crate::disk as fs;
 use crate::entry::Kind;
 use crate::fsutil::{self, name_of, with_number};
@@ -10,6 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
+use std::time::Duration;
 
 /// Files that go together, since RAW photos can share one sidecar.
 #[derive(Clone, Debug)]
@@ -124,17 +126,44 @@ impl Plan {
 /// Carries it out. What fails stays where it was, with its sidecar, and the rest goes on.
 pub fn carry_out(plan: Plan, copy: bool, skip_taken: bool, count: &AtomicUsize, stop: &AtomicBool) -> Done {
     let mut done = Done { problems: plan.problems, ..Default::default() };
-    for g in plan.groups {
+    let mut groups = plan.groups;
+    let mut others = Others::default();
+    for i in 0..groups.len() {
+        if groups[i].side.is_some() { others.look_again(&groups) }
+        let g = &mut groups[i];
+        if let Some(s) = &mut g.side { s.stays |= others.needed.contains(&s.step.from) }
         if stop.load(SeqCst) { done.stopped = true; break }
         if skip_taken && g.taken { done.skipped += g.files.len(); continue }
         let mut copying = copy;
-        match one(&g, &mut copying, count) {
+        match one(g, &mut copying, count) {
             Ok(()) if copying => done.copied += g.files.len(),
-            Ok(()) => done.moved.extend(g.files),
+            Ok(()) => done.moved.append(&mut g.files),
             Err(e) => done.problems.push(e),
         }
     }
     done
+}
+
+/// What files that stay need. The plan can be minutes old and moving can take as long, and a camera
+/// may still be copying: a photo that needs the same tags can come at any time.
+#[derive(Default)]
+struct Others { needed: HashSet<PathBuf>, /** When we looked, and how long that took. */ last: Option<(Instant, Duration)> }
+impl Others {
+    /// Before nearly every group. In a folder of many thousands, looking is a tenth of the work at most.
+    fn look_again(&mut self, groups: &[Group]) {
+        const REST: u32 = 10;
+        if self.last.is_some_and(|(at, took)| at.elapsed() < took * REST) { return }
+        let start = Instant::now();
+        self.needed = needed_by_others(groups);
+        self.last = Some((Instant::now(), start.elapsed()));
+    }
+}
+
+/// The sidecars that belong to files which stay, as it is now.
+fn needed_by_others(groups: &[Group]) -> HashSet<PathBuf> {
+    let leaving: HashSet<&PathBuf> = groups.iter().flat_map(|g| &g.files).map(|s| &s.from).collect();
+    let folders: HashSet<&Path> = groups.iter().filter_map(|g| g.side.as_ref()?.step.from.parent()).collect();
+    folders.into_iter().flat_map(by_sidecar).filter(|(_, users)| users.iter().any(|u| !leaving.contains(u))).map(|(side, _)| side).collect()
 }
 
 fn one(g: &Group, copying: &mut bool, count: &AtomicUsize) -> Result<(), String> {
@@ -310,6 +339,32 @@ mod tests {
         assert_eq!((done.moved.len(), done.copied), (0, 1));
         assert_eq!(d.see(), (vec!["x.jpg".into(), "x.jpg.xmp".into()], vec!["x.jpg".into(), "x.jpg.xmp".into()]));
         assert_eq!(std::fs::metadata(d.b.join("x.jpg")).unwrap().modified().unwrap(), long_ago);
+    }
+
+    /// Such as the second photo of a camera that is still copying.
+    #[test]
+    fn a_photo_that_comes_after_the_plan_keeps_its_tags() {
+        let d = desk(&["x.cr3", "x.xmp"], &[]);
+        let p = d.plan(&["x.cr3"]);
+        std::fs::write(d.a.join("x.nef"), "late").unwrap();
+        assert_eq!(run(p, false, false).moved.len(), 1);
+        assert_eq!(d.see(), (vec!["x.nef".into(), "x.xmp".into()], vec!["x.cr3".into(), "x.xmp".into()]));
+    }
+
+    #[test]
+    fn a_photo_that_comes_during_a_long_move_keeps_its_tags() {
+        const MANY: usize = 3000;
+        let d = desk(&["zz.cr3", "zz.xmp"], &[]);
+        let mut all: Vec<_> = (0..MANY).map(|i| d.a.join(format!("p{i:04}.jpg"))).collect();
+        for p in &all { std::fs::write(p, "x").unwrap() }
+        all.push(d.a.join("zz.cr3"));
+        let (p, count) = (plan(&all, &d.b), AtomicUsize::new(0));
+        std::thread::scope(|t| {
+            t.spawn(|| { while count.load(SeqCst) < 100 { std::thread::yield_now() } std::fs::write(d.a.join("zz.nef"), "late").unwrap() });
+            assert_eq!(carry_out(p, false, false, &count, &AtomicBool::new(false)).moved.len(), MANY + 1);
+        });
+        assert_eq!(seen(&d.a), ["zz.nef", "zz.xmp"]);
+        assert!(d.b.join("zz.xmp").exists());
     }
 
     #[test]

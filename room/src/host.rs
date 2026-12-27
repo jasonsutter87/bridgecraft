@@ -68,6 +68,8 @@ impl Host {
             self.see_off();
         }
         if m.count <= self.heard || self.guest.is_none() && joins.is_none() { return }
+        // Something of theirs was lost on the way. When they join again they send what we don't have.
+        if self.open && joins.is_none() && m.count != self.heard + 1 { (self.open, self.call) = (false, true) }
         self.heard = m.count;
         self.guest_at = m.from;
         match m.message {
@@ -165,7 +167,7 @@ impl Host {
                     let begun = self.ready.front().is_some_and(|f| f.at > 0 || f.large);
                     if m.large { self.ready.insert(usize::from(begun), s) } else { self.ready.push_back(s) }
                 }
-                None => if !m.large { self.say.push_back(ToGuest::NoPicture { item: m.item }) },
+                None => self.say.push_back(ToGuest::NoPicture { item: m.item, large: m.large }),
             }
         }
         while self.copies.waiting + self.ready.len() < AHEAD {

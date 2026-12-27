@@ -66,6 +66,28 @@ fn their_place_in_your_own_order_goes_and_comes_back() {
     assert_eq!(bridgecraft_core::arranged::read(&dir).unwrap(), order);
 }
 
+#[test]
+fn those_that_could_not_come_back_can_try_again() {
+    let (home, _s, mut b) = desk();
+    let dir = home.join("in");
+    let order = ["c.png", "b.png", "a.png"].map(|n| dir.join(n));
+    bridgecraft_core::arranged::save(&dir, &order).unwrap();
+    pick(&mut b, &["b.png", "c.png"]);
+    b.act(Act::MoveFiles(home.join("out"), false));
+    until(&mut b, "they moved", |b| !b.moving.is_busy());
+    // Something else has the name of one of them now.
+    fs::write(dir.join("c.png"), "another").unwrap();
+    b.act(Act::UndoRename);
+    until(&mut b, "one came back", |b| !b.moving.is_busy());
+    assert_eq!((seen(&home.join("out")), fs::read(dir.join("c.png")).unwrap()), (vec!["c.png".to_owned()], b"another".to_vec()));
+    assert!(dir.join("b.png").exists() && Command::Undo.enabled(&b), "{}", b.message);
+    fs::remove_file(dir.join("c.png")).unwrap();
+    b.act(Act::UndoRename);
+    until(&mut b, "the other came back", |b| !b.moving.is_busy());
+    assert!(seen(&home.join("out")).is_empty() && !Command::Undo.enabled(&b), "{}", b.message);
+    assert_eq!(bridgecraft_core::arranged::read(&dir).unwrap(), order);
+}
+
 /// Its name would stay in the hidden file with the order, and its small picture in ours.
 #[test]
 fn a_photo_in_the_trash_leaves_nothing_behind() {
@@ -140,4 +162,66 @@ fn the_keyboard_can_do_it_and_problems_are_named() {
     fs::remove_file(home.join("in/a.png")).unwrap();
     b.act(Act::MoveFiles(home.join("out"), false));
     assert_eq!(b.message, "Moved 1 file to out. Couldn't move a.png: it isn't there any more");
+}
+
+#[test]
+fn after_a_move_and_a_rename_only_the_last_is_taken_back() {
+    let (home, _s, mut b) = desk();
+    let (dir, out) = (home.join("in"), home.join("out"));
+    let undo = |b: &mut Bridge| { b.act(Act::UndoRename); until(b, "taken back", |b| !b.moving.is_busy()) };
+    let rename = |b: &mut Bridge, from, to: &str| { pick(b, &[from]); b.forms.rename.pattern = to.into(); b.act(Act::Rename); settle_files(b) };
+    let go = |b: &mut Bridge, what| { pick(b, &[what]); b.act(Act::MoveFiles(out.clone(), false)); until(b, "moved", |b| !b.moving.is_busy()) };
+    go(&mut b, "a.png");
+    rename(&mut b, "c.png", "d");
+    undo(&mut b);
+    assert_eq!((seen(&out), dir.join("c.png").exists(), Command::Undo.enabled(&b)), (vec!["a.png".into()], true, false));
+    rename(&mut b, "c.png", "d");
+    go(&mut b, "d.png");
+    undo(&mut b);
+    assert_eq!((seen(&out), dir.join("d.png").exists(), Command::Undo.enabled(&b)), (vec!["a.png".into()], true, false));
+    // The place in your own order is that of the last move, whatever happened before it.
+    let named = |all: &[&str]| all.iter().map(|n| dir.join(n)).collect::<Vec<_>>();
+    bridgecraft_core::arranged::save(&dir, &named(&["d.png", "b.png", "raw.cr3"])).unwrap();
+    b.act(Act::Refresh);
+    settle_files(&mut b);
+    go(&mut b, "b.png");
+    rename(&mut b, "raw.cr3", "r");
+    go(&mut b, "d.png");
+    undo(&mut b);
+    assert_eq!(bridgecraft_core::arranged::read(&dir).unwrap(), named(&["d.png", "r.cr3"]));
+}
+
+/// The drive they went to may be back later.
+#[test]
+fn a_move_back_that_moves_nothing_can_be_tried_again() {
+    let (home, _s, mut b) = desk();
+    let (dir, out) = (home.join("in"), home.join("out"));
+    let order = ["c.png", "b.png", "a.png"].map(|n| dir.join(n));
+    bridgecraft_core::arranged::save(&dir, &order).unwrap();
+    pick(&mut b, &["b.png"]);
+    b.act(Act::MoveFiles(out.clone(), false));
+    until(&mut b, "it moved", |b| !b.moving.is_busy());
+    fs::rename(out.join("b.png"), home.join("aside")).unwrap();
+    b.act(Act::UndoRename);
+    until(&mut b, "it tried", |b| !b.moving.is_busy());
+    assert!(b.message.starts_with("Couldn't move") && Command::Undo.enabled(&b), "{}", b.message);
+    fs::rename(home.join("aside"), out.join("b.png")).unwrap();
+    b.act(Act::UndoRename);
+    until(&mut b, "it came back", |b| !b.moving.is_busy());
+    assert_eq!(bridgecraft_core::arranged::read(&dir).unwrap(), order);
+}
+
+/// A link isn't followed, so the names of the photos stay in the file it leads to.
+#[cfg(unix)]
+#[test]
+fn an_order_that_cant_be_changed_is_said() {
+    let (home, _s, mut b) = desk();
+    let (dir, real) = (home.join("in"), home.join("order"));
+    fs::create_dir(&real).unwrap();
+    bridgecraft_core::arranged::save(&real, &["b.png", "a.png"].map(|n| real.join(n))).unwrap();
+    std::os::unix::fs::symlink(real.join(".BridgeSort"), dir.join(".BridgeSort")).unwrap();
+    pick(&mut b, &["b.png"]);
+    b.act(Act::MoveFiles(home.join("out"), false));
+    until(&mut b, "it moved", |b| !b.moving.is_busy());
+    assert!(home.join("out/b.png").exists() && b.message.contains("Your own order couldn't be saved"), "{}", b.message);
 }

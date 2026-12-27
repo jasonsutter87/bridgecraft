@@ -23,6 +23,9 @@ pub struct Library {
     pub collections: BTreeMap<String, Vec<PathBuf>>,
     /// Photoshop droplets and other programs that the person added to "Open in".
     pub droplets: Vec<PathBuf>,
+    /// Where the color settings are that several computers share.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color_folder: Option<PathBuf>,
 }
 
 impl Library {

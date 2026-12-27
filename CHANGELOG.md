@@ -7,7 +7,15 @@ What changes for people who use BridgeCraft, newest first.
 - Review with a friend: Tools > "Review with a friend…" opens a room where two people give stars to the same
   photos and chat. Your friend sees small copies, never the files. [How it works](docs/TOGETHER.md)
 - PDFs show their first page among the thumbnails and in the preview, on Mac and on Linux. On Windows they do if a PDF app there offers it. Linux needs `pdftoppm`, which most desktops have. Thanks to u/Pendulla on Reddit
-- Help > About says which graphics card draws the window
+- Windows: BridgeCraft can stay in the tray when you close it, and start there when you log in. Both are off until you turn them on, under Window. Thanks to u/Recent-Simple-5991 on Reddit
+- Tools > "Shared color settings…", on Mac and Windows: the same Adobe color settings and profiles on every computer of a studio. Point each one to a shared folder once. BridgeCraft says when something differs, copies it when you click, and can put the old files back
+- BridgeCraft speaks 16 languages: English, Chinese, Dutch, French, German, Indonesian, Italian, Japanese, Korean, Lao, Polish, Portuguese, Spanish, Thai,
+  Turkish and Vietnamese. It starts in your computer's, and Window > Language changes it. No native speakers have checked the translations yet, so corrections are very welcome:
+  each language is one plain text file in `app/lang`. Some technical messages and camera details are still in English
+- Fonts show their own letters, among the thumbnails and in the preview, without installing them. Presets, brushes and color lookup tables say what they are, so you can filter by them, and "Open in" knows FontCraft. Thanks to u/Recent-Simple-5991 on Reddit
+- Photos in Adobe RGB, Display P3 and other color spaces show in their right colors, in the thumbnails, the preview and full-size review. Before, they could look dull. Thanks to u/MogensenJ on Reddit
+- Linux: PSD and PSB files show their picture, among the thumbnails and in the preview. On Mac and Windows they show sooner, and very large ones work too. Thanks to u/Pendulla on Reddit
+- Help > About says which graphics card draws the window. On Windows and Linux, `--gpu=dedicated` and `--gpu=integrated` ask for one of two. Thanks to u/Recent-Simple-5991 on Reddit
 - View > "Show files of subfolders" shows the files of all folders inside the open one in one view, each with its folder. Thanks to u/Pendulla on Reddit
 - "Open in" > "Add an app…" adds any app on your computer, by name, and the menu can take it out again. This works on Linux now too. Thanks to u/Pendulla on Reddit
 - Linux: "Open in" finds Craft apps that are installed as Flatpaks. Thanks to u/Pendulla on Reddit
@@ -50,6 +58,12 @@ In 0.1.0:
 
 In what is new here, before anyone had it:
 
+- Closing BridgeCraft or updating it could cut off files that were still being moved. An update waits now, and closing says so first
+- A photo that arrived while another of the same name was being moved could lose its tags
+- "Put the old ones back" for shared color settings only knew the last time, and couldn't be tried again. Now each time can be taken back
+- A link in a shared color folder could copy a private file of yours next to Adobe's settings. Links are left alone now
+- An assistant's picture of the window could show the name of a hidden file in the line at the bottom
+- A photo with a damaged color profile could stop "Check before sharing", and a font or PSD made for it could take many seconds or a lot of memory
 - Clean copies kept the photo's color profile whole, and that can name a person or a computer. They get a new one
   with the same colors now, and more places where something could hide are found and left out
 - A folder that you or the system need could be moved to the Trash through a link to it. The main folders of cloud services are safe

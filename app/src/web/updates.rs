@@ -6,7 +6,8 @@ use std::path::PathBuf;
 
 pub struct Source;
 pub struct Updates;
-impl Updates { pub fn new(_: &egui::Context, _: PathBuf, _: Source) -> Updates { Updates } }
+impl Updates {     pub fn is_replaced(&self) -> bool { false }
+pub fn new(_: &egui::Context, _: PathBuf, _: Source) -> Updates { Updates } }
 
 impl Bridge {
     pub fn look_for_updates(&mut self) {}

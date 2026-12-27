@@ -3,6 +3,7 @@ use crate::act::Act;
 use crate::app::{Bridge, Dialog};
 use crate::dialogs::cancel;
 use crate::draw::Icon;
+use crate::lang::t;
 use crate::opening::away;
 use crate::theme::color;
 use crate::widgets::wide_row;
@@ -37,8 +38,8 @@ impl Bridge {
 
     pub fn app_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         const TALL: f32 = 260.0;
-        ui.label("Pick an app. Then \"Open in\" can give it the files you select.");
-        let line = ui.add(egui::TextEdit::singleline(&mut self.adding.find).hint_text("Name, or where the program is").desired_width(f32::INFINITY));
+        ui.label(t("Pick an app. Then \"Open in\" can give it the files you select."));
+        let line = ui.add(egui::TextEdit::singleline(&mut self.adding.find).hint_text(t("Name, or where the program is")).desired_width(f32::INFINITY));
         if ui.memory(|m| m.focused().is_none()) { line.request_focus() }
         let find = self.adding.find.trim().to_lowercase();
         let has = |a: &App| self.apps.iter().any(|x| x.path == a.path) || self.library.droplets.contains(&a.path);
@@ -49,9 +50,9 @@ impl Bridge {
         ScrollArea::vertical().max_height(TALL).auto_shrink([false, true]).show(ui, |ui| for a in &fits {
             if wide_row(ui, (Icon::Picture, None), &a.name, "", false).on_hover_text(a.path.display().to_string()).clicked() { acts.push(Act::SwitchApp(a.path.clone())) }
         });
-        if self.adding.is_busy() { ui.horizontal(|ui| { ui.spinner(); ui.label("Looking for apps…"); }); }
-        else if fits.is_empty() { ui.colored_label(color::MUTED, "No app like that. You can also type where the program is."); }
-        ui.weak("BridgeCraft only starts it when you choose it, and an AI assistant can't add or start it.");
+        if self.adding.is_busy() { ui.horizontal(|ui| { ui.spinner(); ui.label(t("Looking for apps…")); }); }
+        else if fits.is_empty() { ui.colored_label(color::MUTED, t("No app like that. You can also type where the program is.")); }
+        ui.weak(t("BridgeCraft only starts it when you choose it, and an AI assistant can't add or start it."));
         ui.add_space(4.0);
         cancel(ui, acts);
     }

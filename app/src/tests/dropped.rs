@@ -61,10 +61,10 @@ fn a_slow_folder_selects_them_once_it_is_there_unless_one_has_left() {
     frame(&s, &mut b, &[], &[&there.join("b.png")]);
     until(&mut b, "it is selected", |b| picked(b) == ["b.png"]);
     b.act(Act::Back);
-    b.to_pick = vec![here.join("here.png")];
+    b.open.to_pick = vec![here.join("here.png")];
     b.act(Act::Forward);
-    until(&mut b, "it is open", |b| b.opening.is_none());
-    assert!(b.to_pick.is_empty() && picked(&b).is_empty() && b.message.is_empty());
+    until(&mut b, "it is open", |b| b.open.opening.is_none());
+    assert!(b.open.to_pick.is_empty() && picked(&b).is_empty() && b.message.is_empty());
 }
 
 #[test]

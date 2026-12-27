@@ -316,3 +316,59 @@ fn a_host_cannot_fill_the_guests_memory() {
     tell(&mut g, part(false, 100), &[5; 100]);
     assert!(g.items[0].small.whole().is_none(), "it has that one");
 }
+
+/// Whichever message it is, both ways, and also the last one.
+#[test]
+fn a_message_that_gets_lost_is_made_up_for() {
+    let dir = tempfile::tempdir().unwrap();
+    let files = photos_of(dir.path(), 3, 240, 160);
+    for lost in 0..14 {
+        let (_, mut h, mut g) = pair(&files);
+        g.hello(); g.ask(); talk(&mut h, &mut g);
+        g.look_closer(0); g.give_stars(1, 4); h.give_stars(2, 5); g.write("one"); g.write("two"); h.write("three"); g.give_stars(0, 2);
+        let mut n = 0;
+        // Each round stands for the two seconds between asking.
+        for _ in 0..8 {
+            loop {
+                let (a, b) = (h.next_frame(), g.next_frame());
+                if a.is_none() && b.is_none() { if !h.is_busy() { break } std::thread::sleep(std::time::Duration::from_millis(1)); }
+                if let Some(f) = a { if n != lost { g.take(&f) } n += 1 }
+                if let Some(f) = b { if n != lost { h.take(&f) } n += 1 }
+            }
+            h.ask(); g.ask();
+            h.give_stars(1, 1); g.give_stars(2, 3);
+        }
+        assert!(g.items[0].large.whole().is_some() && g.items.iter().all(|i| i.small.whole().is_some()), "{lost}");
+        assert_eq!((h.items().iter().map(|i| i.theirs).collect::<Vec<_>>(), g.items.iter().map(|i| i.theirs).collect::<Vec<_>>()), (vec![2, 4, 3], vec![0, 1, 5]), "{lost}");
+        assert_eq!((h.chat.len(), g.chat.len()), (3, 3), "{lost}");
+    }
+}
+
+#[test]
+fn a_guest_does_not_wait_for_a_picture_that_can_not_be_made() {
+    let dir = tempfile::tempdir().unwrap();
+    let files = photos_of(dir.path(), 1, 240, 160);
+    let (_, mut h, mut g) = pair(&files);
+    g.hello(); g.ask(); talk(&mut h, &mut g);
+    std::fs::write(&files[0].0, "gone bad").unwrap();
+    g.look_closer(0); talk(&mut h, &mut g);
+    assert!(!g.items[0].no_picture && g.items[0].small.whole().is_some());
+    for _ in 0..20 { g.ask(); assert!(g.next_frame().is_none(), "nothing is missing") }
+}
+
+/// The last thing sent, with nothing after it.
+#[test]
+fn a_guest_asks_again_when_pictures_stop_coming() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_, mut h, mut g) = pair(&photos_of(dir.path(), 1, 240, 160));
+    g.hello(); g.ask(); talk(&mut h, &mut g);
+    g.look_closer(0);
+    h.take(&g.next_frame().unwrap());
+    // It is made and sent, and never arrives.
+    let mut sent = 0;
+    while sent == 0 || h.is_busy() { if h.next_frame().is_some() { sent += 1 } else { std::thread::sleep(std::time::Duration::from_millis(1)) } }
+    while h.next_frame().is_some() {}
+    for _ in 0..4 { g.ask(); assert!(g.next_frame().is_none(), "it can take a while") }
+    g.ask(); talk(&mut h, &mut g);
+    assert!(g.items[0].large.whole().is_some());
+}

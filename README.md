@@ -97,6 +97,10 @@ a star in Bridge and it shows up in BridgeCraft by itself, and the other way rou
 - **Those three are all that goes online:** updates, the street map and reviewing with a friend. You can read the code:
   [updates](app/src/updates.rs), [the map](app/src/streets.rs), [the way out for both](app/src/net.rs) and
   [reviewing together](room/src/line.rs).
+- **Check it yourself.** Turn off your internet, then look through your photos, rate and rename them: all of it works.
+  Or untick "Check once a day", leave the street map off, and watch BridgeCraft in a firewall or a network monitor. It
+  should connect to nothing, unless you open folders on a network drive or share color settings from one.
+  [We do the same](packaging/try-offline.sh) with every version, on Mac, Windows and Linux.
 - **Thumbnails stay on your computer.** Finished ones are kept so that a folder opens faster the next time, in a
   place only you can read, and 500 MB at most. Tools, then "Clear saved thumbnails", removes them.
   Those of a photo also go when you put it in the trash with BridgeCraft.
@@ -116,8 +120,9 @@ Dragging photos into your own order changes none of them. [More about your own o
 **Can it run my Photoshop actions?** Yes, as droplets, which Photoshop makes from them. [How to add one](docs/DROPLETS.md)
 
 **My computer has two graphics cards. Which one does it use?** Your system chooses, and Help, then About, says which one
-it is. On Windows you can choose another in Settings > System > Display > Graphics: add BridgeCraft there. On Linux, start it
-with `DRI_PRIME=1` in front, or for an NVIDIA card with `__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia`.
+it is. On Windows and Linux you can ask for the other one when you start BridgeCraft, with `--gpu=dedicated` or
+`--gpu=integrated`, also in a shortcut. On Windows, Settings > System > Display > Graphics makes a choice for good.
+We haven't been able to try the flags on a computer with two cards yet. [Tell us](https://github.com/jasonsutter87/bridgecraft/issues/37) if they work on yours.
 
 **Is it finished?** No, it's new. People have used it on a Mac and on two Windows PCs. Linux is tested by computers only,
 so far. Try it on copies of your photos first.

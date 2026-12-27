@@ -30,8 +30,12 @@ ADDED = {"update.json", "update.json.minisig", "SHA256SUMS", "SHA256SUMS.minisig
 SENSITIVE = [".github", "packaging", "core/keys", ":(glob)**/Cargo.toml", "Cargo.lock", ":(glob)**/.cargo/**", ":(glob)**/build.rs", "app/contributors.rs", ":(glob)**/.gitattributes",
              ":(glob)rust-toolchain*", "core/src/update*", "app/src/updates.rs", "app/src/net.rs",
              # What the updater uses. try-sign-at-home.py fails if one is missing.
-             "core/src/attributes.rs", "core/src/background.rs", "core/src/disk*", "core/src/entry.rs", "core/src/files.rs", "core/src/fsutil.rs", "core/src/lib.rs", "core/src/library.rs",
-             "app/src/act.rs", "app/src/app.rs", "app/src/commands.rs", "app/src/main.rs", "app/src/widgets.rs"]
+             "core/src/attributes.rs", "core/src/background.rs", "core/src/disk*", "core/src/entry.rs", "core/src/files.rs", "core/src/fsutil.rs", "core/src/lib.rs", "core/src/library.rs", "core/src/registry.rs",
+             # What starts programs, or makes BridgeCraft start.
+             "core/src/at_login.rs", "core/src/handoff.rs", "core/src/tray.rs", "core/src/two_cards.rs", "app/src/open_in.rs", "app/src/tray.rs",
+             # What people read before they decide, and the browser version.
+             "app/lang", "app/assets", "web",
+             "app/src/act.rs", "app/src/app.rs", "app/src/commands.rs", "app/src/lang.rs", "app/src/main.rs", "app/src/widgets.rs"]
 # All of a file, also if it or .gitattributes says that it can't be shown.
 DIFF = ["diff", "--text", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames"]
 SCREEN = 40

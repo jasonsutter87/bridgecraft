@@ -40,7 +40,7 @@ page.on('pageerror', e => complaints.push(String(e)));
 await page.addInitScript(() => document.addEventListener('securitypolicyviolation', e => console.error(`blocked: ${e.violatedDirective} ${e.blockedURI}`)));
 
 /** What the window shows, in words: see `shown` in app/src/web/mod.rs. */
-const shown = () => page.evaluate(async () => {
+const shown = (of = page) => of.evaluate(async () => {
   const app = document.querySelector('script[type=module]').src;
   return (await import(app.replace('app.js', 'bridgecraft.js'))).shown();
 });
@@ -194,6 +194,21 @@ try {
     assert.match(tab.url(), /^https:\/\/trybridgecraft\.com\//);
     assert.equal(await tab.evaluate(() => window.opener), null, 'it knows nothing of this page');
     await tab.close();
+  });
+  await step('speaks the language of the visitor', async () => {
+    // Letters, or a word, that only this language has. Chinese shares its own with Japanese, but not the kana.
+    const letters = { ja: /[\u3040-\u30ff]/, ko: /[\uac00-\ud7a3]/, zh: /[\u4e00-\u9fff]/, th: /[\u0e01-\u0e5b]/, lo: /[\u0e81-\u0edf]/, de: /Miniaturen/ };
+    await Promise.all(Object.entries(letters).map(async ([locale, wanted]) => {
+      const theirs = await browser.newPage({ locale, viewport: { width: 1360, height: 860 } });
+      await theirs.goto(`${origin}/`);
+      await theirs.locator('#cover').waitFor({ state: 'hidden', timeout: 60_000 });
+      const end = Date.now() + 15_000;
+      let now = '';
+      while (!wanted.test(now) && Date.now() < end) { await theirs.waitForTimeout(100); now = await shown(theirs); }
+      if (process.env.SHOTS) await theirs.screenshot({ path: join(process.env.SHOTS, `${kind}-language-${locale}.png`) });
+      assert.match(now, wanted, locale);
+      await theirs.close();
+    }));
   });
   await step('says so if files can not be opened', async () => {
     const other = await browser.newPage();

@@ -1,0 +1,2089 @@
+# BridgeCraft in Korean. One English line, then ours. Corrections by native speakers are welcome.
+
+Website: trybridgecraft.com
+웹사이트: trybridgecraft.com
+
+Source code on GitHub
+GitHub의 소스 코드
+
+MIT license
+MIT 라이선스
+
+Changelog
+변경 내역
+
+Report a problem
+문제 신고
+
+Drawn by {card}
+그림: {card}
+
+Close
+닫기
+
+Version {version}
+버전 {version}
+
+Good file. Fetch.
+좋은 파일이네. 물어와!
+
+A free, open source file browser for creative work.
+창의적인 작업을 위한 무료 오픈 소스 파일 브라우저예요.
+
+Thank you
+감사합니다
+
+To everyone who has written code for BridgeCraft:
+BridgeCraft의 코드를 작성해 주신 모든 분께:
+
+Familjen Grotesk font · SIL Open Font License 1.1
+Familjen Grotesk 글꼴 · SIL Open Font License 1.1
+
+Couldn't save that: {why}
+저장하지 못했어요: {why}
+
+This computer has no font for {name}
+이 컴퓨터에는 {name} 글꼴이 없어요
+
+Assistants can't use this window: {why}
+어시스턴트는 이 창을 사용할 수 없어요: {why}
+
+Couldn't change what assistants see: {why}
+어시스턴트에게 보이는 내용을 바꾸지 못했어요: {why}
+
+{size} of saved thumbnails cleared. Photos you look at are saved again
+저장된 썸네일 {size}을(를) 지웠어요. 본 사진은 다시 저장돼요
+
+Pick an app. Then "Open in" can give it the files you select.
+앱을 고르세요. 그러면 "다음으로 열기"가 선택한 파일을 그 앱에 넘겨 줄 수 있어요.
+
+Name, or where the program is
+이름 또는 프로그램 위치
+
+Looking for apps…
+앱을 찾는 중…
+
+No app like that. You can also type where the program is.
+그런 앱이 없어요. 프로그램 위치를 직접 입력해도 돼요.
+
+BridgeCraft only starts it when you choose it, and an AI assistant can't add or start it.
+BridgeCraft는 사용자가 선택할 때만 앱을 시작하며, AI 어시스턴트는 앱을 추가하거나 시작할 수 없어요.
+
+Couldn't save favorites and collections yet: {why}
+즐겨찾기와 컬렉션을 아직 저장하지 못했어요: {why}
+
+Your order is only here until you leave this folder. It couldn't be saved: {why}
+정렬 순서는 이 폴더를 벗어나기 전까지만 유지돼요. 저장하지 못했어요: {why}
+
+Couldn't rotate {name}: {why}
+{name}을(를) 회전하지 못했어요: {why}
+
+Couldn't tag {name}: {why}
+{name}에 태그를 달지 못했어요: {why}
+
+This won't be remembered: {why}
+이 설정은 기억되지 않아요: {why}
+
+Newest first
+최신순
+
+Oldest first
+오래된순
+
+Your own order
+직접 정한 순서
+
+Name
+이름
+
+Date modified
+수정한 날짜
+
+Size
+크기
+
+Type
+종류
+
+Thumbnails
+썸네일
+
+Details
+자세히
+
+List
+목록
+
+Timeline
+타임라인
+
+Map
+지도
+
+File
+파일
+
+Edit
+편집
+
+View
+보기
+
+Label
+레이블
+
+Tools
+도구
+
+Window
+창
+
+Help
+도움말
+
+Open in
+다음으로 열기
+
+Quit
+종료
+
+Grid lines
+격자선
+
+Sharp thumbnails
+선명한 썸네일
+
+Show hidden files
+숨김 파일 보기
+
+Show files of subfolders
+하위 폴더의 파일 보기
+
+Sort by
+정렬 기준
+
+Street map from the internet
+인터넷 거리 지도
+
+Descending
+내림차순
+
+Reject
+거부
+
+No label
+레이블 없음
+
+Batch rename…
+일괄 이름 바꾸기…
+
+Add to collection
+컬렉션에 추가
+
+Keep filters when changing folder
+폴더를 바꿔도 필터 유지
+
+Left panels
+왼쪽 패널
+
+Right panels
+오른쪽 패널
+
+Language
+언어
+
+An AI assistant that you set up with bridgecraft-mcp can then see what this window shows and change what it shows
+bridgecraft-mcp로 설정한 AI 어시스턴트가 이 창에 보이는 내용을 보고 바꿀 수 있어요
+
+Let assistants use this window
+어시스턴트가 이 창을 사용하게 허용
+
+Minimize
+최소화
+
+Same as the computer
+컴퓨터와 같게
+
+BridgeCraft then opens at once. Its icon beside the clock opens the window again, and has Quit
+BridgeCraft가 바로 열려요. 시계 옆의 아이콘으로 창을 다시 열 수 있고, 거기에 "종료"가 있어요
+
+Stay in the tray when closed
+닫아도 트레이에 유지
+
+Start with Windows, in the tray
+Windows 시작 시 트레이에서 시작
+
+Photo locations for assistants
+어시스턴트에게 보이는 사진 위치
+
+Private
+비공개
+
+Full
+전체
+
+Clear filters
+필터 지우기
+
+Default app
+기본 앱
+
+Take {name} out of this menu
+{name}을(를) 이 메뉴에서 빼기
+
+{path} isn't there now
+{path}이(가) 지금은 없어요
+
+No Craft or Adobe apps found
+Craft 또는 Adobe 앱을 찾지 못했어요
+
+Opens every selected file
+선택한 파일을 모두 열어요
+
+Add an app…
+앱 추가…
+
+Create one in the Collections tab
+컬렉션 탭에서 만드세요
+
+Quick thumbnails, for less memory
+빠른 썸네일, 메모리 절약
+
+Recent folders
+최근 폴더
+
+Click to reverse
+클릭하면 순서가 바뀌어요
+
+Sort by date taken
+촬영 날짜순 정렬
+
+Descending. Click to reverse
+내림차순. 클릭하면 순서가 바뀌어요
+
+Ascending. Click to reverse
+오름차순. 클릭하면 순서가 바뀌어요
+
+Filter by rating or label
+등급 또는 레이블로 거르기
+
+Find in this view
+이 보기에서 찾기
+
+With subfolders
+하위 폴더 포함
+
+Files of all folders inside this one are shown. Click to show only its own
+이 폴더 안에 있는 모든 폴더의 파일이 보여요. 클릭하면 이 폴더의 파일만 보여요
+
+Thumbnails only
+썸네일만
+
+Hide names and ratings
+이름과 등급 숨기기
+
+Stop downloading
+다운로드 중지
+
+Stop reading folders
+폴더 읽기 중지
+
+Stop moving files
+파일 이동 중지
+
+Larger
+크게
+
+Thumbnail size: {size}
+썸네일 크기: {size}
+
+Smaller
+작게
+
+Assistants allowed.
+어시스턴트를 허용했어요.
+
+Reading folders: {n} files so far.
+폴더를 읽는 중: 지금까지 파일 {n}개
+
+{n} items
+항목 {n}개
+
+{n} not on the timeline
+타임라인에 없음: {n}개
+
+{n} hidden by filters
+필터로 숨겨짐: {n}개
+
+{n} selected
+{n}개 선택됨
+
+Saving {n} tags…
+태그 {n}개 저장 중…
+
+Full: assistants you connect can see exactly where your photos were taken, and may send that to the company that runs them.
+전체: 연결한 어시스턴트가 사진을 정확히 어디에서 찍었는지 볼 수 있고, 그 정보를 어시스턴트를 운영하는 회사로 보낼 수도 있어요.
+
+{percent} of a smaller copy. The full picture can't be read
+작은 사본의 {percent}. 전체 사진을 읽을 수 없어요
+
+{percent} Reading the full picture…
+{percent} 전체 사진을 읽는 중…
+
+Open
+열기
+
+Review full size
+전체 크기로 검토
+
+Rename…
+이름 바꾸기…
+
+Move to {trash}…
+{trash}으로 이동…
+
+New folder…
+새 폴더…
+
+Undo rename or move
+이름 바꾸기 또는 이동 실행 취소
+
+Move or copy to folder…
+폴더로 이동 또는 복사…
+
+Select all
+모두 선택
+
+Select none
+선택 해제
+
+Up one folder
+상위 폴더
+
+Back
+뒤로
+
+Forward
+앞으로
+
+Refresh
+새로 고침
+
+Remove from collection
+컬렉션에서 제거
+
+Find duplicates…
+중복 찾기…
+
+Check before sharing…
+공유 전에 확인…
+
+Review with a friend…
+친구와 함께 검토…
+
+Move one place earlier
+한 칸 앞으로 이동
+
+Move one place later
+한 칸 뒤로 이동
+
+Add to or take out of "Open in"
+"다음으로 열기"에 추가하거나 빼기
+
+Clear saved thumbnails
+저장된 썸네일 지우기
+
+Rotate left
+왼쪽으로 회전
+
+Rotate right
+오른쪽으로 회전
+
+In review: show at 100%, or all of it
+검토 중: 100%로 보기 또는 전체 보기
+
+In review: zoom in
+검토 중: 확대
+
+In review: zoom out
+검토 중: 축소
+
+Zoom in on the map
+지도 확대
+
+Zoom out of the map
+지도 축소
+
+Fit all photos on the map
+모든 사진이 지도에 맞게 보기
+
+Keyboard shortcuts
+키보드 단축키
+
+Download…
+다운로드…
+
+Check for updates
+업데이트 확인
+
+About BridgeCraft
+BridgeCraft 정보
+
+Put the old names back
+이전 이름 되돌리기
+
+Show hidden files again
+숨김 파일 다시 보기
+
+{name}  (a copy of tags, goes away)
+{name}  (태그 사본, 곧 사라져요)
+
+{name}  (hidden now)
+{name}  (지금은 숨겨짐)
+
+{from}  to  {to}
+{from}  →  {to}
+
+A rename in this folder was cut off before it was done.
+이 폴더에서 하던 이름 바꾸기가 끝나기 전에 중단되었어요.
+
+Some files here are hidden, since a rename was cut off.
+이름 바꾸기가 중단되어 여기의 일부 파일이 숨겨져 있어요.
+
+No name can be put back.
+되돌릴 수 있는 이름이 없어요.
+
+This changes {n} files, tag files included:
+태그 파일을 포함해 파일 {n}개가 바뀌어요:
+
+{n} files keep the name now in place, because of a change since, or because BridgeCraft can't tell which is which.
+파일 {n}개는 그 뒤에 변경이 있었거나 BridgeCraft가 어느 것인지 구분할 수 없어서, 지금의 이름을 그대로 유지해요.
+
+Not beside their tags: {names}. The tag files stay under another name, unless they were deleted.
+태그와 따로 있는 파일: {names}. 태그 파일은 삭제되지 않았다면 다른 이름으로 남아 있어요.
+
+Not beside their tags: {names} and {n} more. The tag files stay under another name, unless they were deleted.
+태그와 따로 있는 파일: {names} 외 {n}개. 태그 파일은 삭제되지 않았다면 다른 이름으로 남아 있어요.
+
+Tags stay with their files, and nothing is replaced.
+태그는 파일과 함께 있고, 바뀌어 대체되는 것은 없어요.
+
+Nothing is replaced.
+대체되는 것은 없어요.
+
+If you keep these names, the old ones are forgotten.
+이 이름을 유지하면 이전 이름은 잊혀요.
+
+Put back
+되돌리기
+
+Show again
+다시 보기
+
+Keep these names
+이 이름 유지
+
+Later
+나중에
+
+The hidden files are here again
+숨겨진 파일이 다시 보여요
+
+The old names are back, but not for {n} files
+이전 이름이 돌아왔지만 파일 {n}개는 그렇지 못했어요
+
+The old names are back
+이전 이름이 돌아왔어요
+
+The names stay as they are
+이름은 그대로예요
+
+Putting the names back…
+이름을 되돌리는 중…
+
+Couldn't put the names back
+이름을 되돌리지 못했어요
+
+Rename files
+파일 이름 바꾸기
+
+New folder
+새 폴더
+
+Move to {trash}
+{trash}으로 이동
+
+Move folder to {trash}
+폴더를 {trash}으로 이동
+
+Move or copy to folder
+폴더로 이동 또는 복사
+
+Names already taken
+이미 사용 중인 이름
+
+Could run a program
+프로그램이 실행될 수 있어요
+
+Online only
+온라인 전용
+
+Download
+다운로드
+
+Street map
+거리 지도
+
+Review with a friend
+친구와 함께 검토
+
+Leave the room
+방 나가기
+
+Find duplicates
+중복 찾기
+
+Check before sharing
+공유 전에 확인
+
+Add an app to "Open in"
+"다음으로 열기"에 앱 추가
+
+Folder name
+폴더 이름
+
+Create
+만들기
+
+Move {n} items to the {trash}?
+항목 {n}개를 {trash}으로 이동할까요?
+
+Here that is a folder of this page, next to the samples.
+여기서는 샘플 옆에 있는, 이 페이지의 폴더예요.
+
+Tags stay with their files. You can restore them from there.
+태그는 파일과 함께 있어요. 거기에서 복원할 수 있어요.
+
+Move the folder {name} and everything in it to the {trash}?
+폴더 {name}와(과) 그 안의 모든 것을 {trash}으로 이동할까요?
+
+You can restore it from there.
+거기에서 복원할 수 있어요.
+
+Download {n} files?
+파일 {n}개를 다운로드할까요?
+
+BridgeCraft can't check what is in a file before it is here.
+BridgeCraft는 파일이 이 컴퓨터에 오기 전에는 안에 무엇이 있는지 확인할 수 없어요.
+
+Only open it if you know where it came from.
+어디에서 왔는지 아는 경우에만 여세요.
+
+Open anyway
+그래도 열기
+
+Download and open
+다운로드하고 열기
+
+Open {n} files? It could run a program instead of showing a document.
+파일 {n}개를 열까요? 문서를 보여주는 대신 프로그램이 실행될 수 있어요.
+
+Open {n} files? That downloads what isn't on this computer yet.
+파일 {n}개를 열까요? 이 컴퓨터에 아직 없는 파일을 다운로드해요.
+
+Open {n} files in {app}? It could run a program instead of showing a document.
+파일 {n}개를 {app}(으)로 열까요? 문서를 보여주는 대신 프로그램이 실행될 수 있어요.
+
+Open {n} files in {app}? That downloads what isn't on this computer yet.
+파일 {n}개를 {app}(으)로 열까요? 이 컴퓨터에 아직 없는 파일을 다운로드해요.
+
+Cancel
+취소
+
+That doesn't fit. BridgeCraft leaves at least {size} free. Select fewer files.
+들어가지 않아요. BridgeCraft는 최소 {size}의 여유 공간을 남겨 둬요. 파일을 더 적게 선택하세요.
+
+The map provider, OpenStreetMap, can see which area you look at, and never your photos.
+지도 제공처인 OpenStreetMap은 어느 지역을 보고 있는지는 알 수 있지만, 사진은 볼 수 없어요.
+
+Turn on
+켜기
+
+Arrow keys
+방향키
+
+Move the selection, or the map
+선택 영역 또는 지도 이동
+
+{first} to {last}
+{first}~{last}
+
+Rate 1 to 5 stars
+별 1~5개로 등급 지정
+
+Clear the rating
+등급 지우기
+
+Red, yellow, green, blue label
+빨강, 노랑, 초록, 파랑 레이블
+
+In review, the number keys work on their own.
+검토 중에는 숫자 키가 단독으로 작동해요.
+
+{n} stars
+별 {n}개
+
+Rejected. Click to undo
+거부됨. 클릭하면 취소돼요
+
+What you dropped can't be opened now
+끌어다 놓은 항목을 지금은 열 수 없어요
+
+What you dropped is in this folder, but isn't shown now
+끌어다 놓은 항목이 이 폴더에 있지만 지금은 보이지 않아요
+
+Drop to open
+놓아서 열기
+
+Couldn't look through this folder
+이 폴더를 살펴보지 못했어요
+
+BridgeCraft stopped halfway. Look again to see what is left
+BridgeCraft가 중간에 멈췄어요. 다시 찾아서 무엇이 남았는지 확인하세요
+
+Moved {n} duplicates to the {trash}
+중복 {n}개를 {trash}으로 이동했어요
+
+One stayed: {why}
+1개는 그대로 남았어요: {why}
+
+{n} stayed. The first: {why}
+{n}개는 그대로 남았어요. 첫 번째: {why}
+
+Moving duplicates to the {trash}…
+중복을 {trash}으로 이동하는 중…
+
+Looking for photos and videos: {n} so far
+사진과 비디오를 찾는 중: 지금까지 {n}개
+
+Comparing {n} of {all} that have the same size as another
+다른 파일과 크기가 같은 {all}개 중 {n}개를 비교하는 중
+
+Stop
+중지
+
+Look in “{folder}” for photos and videos that are there more than once.
+“{folder}”에서 두 번 이상 있는 사진과 비디오를 찾아요.
+
+Also in the folders inside it
+그 안에 있는 폴더도 포함
+
+Only exact copies count, whatever they are called. One that was resized, edited or saved again is another photo.
+완전히 똑같은 사본만 해당돼요. 이름은 상관없어요. 크기를 바꿨거나, 편집했거나, 다시 저장한 것은 다른 사진이에요.
+
+Look
+찾기
+
+{n} online only and left out.
+온라인 전용이라 {n}개를 제외했어요.
+
+{n} couldn't be read.
+{n}개는 읽을 수 없었어요.
+
+No exact copies among {n} files.
+파일 {n}개 중에 완전히 똑같은 사본이 없어요.
+
+{n} sets
+{n}세트
+
+{n} files
+파일 {n}개
+
+{sets} of exact copies, among {files}. Click a photo to keep that one instead.
+{files} 중에 완전히 똑같은 사본이 {sets} 있어요. 사진을 클릭하면 그 사진을 대신 유지해요.
+
+{n} copies, {size} each
+사본 {n}개, 각 {size}
+
+Their stars, labels or keywords differ. Only those of the kept one stay.
+별, 레이블, 키워드가 달라요. 유지하는 사진의 것만 남아요.
+
+Move {n} duplicates to the {trash}? One of each stays.
+중복 {n}개를 {trash}으로 이동할까요? 각각 하나는 남아요.
+
+Yes, move
+네, 이동
+
+No
+아니요
+
+Move {n} duplicates to the {trash}…
+중복 {n}개를 {trash}으로 이동…
+
+All
+모두
+
+None
+없음
+
+{size} to win back when you empty the {trash}
+{trash}을 비우면 {size}을 확보해요
+
+Keep
+유지
+
+Duplicate
+중복
+
+Stays
+그대로 둠
+
+{mark}: {name}
+{mark}: {name}
+
+Tags can't be read
+태그를 읽을 수 없어요
+
+{n} keywords
+키워드 {n}개
+
+the disk is almost full
+디스크가 거의 가득 찼어요
+
+Stopped after {done} of {n} files
+파일 {n}개 중 {done}개 후 중지했어요
+
+Downloading {done} of {all}…
+{all}개 중 {done}개 다운로드 중…
+
+Downloaded {n} files
+파일 {n}개를 다운로드했어요
+
+Couldn't download {why}
+다운로드하지 못했어요: {why}
+
+There's no telling how much room the disk has.
+디스크에 얼마나 여유가 있는지 알 수 없어요.
+
+The disk has {size} free.
+디스크의 여유 공간은 {size}예요.
+
+{size} to download.
+다운로드할 용량은 {size}예요.
+
+Labels
+레이블
+
+Ratings
+등급
+
+File type
+파일 형식
+
+Keywords
+키워드
+
+Copyright
+저작권
+
+Date created
+생성 날짜
+
+Orientation
+방향
+
+Aspect ratio
+가로세로 비율
+
+Color mode
+색상 모드
+
+None here
+여기에는 없음
+
+{n} in all. Search to find others.
+총 {n}개. 검색해서 다른 것을 찾으세요.
+
+All keywords
+모든 키워드
+
+Files must have every checked keyword, not just one
+체크한 키워드를 모두 가진 파일만 보여요(하나만 가진 파일은 제외)
+
+Preview
+미리보기
+
+Select a file to preview it
+파일을 선택하면 미리 볼 수 있어요
+
+Click to view full size
+클릭하면 전체 크기로 봐요
+
+Nothing selected
+선택한 항목 없음
+
+Its tags can't be read: {why}
+태그를 읽을 수 없어요: {why}
+
+This file isn't on this computer. Its picture, tags and details appear once it is downloaded.
+이 파일은 이 컴퓨터에 없어요. 다운로드하면 사진, 태그, 세부 정보가 나타나요.
+
+The .xmp file with its tags isn't on this computer. The tags appear once it is downloaded.
+태그가 담긴 .xmp 파일이 이 컴퓨터에 없어요. 다운로드하면 태그가 나타나요.
+
+Select files to add keywords
+파일을 선택하면 키워드를 추가할 수 있어요
+
+Add a keyword
+키워드 추가
+
+Add
+추가
+
+Remove {keyword}
+{keyword} 제거
+
+and {n} more
+외 {n}개
+
+{x} ppi
+{x} ppi
+
+{x} × {y} ppi
+{x} × {y} ppi
+
+Width and height in pixels
+너비와 높이(픽셀)
+
+File size
+파일 크기
+
+Resolution
+해상도
+
+Color mode and profile
+색상 모드 및 프로필
+
+Auto
+자동
+
+Manual
+수동
+
+File properties
+파일 속성
+
+Date taken
+촬영 날짜
+
+File created
+파일 생성 날짜
+
+File modified
+파일 수정 날짜
+
+Dimensions
+크기
+
+{w} × {h} pixels
+{w} × {h} 픽셀
+
+In inches
+인치
+
+{w} × {h} in
+{w} × {h}인치
+
+In centimeters
+센티미터
+
+{w} × {h} cm
+{w} × {h}cm
+
+Bit depth
+비트 심도
+
+{n} bits per channel
+채널당 {n}비트
+
+Color profile
+색상 프로필
+
+Folder
+폴더
+
+Title and credits
+제목 및 저작자
+
+Camera
+카메라
+
+{n} photos
+사진 {n}장
+
+near {city}
+{city} 근처
+
+{km} km from {city}
+{city}에서 {km}km
+
+Nearest city: {city}, {km} km
+가장 가까운 도시: {city}, {km}km
+
+Map. The arrow keys move it, plus and minus zoom, and Tab goes from hotspot to hotspot
+지도. 방향키로 이동하고, 더하기와 빼기로 확대·축소하고, Tab 키로 핫스팟 사이를 이동해요
+
+OpenStreetMap asked us to wait. This is the built-in map
+OpenStreetMap이 잠시 기다려 달라고 했어요. 내장 지도예요
+
+The street map can't be reached. This is the built-in map
+거리 지도에 연결할 수 없어요. 내장 지도예요
+
+Click to see them below. Double-click to zoom in
+클릭하면 아래에 보여요. 더블 클릭하면 확대해요
+
+Click to select it
+클릭하면 선택해요
+
+Zoom in
+확대
+
+Zoom out
+축소
+
+Fit all photos
+모든 사진에 맞추기
+
+Street map from the internet. Click to turn it off
+인터넷 거리 지도. 클릭하면 꺼요
+
+Street map from the internet. It is off
+인터넷 거리 지도. 꺼져 있어요
+
+No photos here
+여기에는 사진이 없어요
+
+The map shows photos where they were taken. Open a folder that has some.
+지도에는 사진을 찍은 곳에 사진이 표시돼요. 사진이 있는 폴더를 여세요.
+
+Looking for locations
+위치를 찾는 중
+
+{n} photos left to read.
+읽을 사진이 {n}장 남았어요.
+
+{n} not downloaded
+다운로드하지 않은 사진 {n}장
+
+Not on this computer
+이 컴퓨터에 없음
+
+This photo is online only, so BridgeCraft can't tell where it was taken. It never downloads files by itself: click "{button}" below to choose some.
+이 사진은 온라인 전용이라 BridgeCraft가 어디에서 찍었는지 알 수 없어요. 파일은 절대 저절로 다운로드하지 않아요. 아래의 "{button}"을 클릭해서 고르세요.
+
+These {n} photos are online only, so BridgeCraft can't tell where they were taken. It never downloads files by itself: click "{button}" below to choose some.
+이 사진 {n}장은 온라인 전용이라 BridgeCraft가 어디에서 찍었는지 알 수 없어요. 파일은 절대 저절로 다운로드하지 않아요. 아래의 "{button}"을 클릭해서 고르세요.
+
+Nothing to put on the map
+지도에 표시할 것이 없어요
+
+This photo doesn't say where it was taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+이 사진에는 어디에서 찍었는지 정보가 없어요. 카메라의 위치 기능이 켜져 있으면 휴대전화와 일부 카메라가 이 정보를 추가해요. 많은 웹사이트와 메시지 앱은 이 정보를 지워요.
+
+These {n} photos don't say where they were taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+이 사진 {n}장에는 어디에서 찍었는지 정보가 없어요. 카메라의 위치 기능이 켜져 있으면 휴대전화와 일부 카메라가 이 정보를 추가해요. 많은 웹사이트와 메시지 앱은 이 정보를 지워요.
+
+Close these photos
+이 사진 닫기
+
+Download all…
+모두 다운로드…
+
+{n} photos have no location
+위치 정보가 없는 사진 {n}장
+
+Show them here
+여기에 보기
+
+These are online only, so BridgeCraft can't tell where they were taken. Click to show them here
+온라인 전용이라 BridgeCraft가 어디에서 찍었는지 알 수 없어요. 클릭하면 여기에 보여요
+
+Reading {n} photos…
+사진 {n}장을 읽는 중…
+
+{n} photos with no location
+위치 정보가 없는 사진 {n}장
+
+{n} photos not downloaded
+다운로드하지 않은 사진 {n}장
+
+Click a hotspot to see its photos here
+핫스팟을 클릭하면 그 사진이 여기에 보여요
+
+Stopping after this file…
+이 파일 다음에 중지해요…
+
+Copying {done} of {all}…
+{all}개 중 {done}개 복사 중…
+
+Moving {done} of {all}…
+{all}개 중 {done}개 이동 중…
+
+{name}: that folder isn't there
+{name}: 그 폴더가 없어요
+
+BridgeCraft stopped halfway. Look in both folders to see what is where
+BridgeCraft가 중간에 멈췄어요. 두 폴더를 모두 열어 무엇이 어디에 있는지 확인하세요
+
+Copy {n} files to {folder}
+파일 {n}개를 {folder}(으)로 복사
+
+Move {n} files to {folder}
+파일 {n}개를 {folder}(으)로 이동
+
+Where should {n} files go?
+파일 {n}개를 어디에 둘까요?
+
+A folder, such as ~/Pictures/Rome
+폴더 (예: ~/Pictures/Rome)
+
+Tags go along. To another disk, files are copied and stay here too.
+태그도 함께 가요. 다른 디스크로는 파일이 복사되고, 여기에도 남아요.
+
+Move
+이동
+
+Copy
+복사
+
+{n} names are already taken in {folder}:
+{folder}에서 이미 사용 중인 이름 {n}개:
+
+{from} would become {to}
+{from}은(는) {to}이(가) 돼요
+
+Nothing is replaced either way.
+어느 쪽이든 대체되는 것은 없어요.
+
+Keep both
+둘 다 유지
+
+Leave that one here
+그건 여기에 두기
+
+Leave those here
+그것들은 여기에 두기
+
+Moved {n} files back
+파일 {n}개를 되돌렸어요
+
+Moved {n} files to {folder}
+파일 {n}개를 {folder}(으)로 이동했어요
+
+Copied {n} files to {folder}
+파일 {n}개를 {folder}(으)로 복사했어요
+
+Left {n} files here
+파일 {n}개를 여기에 두었어요
+
+Stopped before the rest
+나머지는 처리하기 전에 중지했어요
+
+Couldn't move {why}
+이동하지 못했어요: {why}
+
+Couldn't move {why}, and {n} more
+이동하지 못했어요: {why} 외 {n}개
+
+These files are in that folder already
+이 파일들은 이미 그 폴더에 있어요
+
+the download was sent to another site
+다운로드가 다른 사이트로 넘어갔어요
+
+GitHub can't be reached now
+지금은 GitHub에 연결할 수 없어요
+
+the download was cut off or is too large
+다운로드가 중간에 끊겼거나 너무 커요
+
+GitHub gave an odd answer
+GitHub가 이상한 응답을 보냈어요
+
+there is nothing to download yet
+아직 다운로드할 것이 없어요
+
+Opened {n} files
+파일 {n}개를 열었어요
+
+Sent {n} files to {app}
+파일 {n}개를 {app}(으)로 보냈어요
+
+{name} is no longer in "Open in"
+{name}은(는) 더 이상 "다음으로 열기"에 없어요
+
+Added {name}. Select photos, then "Open in" and {name} gives them to it
+{name}을(를) 추가했어요. 사진을 선택한 다음 "다음으로 열기"에서 {name}을(를) 고르면 사진을 넘겨 줘요
+
+{name} isn't ready. Put in its disc or card, or connect it, and try again
+{name}이(가) 준비되지 않았어요. 디스크나 카드를 넣거나 연결한 다음 다시 해 보세요
+
+Can't open {name}: {why}
+{name}을(를) 열 수 없어요: {why}
+
+Can't open {name}
+{name}을(를) 열 수 없어요
+
+Stopped. Refresh reads all folders
+중지했어요. 새로 고침하면 모든 폴더를 읽어요
+
+Opening {name}…
+{name}을(를) 여는 중…
+
+{name} isn't answering yet. You can go somewhere else meanwhile
+{name}이(가) 아직 응답하지 않아요. 그동안 다른 곳으로 이동해도 돼요
+
+Favorites
+즐겨찾기
+
+Folders
+폴더
+
+Left out of screenshots for assistants
+어시스턴트용 스크린샷에서 제외됨
+
+Collections
+컬렉션
+
+Filter
+필터
+
+Metadata
+메타데이터
+
+Review
+검토
+
+Add this folder
+이 폴더 추가
+
+Remove from Favorites
+즐겨찾기에서 제거
+
+Add to Favorites
+즐겨찾기에 추가
+
+Move folder to {trash}…
+폴더를 {trash}으로 이동…
+
+Opening…
+여는 중…
+
+Can't be opened now
+지금은 열 수 없어요
+
+Delete collection
+컬렉션 삭제
+
+Delete it, and leave the files
+삭제하고 파일은 그대로 두기
+
+New collection
+새 컬렉션
+
+Starts with the files you have selected.
+선택한 파일로 시작해요.
+
+Add number
+번호 추가
+
+Add current name
+현재 이름 추가
+
+Restored {n} files
+파일 {n}개를 복원했어요
+
+Renamed {n} files
+파일 {n}개의 이름을 바꿨어요
+
+Your own order couldn't be saved: {why}
+직접 정한 순서를 저장하지 못했어요: {why}
+
+New name
+새 이름
+
+Start at
+시작 번호
+
+{name} is the current name, {n} counts up, {n:3} counts 001, 002…
+{name}: 현재 이름, {n}: 1씩 커지는 번호, {n:3}: 001, 002…
+
+Select some files first.
+먼저 파일을 선택하세요.
+
+Rename {n} files
+파일 {n}개 이름 바꾸기
+
+Click zooms   Arrow keys move   1–5 stars   0 clears   6–9 labels
+클릭: 확대   방향키: 이동   1–5: 별   0: 지우기   6–9: 레이블
+
+Some changes to favorites or collections couldn't be saved when BridgeCraft last closed
+BridgeCraft가 마지막으로 종료될 때 즐겨찾기나 컬렉션의 일부 변경 사항을 저장하지 못했어요
+
+Favorites and collections won't be saved: {why}
+즐겨찾기와 컬렉션이 저장되지 않아요: {why}
+
+Stopped saving clean copies. Those already made are in “{folder}”
+깨끗한 사본 저장을 중지했어요. 이미 만든 사본은 “{folder}”에 있어요
+
+BridgeCraft stopped halfway. Don't rely on copies it made just now
+BridgeCraft가 중간에 멈췄어요. 방금 만든 사본은 믿지 마세요
+
+Saving clean copies: {done} of {n} files
+깨끗한 사본 저장 중: 파일 {n}개 중 {done}개
+
+Looking into {done} of {n} files
+파일 {n}개 중 {done}개 살펴보는 중
+
+These still tell something. Look before you share them:
+이것들은 아직 정보를 담고 있어요. 공유하기 전에 확인하세요:
+
+No copy of {n} files:
+파일 {n}개는 사본이 없어요:
+
+Your own photos are as they were. File names stay the same, so check that they tell nothing either.
+내 사진은 그대로예요. 파일 이름은 같으므로, 파일 이름에도 드러나는 정보가 없는지 확인하세요.
+
+Show the copies
+사본 보기
+
+Save a clean copy
+깨끗한 사본 저장
+
+Save {n} clean copies
+깨끗한 사본 {n}개 저장
+
+In a folder “{folder}” beside them
+옆에 “{folder}” 폴더로
+
+Besides the picture, this file tells:
+사진 외에도 이 파일에는 다음 정보가 있어요:
+
+Besides the pictures, these {n} files tell:
+사진 외에도 이 파일 {n}개에는 다음 정보가 있어요:
+
+in {n} of {all}
+{all}개 중 {n}개에 있음
+
+{list}, and {n} more
+{list} 외 {n}개
+
+BridgeCraft found nothing besides the picture.
+BridgeCraft는 사진 외에 아무것도 찾지 못했어요.
+
+BridgeCraft can clean only JPEG and PNG so far. This one can carry more than it found, and gets no copy:
+BridgeCraft는 지금은 JPEG와 PNG만 깨끗하게 만들 수 있어요. 이 파일은 찾은 것보다 더 많은 정보를 담고 있을 수 있어서 사본을 만들지 않아요:
+
+BridgeCraft can clean only JPEG and PNG so far. Each of these can carry more than it found, and gets no copy:
+BridgeCraft는 지금은 JPEG와 PNG만 깨끗하게 만들 수 있어요. 이 파일들은 각각 찾은 것보다 더 많은 정보를 담고 있을 수 있어서 사본을 만들지 않아요:
+
+Couldn't look into:
+살펴보지 못한 파일:
+
+BridgeCraft can't tell what the picture itself shows, such as a street sign or a face, or whether a message is hidden in its pixels.
+BridgeCraft는 도로 표지판이나 얼굴처럼 사진 자체에 무엇이 담겨 있는지, 또는 픽셀 속에 메시지가 숨겨져 있는지는 알 수 없어요.
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving, and nothing was left in it.
+깨끗한 사본 {n}개를 “{folder}”에 저장했어요. 저장한 뒤에 각각 다시 읽어 봤고, 아무것도 남아 있지 않았어요.
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving, and nothing was left in it.
+깨끗한 사본 {n}개를 “{folder}”에 저장했어요. 저장한 뒤에 각각 다시 읽어 봤고, 아무것도 남아 있지 않았어요.
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving.
+깨끗한 사본 {n}개를 “{folder}”에 저장했어요. 저장한 뒤에 각각 다시 읽어 봤어요.
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving.
+깨끗한 사본 {n}개를 “{folder}”에 저장했어요. 저장한 뒤에 각각 다시 읽어 봤어요.
+
+Where it was taken
+사진을 찍은 곳
+
+Serial numbers
+일련번호
+
+Names
+이름
+
+A small preview
+작은 미리보기
+
+Something behind the picture
+사진 뒤에 있는 것
+
+Dates
+날짜
+
+Camera and software
+카메라와 소프트웨어
+
+Title, keywords and rating
+제목, 키워드, 등급
+
+Other details
+기타 세부 정보
+
+They tell that photos came from the same camera
+같은 카메라에서 나온 사진이라는 것을 알려 줘요
+
+It can show the picture as it was before it was cropped or changed
+자르거나 바꾸기 전의 사진을 보여 줄 수 있어요
+
+Such as the short film that some phones add
+일부 휴대전화가 추가하는 짧은 영상 같은 것이에요
+
+BridgeCraft can't tell what all of it says
+BridgeCraft는 그 내용을 모두 알 수는 없어요
+
+© OpenStreetMap contributors
+© OpenStreetMap contributors
+
+Report a map issue
+지도 문제 신고
+
+Couldn't turn the street map on: {why}
+거리 지도를 켜지 못했어요: {why}
+
+The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {why}
+거리 지도는 이 창에서만 꺼져 있어요. 저장하지 못해서 다른 창에서는 그리고 다음에 시작할 때도 켜져 있어요: {why}
+
+The street map is off, but some of its pictures couldn't be deleted: {why}
+거리 지도는 꺼졌지만 일부 이미지를 삭제하지 못했어요: {why}
+
+BridgeCraft couldn't make sense of this file
+BridgeCraft가 이 파일을 이해하지 못했어요
+
+{n} files left as they were. Only JPEG, PNG, TIFF and RAW photos can be rotated
+파일 {n}개는 그대로 두었어요. JPEG, PNG, TIFF, RAW 사진만 회전할 수 있어요
+
+{n} files are online only and can't be rotated. Download them first
+파일 {n}개는 온라인 전용이라 회전할 수 없어요. 먼저 다운로드하세요
+
+{n} files are online only and can't be tagged. Download them first
+파일 {n}개는 온라인 전용이라 태그를 달 수 없어요. 먼저 다운로드하세요
+
+The old names are still being put back. Try again in a moment.
+이전 이름을 아직 되돌리는 중이에요. 잠시 후 다시 해 보세요.
+
+Files are still being moved. Try again in a moment.
+파일을 아직 이동하는 중이에요. 잠시 후 다시 해 보세요.
+
+Still saving tags. Try again in a moment.
+태그를 아직 저장하는 중이에요. 잠시 후 다시 해 보세요.
+
+This PC
+내 PC
+
+This page
+이 페이지
+
+Computer
+컴퓨터
+
+Recycle Bin
+휴지통
+
+Trash
+휴지통
+
+Red
+빨강
+
+Yellow
+노랑
+
+Green
+초록
+
+Blue
+파랑
+
+Purple
+보라
+
+Application
+응용 프로그램
+
+JPEG image
+JPEG 이미지
+
+TIFF image
+TIFF 이미지
+
+Icon
+아이콘
+
+Photoshop document
+Photoshop 문서
+
+Illustrator document
+Illustrator 문서
+
+InDesign document
+InDesign 문서
+
+After Effects project
+After Effects 프로젝트
+
+Premiere Pro project
+Premiere Pro 프로젝트
+
+PhotoCraft document
+PhotoCraft 문서
+
+EffectCraft project
+EffectCraft 프로젝트
+
+FilmCraft project
+FilmCraft 프로젝트
+
+Word document
+Word 문서
+
+Excel spreadsheet
+Excel 스프레드시트
+
+PowerPoint presentation
+PowerPoint 프레젠테이션
+
+Text file
+텍스트 파일
+
+Markdown file
+Markdown 파일
+
+Web page
+웹 페이지
+
+AIFF audio
+AIFF 오디오
+
+QuickTime video
+QuickTime 동영상
+
+Shortcut
+바로 가기
+
+Web shortcut
+웹 바로 가기
+
+Windows program
+Windows 프로그램
+
+ZIP archive
+ZIP 압축 파일
+
+Font
+글꼴
+
+Font collection
+글꼴 모음
+
+Web font
+웹 글꼴
+
+LightCraft preset
+LightCraft 사전 설정
+
+Lightroom preset
+Lightroom 사전 설정
+
+Color lookup table
+색상 조회 테이블
+
+Photoshop brushes
+Photoshop 브러시
+
+Photoshop patterns
+Photoshop 패턴
+
+Photoshop styles
+Photoshop 스타일
+
+Photoshop gradients
+Photoshop 그레이디언트
+
+Photoshop actions
+Photoshop 액션
+
+After Effects preset
+After Effects 사전 설정
+
+Premiere Pro preset
+Premiere Pro 사전 설정
+
+Motion graphics template
+모션 그래픽 템플릿
+
+Drive
+드라이브
+
+Removable drive
+이동식 드라이브
+
+Network drive
+네트워크 드라이브
+
+Disc drive
+디스크 드라이브
+
+Not ready
+준비되지 않음
+
+Not answering
+응답 없음
+
+{ext} image
+{ext} 이미지
+
+{ext} RAW photo
+{ext} RAW 사진
+
+{ext} video
+{ext} 비디오
+
+{ext} audio
+{ext} 오디오
+
+{ext} document
+{ext} 문서
+
+{ext} file
+{ext} 파일
+
+System disk
+시스템 디스크
+
+Memory
+메모리
+
+Bitmap
+비트맵
+
+Grayscale
+회색조
+
+Indexed
+인덱스 컬러
+
+Multichannel
+다중 채널
+
+Duotone
+이중톤
+
+Creator
+작성자
+
+Lens
+렌즈
+
+Aperture
+조리개
+
+Shutter
+셔터
+
+Exposure bias
+노출 보정
+
+Focal length
+초점 거리
+
+On 35 mm film
+35mm 필름 환산
+
+Program
+프로그램
+
+Metering
+측광
+
+White balance
+화이트 밸런스
+
+Flash
+플래시
+
+Rejected
+거부됨
+
+No rating
+등급 없음
+
+Not known
+알 수 없음
+
+Portrait
+세로
+
+Square
+정사각형
+
+Landscape
+가로
+
+Other
+기타
+
+Today, {time}
+오늘 {time}
+
+KB
+KB
+
+MB
+MB
+
+GB
+GB
+
+{n} bytes
+{n}바이트
+
+Today
+오늘
+
+Yesterday
+어제
+
+Monday
+월요일
+
+Tuesday
+화요일
+
+Wednesday
+수요일
+
+Thursday
+목요일
+
+Friday
+금요일
+
+Saturday
+토요일
+
+Sunday
+일요일
+
+{weekday}, {day} {month} {year}
+{year}년 {month} {day}일 {weekday}
+
+{month} {year}
+{year}년 {month}
+
+January
+1월
+
+February
+2월
+
+March
+3월
+
+April
+4월
+
+May
+5월
+
+June
+6월
+
+July
+7월
+
+August
+8월
+
+September
+9월
+
+October
+10월
+
+November
+11월
+
+December
+12월
+
+Select {day}
+{day} 선택
+
+Click to select this day. Hold Shift, or Ctrl (Cmd on a Mac), to add it
+클릭하면 이 날짜를 선택해요. Shift 키나 Ctrl 키(Mac에서는 Cmd 키)를 누르고 클릭하면 추가돼요
+
+{day}, the file's own date. It doesn't say when it was taken
+{day}, 파일 자체의 날짜예요. 사진을 찍은 날짜가 아니에요
+
+Jump to a date
+날짜로 이동
+
+No photos or videos here. {n} items in the other views
+여기에는 사진이나 비디오가 없어요. 다른 보기에 항목 {n}개가 있어요
+
+Moved {n} items to the {trash}
+항목 {n}개를 {trash}으로 이동했어요
+
+Moved {name} to the {trash}
+{name}을(를) {trash}으로 이동했어요
+
+Open BridgeCraft
+BridgeCraft 열기
+
+Windows didn't take that. Its settings may be managed by someone else
+Windows가 받아들이지 않았어요. 설정을 다른 사람이 관리하고 있을 수 있어요
+
+another window is doing that now
+다른 창에서 지금 하고 있어요
+
+BridgeCraft {version} is the newest version
+BridgeCraft {version}이(가) 최신 버전이에요
+
+BridgeCraft {version} is out
+BridgeCraft {version}이(가) 나왔어요
+
+BridgeCraft {version} is ready to install
+BridgeCraft {version}을(를) 설치할 준비가 되었어요
+
+Couldn't look for updates: {why}
+업데이트를 확인하지 못했어요: {why}
+
+it can't be kept: {why}
+유지할 수 없어요: {why}
+
+it was turned off
+꺼져 있었어요
+
+Couldn't update: {why}
+업데이트하지 못했어요: {why}
+
+Download the new version and install it like the first time
+새 버전을 다운로드해서 처음과 같은 방법으로 설치하세요
+
+This copy came as a package for your system, so get the new .deb or .rpm and install it the same way
+이 사본은 시스템용 패키지로 설치되었으니, 새 .deb 또는 .rpm을 받아서 같은 방법으로 설치하세요
+
+Get the new AppImage and put it in place of this one
+새 AppImage를 받아서 이것과 바꾸세요
+
+Move BridgeCraft to your Applications folder first, and open it there
+먼저 BridgeCraft를 응용 프로그램 폴더로 옮긴 다음, 거기에서 여세요
+
+You can't change the folder BridgeCraft is in. Download the new version and install it like the first time
+BridgeCraft가 있는 폴더는 바꿀 수 없어요. 새 버전을 다운로드해서 처음과 같은 방법으로 설치하세요
+
+BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk
+BridgeCraft는 이런 종류의 디스크에서는 스스로를 바꿀 수 없어요. 새 버전을 다운로드해서 처음과 같은 방법으로 설치하거나, Mac 자체 디스크로 옮기세요
+
+This copy of BridgeCraft wasn't built to update itself
+이 BridgeCraft는 스스로 업데이트하도록 만들어지지 않았어요
+
+Couldn't change that: {why}
+바꾸지 못했어요: {why}
+
+Something is still being saved or downloaded. Try again in a moment
+저장하거나 다운로드하는 중인 것이 있어요. 잠시 후 다시 해 보세요
+
+Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself
+BridgeCraft는 하루에 한 번 GitHub에 최신 버전을 물어봐요. 사용자나 사용자의 파일에 관한 정보는 전혀 보내지 않으며, 사용자가 말하기 전에는 아무것도 설치하지 않아요. 끄면 스스로 물어보지 않아요
+
+Check once a day
+하루에 한 번 확인
+
+Restart to update
+다시 시작해서 업데이트
+
+BridgeCraft {version} is ready. It opens in this folder, and this window closes once it runs
+BridgeCraft {version}이(가) 준비되었어요. 이 폴더에서 열리고, 실행되면 이 창은 닫혀요
+
+Checking for updates…
+업데이트 확인 중…
+
+Downloading BridgeCraft {version}…
+BridgeCraft {version} 다운로드 중…
+
+Starting BridgeCraft {version}…
+BridgeCraft {version} 시작 중…
+
+{name}, online only
+{name}, 온라인 전용
+
+FILE
+파일
+
+Rating
+등급
+
+Nothing here yet
+아직 아무것도 없어요
+
+No files match your filters
+필터와 맞는 파일이 없어요
+
+Sort by {name}
+{name}순으로 정렬
+
+in {folder}
+{folder}에서
+
+Online only · {kind}
+온라인 전용 · {kind}
+
+Changes apply to all {n} selected.
+변경 사항이 선택한 {n}개 모두에 적용돼요.
+
+Your friend
+친구
+
+{name} left. The room is still open
+{name}님이 나갔어요. 방은 아직 열려 있어요
+
+Saved your stars in {n} files
+별점을 파일 {n}개에 저장했어요
+
+Your name
+내 이름
+
+What your friend sees
+친구에게 보이는 것
+
+Share your photos
+내 사진 공유
+
+There are no photos here to share.
+여기에는 공유할 사진이 없어요.
+
+Share {n} photos from this view, and pick the best together.
+이 보기의 사진 {n}장을 공유하고 함께 가장 좋은 사진을 골라요.
+
+Your friend gets small copies and the file names. The photos themselves, their folders and where they were taken stay here.
+친구는 작은 사본과 파일 이름을 받아요. 사진 원본과 사진이 들어 있는 폴더, 사진을 찍은 곳은 여기에만 있어요.
+
+Start a room
+방 만들기
+
+Join a friend
+친구 방에 들어가기
+
+Room code
+방 코드
+
+Join
+들어가기
+
+Pictures, names and chat are locked with the room code before they leave this computer. BridgeCraft's relay passes them on and can't open them, but it can see your internet address. Give the code only to your friend.
+사진, 이름, 채팅은 이 컴퓨터를 떠나기 전에 방 코드로 잠겨요. BridgeCraft의 중계 서버는 이를 전달하지만 열어 볼 수는 없어요. 다만 인터넷 주소는 볼 수 있어요. 코드는 친구에게만 알려 주세요.
+
+Your stars for {n} photos aren't saved in the files yet.
+사진 {n}장에 준 별이 아직 파일에 저장되지 않았어요.
+
+Save and leave
+저장하고 나가기
+
+Leave without saving
+저장하지 않고 나가기
+
+The room is closed
+방이 닫혔어요
+
+Reviewing with {name}
+{name}님과 함께 검토 중
+
+Waiting for your friend
+친구를 기다리는 중
+
+Joining…
+들어가는 중…
+
+The room code. Give it to your friend
+방 코드예요. 친구에게 알려 주세요
+
+Copy code
+코드 복사
+
+Leave
+나가기
+
+Save my stars ({n})
+내 별 저장 ({n})
+
+Save my stars
+내 별 저장
+
+Puts your own stars in the files. Your friend's stay here
+내가 준 별을 파일에 저장해요. 친구가 준 별은 여기에만 남아요
+
+Both picked
+둘 다 선택
+
+Only photos that you both gave enough stars
+두 사람 모두 충분한 별을 준 사진만
+
+Arrow keys move   1–5 stars   0 clears   Space full size
+방향키: 이동   1–5: 별   0: 지우기   Space: 전체 크기
+
+Nothing yet that you both gave {n} stars or more
+두 사람 모두 별 {n}개 이상을 준 사진이 아직 없어요
+
+Nothing yet that you both gave {n} stars
+두 사람 모두 별 {n}개를 준 사진이 아직 없어요
+
+The photos appear here when your friend lets you in
+친구가 들여보내 주면 여기에 사진이 나타나요
+
+No preview
+미리보기 없음
+
+You
+나
+
+Chat
+채팅
+
+Say something
+메시지 입력
+
+Send
+보내기
+
+Only the two of you can read this.
+두 사람만 읽을 수 있어요.
+
+You can chat once your friend is here.
+친구가 오면 채팅할 수 있어요.
+
+Your friend's connection broke. Waiting for them to come back…
+친구의 연결이 끊어졌어요. 돌아오기를 기다리는 중…
+
+{name}'s connection broke. Waiting for them to come back…
+{name}님의 연결이 끊어졌어요. 돌아오기를 기다리는 중…
+
+Someone else is in this room. If that was you a moment ago, this can take a minute or two…
+다른 사람이 이 방에 있어요. 방금 전까지 사용자 본인이었다면 1~2분 걸릴 수 있어요…
+
+Nobody has answered yet. Is the code right, and is the room still open?
+아직 아무도 응답하지 않았어요. 코드가 맞나요? 방은 아직 열려 있나요?
+
+Something went wrong in this room. Please start a new one
+이 방에 문제가 생겼어요. 새로 만드세요
+
+That isn't a room code
+방 코드가 아니에요
+
+The connection broke. Trying again…
+연결이 끊어졌어요. 다시 시도하는 중…
+
+The connection broke and didn't come back
+연결이 끊어졌고 돌아오지 않았어요
+
+Someone else is in this room already
+다른 사람이 이미 이 방에 있어요
+
+Your friend closed the room
+친구가 방을 닫았어요
+
+{name} closed the room
+{name}님이 방을 닫았어요
+
+Now at {name}: {tags}
+현재 위치 {name}: {tags}
+
+A menu is open
+메뉴가 열려 있어요
+
+Download a copy
+사본 다운로드
+
+The desktop app opens {n} files in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.
+데스크톱 앱은 PhotoCraft, Photoshop 등 가지고 있는 Craft와 Adobe 앱으로 파일 {n}개를 열어요.
+
+Get the free desktop app
+무료 데스크톱 앱 받기
+
+The street map is only in the desktop app
+거리 지도는 데스크톱 앱에서만 쓸 수 있어요
+
+Shared color settings
+공유 색상 설정
+
+Shared color settings…
+공유 색상 설정…
+
+BridgeCraft couldn't finish that
+BridgeCraft가 작업을 마치지 못했어요
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+공유 색상 설정이 이 컴퓨터의 설정과 달라요. 도구 > 공유 색상 설정을 확인하세요
+
+Shared folder: “{folder}”
+공유 폴더: “{folder}”
+
+Comparing…
+비교 중…
+
+Use another folder
+다른 폴더 사용
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+모두 같은 Adobe 색상 설정을 써야 하는 컴퓨터를 위한 기능이에요. 설정 파일(.csf)과 프로파일(.icc)을 모든 컴퓨터에서 열 수 있는 폴더에 넣으세요. 그런 다음 BridgeCraft에서 그 폴더를 열고 여기에서 선택하세요.
+
+Use “{folder}”
+“{folder}” 사용
+
+Open that folder first.
+먼저 그 폴더를 여세요.
+
+That folder can't be read: {why}
+그 폴더를 읽을 수 없어요: {why}
+
+There are no color settings or profiles in it.
+색상 설정이나 프로파일이 없어요.
+
+Not on this computer yet:
+아직 이 컴퓨터에 없음:
+
+Different on this computer:
+이 컴퓨터와 다름:
+
+Can't be used:
+사용할 수 없음:
+
+The same on this computer:
+이 컴퓨터와 같음:
+
+Copied {n} files.
+파일 {n}개를 복사했어요.
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+Adobe 앱은 그 앱의 편집 > 색상 설정에서 한 번 선택한 뒤에야 설정을 사용해요.
+
+Couldn't copy:
+복사하지 못함:
+
+Everything is as it was before.
+모든 것이 이전과 같아요.
+
+Left alone, because they changed since then or the old ones are gone:
+그 뒤로 바뀌었거나 이전 파일이 없어서 그대로 두었어요:
+
+Copy {n} files to this computer
+이 컴퓨터로 파일 {n}개 복사
+
+Put the old ones back
+이전 것으로 되돌리기
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+클릭하기 전에는 아무것도 복사하지 않아요. 대체되는 것은 보관되므로 되돌릴 수 있어요.

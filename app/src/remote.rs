@@ -120,6 +120,8 @@ impl Bridge {
             let answer = match c.request {
                 // The friend didn't agree to be seen by an assistant.
                 _ if self.in_room() => Err("the person is reviewing photos with a friend. Try again later".into()),
+                // They closed it, and wouldn't see what it does.
+                _ if self.tray.hidden => Err("the window is closed. The person can open it again from the tray".into()),
                 Request::State => Ok((self.state(), None)),
                 Request::Show(s) => self.show(ctx, *s).map(|_| (self.state(), None)),
                 // It would give away where photos were taken.

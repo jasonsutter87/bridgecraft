@@ -89,11 +89,15 @@ pub fn forget(gone: &[PathBuf]) -> io::Result<Vec<Left>> {
 }
 
 /// Files that came back get their place again, unless the order was changed since.
-pub fn remember(left: &[Left]) -> io::Result<()> {
-    for l in left.iter().filter(|l| read(&l.dir).is_some_and(|now| now == l.is)) {
-        save(&l.dir, &l.was.iter().filter(|p| fsutil::is_taken(p)).cloned().collect::<Vec<_>>())?;
+/// What it returns is for those that are still to come.
+pub fn remember(left: Vec<Left>) -> io::Result<Vec<Left>> {
+    let mut rest = vec![];
+    for l in left.into_iter().filter(|l| read(&l.dir).is_some_and(|now| now == l.is)) {
+        let is: Vec<PathBuf> = l.was.iter().filter(|p| fsutil::is_taken(p)).cloned().collect();
+        save(&l.dir, &is)?;
+        if is.len() < l.was.len() { rest.push(Left { is, ..l }) }
     }
-    Ok(())
+    Ok(rest)
 }
 
 /// Folders first, by name. Files that the order doesn't have yet come last, by name.
@@ -131,13 +135,20 @@ mod tests {
         let left = forget(&all[1..2]).unwrap();
         assert!(!text().contains("secret") && read(d.path()).unwrap() == [all[0].clone(), all[2].clone()]);
         std::fs::write(&all[1], "").unwrap();
-        remember(&left).unwrap();
-        assert_eq!(read(d.path()).unwrap(), all);
+        assert!(remember(left).unwrap().is_empty() && read(d.path()).unwrap() == all);
+        // Two went, and come back one after the other.
+        for p in &all[..2] { std::fs::remove_file(p).unwrap() }
+        let mut left = forget(&all[..2]).unwrap();
+        for (p, now) in [(&all[1], &all[1..]), (&all[0], &all[..])] {
+            std::fs::write(p, "").unwrap();
+            left = remember(left).unwrap();
+            assert_eq!((read(d.path()).unwrap().as_slice(), left.len()), (now, 3 - now.len()));
+        }
         // Someone arranged them again meanwhile.
         let left = forget(&all[1..2]).unwrap();
         let new = [all[2].clone(), all[0].clone()];
         save(d.path(), &new).unwrap();
-        remember(&left).unwrap();
+        assert!(remember(left).unwrap().is_empty());
         assert_eq!(read(d.path()).unwrap(), new);
         assert!(forget(&[d.path().join("other.jpg")]).unwrap().is_empty());
     }

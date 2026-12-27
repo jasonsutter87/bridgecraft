@@ -76,7 +76,10 @@ pub fn fetch(path: &Path, stop: &AtomicBool) -> io::Result<bool> {
         }
     }
     #[cfg(debug_assertions)]
-    let _ = fs::remove_file(mark(path));
+    {
+        let m = mark(path);
+        let _ = fs::remove_file(&m);
+    }
     Ok(true)
 }
 

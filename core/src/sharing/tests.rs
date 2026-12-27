@@ -199,13 +199,47 @@ fn a_profile_can_not_hide_things_behind_its_tables() {
     let mut odd = old.clone();
     odd[12..16].copy_from_slice(b"SECR");
     assert!(profile::plain(&odd).is_none());
-    // Many that all point at one large place.
+    // Many that all point at one large place, which is copied once.
     let mut b = [&old[..128], &20u32.to_be_bytes()].concat();
     let names = [b"rXYZ", b"gXYZ", b"bXYZ", b"rTRC", b"gTRC", b"bTRC", b"kTRC", b"wtpt", b"bkpt", b"chad", b"lumi", b"gamt", b"A2B0", b"A2B1", b"A2B2", b"B2A0", b"B2A1", b"B2A2", b"D2B0", b"D2B1"];
     let len = 1 << 20;
     for n in names { b.extend([&n[..], &372u32.to_be_bytes(), &(len as u32).to_be_bytes()].concat()) }
     b.extend([&b"mpet"[..], &vec![0; len]].concat());
+    assert!(profile::plain(&b).is_some_and(|new| new.len() < b.len() + 1000));
+    // And at places that overlap, which adds up.
+    for n in 0..names.len() { let at = 132 + n * 12 + 4; b[at + 4..at + 8].copy_from_slice(&((len - n) as u32).to_be_bytes()) }
     assert!(profile::plain(&b).is_none());
+}
+
+/// The usual sRGB profile has one curve for all three colours, which is most of it.
+#[test]
+fn a_profile_whose_colours_share_a_curve_is_kept() {
+    let curve = [&b"curv\0\0\0\0"[..], &1024u32.to_be_bytes(), &[9; 2048]].concat();
+    let mut b = profile_of("Ann", 2);
+    let at = b.len() as u32;
+    for n in [b"rTRC", b"gTRC", b"bTRC"] {
+        let row = b.windows(4).position(|w| w == n).unwrap();
+        b[row + 4..row + 12].copy_from_slice(&[at.to_be_bytes(), (curve.len() as u32).to_be_bytes()].concat());
+    }
+    b.extend(&curve);
+    let new = profile::plain(&b).unwrap();
+    assert!(new.len() < b.len() + 100 && has(&new, "curv") && !has(&new, "Ann"));
+    assert_eq!(profile::plain(&new).unwrap(), new);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn the_profiles_of_a_mac_are_all_kept() {
+    let mut seen = 0;
+    for e in std::fs::read_dir("/System/Library/ColorSync/Profiles").unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "icc")) {
+        let b = std::fs::read(e.path()).unwrap();
+        // Those of screens and printers. The other two only stand for Lab and XYZ themselves.
+        if !matches!(b.get(12..16), Some(b"mntr" | b"prtr")) { continue }
+        let new = profile::plain(&b).unwrap_or_else(|| panic!("{:?}", e.file_name()));
+        assert!(new.len() < b.len() + 1000 && profile::plain(&new).unwrap() == new, "{:?}", e.file_name());
+        seen += 1;
+    }
+    assert!(seen >= 5, "{seen}");
 }
 
 #[test]
@@ -301,6 +335,22 @@ fn damage_anywhere_is_no_crash() {
                 let _ = (in_jpeg(x, &mut f), in_png(x, &mut f));
                 let _ = (clean_jpeg(x), clean_png(x));
             }
+        }
+    }
+}
+
+/// The kind of a tag alone, without the rest that a real one has.
+#[test]
+fn a_profile_with_a_tag_cut_short_is_refused() {
+    for kind in [b"mAB ", b"mBA ", b"mpet", b"XYZ ", b"curv", b"para", b"mft1", b"mft2"] {
+        for len in 0..8 {
+            let mut b = vec![0; 128];
+            b[8] = 2;
+            b[12..24].copy_from_slice(b"mntrRGB XYZ ");
+            b[36..40].copy_from_slice(b"acsp");
+            b.extend([1u32.to_be_bytes(), *b"A2B0", 144u32.to_be_bytes(), (len as u32).to_be_bytes()].concat());
+            b.extend([&kind[..], &[0; 4]].concat().iter().take(len));
+            assert!(profile::plain(&b).is_none(), "{kind:?} {len}");
         }
     }
 }

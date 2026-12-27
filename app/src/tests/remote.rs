@@ -305,7 +305,7 @@ fn the_map_stays_private_until_the_person_says_otherwise() {
     assert!(r.ask(Request::Picture).unwrap_err().contains("turned off"));
     // The menu says what Full means before anyone picks it.
     r.s.click_text(&mut r.b, "Window");
-    assert!(r.s.rest(&mut r.b).iter().any(|t| t.text == crate::bars::FULL && t.clip.contains_rect(t.at)));
+    assert!(r.s.rest(&mut r.b).iter().any(|t| t.text == crate::bars::full() && t.clip.contains_rect(t.at)));
     r.s.click_text(&mut r.b, "Full");
     assert_eq!(read(&config), Locations::Full);
     r.s.press(&mut r.b, egui::KeyboardShortcut::new(Default::default(), egui::Key::Escape));
@@ -544,6 +544,15 @@ fn picture_while(r: &mut Room, go: impl FnOnce(&mut Room)) -> Reply {
     asking.join().unwrap()
 }
 
+/// What was asked for was the view before.
+#[test]
+fn a_picture_is_never_of_the_next_view() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    let got = picture_while(&mut r, |r| r.b.act(Act::View(View::Details)));
+    assert!(got.unwrap_err().contains("moved on"));
+}
+
 /// Such as "Check before sharing", which says what photos tell about the person.
 #[test]
 fn what_opens_after_a_picture_was_asked_for_is_not_in_it() {
@@ -551,10 +560,41 @@ fn what_opens_after_a_picture_was_asked_for_is_not_in_it() {
     r.b.act(Act::Assistants(true));
     r.b.act(Act::Pick(1));
     assert!(picture_while(&mut r, |_| {}).is_ok());
-    for d in [Dialog::Sharing, Dialog::MoveFiles, Dialog::AddApp, Dialog::Rename] {
+    for d in [Dialog::Sharing, Dialog::Colors, Dialog::MoveFiles, Dialog::AddApp, Dialog::Rename] {
         let got = picture_while(&mut r, |r| r.b.act(Act::Ask(d)));
         assert!(r.b.forms.dialog == d && got.unwrap_err().contains("moved on"), "{d:?}");
         r.b.act(Act::Ask(Dialog::None));
         r.s.rest(&mut r.b);
     }
+}
+
+/// Such as that a hidden folder was put in the trash.
+#[test]
+fn what_the_last_action_said_is_not_in_a_picture() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    r.b.message = "Moved .secret-clients to the Trash".into();
+    let shows = |r: &mut Room| r.s.rest(&mut r.b).iter().any(|t| t.text.contains(".secret-clients"));
+    assert!(shows(&mut r));
+    let posing = r.b.remote.pose();
+    assert!(!shows(&mut r));
+    drop(posing);
+    assert!(shows(&mut r));
+    // The same in full-size review, which has a line of its own.
+    r.b.act(Act::Pick(1));
+    r.b.act(Act::Review(true));
+    r.b.message = "Moved .secret-clients to the Trash".into();
+    assert!(shows(&mut r));
+    let _posing = r.b.remote.pose();
+    assert!(!shows(&mut r));
+}
+
+#[test]
+fn a_window_that_was_closed_to_the_tray_answers_nothing() {
+    let mut r = room();
+    r.b.act(Act::Assistants(true));
+    r.b.tray.hidden = true;
+    for q in [Request::State, Request::Picture] { assert!(r.ask(q).unwrap_err().contains("closed")) }
+    r.b.tray.hidden = false;
+    assert!(r.ask(Request::State).is_ok());
 }

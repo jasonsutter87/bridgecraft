@@ -23,3 +23,4 @@ must "it is version $version" [ "$(plutil -extract CFBundleShortVersionString ra
 for f in LICENSE OFL.txt THIRD-PARTY.txt BridgeCraft.icns; do must "it has $f" [ -s "$app/Contents/Resources/$f" ]; done
 must "bridgecraft-mcp answers" answers "$app/Contents/MacOS/bridgecraft-mcp"
 "$here/try-start.sh" "$version" "$app/Contents/MacOS/BridgeCraft"
+"$here/try-offline.sh" "$app/Contents/MacOS/BridgeCraft"
