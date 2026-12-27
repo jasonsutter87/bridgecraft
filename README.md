@@ -116,8 +116,9 @@ Dragging photos into your own order changes none of them. [More about your own o
 **Can it run my Photoshop actions?** Yes, as droplets, which Photoshop makes from them. [How to add one](docs/DROPLETS.md)
 
 **My computer has two graphics cards. Which one does it use?** Your system chooses, and Help, then About, says which one
-it is. On Windows you can choose another in Settings > System > Display > Graphics: add BridgeCraft there. On Linux, start it
-with `DRI_PRIME=1` in front, or for an NVIDIA card with `__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia`.
+it is. On Windows and Linux you can ask for the other one when you start BridgeCraft, with `--gpu=dedicated` or
+`--gpu=integrated`, also in a shortcut. On Windows, Settings > System > Display > Graphics makes a choice for good.
+We haven't been able to try the flags on a computer with two cards yet. [Tell us](https://github.com/jasonsutter87/bridgecraft/issues/37) if they work on yours.
 
 **Is it finished?** No, it's new. People have used it on a Mac and on two Windows PCs. Linux is tested by computers only,
 so far. Try it on copies of your photos first.
