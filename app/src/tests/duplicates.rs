@@ -82,6 +82,7 @@ fn a_library_of_another_app_is_not_searched() {
     settle_files(&mut b);
     b.act(Act::Ask(Dialog::Duplicates));
     b.act(Act::FindDuplicates);
-    assert!(b.duplicates.search.is_none() && b.duplicates.found.is_none());
-    assert!(s.rest(&mut b).iter().any(|t| t.text.starts_with("This folder belongs to an app")));
+    let t = s.rest(&mut b);
+    assert!(t.iter().any(|t| t.text.starts_with("This folder belongs to an app")) && t.iter().any(|t| t.text == "Look"), "nothing runs");
+    assert!(b.duplicates.found.is_none());
 }

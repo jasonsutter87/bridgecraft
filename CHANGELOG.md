@@ -87,6 +87,7 @@ In what is new here, before anyone had it:
 - If one drive can be reached in two ways, a photo could count as its own duplicate. Now it is never moved to the Trash for that
 - The filmstrip kept the last photo you zoomed into in memory
 - Dropping tens of thousands of photos onto the window could freeze it
+- A folder's hidden file with its order could be made so that it took minutes to read
 
 ## 0.1.0
 
