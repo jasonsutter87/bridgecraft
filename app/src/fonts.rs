@@ -1,8 +1,7 @@
 //! Letters that our own font lacks, from the fonts of the computer. Those for Chinese alone would
 //! make the app several times as large.
-use bridgecraft_core::files;
 use eframe::egui::{Context, FontData, FontDefinitions, FontFamily};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 /// Room for the largest that systems come with.
@@ -59,12 +58,27 @@ fn find(folders: &[PathBuf], name: &str) -> Option<PathBuf> {
     None
 }
 
+/// A page can't use the fonts of the computer, so the browser version brings small ones. They have
+/// the letters of our own words only. web/fonts.sh makes them.
+#[cfg(any(test, target_arch = "wasm32"))]
+fn brought(code: &str) -> Option<&'static [u8]> {
+    Some(match code {
+        "ja" => include_bytes!("../assets/web/ja.font"),
+        "ko" => include_bytes!("../assets/web/ko.font"),
+        "zh" => include_bytes!("../assets/web/zh.font"),
+        "th" => include_bytes!("../assets/web/th.font"),
+        "lo" => include_bytes!("../assets/web/lo.font"),
+        _ => return None,
+    })
+}
+
 /// The first one that is there and really has the letter. egui can't go on with a damaged font.
+#[cfg(not(target_arch = "wasm32"))]
 fn load(s: &Script) -> Option<FontData> {
     let folders = folders();
     s.fonts.iter().find_map(|&(name, index)| {
         let at = if name.starts_with('/') { PathBuf::from(name) } else { find(&folders, name)? };
-        let bytes = files::read(Path::new(&at), LARGEST).ok()?;
+        let bytes = bridgecraft_core::files::read(&at, LARGEST).ok()?;
         has(&bytes, index, s.letter).then(|| FontData { index, ..FontData::from_owned(bytes) })
     })
 }
@@ -80,7 +94,10 @@ pub fn use_for(ctx: &Context, code: &str) -> bool {
     // The brand font first; egui's own fonts still cover what it lacks.
     all.families.entry(FontFamily::Proportional).or_default().insert(0, "brand".into());
     let wanted = script(code);
+    #[cfg(not(target_arch = "wasm32"))]
     let own = wanted.as_ref().and_then(load);
+    #[cfg(target_arch = "wasm32")]
+    let own = brought(code).map(FontData::from_static);
     let ok = wanted.is_none() || own.is_some();
     if let Some(f) = own {
         all.font_data.insert(code.into(), Arc::new(f));
@@ -114,6 +131,19 @@ mod tests {
                 for c in l.words().chars().filter(|c| !c.is_whitespace() && !c.is_control()) { assert!(f.has_glyph(&font, c), "{} lacks {c}", l.code) }
             }));
             out.textures_delta.clear();
+        }
+    }
+
+    /// If this fails, run web/fonts.sh: new words may need more letters.
+    #[test]
+    fn the_browser_version_brings_every_letter() {
+        use skrifa::MetadataProvider;
+        for l in crate::lang::ALL {
+            assert_eq!(brought(l.code).is_some(), script(l.code).is_some(), "{}", l.code);
+            let Some(bytes) = brought(l.code) else { continue };
+            let font = skrifa::FontRef::new(bytes).unwrap();
+            // Those that aren't of the language itself come from our own font and from egui's.
+            for c in l.words().chars().filter(|c| *c >= '\u{e00}' && !('\u{2000}'..'\u{3000}').contains(c)) { assert!(font.charmap().map(c).is_some(), "{} lacks {c}", l.code) }
         }
     }
 }

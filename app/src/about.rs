@@ -74,6 +74,11 @@ pub fn thanks<'a>(ui: &mut Ui, names: impl Iterator<Item = &'a str>) {
 
 fn font_licence(ui: &mut Ui) {
     egui::CollapsingHeader::new(t("Familjen Grotesk font · SIL Open Font License 1.1")).id_salt("font licence").show(ui, |ui| {
-        ScrollArea::vertical().max_height(140.0).show(ui, |ui| ui.weak(include_str!("../assets/OFL.txt")));
+        ScrollArea::vertical().max_height(140.0).show(ui, |ui| {
+            ui.weak(include_str!("../assets/OFL.txt"));
+            // Only the browser version brings more fonts.
+            #[cfg(target_arch = "wasm32")]
+            ui.weak(include_str!("../assets/web/OFL.txt"));
+        });
     });
 }

@@ -38,7 +38,8 @@ To correct something, change the second line and open a pull request, or tell us
 - ` | ` divides the forms for one and for many, such as `{n} Datei | {n} Dateien`
 - Texts about privacy, deleting and replacing must say exactly what the English says
 
-`cargo test every_language` finds missing texts and broken braces.
+`cargo test every_language` finds missing texts and broken braces. After a change to Japanese, Korean, Chinese, Thai or Lao,
+`cargo test browser_version_brings` says whether the browser version needs more letters. If so, run `web/fonts.sh`.
 
 ## Two rules
 
