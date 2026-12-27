@@ -75,6 +75,15 @@ impl Bridge {
         self.take_moved(self.patience.files);
     }
 
+    /// A copy that goes on until it is stopped. A real one of small files could be done before.
+    #[cfg(test)]
+    pub fn copy_until_stopped(&mut self, to: PathBuf) {
+        self.set_off(to, 2, false, true, |_, stop| {
+            while !stop.load(SeqCst) { std::thread::sleep(Duration::from_millis(1)) }
+            Answer::Did(Done::default())
+        });
+    }
+
     /// Takes in how it went, if it is done within `wait`.
     pub fn take_moved(&mut self, wait: Duration) {
         /// So that the count on screen keeps up.

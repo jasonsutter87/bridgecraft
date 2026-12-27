@@ -237,9 +237,9 @@ fn a_download_and_a_move_can_be_stopped() {
     b.act(Act::StopDownload);
     assert!(b.fetching.is_none());
     assert_eq!(b.message, "Stopped after 0 of 1 file");
-    b.act(Act::SelectAll);
     b.patience.files = Duration::ZERO;
-    b.act(Act::MoveFiles(d.join("sub"), true));
+    b.copy_until_stopped(d.join("sub"));
+    assert_eq!(b.moving.text().as_deref(), Some("Copying 1 of 2…"));
     b.act(Act::StopMoving);
     assert_eq!(b.moving.text().as_deref(), Some("Stopping after this file…"));
     until(&mut b, "it stopped", |b| !b.moving.is_busy());
