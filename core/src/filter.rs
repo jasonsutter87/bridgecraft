@@ -40,7 +40,7 @@ impl Facet {
 /// The keywords of a file that the filter knows. One can be made with hundreds of thousands,
 /// which would hold up the window each time.
 fn counted(t: &Tags) -> &[String] {
-    const MOST: usize = 1000;
+    const MOST: usize = 5000;
     &t.keywords[..t.keywords.len().min(MOST)]
 }
 
@@ -115,7 +115,7 @@ mod tests {
         let e = crate::entry::load(&p).unwrap();
         let tags = HashMap::from([(p, Tags { keywords: (0..400_000).map(|n| format!("k{n}")).collect(), ..Tags::default() })]);
         let counts = Filter::default().count(&[e], &tags, &HashMap::new());
-        assert_eq!(counts[&Facet::Keyword].len(), 1000);
+        assert_eq!(counts[&Facet::Keyword].len(), 5000);
     }
 
     #[test]

@@ -13,7 +13,8 @@ use crate::{attributes, files, fsutil};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use crate::clock::Instant;
+use std::time::Duration;
 
 pub const NAME: &str = ".BridgeSort";
 const MOST_BYTES: u64 = 16 << 20;
@@ -79,9 +80,8 @@ const MOMENT: Duration = Duration::from_secs(1);
 
 /// Without those that are gone, as far as that can be found out in time.
 fn still_there(all: Vec<PathBuf>, time: Duration) -> Vec<PathBuf> {
-    // A page has no such clock, and its files are in memory.
-    let start = (!cfg!(target_arch = "wasm32")).then(Instant::now);
-    all.into_iter().filter(|p| start.is_some_and(|s| s.elapsed() >= time) || fsutil::is_taken(p)).collect()
+    let start = Instant::now();
+    all.into_iter().filter(|p| start.elapsed() >= time || fsutil::is_taken(p)).collect()
 }
 
 /// Takes files that left out of the order of their folder. Their names would stay in the hidden

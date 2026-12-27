@@ -60,7 +60,7 @@ In 0.1.0:
   Now it stays, as in the folder tree
 - Tiny RAW, BMP, GIF and PNG files could claim to be huge, as JPEGs could
 - An assistant could hold up the window for minutes by asking for a filter with an enormous text
-- Photos made with hundreds of thousands of keywords could hold up the window. The filter knows the first 1,000 of a photo now
+- Photos made with hundreds of thousands of keywords could hold up the window. The filter knows the first 5,000 of a photo now
 - Mac: if another user of the computer began an update and didn't finish it, BridgeCraft now says that
 
 In what is new here, before anyone had it:
