@@ -226,7 +226,8 @@ impl Bridge {
         let e = self.files.entries[self.files.shown[at]].clone();
         let tags = self.files.tags_to_show(&e.path);
         let on = self.files.selected.contains(&e.path);
-        let drag = self.can_drag();
+        // The filmstrip slides, and has its own way to pick up a file.
+        let drag = self.can_drag() && self.look.view != View::Filmstrip;
         let folder = self.folder_of(&e);
         let grid = self.in_squares();
         let (r, resp) = ui.allocate_exact_size(size, if drag { Sense::click_and_drag() } else { Sense::click() });
@@ -285,10 +286,11 @@ impl Bridge {
         if !held { self.look.drag = None; if let Some(to) = to { acts.push(Act::MoveTo(to)) } return }
         let (Some(p), clip) = (pos, ui.clip_rect()) else { return };
         if !clip.expand(EDGE).contains(p) { self.look.drag = Some(None); return }
-        let along = |at: f32, from: f32, to: f32| ((from + EDGE - at).max(0.0) - (at - to + EDGE).max(0.0)) / EDGE;
-        let push = if self.look.view == View::Filmstrip { vec2(along(p.x, clip.min.x, clip.max.x), 0.0) } else { vec2(0.0, along(p.y, clip.min.y, clip.max.y)) };
-        if push != Vec2::ZERO { ui.scroll_with_delta(push * SPEED * dt); ui.ctx().request_repaint() }
         ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+        // Its row stays where it is.
+        if self.look.view == View::Filmstrip { return }
+        let push = ((clip.min.y + EDGE - p.y).max(0.0) - (p.y - clip.max.y + EDGE).max(0.0)) / EDGE;
+        if push != 0.0 { ui.scroll_with_delta(vec2(0.0, push * SPEED * dt)); ui.ctx().request_repaint() }
     }
 
     /// An outline marks the item, never a fill, so pictures keep their surroundings.

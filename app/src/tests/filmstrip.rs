@@ -107,3 +107,67 @@ fn it_fits_a_small_window_and_a_large_slider() {
         assert!(gold.max.y < size.y && gold.min.y > size.y * 0.3, "{size:?} {cell}: {gold:?}");
     }
 }
+
+/// Presses at the first point, goes along the others, holds still and lets go if asked.
+fn drag(s: &Screen, b: &mut Bridge, way: &[(f32, f32)], let_go: bool) {
+    let button = |p: (f32, f32), pressed| egui::Event::PointerButton { pos: p.into(), button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    s.frame(b, vec![egui::Event::PointerMoved(way[0].into())]);
+    s.frame(b, vec![button(way[0], true)]);
+    for p in &way[1..] { s.frame(b, vec![egui::Event::PointerMoved((*p).into())]); }
+    // Long enough that it isn't a throw.
+    for _ in 0..12 { s.frame(b, vec![]); }
+    if let_go { s.frame(b, vec![button(way[way.len() - 1], false)]); for _ in 0..60 { s.frame(b, vec![]); } }
+}
+
+#[test]
+fn a_swipe_goes_to_the_next_photo_and_a_small_one_comes_back() {
+    let (_d, _home, s, mut b) = desk(5);
+    s.rest(&mut b);
+    drag(&s, &mut b, &[(700.0, 300.0), (600.0, 300.0), (400.0, 300.0)], true);
+    assert_eq!(picked(&b), ["p001.png"]);
+    drag(&s, &mut b, &[(600.0, 300.0), (560.0, 300.0)], true);
+    assert_eq!(picked(&b), ["p001.png"], "too little");
+    drag(&s, &mut b, &[(400.0, 300.0), (500.0, 300.0), (700.0, 300.0)], true);
+    assert_eq!(picked(&b), ["p000.png"]);
+    // In full-size review as well, where the last photo has nothing after it.
+    b.act(Act::Pick(5));
+    b.act(Act::Review(true));
+    s.rest(&mut b);
+    drag(&s, &mut b, &[(900.0, 300.0), (600.0, 300.0), (300.0, 300.0)], true);
+    assert_eq!(picked(&b), ["p004.png"]);
+    drag(&s, &mut b, &[(300.0, 300.0), (600.0, 300.0), (900.0, 300.0)], true);
+    assert_eq!(picked(&b), ["p003.png"]);
+    assert!(b.closeup.says.is_empty(), "and none of it was a click that zooms");
+}
+
+#[test]
+fn the_row_slides_with_the_mouse_and_selects_nothing() {
+    let (_d, _home, s, mut b) = desk(40);
+    let before = row(&s, &mut b);
+    drag(&s, &mut b, &[(800.0, 700.0), (600.0, 702.0), (300.0, 705.0)], true);
+    let after = row(&s, &mut b);
+    assert!(after[0].0 > before[0].0, "{} {}", before[0].0, after[0].0);
+    assert!(picked(&b) == ["p000.png"] && b.look.drag.is_none());
+}
+
+#[test]
+fn a_photo_dragged_up_out_of_the_row_is_picked_up() {
+    let (_d, _home, s, mut b) = desk(40);
+    let (name, x) = row(&s, &mut b)[3].clone();
+    drag(&s, &mut b, &[(x + 40.0, 700.0), (x + 42.0, 680.0), (x + 44.0, 640.0), (400.0, 300.0)], false);
+    assert!(b.look.drag.is_some());
+    assert_eq!(picked(&b), [name.as_str()]);
+    // Dropped where there is no folder, nothing happens.
+    s.frame(&mut b, vec![egui::Event::PointerButton { pos: pos2(400.0, 300.0), button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
+    s.rest(&mut b);
+    assert!(b.look.drag.is_none() && names(&b).len() == 41);
+}
+
+/// The row stops at its end, so the mouse is over another file by then.
+#[test]
+fn it_is_the_photo_that_was_pressed_even_at_the_end_of_the_row() {
+    let (_d, _home, s, mut b) = desk(40);
+    let (name, x) = row(&s, &mut b)[1].clone();
+    drag(&s, &mut b, &[(x + 40.0, 700.0), (x + 200.0, 700.0), (x + 420.0, 700.0), (x + 420.0, 400.0)], false);
+    assert_eq!((picked(&b), b.look.drag.is_some()), (vec![name.as_str()], true));
+}

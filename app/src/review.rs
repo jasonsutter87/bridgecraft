@@ -26,7 +26,7 @@ impl Bridge {
         }));
         egui::CentralPanel::default().show(ui, |ui| {
             let area = ui.available_rect_before_wrap();
-            if let Some(e) = self.files.current().cloned() { self.reviewed(ui, &e, area) }
+            if let Some(e) = self.files.current().cloned() { self.reviewed(ui, &e, area, acts) }
             self.ready_neighbours();
         });
     }

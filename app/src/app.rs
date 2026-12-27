@@ -131,6 +131,7 @@ pub struct Bridge {
     pub forms: Forms,
     pub review: bool,
     pub closeup: crate::closeup::Closeup,
+    pub film: crate::filmstrip::Film,
     pub message: String,
     pub taking_back: TakingBack,
     /// Change it with `change_library`, which saves it too.
@@ -187,7 +188,7 @@ impl Bridge {
         Bridge {
             ctx: ctx.clone(),
             history: History::new(Place::Folder(at)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
-            review: false, closeup: Default::default(), message, taking_back: Default::default(), library,
+            review: false, closeup: Default::default(), film: Default::default(), message, taking_back: Default::default(), library,
             sidebar: Sidebar::new(&home, drives), home, patience: Patience::default(), open: Default::default(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, refilter: Default::default(),
             tray: Tray::new(ctx, &config), streets: Streets::new(ctx, config.clone(), web), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), colors, graphics: None, together: Together::new(),

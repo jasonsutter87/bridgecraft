@@ -1,4 +1,5 @@
 //! Looking closer at the photo in full-size review and in the filmstrip: by click, keys, wheel or pinch.
+use crate::act::Act;
 use crate::app::Bridge;
 use crate::draw;
 use crate::tr;
@@ -6,12 +7,14 @@ use crate::thumbs::{Pic, OWN_SIZE, PREVIEW};
 use crate::widgets::WHOLE;
 use bridgecraft_core::entry::Entry;
 use bridgecraft_core::pictures::can_show;
-use eframe::egui::{pos2, vec2, Color32, CursorIcon, Pos2, Rect, Sense, Ui, Vec2};
+use eframe::egui::{self, pos2, vec2, Color32, CursorIcon, PointerButton, Pos2, Rect, Response, Sense, Ui, Vec2};
 use std::path::PathBuf;
 
 /// How many of the screen's pixels one of the photo's takes, for the keys to step through.
 const STEPS: [f32; 13] = [0.05, 0.1, 0.17, 0.25, 0.33, 0.5, 0.67, 1.0, 1.5, 2.0, 3.0, 4.0, 8.0];
 const MOST: f32 = 8.0;
+/// The space between two photos while one is swiped away.
+const BETWEEN: f32 = 24.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Zoom { In, Out, /** 100%, or back to all of it. */ Swap }
@@ -27,6 +30,8 @@ pub struct Closeup {
     pub asked: Option<Zoom>,
     /// What it comes to now, for the bar below.
     pub says: String,
+    /// How far the photo is from its place while it is swiped to the side, and on its way there after.
+    swipe: f32,
 }
 
 /// What was done to the photo since the last frame, as far as looking closer goes.
@@ -94,18 +99,59 @@ fn step(now: f32, fits: f32, into: bool) -> Option<f32> {
     STEPS.into_iter().rev().find(|s| *s < now * 0.99).filter(|s| *s > fits)
 }
 
+/// Whether a swipe that ends here, at this speed, goes on to the next photo.
+fn goes_on(at: f32, speed: f32, wide: f32) -> bool {
+    const FAR: f32 = 0.2;
+    const FAST: f32 = 500.0;
+    // One that is thrown back stays.
+    if speed.abs() > FAST { speed * at > 0.0 } else { at.abs() > wide * FAR }
+}
+
 impl Bridge {
     pub fn can_zoom(&self) -> bool { self.is_close_up() && self.files.current().is_some_and(|e| can_show(e.kind) && !e.online_only) }
 
     /// Forgets the large picture, which takes a lot of memory.
     pub fn leave_closeup(&mut self) { self.closeup = Closeup::default(); self.thumbs.drop_whole() }
 
-    pub fn reviewed(&mut self, ui: &mut Ui, e: &Entry, area: Rect) {
-        if self.closeup.path != e.path { self.closeup = Closeup { path: e.path.clone(), asked: None, ..Closeup::default() } }
+    /// Follows a swipe across the photo, and goes on to the next one if it was far or fast enough.
+    /// Whether it drew the photo.
+    fn swiped(&mut self, ui: &mut Ui, resp: &Response, e: &Entry, area: Rect, acts: &mut Vec<Act>) -> bool {
+        /// How much of the way is left after a second.
+        const LEFT: f32 = 1e-6;
+        // Close up, dragging looks around in the photo.
+        if self.closeup.scale.is_some() { self.closeup.swipe = 0.0; return false }
+        let (speed, dt) = ui.input(|i| (i.pointer.velocity().x, i.stable_dt.min(0.1)));
+        let wide = area.width() + BETWEEN;
+        if resp.dragged_by(PointerButton::Primary) { self.closeup.swipe += resp.drag_delta().x }
+        let at = self.closeup.swipe;
+        if at == 0.0 { return false }
+        let way = if at < 0.0 { 1 } else { -1 };
+        let beside = self.files.cursor.checked_add_signed(way).and_then(|i| self.files.at(i)).cloned();
+        // With nothing more on that side it gives way a little.
+        let shift = vec2(if beside.is_some() { at.clamp(-wide, wide) } else { at * 0.2 }, 0.0);
+        let mut film = ui.new_child(egui::UiBuilder::new().max_rect(area));
+        film.shrink_clip_rect(area);
+        self.picture(&film, e, PREVIEW, area.translate(shift));
+        if let Some(b) = &beside { self.picture(&film, b, PREVIEW, area.translate(shift + vec2(way as f32 * wide, 0.0))) }
+        if resp.drag_stopped() && beside.is_some() && goes_on(at, speed, wide) {
+            acts.push(Act::Step(way));
+            // From the next frame on it is about that one, which is still on its way.
+            self.closeup.swipe = shift.x + way as f32 * wide;
+        } else if !resp.dragged() {
+            self.closeup.swipe *= LEFT.powf(dt);
+            if self.closeup.swipe.abs() < 0.5 { self.closeup.swipe = 0.0 }
+        }
+        ui.ctx().request_repaint();
+        true
+    }
+
+    pub fn reviewed(&mut self, ui: &mut Ui, e: &Entry, area: Rect, acts: &mut Vec<Act>) {
+        if self.closeup.path != e.path { self.closeup = Closeup { path: e.path.clone(), swipe: self.closeup.swipe, ..Closeup::default() } }
         self.closeup.says.clear();
-        if !self.can_zoom() { return self.picture(ui, e, PREVIEW, area) }
         // Without the keyboard's focus, which would keep the arrow keys from moving on.
         let resp = ui.interact(area, ui.scope_id().with("photo"), Sense::CLICK | Sense::DRAG);
+        if self.swiped(ui, &resp, e, area, acts) { return }
+        if !self.can_zoom() { return self.picture(ui, e, PREVIEW, area) }
         let (pinch, wheel) = if resp.hovered() { ui.input(|i| (i.zoom_delta(), i.smooth_scroll_delta())) } else { (1.0, Vec2::ZERO) };
         let asked = self.closeup.asked.take().or(resp.clicked().then_some(Zoom::Swap));
 
@@ -191,6 +237,13 @@ mod tests {
         assert_eq!((c.follow(AREA, own, 1.0, done(None, 1.0, vec2(1e6, 1e6))).min, c.middle), (pos2(0.0, 0.0), vec2(0.1, 0.15)));
         // Pinched to less than all of it, it is all of it again.
         assert_eq!((c.follow(AREA, own, 1.0, done(None, 0.01, Vec2::ZERO)).width(), c.scale), (800.0, None));
+    }
+
+    #[test]
+    fn a_swipe_goes_on_when_it_is_far_or_fast() {
+        for (at, speed, on) in [(-300.0, 0.0, true), (300.0, 0.0, true), (-100.0, 0.0, false), (-30.0, -900.0, true), (30.0, 900.0, true), (-300.0, 900.0, false), (300.0, -900.0, false)] {
+            assert_eq!(goes_on(at, speed, 1000.0), on, "{at} {speed}");
+        }
     }
 
     #[test]
