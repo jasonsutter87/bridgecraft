@@ -1482,6 +1482,48 @@ Windows programı
 ZIP archive
 ZIP arşivi
 
+Font
+Yazı tipi
+
+Font collection
+Yazı tipi koleksiyonu
+
+Web font
+Web yazı tipi
+
+LightCraft preset
+LightCraft hazır ayarı
+
+Lightroom preset
+Lightroom hazır ayarı
+
+Color lookup table
+Renk arama tablosu
+
+Photoshop brushes
+Photoshop fırçaları
+
+Photoshop patterns
+Photoshop desenleri
+
+Photoshop styles
+Photoshop stilleri
+
+Photoshop gradients
+Photoshop degradeleri
+
+Photoshop actions
+Photoshop eylemleri
+
+After Effects preset
+After Effects hazır ayarı
+
+Premiere Pro preset
+Premiere Pro hazır ayarı
+
+Motion graphics template
+Hareketli grafik şablonu
+
 Drive
 Sürücü
 

@@ -1482,6 +1482,48 @@ Chương trình Windows
 ZIP archive
 Tệp nén ZIP
 
+Font
+Phông chữ
+
+Font collection
+Bộ phông chữ
+
+Web font
+Phông chữ web
+
+LightCraft preset
+Thiết lập sẵn LightCraft
+
+Lightroom preset
+Thiết lập sẵn Lightroom
+
+Color lookup table
+Bảng tra cứu màu
+
+Photoshop brushes
+Cọ Photoshop
+
+Photoshop patterns
+Mẫu hoa văn Photoshop
+
+Photoshop styles
+Kiểu Photoshop
+
+Photoshop gradients
+Dải màu Photoshop
+
+Photoshop actions
+Tác vụ Photoshop
+
+After Effects preset
+Thiết lập sẵn After Effects
+
+Premiere Pro preset
+Thiết lập sẵn Premiere Pro
+
+Motion graphics template
+Mẫu đồ họa chuyển động
+
 Drive
 Ổ đĩa
 

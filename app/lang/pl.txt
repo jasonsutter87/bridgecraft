@@ -1482,6 +1482,48 @@ Program dla Windows
 ZIP archive
 Archiwum ZIP
 
+Font
+Czcionka
+
+Font collection
+Zbiór czcionek
+
+Web font
+Czcionka internetowa
+
+LightCraft preset
+Ustawienie wstępne LightCraft
+
+Lightroom preset
+Ustawienie wstępne Lightroom
+
+Color lookup table
+Tabela wyszukiwania kolorów
+
+Photoshop brushes
+Pędzle Photoshop
+
+Photoshop patterns
+Wzorki Photoshop
+
+Photoshop styles
+Style Photoshop
+
+Photoshop gradients
+Gradienty Photoshop
+
+Photoshop actions
+Operacje Photoshop
+
+After Effects preset
+Ustawienie wstępne After Effects
+
+Premiere Pro preset
+Ustawienie wstępne Premiere Pro
+
+Motion graphics template
+Szablon ruchomej grafiki
+
 Drive
 Dysk
 

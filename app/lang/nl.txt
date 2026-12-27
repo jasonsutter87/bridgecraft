@@ -1482,6 +1482,48 @@ Windows-programma
 ZIP archive
 ZIP-archief
 
+Font
+Lettertype
+
+Font collection
+Lettertypeverzameling
+
+Web font
+Webfont
+
+LightCraft preset
+LightCraft-voorinstelling
+
+Lightroom preset
+Lightroom-voorinstelling
+
+Color lookup table
+Kleurenopzoektabel
+
+Photoshop brushes
+Photoshop-penselen
+
+Photoshop patterns
+Photoshop-patronen
+
+Photoshop styles
+Photoshop-stijlen
+
+Photoshop gradients
+Photoshop-verlopen
+
+Photoshop actions
+Photoshop-handelingen
+
+After Effects preset
+After Effects-voorinstelling
+
+Premiere Pro preset
+Premiere Pro-voorinstelling
+
+Motion graphics template
+Sjabloon voor bewegende beelden
+
 Drive
 Station
 

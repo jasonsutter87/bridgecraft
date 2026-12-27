@@ -1482,6 +1482,48 @@ Programme Windows
 ZIP archive
 Archive ZIP
 
+Font
+Police
+
+Font collection
+Collection de polices
+
+Web font
+Police web
+
+LightCraft preset
+Paramètre prédéfini LightCraft
+
+Lightroom preset
+Paramètre prédéfini Lightroom
+
+Color lookup table
+Table de correspondance des couleurs
+
+Photoshop brushes
+Formes Photoshop
+
+Photoshop patterns
+Motifs Photoshop
+
+Photoshop styles
+Styles Photoshop
+
+Photoshop gradients
+Dégradés Photoshop
+
+Photoshop actions
+Scripts Photoshop
+
+After Effects preset
+Paramètre prédéfini After Effects
+
+Premiere Pro preset
+Paramètre prédéfini Premiere Pro
+
+Motion graphics template
+Modèle d'animations graphiques
+
 Drive
 Disque
 

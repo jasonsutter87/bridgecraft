@@ -1482,6 +1482,48 @@ Windows 프로그램
 ZIP archive
 ZIP 압축 파일
 
+Font
+글꼴
+
+Font collection
+글꼴 모음
+
+Web font
+웹 글꼴
+
+LightCraft preset
+LightCraft 사전 설정
+
+Lightroom preset
+Lightroom 사전 설정
+
+Color lookup table
+색상 조회 테이블
+
+Photoshop brushes
+Photoshop 브러시
+
+Photoshop patterns
+Photoshop 패턴
+
+Photoshop styles
+Photoshop 스타일
+
+Photoshop gradients
+Photoshop 그레이디언트
+
+Photoshop actions
+Photoshop 액션
+
+After Effects preset
+After Effects 사전 설정
+
+Premiere Pro preset
+Premiere Pro 사전 설정
+
+Motion graphics template
+모션 그래픽 템플릿
+
 Drive
 드라이브
 

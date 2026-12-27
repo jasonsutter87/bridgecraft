@@ -1482,6 +1482,48 @@ Windows プログラム
 ZIP archive
 ZIP アーカイブ
 
+Font
+フォント
+
+Font collection
+フォントコレクション
+
+Web font
+Web フォント
+
+LightCraft preset
+LightCraft プリセット
+
+Lightroom preset
+Lightroom プリセット
+
+Color lookup table
+カラールックアップテーブル
+
+Photoshop brushes
+Photoshop ブラシ
+
+Photoshop patterns
+Photoshop パターン
+
+Photoshop styles
+Photoshop スタイル
+
+Photoshop gradients
+Photoshop グラデーション
+
+Photoshop actions
+Photoshop アクション
+
+After Effects preset
+After Effects プリセット
+
+Premiere Pro preset
+Premiere Pro プリセット
+
+Motion graphics template
+モーショングラフィックステンプレート
+
 Drive
 ドライブ
 

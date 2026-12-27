@@ -1482,6 +1482,48 @@ Windows program
 ZIP archive
 ไฟล์บีบอัด ZIP
 
+Font
+ฟอนต์
+
+Font collection
+ชุดฟอนต์
+
+Web font
+เว็บฟอนต์
+
+LightCraft preset
+ค่าที่ตั้งล่วงหน้าของ LightCraft
+
+Lightroom preset
+ค่าที่ตั้งล่วงหน้าของ Lightroom
+
+Color lookup table
+ตารางค้นหาสี
+
+Photoshop brushes
+แปรง Photoshop
+
+Photoshop patterns
+ลวดลาย Photoshop
+
+Photoshop styles
+สไตล์ Photoshop
+
+Photoshop gradients
+การไล่สี Photoshop
+
+Photoshop actions
+แอ็กชัน Photoshop
+
+After Effects preset
+ค่าที่ตั้งล่วงหน้าของ After Effects
+
+Premiere Pro preset
+ค่าที่ตั้งล่วงหน้าของ Premiere Pro
+
+Motion graphics template
+เทมเพลตโมชันกราฟิก
+
 Drive
 ไดรฟ์
 

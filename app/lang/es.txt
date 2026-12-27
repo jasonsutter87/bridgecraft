@@ -1482,6 +1482,48 @@ Programa de Windows
 ZIP archive
 Archivo ZIP
 
+Font
+Fuente
+
+Font collection
+Colección de fuentes
+
+Web font
+Fuente web
+
+LightCraft preset
+Ajuste preestablecido de LightCraft
+
+Lightroom preset
+Ajuste preestablecido de Lightroom
+
+Color lookup table
+Tabla de consulta de color
+
+Photoshop brushes
+Pinceles de Photoshop
+
+Photoshop patterns
+Motivos de Photoshop
+
+Photoshop styles
+Estilos de Photoshop
+
+Photoshop gradients
+Degradados de Photoshop
+
+Photoshop actions
+Acciones de Photoshop
+
+After Effects preset
+Ajuste preestablecido de After Effects
+
+Premiere Pro preset
+Ajuste preestablecido de Premiere Pro
+
+Motion graphics template
+Plantilla de gráficos animados
+
 Drive
 Unidad
 

@@ -1482,6 +1482,48 @@ Windows-Programm
 ZIP archive
 ZIP-Archiv
 
+Font
+Schrift
+
+Font collection
+Schriftsammlung
+
+Web font
+Webschrift
+
+LightCraft preset
+LightCraft-Vorgabe
+
+Lightroom preset
+Lightroom-Vorgabe
+
+Color lookup table
+Farb-Lookup-Tabelle
+
+Photoshop brushes
+Photoshop-Pinsel
+
+Photoshop patterns
+Photoshop-Muster
+
+Photoshop styles
+Photoshop-Stile
+
+Photoshop gradients
+Photoshop-Verläufe
+
+Photoshop actions
+Photoshop-Aktionen
+
+After Effects preset
+After Effects-Vorgabe
+
+Premiere Pro preset
+Premiere Pro-Vorgabe
+
+Motion graphics template
+Animationsvorlage
+
 Drive
 Laufwerk
 

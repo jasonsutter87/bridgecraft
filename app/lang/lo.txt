@@ -1482,6 +1482,48 @@ Windows program
 ZIP archive
 ໄຟລ໌ບີບອັດ ZIP
 
+Font
+ຟອນ
+
+Font collection
+ຊຸດຟອນ
+
+Web font
+ຟອນເວັບ
+
+LightCraft preset
+ຄ່າຕັ້ງລ່ວງໜ້າຂອງ LightCraft
+
+Lightroom preset
+ຄ່າຕັ້ງລ່ວງໜ້າຂອງ Lightroom
+
+Color lookup table
+ຕາຕະລາງຄົ້ນຫາສີ
+
+Photoshop brushes
+ແປງ Photoshop
+
+Photoshop patterns
+ລວດລາຍ Photoshop
+
+Photoshop styles
+ສະໄຕລ໌ Photoshop
+
+Photoshop gradients
+ການໄລ່ສີ Photoshop
+
+Photoshop actions
+ຄຳສັ່ງ Photoshop
+
+After Effects preset
+ຄ່າຕັ້ງລ່ວງໜ້າຂອງ After Effects
+
+Premiere Pro preset
+ຄ່າຕັ້ງລ່ວງໜ້າຂອງ Premiere Pro
+
+Motion graphics template
+ແມ່ແບບກຣາຟິກເຄື່ອນໄຫວ
+
 Drive
 ໄດຣຟ໌
 

@@ -1482,6 +1482,48 @@ Program Windows
 ZIP archive
 Arsip ZIP
 
+Font
+Font
+
+Font collection
+Koleksi font
+
+Web font
+Font web
+
+LightCraft preset
+Preset LightCraft
+
+Lightroom preset
+Preset Lightroom
+
+Color lookup table
+Tabel pencarian warna
+
+Photoshop brushes
+Kuas Photoshop
+
+Photoshop patterns
+Pola Photoshop
+
+Photoshop styles
+Gaya Photoshop
+
+Photoshop gradients
+Gradien Photoshop
+
+Photoshop actions
+Tindakan Photoshop
+
+After Effects preset
+Preset After Effects
+
+Premiere Pro preset
+Preset Premiere Pro
+
+Motion graphics template
+Templat grafik gerak
+
 Drive
 Drive
 

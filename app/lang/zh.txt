@@ -1482,6 +1482,48 @@ Windows 程序
 ZIP archive
 ZIP 压缩文件
 
+Font
+字体
+
+Font collection
+字体集
+
+Web font
+网络字体
+
+LightCraft preset
+LightCraft 预设
+
+Lightroom preset
+Lightroom 预设
+
+Color lookup table
+颜色查找表
+
+Photoshop brushes
+Photoshop 画笔
+
+Photoshop patterns
+Photoshop 图案
+
+Photoshop styles
+Photoshop 样式
+
+Photoshop gradients
+Photoshop 渐变
+
+Photoshop actions
+Photoshop 动作
+
+After Effects preset
+After Effects 预设
+
+Premiere Pro preset
+Premiere Pro 预设
+
+Motion graphics template
+动态图形模板
+
 Drive
 驱动器
 
