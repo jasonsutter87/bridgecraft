@@ -39,7 +39,7 @@ What changes for people who use BridgeCraft, newest first.
 - Rename has buttons that add a number or the current name
 - Mac: "Open in" FilmCraft opens it with your files
 - Windows: the list of installed apps shows BridgeCraft's version
-- Linux: AppImage managers can find new versions, and fetch only what changed
+- Linux: AppImage managers can find new versions, and fetch only what changed. They trust GitHub, and don't check our own signature
 - Windows: an assistant's change to a photo could fail if BridgeCraft was saving the same photo at that moment
 
 ### Security review
@@ -59,6 +59,7 @@ In 0.1.0:
 - A folder that you or the system need could be moved to the Trash when it was selected among the files, after the usual question.
   Now it stays, as in the folder tree
 - Tiny RAW, BMP, GIF and PNG files could claim to be huge, as JPEGs could
+- An assistant could hold up the window for minutes by asking for a filter with an enormous text
 - Mac: if another user of the computer began an update and didn't finish it, BridgeCraft now says that
 
 In what is new here, before anyone had it:
@@ -80,10 +81,12 @@ In what is new here, before anyone had it:
 - Small pictures of a photo stayed on your computer after it went to the Trash
 - Small files could use a lot of memory in "Check before sharing" and when rotating
 - In a review room, a dishonest friend could fill your computer's memory with small pictures that weren't small
+  or with chat that never ends
 - "Find duplicates" could take files out of another app's library if you opened a folder inside it. And it took very long with
   thousands of copies in one folder, or many files that begin alike
 - If one drive can be reached in two ways, a photo could count as its own duplicate. Now it is never moved to the Trash for that
 - The filmstrip kept the last photo you zoomed into in memory
+- Dropping tens of thousands of photos onto the window could freeze it
 
 ## 0.1.0
 
