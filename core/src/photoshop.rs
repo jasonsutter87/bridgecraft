@@ -106,16 +106,39 @@ pub fn small(path: &Path) -> Option<Opened> {
 fn finished(r: &mut (impl Read + Seek), h: &Head, side: u32, profile: Option<Vec<u8>>) -> Option<Opened> {
     let used = match h.mode { GRAY | DUOTONE | INDEXED => 1, RGB => 3, CMYK => 4, _ => return None };
     if h.channels < used || !matches!(h.depth, 8 | 16) { return None }
+    let step = every(h.w, h.h, side);
+    let (w, tall) = (h.w.div_ceil(step), h.h.div_ceil(step));
+    let found = rows(r, h, used, step)?;
+    let px = colours_of(r, found, [w, tall], used, step as usize * usize::from(h.depth / 8))?;
+    let (px, space) = in_rgb(px, h, profile)?;
+    Some(Opened { img: DynamicImage::from(RgbImage::from_raw(w, tall, px)?), space })
+}
+
+/// Only every so many rows and columns are read: this many.
+fn every(w: u32, h: u32, side: u32) -> u32 {
     // Twice as many as are needed, so that shrinking them evens out what was left out.
-    let longest = h.w.max(h.h);
-    let mut step = (longest / side.saturating_mul(2).max(1)).max(1);
-    while h.w as u64 * h.h as u64 / (step as u64 * step as u64) > MOST_READ { step += 1 }
-    let (w, rows) = (h.w.div_ceil(step), h.h.div_ceil(step));
-    let deep = usize::from(h.depth / 8);
-    let line = h.w as usize * deep;
+    let mut step = (w.max(h) / side.saturating_mul(2).max(1)).max(1);
+    while w as u64 * h as u64 / (step as u64 * step as u64) > MOST_READ { step += 1 }
+    step
+}
+
+/// The rows of the picture at the end that are needed.
+struct Rows {
+    squeezed: bool,
+    /// Where the numbers begin in the file.
+    start: u64,
+    /// How long a row is once it is unpacked.
+    line: usize,
+    /// Where each begins, counted from `start`, and how long it is there. The rows of one colour come after another's.
+    places: Vec<(u64, u32)>,
+}
+
+/// Finds every `step`th row of the first `used` colours. Nothing if a row can't be what it says.
+fn rows(r: &mut (impl Read + Seek), h: &Head, used: usize, step: u32) -> Option<Rows> {
+    let line = h.w as usize * usize::from(h.depth / 8);
     let squeezed = match short(r)? { 0 => false, 1 => true, _ => return None };
     let start;
-    // Where each row begins, if they aren't all of one length. The rows of one colour come after another's.
+    // They aren't all of one length if they are squeezed.
     let mut places = vec![];
     if squeezed {
         let all = h.channels as u64 * h.h as u64;
@@ -134,18 +157,29 @@ fn finished(r: &mut (impl Read + Seek), h: &Head, side: u32, profile: Option<Vec
     // Even the worst way to squeeze a row makes it only a little longer, and the best makes two bytes of
     // 128. A file that says otherwise is damaged, or small and out to take a lot of memory.
     if places.iter().any(|&(_, len)| len as usize > line * 2 + 64 || squeezed && (len as usize) < line.div_ceil(128) * 2) { return None }
+    Some(Rows { squeezed, start, line, places })
+}
+
+/// Reads the rows, and of each every `skip`th byte.
+fn colours_of(r: &mut (impl Read + Seek), found: Rows, [w, tall]: [u32; 2], used: usize, skip: usize) -> Option<Vec<u8>> {
+    let Rows { squeezed, start, line, places } = found;
     // The colours of a pixel side by side, as they are needed next, so that there is only one copy.
-    let mut px = vec![0u8; (w as usize * rows as usize).checked_mul(used)?];
+    let mut px = vec![0u8; (w as usize * tall as usize).checked_mul(used)?];
     for (n, (at, len)) in places.into_iter().enumerate() {
-        let (colour, row) = (n / rows as usize, n % rows as usize);
+        let (colour, row) = (n / tall as usize, n % tall as usize);
         let out = px[row * w as usize * used..][..w as usize * used].iter_mut().skip(colour).step_by(used);
         let now = r.stream_position().ok()?;
         r.seek_relative((start + at).checked_signed_diff(now)?).ok()?;
         let b = block(r, len)?;
         let b = if squeezed { unpacked(&b, line) } else { b };
         // Of two bytes the first says nearly all.
-        for (o, v) in out.zip(b.iter().step_by(deep * step as usize)) { *o = *v }
+        for (o, v) in out.zip(b.iter().step_by(skip)) { *o = *v }
     }
+    Some(px)
+}
+
+/// Turns the file's colours into red, green and blue, and says what space those are in.
+fn in_rgb(mut px: Vec<u8>, h: &Head, profile: Option<Vec<u8>>) -> Option<(Vec<u8>, Space)> {
     let mut space = profile.clone().map_or(Space::Srgb, Space::Icc);
     let px: Vec<u8> = match h.mode {
         RGB => px,
@@ -158,7 +192,7 @@ fn finished(r: &mut (impl Read + Seek), h: &Head, side: u32, profile: Option<Vec
         }
         _ => px.iter().flat_map(|&v| [v; 3]).collect(),
     };
-    Some(Opened { img: DynamicImage::from(RgbImage::from_raw(w, rows, px)?), space })
+    Some((px, space))
 }
 
 /// PackBits: a count, and then that many bytes or one that is repeated. Never more than `len`.
@@ -281,6 +315,17 @@ mod tests {
         std::fs::write(&p, b).unwrap();
         let o = small(&p).unwrap();
         assert!(o.img.width() == 160 && at(&o, 9, 9)[2] > 180);
+    }
+
+    #[test]
+    fn a_huge_one_is_never_read_whole() {
+        assert_eq!((every(60, 40, 1000), every(3000, 2100, 100), every(3000, 2100, 0)), (1, 15, 3000));
+        // Even at its own size.
+        let step = every(LONGEST, LONGEST, u32::MAX);
+        assert!((LONGEST as u64).pow(2) / (step as u64).pow(2) <= MOST_READ && step == 30, "{step}");
+        // A palette that is not a whole one.
+        let head = Head { large: false, channels: 1, w: 1, h: 1, depth: 8, mode: INDEXED, palette: vec![0; 30] };
+        assert!(in_rgb(vec![0], &head, None).is_none());
     }
 
     /// A few bytes for a row of thousands would be a small file that takes a lot of memory.
