@@ -2646,3 +2646,9 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 โฟลเดอร์นี้เป็นของแอป การนำไฟล์ออกจะทำให้เสียหาย
+
+All RAW photos
+ภาพ RAW ทั้งหมด
+
+Camera's preview
+ตัวอย่างจากกล้อง

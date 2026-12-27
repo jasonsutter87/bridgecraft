@@ -4,7 +4,7 @@ use crate::lang::{t, tn};
 use crate::tr;
 use bridgecraft_core::discard;
 use bridgecraft_core::drives::COMPUTER;
-use bridgecraft_core::filter::Facet;
+use bridgecraft_core::filter::{Facet, ALL_RAW};
 use bridgecraft_core::library::Place;
 use crate::filters::MOST_ROWS;
 use eframe::egui::{self, KeyboardShortcut};
@@ -25,6 +25,7 @@ pub fn label_name(name: &str) -> &str { match name { "Red" => t("Red"), "Yellow"
 /// The kind of a file or drive.
 pub fn type_words(name: &str) -> String {
     let fixed = match name {
+        ALL_RAW => t("All RAW photos"),
         "Application" => t("Application"), "Folder" => t("Folder"), "File" => t("File"), "JPEG image" => t("JPEG image"), "TIFF image" => t("TIFF image"), "Icon" => t("Icon"),
         "Photoshop document" => t("Photoshop document"), "Illustrator document" => t("Illustrator document"), "InDesign document" => t("InDesign document"),
         "After Effects project" => t("After Effects project"), "Premiere Pro project" => t("Premiere Pro project"), "PhotoCraft document" => t("PhotoCraft document"),

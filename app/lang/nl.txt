@@ -2646,3 +2646,9 @@ onbekend token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Deze map hoort bij een app. Bestanden eruit halen zou die beschadigen
+
+All RAW photos
+Alle RAW-foto's
+
+Camera's preview
+Voorbeeld van de camera

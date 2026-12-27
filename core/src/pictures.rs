@@ -80,7 +80,9 @@ const MOST_FROM_SYSTEM: u32 = 8192;
 /// For what our own decoders can't read. This can take many seconds.
 pub fn decode_by_system(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
     if files::is_online_only(path) { return None }
-    let o = converter(path, side).or_else(|| session.thumbnail(path, side.min(MOST_FROM_SYSTEM)).map(|i| Opened { img: i.into(), space: Space::Srgb })).or_else(|| photoshop::small(path))?;
+    let o = converter(path, side).or_else(|| session.thumbnail(path, side.min(MOST_FROM_SYSTEM)).map(|i| Opened { img: i.into(), space: Space::Srgb })).or_else(|| photoshop::small(path))
+        // Smaller than asked for, but better than none.
+        .or_else(|| crate::embedded::largest(path).filter(|_| Kind::of(path) == Kind::Raw))?;
     Some(finished(turned(o, path), side))
 }
 

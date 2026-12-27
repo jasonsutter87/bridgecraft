@@ -2646,3 +2646,9 @@ nieznany token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Ten folder należy do aplikacji. Wyjęcie z niego plików uszkodziłoby go
+
+All RAW photos
+Wszystkie zdjęcia RAW
+
+Camera's preview
+Podgląd z aparatu

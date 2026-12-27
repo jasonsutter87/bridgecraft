@@ -9,7 +9,7 @@ publish = false
 [dependencies]
 crc32fast = "1"
 flate2 = "1"
-image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff", "tga", "ico"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff", "tga", "ico", "pnm"] }
 imagesize = "0.15"
 jiff = "1"
 kamadak-exif = "0.6"

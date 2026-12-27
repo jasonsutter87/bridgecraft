@@ -6,6 +6,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
+/// Among the types, all RAW photos together, whichever camera they are from.
+pub const ALL_RAW: &str = "RAW photos";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Facet { Label, Rating, Type, Keyword, Copyright, Created, Modified, Orientation, Aspect, Mode }
@@ -24,6 +27,7 @@ impl Facet {
         match self {
             Facet::Label => vec![t.label.clone()],
             Facet::Rating => vec![t.rating.to_string()],
+            Facet::Type if e.kind == Kind::Raw => vec![e.type_name.clone(), ALL_RAW.into()],
             Facet::Type => vec![e.type_name.clone()],
             Facet::Keyword => counted(t).to_vec(),
             Facet::Copyright => named(&x.credits, "Copyright").map(str::to_owned).into_iter().collect(),
