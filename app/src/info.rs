@@ -5,7 +5,7 @@ use crate::commands::Command;
 use crate::filters::MOST_ROWS;
 use crate::lang::{t, tn};
 use crate::tr;
-use crate::text::{fact_name, keyword_line, label_name, mode_name, short, type_words};
+use crate::text::{fact_name, keyword_line, label_name, mode_name, moment_words, short, type_words};
 use crate::theme::{color, LABELS};
 use crate::thumbs::PREVIEW;
 use crate::views::rating_buttons;
@@ -159,8 +159,8 @@ fn groups(ui: &mut Ui, e: &Entry, f: &Facts, keywords: &[String]) {
         (t("Name"), Some(e.name.clone())),
         (t("Type"), Some(type_words(&e.type_name))),
         (t("Date taken"), f.taken.clone()),
-        (t("File created"), e.created.and_then(moment)),
-        (t("File modified"), e.modified.and_then(moment)),
+        (t("File created"), e.created.and_then(moment).map(moment_words)),
+        (t("File modified"), e.modified.and_then(moment).map(moment_words)),
         (t("File size"), (e.kind != Kind::Folder).then(|| size_text(e.size))),
         (t("Dimensions"), f.size.map(|[w, h]| tr!("{w} × {h} pixels", w, h))),
         (t("In inches"), printed.map(|[w, h]| tr!("{w} × {h} in", w = format!("{w:.1}"), h = format!("{h:.1}")))),

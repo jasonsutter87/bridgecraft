@@ -91,3 +91,6 @@ pub fn facet_text(f: Facet, value: &str) -> String {
 }
 
 pub use bridgecraft_core::fsutil::{name_of as file_name, shown as short};
+
+/// The core's date and time, with its one word in the language. The rest stays as it is for now.
+pub fn moment_words(said: String) -> String { match said.strip_prefix("Today, ") { Some(time) => tr!("Today, {time}", time), None => said } }

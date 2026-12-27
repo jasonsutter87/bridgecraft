@@ -5,7 +5,7 @@ use crate::app::{Bridge, Dialog};
 use crate::lang::{fill, t, tn};
 use crate::tr;
 use crate::opening::away;
-use crate::text::{facet_text, file_name, label_name, trash_name};
+use crate::text::{facet_text, file_name, label_name, moment_words, trash_name};
 use crate::theme::{color, label_color};
 use crate::thumbs::THUMB;
 use crate::widgets::{middle, outlined};
@@ -232,7 +232,7 @@ impl Bridge {
             None => t("Tags can't be read").into(),
             Some(tags) => [(tags.rating != 0).then(|| facet_text(Facet::Rating, &tags.rating.to_string())), (!tags.label.is_empty()).then(|| label_name(&tags.label).to_owned()), (!tags.keywords.is_empty()).then(|| tn("{n} keyword", "{n} keywords", tags.keywords.len()))].into_iter().flatten().collect::<Vec<_>>().join(", "),
         };
-        let lines = [(c.entry.name.clone(), 13.0, color::TEXT), (place, 12.0, color::MUTED), (c.entry.modified.and_then(moment).unwrap_or_default(), 12.0, color::MUTED), (tags, 12.0, color::GOLD)];
+        let lines = [(c.entry.name.clone(), 13.0, color::TEXT), (place, 12.0, color::MUTED), (c.entry.modified.and_then(moment).map(moment_words).unwrap_or_default(), 12.0, color::MUTED), (tags, 12.0, color::GOLD)];
         let mut y = area.max.y + 5.0;
         for (text, size, tint) in lines {
             let text = middle(ui, &text, size, inner.width());
