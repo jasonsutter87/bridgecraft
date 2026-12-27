@@ -245,7 +245,7 @@ fn the_window_lists_every_change_before_the_old_names_come_back() {
         for change in ["a.png  to  b.png", "b.png  to  a.png", "a.png.xmp  to  b.png.xmp", "b.png.xmp  to  a.png.xmp"] { assert!(texts.iter().any(|t| t == change), "{change}: {texts:?}") }
         s.click_text(&mut b, if keeps { "Keep these names" } else { "Put back" });
         assert_eq!(b.message, if keeps { "The names stay as they are" } else { "The old names are back" });
-        assert!(b.cut_off.is_none());
+        assert!(b.taking_back.cut_off.is_none());
         b.act(Act::Pick(2));
         b.act(Act::Rename);
         assert_eq!(b.message, "Renamed 1 file");
@@ -271,7 +271,7 @@ fn the_window_names_the_photos_that_are_not_beside_their_tags() {
     let says = |t: &str| texts.iter().any(|x| x.contains(t));
     assert!(says("Not beside their tags: a.dng") && says("No name can be put back") && !says("Tags stay with their files"), "{texts:?}");
     s.click_text(&mut b, "Keep these names");
-    assert!(b.cut_off.is_none() && d.join("a.dng").exists() && d.join("b.xmp").exists());
+    assert!(b.taking_back.cut_off.is_none() && d.join("a.dng").exists() && d.join("b.xmp").exists());
 }
 
 /// Putting names back can take long on a slow disk.
@@ -281,14 +281,14 @@ fn files_wait_while_the_names_are_put_back() {
     picture(&d.join("a.png"));
     let mut b = open(&egui::Context::default(), &d, &home);
     let (done, answer) = std::sync::mpsc::channel();
-    b.putting_back = Some(answer);
+    b.taking_back.putting_back = Some(answer);
     b.act(Act::SelectAll);
     for a in [Act::Rename, Act::Tag(Edit::Rating(5))] {
         b.act(a);
         assert!(b.message.contains("still being put back"), "{}", b.message);
     }
     done.send(Ok("Back".into())).unwrap();
-    until(&mut b, "the names are back", |b| b.putting_back.is_none());
+    until(&mut b, "the names are back", |b| b.taking_back.putting_back.is_none());
     assert!(b.message == "Back" && d.join("a.png").exists());
 }
 
@@ -448,4 +448,22 @@ fn the_menu_of_a_collection_belongs_to_its_name() {
     b.library.collections.remove("aaa");
     s.click_text(&mut b, "Delete it, and leave the files");
     assert_eq!(b.library.collections.keys().collect::<Vec<_>>(), ["aaa", "ccc"], "as saved, without the one whose menu it was");
+}
+
+#[test]
+fn a_font_shows_its_letters_and_a_preset_a_card() {
+    let (d, home) = (scratch(), scratch());
+    std::fs::write(d.join("ours.ttf"), include_bytes!("../../assets/FamiljenGrotesk.ttf")).unwrap();
+    std::fs::write(d.join("broken.otf"), "no font").unwrap();
+    std::fs::write(d.join("warm.lcpreset"), "{}").unwrap();
+    let ctx = egui::Context::default();
+    let mut b = open(&ctx, &d, &home);
+    settle(&mut b);
+    until(&mut b, "letters", |b| matches!(b.thumbs.get(&d.join("ours.ttf"), THUMB), Pic::Ready(_)));
+    until(&mut b, "no letters", |b| matches!(b.thumbs.get(&d.join("broken.otf"), THUMB), Pic::Failed));
+    let kinds: Vec<_> = b.files.shown.iter().map(|&i| b.files.entries[i].type_name.as_str()).collect();
+    assert_eq!(kinds, ["Font", "Font", "LightCraft preset"]);
+    // They aren't photos, so there is nothing to review or to zoom.
+    b.act(Act::Pick(1));
+    assert!(!b.can_review());
 }

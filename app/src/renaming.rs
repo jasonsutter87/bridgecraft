@@ -1,12 +1,16 @@
 //! Batch renaming and taking it back. The window shows what will happen before anything does.
 use crate::act::Act;
 use crate::app::{Bridge, Dialog};
-use crate::text::{count, file_name};
+use crate::cut_off::PuttingBack;
+use crate::lang::{t, tn};
+use crate::tr;
+use crate::text::file_name;
 use crate::theme::color;
 use crate::widgets::first_few;
-use bridgecraft_core::arranged;
-use bridgecraft_core::rename::{self, Step};
+use bridgecraft_core::arranged::{self, Left};
+use bridgecraft_core::rename::{self, CutOff, Step};
 use eframe::egui::{self, Ui};
+use std::collections::HashSet;
 use std::path::PathBuf;
 
 type Plan = Result<Vec<Step>, String>;
@@ -15,10 +19,35 @@ pub struct RenameBox { pub pattern: String, pub start: usize, preview: Option<Pr
 impl Default for RenameBox { fn default() -> Self { RenameBox { pattern: "{name}_{n:3}".into(), start: 1, preview: None } } }
 
 /// What the buttons put at the end of the new name.
-pub const PIECES: [(&str, &str); 2] = [("Add number", "{n:3}"), ("Add current name", "{name}")];
+pub fn pieces() -> [(&'static str, &'static str); 2] { [(t("Add number"), "{n:3}"), (t("Add current name"), "{name}")] }
 
 /// The plan on screen, and what it was made from.
 struct Preview { files: Vec<PathBuf>, pattern: String, start: usize, version: u64, plan: Plan }
+
+/// What can still be taken back: the last rename or move, or one that was cut off.
+#[derive(Default)]
+pub struct TakingBack {
+    /// Set together with `places`, by `remember` and `came_back`, since both are about the last move.
+    pub undo: Vec<Step>,
+    /// The places that moved files had in their folder's own order.
+    places: Vec<Left>,
+    /// A rename that stopped halfway in the folder last opened.
+    pub cut_off: Option<CutOff>,
+    pub putting_back: Option<PuttingBack>,
+}
+
+impl TakingBack {
+    pub fn remember(&mut self, undo: Vec<Step>, places: Vec<Left>) { (self.undo, self.places) = (undo, places) }
+    /// These files are where they were. If the move back stopped halfway, the rest can still come.
+    pub fn came_back(&mut self, moved: &[Step]) {
+        let came: HashSet<&PathBuf> = moved.iter().map(|s| &s.from).collect();
+        self.undo.retain(|s| !came.contains(&s.from));
+        // The order only decides how they are shown, so it can't make a move fail.
+        self.places = arranged::remember(std::mem::take(&mut self.places)).unwrap_or_default();
+    }
+    /// A move is one that changed folders.
+    fn was_a_move(&self) -> bool { self.undo.iter().any(|s| s.from.parent() != s.to.parent()) }
+}
 
 impl Bridge {
     /// Always a new one, since the folder may just have changed.
@@ -51,32 +80,33 @@ impl Bridge {
         if let Some(k) = &self.thumbs.kept { k.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>()) }
         let lost = arranged::follow(&steps).err();
         self.files.selected = steps.iter().map(|s| s.to.clone()).collect();
-        self.message = format!("{} {}", if undoing { "Restored" } else { "Renamed" }, count(steps.len(), "file"));
-        self.undo = if undoing { vec![] } else { rename::undo(&steps) };
+        self.message = if undoing { tn("Restored {n} file", "Restored {n} files", steps.len()) } else { tn("Renamed {n} file", "Renamed {n} files", steps.len()) };
+        // A rename has no places to give back: it stays in its folder, and the order follows it.
+        self.taking_back.remember(if undoing { vec![] } else { rename::undo(&steps) }, vec![]);
         self.change_library(move |l| l.follow(&steps));
         self.forms.dialog = Dialog::None;
         self.load();
-        if let Some(e) = lost { self.message += &format!(". Your own order couldn't be saved: {e}") }
+        if let Some(e) = lost { self.message += &format!(". {}", tr!("Your own order couldn't be saved: {why}", why = e)) }
     }
 
-    /// Takes back the last rename or move. A move is one that changed folders.
+    /// Takes back the last rename or move.
     pub fn undo_last(&mut self) {
-        if self.undo.iter().any(|s| s.from.parent() != s.to.parent()) { self.move_back() } else if !self.undo.is_empty() { self.run_rename(self.undo.clone(), true) }
+        if self.taking_back.was_a_move() { self.move_back() } else if !self.taking_back.undo.is_empty() { self.run_rename(self.taking_back.undo.clone(), true) }
     }
 
     pub fn rename_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        ui.horizontal(|ui| { ui.label("New name"); ui.text_edit_singleline(&mut self.forms.rename.pattern); });
-        ui.horizontal(|ui| { ui.label("Start at"); ui.add(egui::DragValue::new(&mut self.forms.rename.start).range(0..=999_999)); });
-        ui.horizontal(|ui| for (what, code) in PIECES { if ui.button(what).clicked() { self.forms.rename.pattern.push_str(code) } });
-        ui.weak("{name} is the current name, {n} counts up, {n:3} counts 001, 002…");
+        ui.horizontal(|ui| { ui.label(t("New name")); ui.text_edit_singleline(&mut self.forms.rename.pattern); });
+        ui.horizontal(|ui| { ui.label(t("Start at")); ui.add(egui::DragValue::new(&mut self.forms.rename.start).range(0..=999_999)); });
+        ui.horizontal(|ui| for (what, code) in pieces() { if ui.button(what).clicked() { self.forms.rename.pattern.push_str(code) } });
+        ui.weak(t("{name} is the current name, {n} counts up, {n:3} counts 001, 002…"));
         ui.separator();
         match self.shown_plan() {
             Err(e) => { ui.colored_label(color::REJECTED, e); }
-            Ok(s) if s.is_empty() => { ui.weak("Select some files first."); }
+            Ok(s) if s.is_empty() => { ui.weak(t("Select some files first.")); }
             Ok(s) => {
-                first_few(ui, s.iter().map(|x| format!("{}  to  {}", file_name(&x.from), file_name(&x.to)).into()));
+                first_few(ui, s.iter().map(|x| tr!("{from}  to  {to}", from = file_name(&x.from), to = file_name(&x.to)).into()));
                 ui.add_space(6.0);
-                if ui.button(format!("Rename {}", count(s.len(), "file"))).clicked() { acts.push(Act::Rename) }
+                if ui.button(tn("Rename {n} file", "Rename {n} files", s.len())).clicked() { acts.push(Act::Rename) }
             }
         }
     }

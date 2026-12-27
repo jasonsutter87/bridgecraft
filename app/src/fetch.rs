@@ -1,9 +1,12 @@
 //! Downloads files that are online only: those the person picked, after they saw
 //! how much that is. Nothing starts this by itself.
 use crate::app::{Bridge, Dialog};
-use crate::text::{count, file_name};
+use crate::lang::{fill, t, tn};
+use crate::tr;
+use crate::text::file_name;
 use bridgecraft_core::background;
-use bridgecraft_core::entry::{size_text, Kind};
+use crate::text::size_words;
+use bridgecraft_core::entry::Kind;
 use bridgecraft_core::files::{self, room};
 use bridgecraft_core::meta::sidecar;
 use eframe::egui;
@@ -50,7 +53,7 @@ impl Fetching {
 fn fetch(file: &Path, stop: &AtomicBool) -> Result<(), String> {
     // Other programs use the disk as well, so this is asked again for each file.
     let size = files::about(file).map_err(|e| e.to_string())?.0.len();
-    if file.parent().and_then(room).is_some_and(|r| r < size.saturating_add(KEEP_FREE)) { return Err("the disk is almost full".into()) }
+    if file.parent().and_then(room).is_some_and(|r| r < size.saturating_add(KEEP_FREE)) { return Err(t("the disk is almost full").into()) }
     files::fetch(file, stop).map(drop).map_err(|e| e.to_string())
 }
 
@@ -83,11 +86,11 @@ impl Bridge {
     }
 
     pub fn stop_download(&mut self) {
-        if let Some(f) = self.fetching.take() { self.message = format!("Stopped after {} of {}", f.done, count(f.all, "file")) }
+        if let Some(f) = self.fetching.take() { self.message = fill(&tn("Stopped after {done} of {n} file", "Stopped after {done} of {n} files", f.all), &[("done", &f.done.to_string())]) }
     }
 
     /// How far a download is, for the bar below the files.
-    pub fn download_text(&self) -> Option<String> { self.fetching.as_ref().map(|f| format!("Downloading {} of {}…", (f.done + 1).min(f.all), f.all)) }
+    pub fn download_text(&self) -> Option<String> { self.fetching.as_ref().map(|f| tr!("Downloading {done} of {all}…", done = (f.done + 1).min(f.all), all = f.all)) }
 
     /// Takes in what was downloaded. The pictures and tags follow when the watcher sees it.
     pub fn collect_downloads(&mut self) {
@@ -97,12 +100,12 @@ impl Bridge {
             if let Err(e) = one { f.problem = e }
         }
         if f.done < f.all { return }
-        self.message = if f.problem.is_empty() { format!("Downloaded {}", count(f.all, "file")) } else { format!("Couldn't download {}", f.problem) };
+        self.message = if f.problem.is_empty() { tn("Downloaded {n} file", "Downloaded {n} files", f.all) } else { tr!("Couldn't download {why}", why = f.problem) };
         self.fetching = None;
     }
 }
 
 pub fn plan_text(p: &Plan) -> String {
-    let free = p.free.map_or("There's no telling how much room the disk has.".to_owned(), |f| format!("The disk has {} free.", size_text(f)));
-    format!("{} to download. {free}", size_text(p.bytes))
+    let free = p.free.map_or_else(|| t("There's no telling how much room the disk has.").to_owned(), |f| tr!("The disk has {size} free.", size = size_words(f)));
+    format!("{} {free}", tr!("{size} to download.", size = size_words(p.bytes)))
 }

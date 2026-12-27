@@ -1,7 +1,7 @@
 //! Turns a file into pixels: our own decoders first, then the system's.
 use crate::colours::{self, Space};
 use crate::entry::{ext_of, Kind};
-use crate::{files, photoshop};
+use crate::{files, fonts, photoshop};
 use crate::icons::Session;
 use image::codecs::jpeg::JpegEncoder;
 use image::{metadata::Orientation, DynamicImage, ImageDecoder, ImageReader, RgbaImage};
@@ -16,7 +16,7 @@ use {
 
 pub fn can_show(kind: Kind) -> bool { matches!(kind, Kind::Image | Kind::Raw | Kind::Layered) }
 /// Windows also makes thumbnails of videos, and every system can have something that draws the first page of a PDF.
-pub fn has_thumbnail(path: &Path, kind: Kind) -> bool { can_show(kind) || (cfg!(windows) && kind == Kind::Video) || (cfg!(not(target_arch = "wasm32")) && is_pdf(path)) }
+pub fn has_thumbnail(path: &Path, kind: Kind) -> bool { can_show(kind) || (cfg!(windows) && kind == Kind::Video) || (cfg!(not(target_arch = "wasm32")) && (is_pdf(path) || fonts::can_draw(path))) }
 fn is_pdf(path: &Path) -> bool { ext_of(path) == "pdf" }
 
 /// The picture as it should be seen, no wider or higher than `side`.
@@ -52,6 +52,7 @@ pub enum Ours { Done(Option<RgbaImage>), AskSystem }
 
 /// The quick part: never waits for another program.
 pub fn decode_ourselves(path: &Path, side: u32) -> Ours {
+    if fonts::can_draw(path) { return Ours::Done(fonts::picture(path, side)) }
     // Posters can have more pixels than we would open. This reads only some of them.
     if matches!(ext_of(path).as_str(), "psd" | "psb") {
         if let Some(o) = photoshop::picture(path, side) { return Ours::Done(Some(finished(o, side))) }

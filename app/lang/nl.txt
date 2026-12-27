@@ -1,0 +1,2017 @@
+# BridgeCraft in Dutch. One English line, then ours. Corrections by native speakers are welcome.
+
+Website: trybridgecraft.com
+Website: trybridgecraft.com
+
+Source code on GitHub
+Broncode op GitHub
+
+MIT license
+MIT-licentie
+
+Changelog
+Wijzigingen
+
+Report a problem
+Een probleem melden
+
+Drawn by {card}
+Getekend door {card}
+
+Close
+Sluiten
+
+Version {version}
+Versie {version}
+
+Good file. Fetch.
+Brave bestand. Apport!
+
+A free, open source file browser for creative work.
+Een gratis, open-source bestandsbrowser voor creatief werk.
+
+Thank you
+Dank je wel
+
+To everyone who has written code for BridgeCraft:
+Aan iedereen die code voor BridgeCraft heeft geschreven:
+
+Familjen Grotesk font · SIL Open Font License 1.1
+Lettertype Familjen Grotesk · SIL Open Font License 1.1
+
+Couldn't save that: {why}
+Dat kon niet worden opgeslagen: {why}
+
+This computer has no font for {name}
+Deze computer heeft geen lettertype voor {name}
+
+Assistants can't use this window: {why}
+Assistenten kunnen dit venster niet gebruiken: {why}
+
+Couldn't change what assistants see: {why}
+Wat assistenten zien kon niet worden gewijzigd: {why}
+
+{size} of saved thumbnails cleared. Photos you look at are saved again
+{size} aan opgeslagen miniaturen gewist. Foto's die je bekijkt worden weer opgeslagen
+
+Pick an app. Then "Open in" can give it the files you select.
+Kies een app. Dan kan "Openen in" de geselecteerde bestanden eraan geven.
+
+Name, or where the program is
+Naam, of waar het programma staat
+
+Looking for apps…
+Apps zoeken…
+
+No app like that. You can also type where the program is.
+Zo'n app is er niet. Je kunt ook intypen waar het programma staat.
+
+BridgeCraft only starts it when you choose it, and an AI assistant can't add or start it.
+BridgeCraft start het alleen als je het kiest, en een AI-assistent kan het niet toevoegen of starten.
+
+Couldn't save favorites and collections yet: {why}
+Favorieten en verzamelingen konden nog niet worden opgeslagen: {why}
+
+Your order is only here until you leave this folder. It couldn't be saved: {why}
+Je volgorde geldt alleen tot je deze map verlaat. Ze kon niet worden opgeslagen: {why}
+
+Couldn't rotate {name}: {why}
+{name} kon niet worden gedraaid: {why}
+
+Couldn't tag {name}: {why}
+De tags van {name} konden niet worden opgeslagen: {why}
+
+This won't be remembered: {why}
+Dit wordt niet onthouden: {why}
+
+Newest first
+Nieuwste eerst
+
+Oldest first
+Oudste eerst
+
+Your own order
+Eigen volgorde
+
+Name
+Naam
+
+Date modified
+Wijzigingsdatum
+
+Size
+Grootte
+
+Type
+Type
+
+Thumbnails
+Miniaturen
+
+Details
+Details
+
+List
+Lijst
+
+Timeline
+Tijdlijn
+
+Map
+Kaart
+
+File
+Bestand
+
+Edit
+Bewerken
+
+View
+Weergave
+
+Label
+Label
+
+Tools
+Gereedschap
+
+Window
+Venster
+
+Help
+Help
+
+Open in
+Openen in
+
+Quit
+Stoppen
+
+Grid lines
+Rasterlijnen
+
+Sharp thumbnails
+Scherpe miniaturen
+
+Show hidden files
+Verborgen bestanden tonen
+
+Show files of subfolders
+Bestanden in submappen tonen
+
+Sort by
+Sorteren op
+
+Street map from the internet
+Plattegrond van internet
+
+Descending
+Aflopend
+
+Reject
+Afwijzen
+
+No label
+Geen label
+
+Batch rename…
+Batchgewijs hernoemen…
+
+Add to collection
+Toevoegen aan verzameling
+
+Keep filters when changing folder
+Filters behouden bij het wisselen van map
+
+Left panels
+Linkerpanelen
+
+Right panels
+Rechterpanelen
+
+Language
+Taal
+
+An AI assistant that you set up with bridgecraft-mcp can then see what this window shows and change what it shows
+Een AI-assistent die je instelt met bridgecraft-mcp kan dan zien wat dit venster toont en wijzigen wat het toont
+
+Let assistants use this window
+Assistenten dit venster laten gebruiken
+
+Minimize
+Minimaliseren
+
+Same as the computer
+Zoals de computer
+
+BridgeCraft then opens at once. Its icon beside the clock opens the window again, and has Quit
+BridgeCraft opent dan meteen. Het pictogram naast de klok opent het venster weer en heeft Stoppen
+
+Stay in the tray when closed
+In het systeemvak blijven na sluiten
+
+Start with Windows, in the tray
+Starten met Windows, in het systeemvak
+
+Photo locations for assistants
+Fotolocaties voor assistenten
+
+Private
+Privé
+
+Full
+Volledig
+
+Clear filters
+Filters wissen
+
+Default app
+Standaard-app
+
+Take {name} out of this menu
+{name} uit dit menu halen
+
+{path} isn't there now
+{path} is er nu niet
+
+No Craft or Adobe apps found
+Geen Craft- of Adobe-apps gevonden
+
+Opens every selected file
+Opent elk geselecteerd bestand
+
+Add an app…
+Een app toevoegen…
+
+Create one in the Collections tab
+Maak er een in het tabblad Verzamelingen
+
+Quick thumbnails, for less memory
+Snelle miniaturen, voor minder geheugen
+
+Recent folders
+Recente mappen
+
+Click to reverse
+Klik om om te draaien
+
+Sort by date taken
+Sorteren op opnamedatum
+
+Descending. Click to reverse
+Aflopend. Klik om om te draaien
+
+Ascending. Click to reverse
+Oplopend. Klik om om te draaien
+
+Filter by rating or label
+Filteren op beoordeling of label
+
+Find in this view
+Zoeken in deze weergave
+
+With subfolders
+Met submappen
+
+Files of all folders inside this one are shown. Click to show only its own
+De bestanden van alle mappen hierin worden getoond. Klik om alleen de eigen te tonen
+
+Thumbnails only
+Alleen miniaturen
+
+Hide names and ratings
+Namen en beoordelingen verbergen
+
+Stop downloading
+Downloaden stoppen
+
+Stop reading folders
+Stoppen met mappen lezen
+
+Stop moving files
+Stoppen met bestanden verplaatsen
+
+Larger
+Groter
+
+Thumbnail size: {size}
+Miniatuurgrootte: {size}
+
+Smaller
+Kleiner
+
+Assistants allowed.
+Assistenten toegestaan.
+
+Reading folders: {n} files so far.
+Mappen lezen: tot nu toe {n} bestand. | Mappen lezen: tot nu toe {n} bestanden.
+
+{n} items
+{n} item | {n} items
+
+{n} not on the timeline
+{n} niet op de tijdlijn | {n} niet op de tijdlijn
+
+{n} hidden by filters
+{n} verborgen door filters | {n} verborgen door filters
+
+{n} selected
+{n} geselecteerd | {n} geselecteerd
+
+Saving {n} tags…
+{n} tag opslaan… | {n} tags opslaan…
+
+Full: assistants you connect can see exactly where your photos were taken, and may send that to the company that runs them.
+Volledig: assistenten die je koppelt kunnen precies zien waar je foto's zijn genomen, en sturen dat misschien door naar het bedrijf dat ze draait.
+
+{percent} of a smaller copy. The full picture can't be read
+{percent} van een kleinere kopie. De hele foto kan niet worden gelezen
+
+{percent} Reading the full picture…
+{percent} De hele foto wordt gelezen…
+
+Open
+Openen
+
+Review full size
+Op volledige grootte bekijken
+
+Rename…
+Hernoemen…
+
+Move to {trash}…
+Naar de {trash} verplaatsen…
+
+New folder…
+Nieuwe map…
+
+Undo rename or move
+Hernoemen of verplaatsen ongedaan maken
+
+Move or copy to folder…
+Naar map verplaatsen of kopiëren…
+
+Select all
+Alles selecteren
+
+Select none
+Niets selecteren
+
+Up one folder
+Een map omhoog
+
+Back
+Terug
+
+Forward
+Vooruit
+
+Refresh
+Vernieuwen
+
+Remove from collection
+Uit verzameling halen
+
+Find duplicates…
+Dubbele bestanden zoeken…
+
+Check before sharing…
+Controleren voor het delen…
+
+Review with a friend…
+Met een vriend(in) bekijken…
+
+Move one place earlier
+Een plek eerder
+
+Move one place later
+Een plek later
+
+Add to or take out of "Open in"
+Toevoegen aan of halen uit "Openen in"
+
+Clear saved thumbnails
+Opgeslagen miniaturen wissen
+
+Rotate left
+Naar links draaien
+
+Rotate right
+Naar rechts draaien
+
+In review: show at 100%, or all of it
+In controle: op 100% tonen, of helemaal
+
+In review: zoom in
+In controle: inzoomen
+
+In review: zoom out
+In controle: uitzoomen
+
+Zoom in on the map
+Inzoomen op de kaart
+
+Zoom out of the map
+Uitzoomen van de kaart
+
+Fit all photos on the map
+Alle foto's op de kaart passen
+
+Keyboard shortcuts
+Sneltoetsen
+
+Download…
+Downloaden…
+
+Check for updates
+Op updates controleren
+
+About BridgeCraft
+Over BridgeCraft
+
+Put the old names back
+De oude namen terugzetten
+
+Show hidden files again
+Verborgen bestanden weer tonen
+
+{name}  (a copy of tags, goes away)
+{name}  (een kopie van tags, verdwijnt)
+
+{name}  (hidden now)
+{name}  (nu verborgen)
+
+{from}  to  {to}
+{from}  naar  {to}
+
+A rename in this folder was cut off before it was done.
+Een hernoeming in deze map is afgebroken voordat ze klaar was.
+
+Some files here are hidden, since a rename was cut off.
+Sommige bestanden hier zijn verborgen, omdat een hernoeming is afgebroken.
+
+No name can be put back.
+Er kan geen naam worden teruggezet.
+
+This changes {n} files, tag files included:
+Dit wijzigt {n} bestand, tagbestanden inbegrepen: | Dit wijzigt {n} bestanden, tagbestanden inbegrepen:
+
+{n} files keep the name now in place, because of a change since, or because BridgeCraft can't tell which is which.
+{n} bestand houdt de naam die nu geldt, door een wijziging sindsdien, of omdat BridgeCraft niet kan zien welke welke is. | {n} bestanden houden de naam die nu geldt, door een wijziging sindsdien, of omdat BridgeCraft niet kan zien welke welke is.
+
+Not beside their tags: {names}. The tag files stay under another name, unless they were deleted.
+Niet meer naast hun tags: {names}. De tagbestanden houden een andere naam, tenzij ze zijn verwijderd.
+
+Not beside their tags: {names} and {n} more. The tag files stay under another name, unless they were deleted.
+Niet meer naast hun tags: {names} en {n} meer. De tagbestanden houden een andere naam, tenzij ze zijn verwijderd. | Niet meer naast hun tags: {names} en {n} meer. De tagbestanden houden een andere naam, tenzij ze zijn verwijderd.
+
+Tags stay with their files, and nothing is replaced.
+Tags blijven bij hun bestanden, en er wordt niets vervangen.
+
+Nothing is replaced.
+Er wordt niets vervangen.
+
+If you keep these names, the old ones are forgotten.
+Als je deze namen houdt, worden de oude vergeten.
+
+Put back
+Terugzetten
+
+Show again
+Weer tonen
+
+Keep these names
+Deze namen houden
+
+Later
+Later
+
+The hidden files are here again
+De verborgen bestanden zijn er weer
+
+The old names are back, but not for {n} files
+De oude namen zijn terug, maar niet voor {n} bestand | De oude namen zijn terug, maar niet voor {n} bestanden
+
+The old names are back
+De oude namen zijn terug
+
+The names stay as they are
+De namen blijven zoals ze zijn
+
+Putting the names back…
+De namen worden teruggezet…
+
+Couldn't put the names back
+De namen konden niet worden teruggezet
+
+Rename files
+Bestanden hernoemen
+
+New folder
+Nieuwe map
+
+Move to {trash}
+Naar de {trash} verplaatsen
+
+Move folder to {trash}
+Map naar de {trash} verplaatsen
+
+Move or copy to folder
+Naar map verplaatsen of kopiëren
+
+Names already taken
+Namen al in gebruik
+
+Could run a program
+Kan een programma starten
+
+Online only
+Alleen online
+
+Download
+Downloaden
+
+Street map
+Plattegrond
+
+Review with a friend
+Met een vriend(in) bekijken
+
+Leave the room
+De ruimte verlaten
+
+Find duplicates
+Dubbele bestanden zoeken
+
+Check before sharing
+Controleren voor het delen
+
+Add an app to "Open in"
+Een app toevoegen aan "Openen in"
+
+Folder name
+Mapnaam
+
+Create
+Maken
+
+Move {n} items to the {trash}?
+{n} item naar de {trash} verplaatsen? | {n} items naar de {trash} verplaatsen?
+
+Here that is a folder of this page, next to the samples.
+Hier is dat een map van deze pagina, naast de voorbeelden.
+
+Tags stay with their files. You can restore them from there.
+Tags blijven bij hun bestanden. Je kunt ze daar terugzetten.
+
+Move the folder {name} and everything in it to the {trash}?
+De map {name} en alles erin naar de {trash} verplaatsen?
+
+You can restore it from there.
+Je kunt hem daar terugzetten.
+
+Download {n} files?
+{n} bestand downloaden? | {n} bestanden downloaden?
+
+BridgeCraft can't check what is in a file before it is here.
+BridgeCraft kan niet controleren wat er in een bestand zit voordat het hier is.
+
+Only open it if you know where it came from.
+Open het alleen als je weet waar het vandaan komt.
+
+Open anyway
+Toch openen
+
+Download and open
+Downloaden en openen
+
+Open {n} files? It could run a program instead of showing a document.
+{n} bestand openen? Het kan een programma starten in plaats van een document te tonen. | {n} bestanden openen? Ze kunnen een programma starten in plaats van een document te tonen.
+
+Open {n} files? That downloads what isn't on this computer yet.
+{n} bestand openen? Dat downloadt wat nog niet op deze computer staat. | {n} bestanden openen? Dat downloadt wat nog niet op deze computer staat.
+
+Open {n} files in {app}? It could run a program instead of showing a document.
+{n} bestand openen in {app}? Het kan een programma starten in plaats van een document te tonen. | {n} bestanden openen in {app}? Ze kunnen een programma starten in plaats van een document te tonen.
+
+Open {n} files in {app}? That downloads what isn't on this computer yet.
+{n} bestand openen in {app}? Dat downloadt wat nog niet op deze computer staat. | {n} bestanden openen in {app}? Dat downloadt wat nog niet op deze computer staat.
+
+Cancel
+Annuleren
+
+That doesn't fit. BridgeCraft leaves at least {size} free. Select fewer files.
+Dat past niet. BridgeCraft laat minstens {size} vrij. Selecteer minder bestanden.
+
+The map provider, OpenStreetMap, can see which area you look at, and never your photos.
+De kaartaanbieder, OpenStreetMap, kan zien naar welk gebied je kijkt, en nooit je foto's.
+
+Turn on
+Inschakelen
+
+Arrow keys
+Pijltoetsen
+
+Move the selection, or the map
+De selectie of de kaart verplaatsen
+
+{first} to {last}
+{first} tot {last}
+
+Rate 1 to 5 stars
+1 tot 5 sterren geven
+
+Clear the rating
+De beoordeling wissen
+
+Red, yellow, green, blue label
+Rood, geel, groen, blauw label
+
+In review, the number keys work on their own.
+In controle werken de cijfertoetsen op zichzelf.
+
+{n} stars
+{n} ster | {n} sterren
+
+Rejected. Click to undo
+Afgewezen. Klik om ongedaan te maken
+
+What you dropped can't be opened now
+Wat je hebt neergezet kan nu niet worden geopend
+
+What you dropped is in this folder, but isn't shown now
+Wat je hebt neergezet staat in deze map, maar wordt nu niet getoond
+
+Drop to open
+Loslaten om te openen
+
+Couldn't look through this folder
+Deze map kon niet worden doorzocht
+
+BridgeCraft stopped halfway. Look again to see what is left
+BridgeCraft is halverwege gestopt. Zoek opnieuw om te zien wat er over is
+
+Moved {n} duplicates to the {trash}
+{n} dubbel bestand naar de {trash} verplaatst | {n} dubbele bestanden naar de {trash} verplaatst
+
+One stayed: {why}
+Eén is gebleven: {why}
+
+{n} stayed. The first: {why}
+{n} is gebleven. De eerste: {why} | {n} zijn gebleven. De eerste: {why}
+
+Moving duplicates to the {trash}…
+Dubbele bestanden worden naar de {trash} verplaatst…
+
+Looking for photos and videos: {n} so far
+Zoeken naar foto's en video's: tot nu toe {n}
+
+Comparing {n} of {all} that have the same size as another
+{n} van {all} vergelijken die even groot zijn als een ander
+
+Stop
+Stoppen
+
+Look in “{folder}” for photos and videos that are there more than once.
+Zoek in "{folder}" naar foto's en video's die er meer dan eens staan.
+
+Also in the folders inside it
+Ook in de mappen erin
+
+Only exact copies count, whatever they are called. One that was resized, edited or saved again is another photo.
+Alleen exacte kopieën tellen, hoe ze ook heten. Een foto die is verkleind, bewerkt of opnieuw opgeslagen is een andere foto.
+
+Look
+Zoeken
+
+{n} online only and left out.
+{n} alleen online en overgeslagen. | {n} alleen online en overgeslagen.
+
+{n} couldn't be read.
+{n} kon niet worden gelezen. | {n} konden niet worden gelezen.
+
+No exact copies among {n} files.
+Geen exacte kopieën onder {n} bestand. | Geen exacte kopieën onder {n} bestanden.
+
+{n} sets
+{n} set | {n} sets
+
+{n} files
+{n} bestand | {n} bestanden
+
+{sets} of exact copies, among {files}. Click a photo to keep that one instead.
+{sets} met exacte kopieën, onder {files}. Klik op een foto om die te houden in plaats daarvan.
+
+{n} copies, {size} each
+{n} kopie, elk {size} | {n} kopieën, elk {size}
+
+Their stars, labels or keywords differ. Only those of the kept one stay.
+Hun sterren, labels of trefwoorden verschillen. Alleen die van de bewaarde blijven.
+
+Move {n} duplicates to the {trash}? One of each stays.
+{n} dubbel bestand naar de {trash} verplaatsen? Van elk blijft er één. | {n} dubbele bestanden naar de {trash} verplaatsen? Van elk blijft er één.
+
+Yes, move
+Ja, verplaatsen
+
+No
+Nee
+
+Move {n} duplicates to the {trash}…
+{n} dubbel bestand naar de {trash} verplaatsen… | {n} dubbele bestanden naar de {trash} verplaatsen…
+
+All
+Alle
+
+None
+Geen
+
+{size} to win back when you empty the {trash}
+{size} terug te winnen als je de {trash} leegt
+
+Keep
+Houden
+
+Duplicate
+Dubbel
+
+Stays
+Blijft
+
+{mark}: {name}
+{mark}: {name}
+
+Tags can't be read
+Tags kunnen niet worden gelezen
+
+{n} keywords
+{n} trefwoord | {n} trefwoorden
+
+the disk is almost full
+de schijf is bijna vol
+
+Stopped after {done} of {n} files
+Gestopt na {done} van {n} bestand | Gestopt na {done} van {n} bestanden
+
+Downloading {done} of {all}…
+{done} van {all} downloaden…
+
+Downloaded {n} files
+{n} bestand gedownload | {n} bestanden gedownload
+
+Couldn't download {why}
+Downloaden mislukt: {why}
+
+There's no telling how much room the disk has.
+Het is niet te zeggen hoeveel ruimte de schijf heeft.
+
+The disk has {size} free.
+De schijf heeft {size} vrij.
+
+{size} to download.
+{size} te downloaden.
+
+Labels
+Labels
+
+Ratings
+Beoordelingen
+
+File type
+Bestandstype
+
+Keywords
+Trefwoorden
+
+Copyright
+Copyright
+
+Date created
+Aanmaakdatum
+
+Orientation
+Afdrukstand
+
+Aspect ratio
+Beeldverhouding
+
+Color mode
+Kleurmodus
+
+None here
+Hier geen
+
+{n} in all. Search to find others.
+{n} in totaal. Zoek om andere te vinden. | {n} in totaal. Zoek om andere te vinden.
+
+All keywords
+Alle trefwoorden
+
+Files must have every checked keyword, not just one
+Bestanden moeten elk aangevinkt trefwoord hebben, niet maar één
+
+Preview
+Voorbeeld
+
+Select a file to preview it
+Selecteer een bestand voor een voorbeeld
+
+Click to view full size
+Klik voor volledige grootte
+
+Nothing selected
+Niets geselecteerd
+
+Its tags can't be read: {why}
+De tags kunnen niet worden gelezen: {why}
+
+This file isn't on this computer. Its picture, tags and details appear once it is downloaded.
+Dit bestand staat niet op deze computer. De afbeelding, tags en details verschijnen zodra het is gedownload.
+
+The .xmp file with its tags isn't on this computer. The tags appear once it is downloaded.
+Het .xmp-bestand met de tags staat niet op deze computer. De tags verschijnen zodra het is gedownload.
+
+Select files to add keywords
+Selecteer bestanden om trefwoorden toe te voegen
+
+Add a keyword
+Een trefwoord toevoegen
+
+Add
+Toevoegen
+
+Remove {keyword}
+{keyword} verwijderen
+
+and {n} more
+en nog {n} | en nog {n}
+
+{x} ppi
+{x} ppi
+
+{x} × {y} ppi
+{x} × {y} ppi
+
+Width and height in pixels
+Breedte en hoogte in pixels
+
+File size
+Bestandsgrootte
+
+Resolution
+Resolutie
+
+Color mode and profile
+Kleurmodus en profiel
+
+Auto
+Automatisch
+
+Manual
+Handmatig
+
+File properties
+Bestandseigenschappen
+
+Date taken
+Opnamedatum
+
+File created
+Bestand gemaakt
+
+File modified
+Bestand gewijzigd
+
+Dimensions
+Afmetingen
+
+{w} × {h} pixels
+{w} × {h} pixels
+
+In inches
+In inches
+
+{w} × {h} in
+{w} × {h} inch
+
+In centimeters
+In centimeters
+
+{w} × {h} cm
+{w} × {h} cm
+
+Bit depth
+Bitdiepte
+
+{n} bits per channel
+{n} bit per kanaal | {n} bits per kanaal
+
+Color profile
+Kleurprofiel
+
+Folder
+Map
+
+Title and credits
+Titel en bronvermelding
+
+Camera
+Camera
+
+{n} photos
+{n} foto | {n} foto's
+
+near {city}
+bij {city}
+
+{km} km from {city}
+{km} km van {city}
+
+Nearest city: {city}, {km} km
+Dichtstbijzijnde stad: {city}, {km} km
+
+Map. The arrow keys move it, plus and minus zoom, and Tab goes from hotspot to hotspot
+Kaart. De pijltoetsen verplaatsen hem, plus en min zoomen, en Tab gaat van hotspot naar hotspot
+
+OpenStreetMap asked us to wait. This is the built-in map
+OpenStreetMap vroeg ons te wachten. Dit is de ingebouwde kaart
+
+The street map can't be reached. This is the built-in map
+De plattegrond is niet bereikbaar. Dit is de ingebouwde kaart
+
+Click to see them below. Double-click to zoom in
+Klik om ze hieronder te zien. Dubbelklik om in te zoomen
+
+Click to select it
+Klik om het te selecteren
+
+Zoom in
+Inzoomen
+
+Zoom out
+Uitzoomen
+
+Fit all photos
+Alle foto's passen
+
+Street map from the internet. Click to turn it off
+Plattegrond van internet. Klik om uit te schakelen
+
+Street map from the internet. It is off
+Plattegrond van internet. Hij staat uit
+
+No photos here
+Hier geen foto's
+
+The map shows photos where they were taken. Open a folder that has some.
+De kaart toont foto's waar ze zijn genomen. Open een map met foto's.
+
+Looking for locations
+Locaties zoeken
+
+{n} photos left to read.
+Nog {n} foto te lezen. | Nog {n} foto's te lezen.
+
+{n} not downloaded
+{n} niet gedownload | {n} niet gedownload
+
+Not on this computer
+Niet op deze computer
+
+This photo is online only, so BridgeCraft can't tell where it was taken. It never downloads files by itself: click "{button}" below to choose some.
+Deze foto is alleen online, dus BridgeCraft kan niet zien waar hij is genomen. Het downloadt nooit zelf bestanden: klik hieronder op "{button}" om er een paar te kiezen.
+
+These {n} photos are online only, so BridgeCraft can't tell where they were taken. It never downloads files by itself: click "{button}" below to choose some.
+Deze {n} foto is alleen online, dus BridgeCraft kan niet zien waar hij is genomen. Het downloadt nooit zelf bestanden: klik hieronder op "{button}" om er een paar te kiezen. | Deze {n} foto's zijn alleen online, dus BridgeCraft kan niet zien waar ze zijn genomen. Het downloadt nooit zelf bestanden: klik hieronder op "{button}" om er een paar te kiezen.
+
+Nothing to put on the map
+Niets voor op de kaart
+
+This photo doesn't say where it was taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+Deze foto zegt niet waar hij is genomen. Telefoons en sommige camera's voegen dat toe als locatie voor de camera is ingeschakeld. Veel websites en berichtenapps verwijderen het.
+
+These {n} photos don't say where they were taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+Deze {n} foto zegt niet waar hij is genomen. Telefoons en sommige camera's voegen dat toe als locatie voor de camera is ingeschakeld. Veel websites en berichtenapps verwijderen het. | Deze {n} foto's zeggen niet waar ze zijn genomen. Telefoons en sommige camera's voegen dat toe als locatie voor de camera is ingeschakeld. Veel websites en berichtenapps verwijderen het.
+
+Close these photos
+Deze foto's sluiten
+
+Download all…
+Alles downloaden…
+
+{n} photos have no location
+{n} foto heeft geen locatie | {n} foto's hebben geen locatie
+
+Show them here
+Hier tonen
+
+These are online only, so BridgeCraft can't tell where they were taken. Click to show them here
+Deze zijn alleen online, dus BridgeCraft kan niet zien waar ze zijn genomen. Klik om ze hier te tonen
+
+Reading {n} photos…
+{n} foto lezen… | {n} foto's lezen…
+
+{n} photos with no location
+{n} foto zonder locatie | {n} foto's zonder locatie
+
+{n} photos not downloaded
+{n} foto niet gedownload | {n} foto's niet gedownload
+
+Click a hotspot to see its photos here
+Klik op een hotspot om de foto's ervan hier te zien
+
+Stopping after this file…
+Stoppen na dit bestand…
+
+Copying {done} of {all}…
+{done} van {all} kopiëren…
+
+Moving {done} of {all}…
+{done} van {all} verplaatsen…
+
+{name}: that folder isn't there
+{name}: die map is er niet
+
+BridgeCraft stopped halfway. Look in both folders to see what is where
+BridgeCraft is halverwege gestopt. Kijk in beide mappen om te zien wat waar staat
+
+Copy {n} files to {folder}
+{n} bestand naar {folder} kopiëren | {n} bestanden naar {folder} kopiëren
+
+Move {n} files to {folder}
+{n} bestand naar {folder} verplaatsen | {n} bestanden naar {folder} verplaatsen
+
+Where should {n} files go?
+Waar moet {n} bestand heen? | Waar moeten {n} bestanden heen?
+
+A folder, such as ~/Pictures/Rome
+Een map, zoals ~/Pictures/Rome
+
+Tags go along. To another disk, files are copied and stay here too.
+Tags gaan mee. Naar een andere schijf worden bestanden gekopieerd en blijven ze ook hier.
+
+Move
+Verplaatsen
+
+Copy
+Kopiëren
+
+{n} names are already taken in {folder}:
+{n} naam is al in gebruik in {folder}: | {n} namen zijn al in gebruik in {folder}:
+
+{from} would become {to}
+{from} zou {to} worden
+
+Nothing is replaced either way.
+Hoe dan ook wordt er niets vervangen.
+
+Keep both
+Beide houden
+
+Leave that one here
+Die hier laten
+
+Leave those here
+Die hier laten
+
+Moved {n} files back
+{n} bestand teruggezet | {n} bestanden teruggezet
+
+Moved {n} files to {folder}
+{n} bestand naar {folder} verplaatst | {n} bestanden naar {folder} verplaatst
+
+Copied {n} files to {folder}
+{n} bestand naar {folder} gekopieerd | {n} bestanden naar {folder} gekopieerd
+
+Left {n} files here
+{n} bestand hier gelaten | {n} bestanden hier gelaten
+
+Stopped before the rest
+Gestopt voor de rest
+
+Couldn't move {why}
+Verplaatsen mislukt: {why}
+
+Couldn't move {why}, and {n} more
+Verplaatsen mislukt: {why} en {n} meer | Verplaatsen mislukt: {why} en {n} meer
+
+These files are in that folder already
+Deze bestanden staan al in die map
+
+the download was sent to another site
+de download is naar een andere site gestuurd
+
+GitHub can't be reached now
+GitHub is nu niet bereikbaar
+
+the download was cut off or is too large
+de download is afgebroken of te groot
+
+GitHub gave an odd answer
+GitHub gaf een vreemd antwoord
+
+there is nothing to download yet
+er is nog niets te downloaden
+
+Opened {n} files
+{n} bestand geopend | {n} bestanden geopend
+
+Sent {n} files to {app}
+{n} bestand naar {app} gestuurd | {n} bestanden naar {app} gestuurd
+
+{name} is no longer in "Open in"
+{name} staat niet meer in "Openen in"
+
+Added {name}. Select photos, then "Open in" and {name} gives them to it
+{name} toegevoegd. Selecteer foto's, kies dan "Openen in" en {name} om ze eraan te geven
+
+{name} isn't ready. Put in its disc or card, or connect it, and try again
+{name} is niet klaar. Plaats de schijf of kaart, of sluit het station aan, en probeer het opnieuw
+
+Can't open {name}: {why}
+{name} kan niet worden geopend: {why}
+
+Can't open {name}
+{name} kan niet worden geopend
+
+Stopped. Refresh reads all folders
+Gestopt. Vernieuwen leest alle mappen
+
+Opening {name}…
+{name} openen…
+
+{name} isn't answering yet. You can go somewhere else meanwhile
+{name} antwoordt nog niet. Je kunt ondertussen ergens anders heen gaan
+
+Favorites
+Favorieten
+
+Folders
+Mappen
+
+Left out of screenshots for assistants
+Weggelaten uit schermafbeeldingen voor assistenten
+
+Collections
+Verzamelingen
+
+Filter
+Filter
+
+Metadata
+Metadata
+
+Review
+Controleren
+
+Add this folder
+Deze map toevoegen
+
+Remove from Favorites
+Uit Favorieten halen
+
+Add to Favorites
+Aan Favorieten toevoegen
+
+Move folder to {trash}…
+Map naar de {trash} verplaatsen…
+
+Opening…
+Openen…
+
+Can't be opened now
+Kan nu niet worden geopend
+
+Delete collection
+Verzameling verwijderen
+
+Delete it, and leave the files
+Verwijderen, de bestanden blijven staan
+
+New collection
+Nieuwe verzameling
+
+Starts with the files you have selected.
+Begint met de bestanden die je hebt geselecteerd.
+
+Add number
+Nummer toevoegen
+
+Add current name
+Huidige naam toevoegen
+
+Restored {n} files
+{n} bestand hersteld | {n} bestanden hersteld
+
+Renamed {n} files
+{n} bestand hernoemd | {n} bestanden hernoemd
+
+Your own order couldn't be saved: {why}
+Je eigen volgorde kon niet worden opgeslagen: {why}
+
+New name
+Nieuwe naam
+
+Start at
+Beginnen bij
+
+{name} is the current name, {n} counts up, {n:3} counts 001, 002…
+{name} is de huidige naam, {n} telt op, {n:3} telt 001, 002…
+
+Select some files first.
+Selecteer eerst een paar bestanden.
+
+Rename {n} files
+{n} bestand hernoemen | {n} bestanden hernoemen
+
+Click zooms   Arrow keys move   1–5 stars   0 clears   6–9 labels
+Klikken zoomt   Pijltoetsen verplaatsen   1–5 sterren   0 wist   6–9 labels
+
+Some changes to favorites or collections couldn't be saved when BridgeCraft last closed
+Sommige wijzigingen aan favorieten of verzamelingen konden niet worden opgeslagen toen BridgeCraft voor het laatst sloot
+
+Favorites and collections won't be saved: {why}
+Favorieten en verzamelingen worden niet opgeslagen: {why}
+
+Stopped saving clean copies. Those already made are in “{folder}”
+Gestopt met het opslaan van schone kopieën. De al gemaakte staan in "{folder}"
+
+BridgeCraft stopped halfway. Don't rely on copies it made just now
+BridgeCraft is halverwege gestopt. Reken niet op kopieën die het net heeft gemaakt
+
+Saving clean copies: {done} of {n} files
+Schone kopieën opslaan: {done} van {n} bestand | Schone kopieën opslaan: {done} van {n} bestanden
+
+Looking into {done} of {n} files
+{done} van {n} bestand bekijken | {done} van {n} bestanden bekijken
+
+These still tell something. Look before you share them:
+Hierin staat nog iets. Kijk goed voordat je ze deelt:
+
+No copy of {n} files:
+Geen kopie van {n} bestand: | Geen kopie van {n} bestanden:
+
+Your own photos are as they were. File names stay the same, so check that they tell nothing either.
+Je eigen foto's zijn zoals ze waren. Bestandsnamen blijven hetzelfde, controleer dus dat die ook niets verraden.
+
+Show the copies
+De kopieën tonen
+
+Save a clean copy
+Een schone kopie opslaan
+
+Save {n} clean copies
+{n} schone kopie opslaan | {n} schone kopieën opslaan
+
+In a folder “{folder}” beside them
+In een map "{folder}" ernaast
+
+Besides the picture, this file tells:
+Behalve de foto verraadt dit bestand:
+
+Besides the pictures, these {n} files tell:
+Behalve de foto verraadt dit {n} bestand: | Behalve de foto's verraden deze {n} bestanden:
+
+in {n} of {all}
+in {n} van {all}
+
+{list}, and {n} more
+{list} en nog {n} | {list} en nog {n}
+
+BridgeCraft found nothing besides the picture.
+BridgeCraft vond niets behalve de foto.
+
+BridgeCraft can clean only JPEG and PNG so far. This one can carry more than it found, and gets no copy:
+BridgeCraft kan voorlopig alleen JPEG en PNG schoonmaken. Dit bestand kan meer bevatten dan gevonden is, en krijgt geen kopie:
+
+BridgeCraft can clean only JPEG and PNG so far. Each of these can carry more than it found, and gets no copy:
+BridgeCraft kan voorlopig alleen JPEG en PNG schoonmaken. Elk van deze kan meer bevatten dan gevonden is, en krijgt geen kopie:
+
+Couldn't look into:
+Kon niet worden bekeken:
+
+BridgeCraft can't tell what the picture itself shows, such as a street sign or a face, or whether a message is hidden in its pixels.
+BridgeCraft kan niet zien wat de foto zelf toont, zoals een straatnaambord of een gezicht, of of er een bericht in de pixels verborgen zit.
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving, and nothing was left in it.
+{n} schone kopie opgeslagen in "{folder}". Elke is na het opslaan opnieuw gelezen, en er stond niets meer in.
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving, and nothing was left in it.
+{n} schone kopie opgeslagen in "{folder}". Elke is na het opslaan opnieuw gelezen, en er stond niets meer in. | {n} schone kopieën opgeslagen in "{folder}". Elke is na het opslaan opnieuw gelezen, en er stond niets meer in.
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving.
+{n} schone kopie opgeslagen in "{folder}". Elke is na het opslaan opnieuw gelezen.
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving.
+{n} schone kopie opgeslagen in "{folder}". Elke is na het opslaan opnieuw gelezen. | {n} schone kopieën opgeslagen in "{folder}". Elke is na het opslaan opnieuw gelezen.
+
+Where it was taken
+Waar het is genomen
+
+Serial numbers
+Serienummers
+
+Names
+Namen
+
+A small preview
+Een klein voorbeeld
+
+Something behind the picture
+Iets achter de foto
+
+Dates
+Datums
+
+Camera and software
+Camera en software
+
+Title, keywords and rating
+Titel, trefwoorden en beoordeling
+
+Other details
+Overige details
+
+They tell that photos came from the same camera
+Ze verraden dat foto's van dezelfde camera komen
+
+It can show the picture as it was before it was cropped or changed
+Het kan de foto tonen zoals hij was voordat hij werd bijgesneden of gewijzigd
+
+Such as the short film that some phones add
+Zoals de korte film die sommige telefoons toevoegen
+
+BridgeCraft can't tell what all of it says
+BridgeCraft kan niet zien wat er allemaal in staat
+
+© OpenStreetMap contributors
+© OpenStreetMap-bijdragers
+
+Report a map issue
+Een kaartprobleem melden
+
+Couldn't turn the street map on: {why}
+De plattegrond kon niet worden ingeschakeld: {why}
+
+The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {why}
+De plattegrond staat alleen in dit venster uit. Dat kon niet worden opgeslagen, dus hij staat in andere vensters en na de volgende start nog aan: {why}
+
+The street map is off, but some of its pictures couldn't be deleted: {why}
+De plattegrond staat uit, maar een deel van de afbeeldingen kon niet worden verwijderd: {why}
+
+BridgeCraft couldn't make sense of this file
+BridgeCraft kon geen wijs uit dit bestand
+
+{n} files left as they were. Only JPEG, PNG, TIFF and RAW photos can be rotated
+{n} bestand is gelaten zoals het was. Alleen JPEG-, PNG-, TIFF- en RAW-foto's kunnen worden gedraaid | {n} bestanden zijn gelaten zoals ze waren. Alleen JPEG-, PNG-, TIFF- en RAW-foto's kunnen worden gedraaid
+
+{n} files are online only and can't be rotated. Download them first
+{n} bestand is alleen online en kan niet worden gedraaid. Download het eerst | {n} bestanden zijn alleen online en kunnen niet worden gedraaid. Download ze eerst
+
+{n} files are online only and can't be tagged. Download them first
+{n} bestand is alleen online en kan geen tags krijgen. Download het eerst | {n} bestanden zijn alleen online en kunnen geen tags krijgen. Download ze eerst
+
+The old names are still being put back. Try again in a moment.
+De oude namen worden nog teruggezet. Probeer het zo meteen opnieuw.
+
+Files are still being moved. Try again in a moment.
+Bestanden worden nog verplaatst. Probeer het zo meteen opnieuw.
+
+Still saving tags. Try again in a moment.
+Tags worden nog opgeslagen. Probeer het zo meteen opnieuw.
+
+This PC
+Deze pc
+
+This page
+Deze pagina
+
+Computer
+Computer
+
+Recycle Bin
+Prullenbak
+
+Trash
+Prullenmand
+
+Red
+Rood
+
+Yellow
+Geel
+
+Green
+Groen
+
+Blue
+Blauw
+
+Purple
+Paars
+
+Application
+Programma
+
+JPEG image
+JPEG-afbeelding
+
+TIFF image
+TIFF-afbeelding
+
+Icon
+Pictogram
+
+Photoshop document
+Photoshop-document
+
+Illustrator document
+Illustrator-document
+
+InDesign document
+InDesign-document
+
+After Effects project
+After Effects-project
+
+Premiere Pro project
+Premiere Pro-project
+
+PhotoCraft document
+PhotoCraft-document
+
+EffectCraft project
+EffectCraft-project
+
+FilmCraft project
+FilmCraft-project
+
+Word document
+Word-document
+
+Excel spreadsheet
+Excel-werkblad
+
+PowerPoint presentation
+PowerPoint-presentatie
+
+Text file
+Tekstbestand
+
+Markdown file
+Markdown-bestand
+
+Web page
+Webpagina
+
+AIFF audio
+AIFF-audio
+
+QuickTime video
+QuickTime-video
+
+Shortcut
+Snelkoppeling
+
+Web shortcut
+Websnelkoppeling
+
+Windows program
+Windows-programma
+
+ZIP archive
+ZIP-archief
+
+Font
+Lettertype
+
+Font collection
+Lettertypeverzameling
+
+Web font
+Webfont
+
+LightCraft preset
+LightCraft-voorinstelling
+
+Lightroom preset
+Lightroom-voorinstelling
+
+Color lookup table
+Kleurenopzoektabel
+
+Photoshop brushes
+Photoshop-penselen
+
+Photoshop patterns
+Photoshop-patronen
+
+Photoshop styles
+Photoshop-stijlen
+
+Photoshop gradients
+Photoshop-verlopen
+
+Photoshop actions
+Photoshop-handelingen
+
+After Effects preset
+After Effects-voorinstelling
+
+Premiere Pro preset
+Premiere Pro-voorinstelling
+
+Motion graphics template
+Sjabloon voor bewegende beelden
+
+Drive
+Station
+
+Removable drive
+Verwisselbaar station
+
+Network drive
+Netwerkstation
+
+Disc drive
+Schijfstation
+
+Not ready
+Niet klaar
+
+Not answering
+Antwoordt niet
+
+{ext} image
+{ext}-afbeelding
+
+{ext} RAW photo
+{ext}-RAW-foto
+
+{ext} video
+{ext}-video
+
+{ext} audio
+{ext}-audio
+
+{ext} document
+{ext}-document
+
+{ext} file
+{ext}-bestand
+
+System disk
+Systeemschijf
+
+Memory
+Geheugen
+
+Bitmap
+Bitmap
+
+Grayscale
+Grijstinten
+
+Indexed
+Geïndexeerd
+
+Multichannel
+Multichannel
+
+Duotone
+Duotone
+
+Creator
+Maker
+
+Lens
+Lens
+
+Aperture
+Diafragma
+
+Shutter
+Sluitertijd
+
+Exposure bias
+Belichtingscorrectie
+
+Focal length
+Brandpuntsafstand
+
+On 35 mm film
+Op 35 mm film
+
+Program
+Programma
+
+Metering
+Lichtmeting
+
+White balance
+Witbalans
+
+Flash
+Flits
+
+Rejected
+Afgewezen
+
+No rating
+Geen beoordeling
+
+Not known
+Onbekend
+
+Portrait
+Staand
+
+Square
+Vierkant
+
+Landscape
+Liggend
+
+Other
+Overig
+
+Today, {time}
+Vandaag, {time}
+
+KB
+KB
+
+MB
+MB
+
+GB
+GB
+
+{n} bytes
+{n} byte | {n} bytes
+
+Today
+Vandaag
+
+Yesterday
+Gisteren
+
+Monday
+maandag
+
+Tuesday
+dinsdag
+
+Wednesday
+woensdag
+
+Thursday
+donderdag
+
+Friday
+vrijdag
+
+Saturday
+zaterdag
+
+Sunday
+zondag
+
+{weekday}, {day} {month} {year}
+{weekday} {day} {month} {year}
+
+{month} {year}
+{month} {year}
+
+January
+januari
+
+February
+februari
+
+March
+maart
+
+April
+april
+
+May
+mei
+
+June
+juni
+
+July
+juli
+
+August
+augustus
+
+September
+september
+
+October
+oktober
+
+November
+november
+
+December
+december
+
+Select {day}
+{day} selecteren
+
+Click to select this day. Hold Shift, or Ctrl (Cmd on a Mac), to add it
+Klik om deze dag te selecteren. Houd Shift of Ctrl (Cmd op een Mac) ingedrukt om hem toe te voegen
+
+{day}, the file's own date. It doesn't say when it was taken
+{day}, de eigen datum van het bestand. Die zegt niet wanneer het is genomen
+
+Jump to a date
+Naar een datum springen
+
+No photos or videos here. {n} items in the other views
+Hier geen foto's of video's. {n} item in de andere weergaven | Hier geen foto's of video's. {n} items in de andere weergaven
+
+Moved {n} items to the {trash}
+{n} item naar de {trash} verplaatst | {n} items naar de {trash} verplaatst
+
+Moved {name} to the {trash}
+{name} naar de {trash} verplaatst
+
+Open BridgeCraft
+BridgeCraft openen
+
+Windows didn't take that. Its settings may be managed by someone else
+Windows nam dat niet over. De instellingen worden misschien door iemand anders beheerd
+
+another window is doing that now
+een ander venster doet dat nu
+
+BridgeCraft {version} is the newest version
+BridgeCraft {version} is de nieuwste versie
+
+BridgeCraft {version} is out
+BridgeCraft {version} is uit
+
+BridgeCraft {version} is ready to install
+BridgeCraft {version} is klaar om te installeren
+
+Couldn't look for updates: {why}
+Zoeken naar updates mislukt: {why}
+
+it can't be kept: {why}
+het kan niet worden bewaard: {why}
+
+it was turned off
+het is uitgezet
+
+Couldn't update: {why}
+Updaten mislukt: {why}
+
+Download the new version and install it like the first time
+Download de nieuwe versie en installeer die zoals de eerste keer
+
+This copy came as a package for your system, so get the new .deb or .rpm and install it the same way
+Deze kopie kwam als pakket voor je systeem, dus haal de nieuwe .deb of .rpm en installeer die op dezelfde manier
+
+Get the new AppImage and put it in place of this one
+Haal de nieuwe AppImage en zet die in de plaats van deze
+
+Move BridgeCraft to your Applications folder first, and open it there
+Verplaats BridgeCraft eerst naar je map Programma's en open het daar
+
+You can't change the folder BridgeCraft is in. Download the new version and install it like the first time
+Je kunt de map waarin BridgeCraft staat niet wijzigen. Download de nieuwe versie en installeer die zoals de eerste keer
+
+BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk
+BridgeCraft kan zichzelf niet vervangen op dit soort schijf. Download de nieuwe versie en installeer die zoals de eerste keer, of verplaats het naar de eigen schijf van je Mac
+
+This copy of BridgeCraft wasn't built to update itself
+Deze kopie van BridgeCraft is niet gebouwd om zichzelf te updaten
+
+Couldn't change that: {why}
+Dat kon niet worden gewijzigd: {why}
+
+Something is still being saved or downloaded. Try again in a moment
+Er wordt nog iets opgeslagen of gedownload. Probeer het zo meteen opnieuw
+
+Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself
+Eén keer per dag vraagt BridgeCraft aan GitHub naar de nieuwste versie. Er wordt niets over jou of je bestanden verstuurd, en er wordt niets geïnstalleerd voordat jij het zegt. Uit betekent dat het nooit uit zichzelf vraagt
+
+Check once a day
+Eén keer per dag controleren
+
+Restart to update
+Opnieuw starten om te updaten
+
+BridgeCraft {version} is ready. It opens in this folder, and this window closes once it runs
+BridgeCraft {version} is klaar. Het opent in deze map, en dit venster sluit zodra het draait
+
+Checking for updates…
+Zoeken naar updates…
+
+Downloading BridgeCraft {version}…
+BridgeCraft {version} downloaden…
+
+Starting BridgeCraft {version}…
+BridgeCraft {version} starten…
+
+{name}, online only
+{name}, alleen online
+
+FILE
+BESTAND
+
+Rating
+Beoordeling
+
+Nothing here yet
+Nog niets hier
+
+No files match your filters
+Geen bestanden komen overeen met je filters
+
+Sort by {name}
+Sorteren op {name}
+
+in {folder}
+in {folder}
+
+Online only · {kind}
+Alleen online · {kind}
+
+Changes apply to all {n} selected.
+Wijzigingen gelden voor het {n} geselecteerde item. | Wijzigingen gelden voor alle {n} geselecteerde items.
+
+Your friend
+Je vriend(in)
+
+{name} left. The room is still open
+{name} is weggegaan. De ruimte is nog open
+
+Saved your stars in {n} files
+Je sterren opgeslagen in {n} bestand | Je sterren opgeslagen in {n} bestanden
+
+Your name
+Je naam
+
+What your friend sees
+Wat je vriend(in) ziet
+
+Share your photos
+Je foto's delen
+
+There are no photos here to share.
+Er zijn hier geen foto's om te delen.
+
+Share {n} photos from this view, and pick the best together.
+{n} foto uit deze weergave delen en samen de beste kiezen. | {n} foto's uit deze weergave delen en samen de beste kiezen.
+
+Your friend gets small copies and the file names. The photos themselves, their folders and where they were taken stay here.
+Je vriend(in) krijgt kleine kopieën en de bestandsnamen. De foto's zelf, hun mappen en waar ze zijn genomen blijven hier.
+
+Start a room
+Een ruimte starten
+
+Join a friend
+Bij een vriend(in) aansluiten
+
+Room code
+Ruimtecode
+
+Join
+Aansluiten
+
+Pictures, names and chat are locked with the room code before they leave this computer. BridgeCraft's relay passes them on and can't open them, but it can see your internet address. Give the code only to your friend.
+Foto's, namen en chat worden met de ruimtecode vergrendeld voordat ze deze computer verlaten. Het relay van BridgeCraft geeft ze door en kan ze niet openen, maar kan wel je internetadres zien. Geef de code alleen aan je vriend(in).
+
+Your stars for {n} photos aren't saved in the files yet.
+Je sterren voor {n} foto zijn nog niet in de bestanden opgeslagen. | Je sterren voor {n} foto's zijn nog niet in de bestanden opgeslagen.
+
+Save and leave
+Opslaan en vertrekken
+
+Leave without saving
+Vertrekken zonder opslaan
+
+The room is closed
+De ruimte is gesloten
+
+Reviewing with {name}
+Bekijken met {name}
+
+Waiting for your friend
+Wachten op je vriend(in)
+
+Joining…
+Aansluiten…
+
+The room code. Give it to your friend
+De ruimtecode. Geef hem aan je vriend(in)
+
+Copy code
+Code kopiëren
+
+Leave
+Vertrekken
+
+Save my stars ({n})
+Mijn sterren opslaan ({n})
+
+Save my stars
+Mijn sterren opslaan
+
+Puts your own stars in the files. Your friend's stay here
+Zet je eigen sterren in de bestanden. Die van je vriend(in) blijven hier
+
+Both picked
+Allebei gekozen
+
+Only photos that you both gave enough stars
+Alleen foto's waar jullie allebei genoeg sterren aan gaven
+
+Arrow keys move   1–5 stars   0 clears   Space full size
+Pijltoetsen verplaatsen   1–5 sterren   0 wist   Spatie volledige grootte
+
+Nothing yet that you both gave {n} stars or more
+Nog niets waar jullie allebei {n} ster of meer aan gaven | Nog niets waar jullie allebei {n} sterren of meer aan gaven
+
+Nothing yet that you both gave {n} stars
+Nog niets waar jullie allebei {n} ster aan gaven | Nog niets waar jullie allebei {n} sterren aan gaven
+
+The photos appear here when your friend lets you in
+De foto's verschijnen hier als je vriend(in) je binnenlaat
+
+No preview
+Geen voorbeeld
+
+You
+Jij
+
+Chat
+Chat
+
+Say something
+Zeg iets
+
+Send
+Versturen
+
+Only the two of you can read this.
+Alleen jullie tweeën kunnen dit lezen.
+
+You can chat once your friend is here.
+Je kunt chatten zodra je vriend(in) er is.
+
+Your friend's connection broke. Waiting for them to come back…
+De verbinding van je vriend(in) is verbroken. Wachten tot hij of zij terugkomt…
+
+{name}'s connection broke. Waiting for them to come back…
+De verbinding van {name} is verbroken. Wachten tot de verbinding terug is…
+
+Someone else is in this room. If that was you a moment ago, this can take a minute or two…
+Er is nog iemand anders in deze ruimte. Als jij dat een moment geleden was, kan dit een minuut of twee duren…
+
+Nobody has answered yet. Is the code right, and is the room still open?
+Nog niemand heeft geantwoord. Klopt de code, en is de ruimte nog open?
+
+Something went wrong in this room. Please start a new one
+Er ging iets mis in deze ruimte. Start een nieuwe
+
+That isn't a room code
+Dat is geen ruimtecode
+
+The connection broke. Trying again…
+De verbinding is verbroken. Opnieuw proberen…
+
+The connection broke and didn't come back
+De verbinding is verbroken en niet teruggekomen
+
+Someone else is in this room already
+Er is al iemand anders in deze ruimte
+
+Your friend closed the room
+Je vriend(in) heeft de ruimte gesloten
+
+{name} closed the room
+{name} heeft de ruimte gesloten
+
+Now at {name}: {tags}
+Nu bij {name}: {tags}
+
+A menu is open
+Er is een menu open
+
+Download a copy
+Een kopie downloaden
+
+The desktop app opens {n} files in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.
+De desktop-app opent {n} bestand in PhotoCraft, Photoshop en de andere Craft- en Adobe-apps die je hebt. | De desktop-app opent {n} bestanden in PhotoCraft, Photoshop en de andere Craft- en Adobe-apps die je hebt.
+
+Get the free desktop app
+De gratis desktop-app downloaden
+
+The street map is only in the desktop app
+De plattegrond is er alleen in de desktop-app

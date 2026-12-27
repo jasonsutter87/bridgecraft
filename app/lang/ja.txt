@@ -1,0 +1,2018 @@
+# BridgeCraft in Japanese. One English line, then ours. Corrections by native speakers are welcome.
+
+Website: trybridgecraft.com
+ウェブサイト: trybridgecraft.com
+
+Source code on GitHub
+GitHub のソースコード
+
+MIT license
+MIT ライセンス
+
+Changelog
+変更履歴
+
+Report a problem
+問題を報告
+
+Drawn by {card}
+イラスト: {card}
+
+Close
+閉じる
+
+Version {version}
+バージョン {version}
+
+Good file. Fetch.
+いいファイル。取ってこーい。
+
+A free, open source file browser for creative work.
+クリエイティブな作業のための、無料のオープンソース ファイルブラウザです。
+
+Thank you
+ありがとうございます
+
+To everyone who has written code for BridgeCraft:
+BridgeCraft のコードを書いてくださったみなさんへ:
+
+Familjen Grotesk font · SIL Open Font License 1.1
+Familjen Grotesk フォント · SIL Open Font License 1.1
+
+Couldn't save that: {why}
+保存できませんでした: {why}
+
+This computer has no font for {name}
+このコンピュータには {name} のフォントがありません
+
+Assistants can't use this window: {why}
+アシスタントはこのウィンドウを使えません: {why}
+
+Couldn't change what assistants see: {why}
+アシスタントに見せる内容を変更できませんでした: {why}
+
+{size} of saved thumbnails cleared. Photos you look at are saved again
+保存済みのサムネール {size} を消去しました。見た写真は再び保存されます
+
+Pick an app. Then "Open in" can give it the files you select.
+アプリを選んでください。"アプリで開く"から、選択したファイルをそのアプリに渡せます。
+
+Name, or where the program is
+名前、またはプログラムの場所
+
+Looking for apps…
+アプリを探しています…
+
+No app like that. You can also type where the program is.
+そのようなアプリはありません。プログラムの場所を入力することもできます。
+
+BridgeCraft only starts it when you choose it, and an AI assistant can't add or start it.
+BridgeCraft は、あなたが選んだときだけ起動します。AI アシスタントが追加したり起動したりすることはできません。
+
+Couldn't save favorites and collections yet: {why}
+お気に入りとコレクションをまだ保存できませんでした: {why}
+
+Your order is only here until you leave this folder. It couldn't be saved: {why}
+並び順は、このフォルダを離れるまでしか残りません。保存できませんでした: {why}
+
+Couldn't rotate {name}: {why}
+{name} を回転できませんでした: {why}
+
+Couldn't tag {name}: {why}
+{name} にタグを付けられませんでした: {why}
+
+This won't be remembered: {why}
+これは記憶されません: {why}
+
+Newest first
+新しい順
+
+Oldest first
+古い順
+
+Your own order
+自分の順番
+
+Name
+名前
+
+Date modified
+更新日
+
+Size
+サイズ
+
+Type
+種類
+
+Thumbnails
+サムネール
+
+Details
+詳細
+
+List
+リスト
+
+Timeline
+タイムライン
+
+Map
+マップ
+
+File
+ファイル
+
+Edit
+編集
+
+View
+表示
+
+Label
+ラベル
+
+Tools
+ツール
+
+Window
+ウィンドウ
+
+Help
+ヘルプ
+
+Open in
+アプリで開く
+
+Quit
+終了
+
+Grid lines
+グリッド線
+
+Sharp thumbnails
+シャープなサムネール
+
+Show hidden files
+隠しファイルを表示
+
+Show files of subfolders
+サブフォルダのファイルを表示
+
+Sort by
+並べ替え
+
+Street map from the internet
+インターネットの地図
+
+Descending
+降順
+
+Reject
+却下
+
+No label
+ラベルなし
+
+Batch rename…
+一括名前変更…
+
+Add to collection
+コレクションに追加
+
+Keep filters when changing folder
+フォルダを変えてもフィルタを保持
+
+Left panels
+左のパネル
+
+Right panels
+右のパネル
+
+Language
+言語
+
+An AI assistant that you set up with bridgecraft-mcp can then see what this window shows and change what it shows
+bridgecraft-mcp で設定した AI アシスタントは、このウィンドウの表示内容を見たり、表示を変更したりできます
+
+Let assistants use this window
+アシスタントにこのウィンドウを使わせる
+
+Minimize
+最小化
+
+Same as the computer
+コンピュータと同じ
+
+BridgeCraft then opens at once. Its icon beside the clock opens the window again, and has Quit
+BridgeCraft はすぐに開きます。時計の横にあるアイコンからウィンドウをもう一度開け、「終了」もあります
+
+Stay in the tray when closed
+閉じてもトレイに残す
+
+Start with Windows, in the tray
+Windows の起動時にトレイで開始
+
+Photo locations for assistants
+アシスタント向けの写真の撮影場所
+
+Private
+非公開
+
+Full
+すべて
+
+Clear filters
+フィルタを消去
+
+Default app
+既定のアプリ
+
+Take {name} out of this menu
+{name} をこのメニューから外す
+
+{path} isn't there now
+{path} は現在ありません
+
+No Craft or Adobe apps found
+Craft や Adobe のアプリが見つかりません
+
+Opens every selected file
+選択したファイルをすべて開きます
+
+Add an app…
+アプリを追加…
+
+Create one in the Collections tab
+コレクションのタブで作成してください
+
+Quick thumbnails, for less memory
+簡易サムネール(メモリを節約)
+
+Recent folders
+最近使ったフォルダ
+
+Click to reverse
+クリックで逆順
+
+Sort by date taken
+撮影日で並べ替え
+
+Descending. Click to reverse
+降順。クリックで逆順
+
+Ascending. Click to reverse
+昇順。クリックで逆順
+
+Filter by rating or label
+評価またはラベルで絞り込み
+
+Find in this view
+このビューで検索
+
+With subfolders
+サブフォルダを含む
+
+Files of all folders inside this one are shown. Click to show only its own
+このフォルダ内のすべてのフォルダのファイルを表示しています。クリックすると、このフォルダのファイルだけを表示します
+
+Thumbnails only
+サムネールのみ
+
+Hide names and ratings
+名前と評価を隠す
+
+Stop downloading
+ダウンロードを停止
+
+Stop reading folders
+フォルダの読み込みを停止
+
+Stop moving files
+ファイルの移動を停止
+
+Larger
+大きく
+
+Thumbnail size: {size}
+サムネールのサイズ: {size}
+
+Smaller
+小さく
+
+Assistants allowed.
+アシスタントを許可しています。
+
+Reading folders: {n} files so far.
+フォルダを読み込み中: これまでに {n} 個のファイル
+
+{n} items
+{n} 個の項目
+
+{n} not on the timeline
+タイムラインにない項目: {n} 個
+
+{n} hidden by filters
+フィルタで非表示: {n} 個
+
+{n} selected
+{n} 個を選択中
+
+Saving {n} tags…
+{n} 個のタグを保存中…
+
+Full: assistants you connect can see exactly where your photos were taken, and may send that to the company that runs them.
+すべて: 接続したアシスタントは写真の撮影場所を正確に見ることができ、その情報を運営会社に送る場合があります。
+
+{percent} of a smaller copy. The full picture can't be read
+{percent}(縮小版)。元の画像は読み込めません
+
+{percent} Reading the full picture…
+{percent} 元の画像を読み込み中…
+
+Open
+開く
+
+Review full size
+等倍でレビュー
+
+Rename…
+名前を変更…
+
+Move to {trash}…
+{trash}に入れる…
+
+New folder…
+新規フォルダ…
+
+Undo rename or move
+名前変更または移動を取り消す
+
+Move or copy to folder…
+フォルダへ移動またはコピー…
+
+Select all
+すべてを選択
+
+Select none
+選択を解除
+
+Up one folder
+1つ上のフォルダ
+
+Back
+戻る
+
+Forward
+進む
+
+Refresh
+更新
+
+Remove from collection
+コレクションから削除
+
+Find duplicates…
+重複を検索…
+
+Check before sharing…
+共有前に確認…
+
+Review with a friend…
+友だちとレビュー…
+
+Move one place earlier
+1つ前へ移動
+
+Move one place later
+1つ後ろへ移動
+
+Add to or take out of "Open in"
+"アプリで開く"に追加または削除
+
+Clear saved thumbnails
+保存済みのサムネールを消去
+
+Rotate left
+左に回転
+
+Rotate right
+右に回転
+
+In review: show at 100%, or all of it
+レビュー中: 100% 表示、または全体表示
+
+In review: zoom in
+レビュー中: 拡大
+
+In review: zoom out
+レビュー中: 縮小
+
+Zoom in on the map
+マップを拡大
+
+Zoom out of the map
+マップを縮小
+
+Fit all photos on the map
+すべての写真をマップに合わせる
+
+Keyboard shortcuts
+キーボードショートカット
+
+Download…
+ダウンロード…
+
+Check for updates
+アップデートを確認
+
+About BridgeCraft
+BridgeCraft について
+
+Put the old names back
+元の名前に戻す
+
+Show hidden files again
+隠しファイルを再表示
+
+{name}  (a copy of tags, goes away)
+{name}  (タグのコピー。消えます)
+
+{name}  (hidden now)
+{name}  (現在は非表示)
+
+{from}  to  {to}
+{from}  →  {to}
+
+A rename in this folder was cut off before it was done.
+このフォルダでの名前変更が、完了する前に中断されました。
+
+Some files here are hidden, since a rename was cut off.
+名前変更が中断されたため、このフォルダの一部のファイルが非表示になっています。
+
+No name can be put back.
+元に戻せる名前はありません。
+
+This changes {n} files, tag files included:
+この操作でタグファイルを含む {n} 個のファイルが変更されます:
+
+{n} files keep the name now in place, because of a change since, or because BridgeCraft can't tell which is which.
+{n} 個のファイルは、その後に変更があったか、BridgeCraft が見分けられないため、現在の名前のままです。
+
+Not beside their tags: {names}. The tag files stay under another name, unless they were deleted.
+タグと離れています: {names}。タグファイルは、削除されていなければ別の名前のまま残ります。
+
+Not beside their tags: {names} and {n} more. The tag files stay under another name, unless they were deleted.
+タグと離れています: {names}、ほか {n} 個。タグファイルは、削除されていなければ別の名前のまま残ります。
+
+Tags stay with their files, and nothing is replaced.
+タグはファイルについていき、置き換えられるものはありません。
+
+Nothing is replaced.
+置き換えられるものはありません。
+
+If you keep these names, the old ones are forgotten.
+これらの名前のままにすると、元の名前は失われます。
+
+Put back
+元に戻す
+
+Show again
+再表示
+
+Keep these names
+これらの名前のままにする
+
+Later
+あとで
+
+The hidden files are here again
+隠しファイルを再表示しました
+
+The old names are back, but not for {n} files
+元の名前に戻りましたが、{n} 個のファイルは戻っていません
+
+The old names are back
+元の名前に戻りました
+
+The names stay as they are
+名前はそのままです
+
+Putting the names back…
+名前を元に戻しています…
+
+Couldn't put the names back
+名前を元に戻せませんでした
+
+Rename files
+ファイル名を変更
+
+New folder
+新規フォルダ
+
+Move to {trash}
+{trash}に入れる
+
+Move folder to {trash}
+フォルダを{trash}に入れる
+
+Move or copy to folder
+フォルダへ移動またはコピー
+
+Names already taken
+すでに使われている名前
+
+Could run a program
+プログラムが実行される可能性があります
+
+Online only
+オンラインのみ
+
+Download
+ダウンロード
+
+Street map
+インターネットの地図
+
+Review with a friend
+友だちとレビュー
+
+Leave the room
+ルームを退出
+
+Find duplicates
+重複を検索
+
+Check before sharing
+共有前に確認
+
+Add an app to "Open in"
+"アプリで開く"にアプリを追加
+
+Folder name
+フォルダ名
+
+Create
+作成
+
+Move {n} items to the {trash}?
+{n} 個の項目を{trash}に入れますか？
+
+Here that is a folder of this page, next to the samples.
+ここでは、サンプルの隣にあるこのページのフォルダです。
+
+Tags stay with their files. You can restore them from there.
+タグはファイルについていきます。そこから元に戻せます。
+
+Move the folder {name} and everything in it to the {trash}?
+フォルダ {name} とその中身すべてを{trash}に入れますか？
+
+You can restore it from there.
+そこから元に戻せます。
+
+Download {n} files?
+{n} 個のファイルをダウンロードしますか？
+
+BridgeCraft can't check what is in a file before it is here.
+BridgeCraft は、ファイルがここに届くまで中身を確認できません。
+
+Only open it if you know where it came from.
+入手元がわかっている場合だけ開いてください。
+
+Open anyway
+このまま開く
+
+Download and open
+ダウンロードして開く
+
+Open {n} files? It could run a program instead of showing a document.
+{n} 個のファイルを開きますか？ ドキュメントを表示せず、プログラムが実行される可能性があります。
+
+Open {n} files? That downloads what isn't on this computer yet.
+{n} 個のファイルを開きますか？ このコンピュータにまだないものがダウンロードされます。
+
+Open {n} files in {app}? It could run a program instead of showing a document.
+{n} 個のファイルを {app} で開きますか？ ドキュメントを表示せず、プログラムが実行される可能性があります。
+
+Open {n} files in {app}? That downloads what isn't on this computer yet.
+{n} 個のファイルを {app} で開きますか？ このコンピュータにまだないものがダウンロードされます。
+
+Cancel
+キャンセル
+
+That doesn't fit. BridgeCraft leaves at least {size} free. Select fewer files.
+入りきりません。BridgeCraft は最低 {size} の空きを残します。選択するファイルを減らしてください。
+
+The map provider, OpenStreetMap, can see which area you look at, and never your photos.
+地図の提供元 OpenStreetMap には、表示している地域は見えますが、写真は見えません。
+
+Turn on
+オンにする
+
+Arrow keys
+矢印キー
+
+Move the selection, or the map
+選択、またはマップを移動
+
+{first} to {last}
+{first} ~ {last}
+
+Rate 1 to 5 stars
+1〜5 の星で評価
+
+Clear the rating
+評価を消去
+
+Red, yellow, green, blue label
+赤・黄・緑・青のラベル
+
+In review, the number keys work on their own.
+レビュー中は、数字キーだけで操作できます。
+
+{n} stars
+{n} 個の星
+
+Rejected. Click to undo
+却下済み。クリックで取り消し
+
+What you dropped can't be opened now
+開いたものはいま開けません
+
+What you dropped is in this folder, but isn't shown now
+開いたものはこのフォルダにありますが、いまは表示されていません
+
+Drop to open
+ドロップして開く
+
+Couldn't look through this folder
+このフォルダを調べられませんでした
+
+BridgeCraft stopped halfway. Look again to see what is left
+BridgeCraft は途中で停止しました。もう一度検索すると、残りがわかります
+
+Moved {n} duplicates to the {trash}
+重複 {n} 個を{trash}に入れました
+
+One stayed: {why}
+1個は残りました: {why}
+
+{n} stayed. The first: {why}
+{n} 個は残りました。最初の理由: {why}
+
+Moving duplicates to the {trash}…
+重複を{trash}に入れています…
+
+Looking for photos and videos: {n} so far
+写真とビデオを検索中: これまでに {n} 個
+
+Comparing {n} of {all} that have the same size as another
+サイズが同じ {all} 個のうち {n} 個を比較中
+
+Stop
+停止
+
+Look in “{folder}” for photos and videos that are there more than once.
+“{folder}”の中で、複数ある写真とビデオを探します。
+
+Also in the folders inside it
+その中のフォルダも対象にする
+
+Only exact copies count, whatever they are called. One that was resized, edited or saved again is another photo.
+完全に同じコピーだけが対象です(名前は問いません)。サイズ変更、編集、再保存されたものは別の写真として扱われます。
+
+Look
+検索
+
+{n} online only and left out.
+オンラインのみのため {n} 個を除外しました。
+
+{n} couldn't be read.
+{n} 個は読み込めませんでした。
+
+No exact copies among {n} files.
+{n} 個のファイルに、完全に同じコピーはありません。
+
+{n} sets
+{n} セット
+
+{n} files
+{n} 個のファイル
+
+{sets} of exact copies, among {files}. Click a photo to keep that one instead.
+{files}のうち {sets} が完全に同じコピーです。写真をクリックすると、そちらを残します。
+
+{n} copies, {size} each
+{n} 個のコピー(各 {size})
+
+Their stars, labels or keywords differ. Only those of the kept one stay.
+星、ラベル、キーワードが異なります。残すものの内容だけが残ります。
+
+Move {n} duplicates to the {trash}? One of each stays.
+重複 {n} 個を{trash}に入れますか？ 各セットで1個は残ります。
+
+Yes, move
+はい、入れる
+
+No
+いいえ
+
+Move {n} duplicates to the {trash}…
+重複 {n} 個を{trash}に入れる…
+
+All
+すべて
+
+None
+なし
+
+{size} to win back when you empty the {trash}
+{trash}を空にすると {size} 空きます
+
+Keep
+残す
+
+Duplicate
+重複
+
+Stays
+残る
+
+{mark}: {name}
+{mark}: {name}
+
+Tags can't be read
+タグを読み込めません
+
+{n} keywords
+{n} 個のキーワード
+
+the disk is almost full
+ディスクの空きがほとんどありません
+
+Stopped after {done} of {n} files
+{n} 個のうち {done} 個で停止しました
+
+Downloading {done} of {all}…
+{all} 個のうち {done} 個をダウンロード中…
+
+Downloaded {n} files
+{n} 個のファイルをダウンロードしました
+
+Couldn't download {why}
+ダウンロードできませんでした: {why}
+
+There's no telling how much room the disk has.
+ディスクの空き容量がわかりません。
+
+The disk has {size} free.
+ディスクの空きは {size} です。
+
+{size} to download.
+ダウンロードは {size} です。
+
+Labels
+ラベル
+
+Ratings
+評価
+
+File type
+ファイルの種類
+
+Keywords
+キーワード
+
+Copyright
+著作権
+
+Date created
+作成日
+
+Orientation
+向き
+
+Aspect ratio
+縦横比
+
+Color mode
+カラーモード
+
+None here
+該当なし
+
+{n} in all. Search to find others.
+全部で {n} 個。検索して他も探せます。
+
+All keywords
+すべてのキーワード
+
+Files must have every checked keyword, not just one
+チェックしたキーワードをすべて含むファイルだけ(どれか1つではなく)
+
+Preview
+プレビュー
+
+Select a file to preview it
+ファイルを選択するとプレビューします
+
+Click to view full size
+クリックで全体を表示
+
+Nothing selected
+何も選択されていません
+
+Its tags can't be read: {why}
+タグを読み込めません: {why}
+
+This file isn't on this computer. Its picture, tags and details appear once it is downloaded.
+このファイルはこのコンピュータにありません。ダウンロードすると、画像、タグ、詳細が表示されます。
+
+The .xmp file with its tags isn't on this computer. The tags appear once it is downloaded.
+タグが入った .xmp ファイルはこのコンピュータにありません。ダウンロードすると、タグが表示されます。
+
+Select files to add keywords
+ファイルを選択するとキーワードを追加できます
+
+Add a keyword
+キーワードを追加
+
+Add
+追加
+
+Remove {keyword}
+{keyword} を削除
+
+and {n} more
+ほか {n} 個
+
+{x} ppi
+{x} ppi
+
+{x} × {y} ppi
+{x} × {y} ppi
+
+Width and height in pixels
+幅と高さ(ピクセル)
+
+File size
+ファイルサイズ
+
+Resolution
+解像度
+
+Color mode and profile
+カラーモードとプロファイル
+
+Auto
+自動
+
+Manual
+手動
+
+File properties
+ファイルのプロパティ
+
+Date taken
+撮影日
+
+File created
+作成日
+
+File modified
+更新日
+
+Dimensions
+寸法
+
+{w} × {h} pixels
+{w} × {h} ピクセル
+
+In inches
+インチ
+
+{w} × {h} in
+{w} × {h} インチ
+
+In centimeters
+センチメートル
+
+{w} × {h} cm
+{w} × {h} cm
+
+Bit depth
+ビット深度
+
+{n} bits per channel
+チャンネルあたり {n} ビット
+
+Color profile
+カラープロファイル
+
+Folder
+フォルダ
+
+Title and credits
+タイトルとクレジット
+
+Camera
+カメラ
+
+{n} photos
+{n} 枚の写真
+
+near {city}
+{city}の近く
+
+{km} km from {city}
+{city}から {km} km
+
+Nearest city: {city}, {km} km
+最寄りの都市: {city}、{km} km
+
+Map. The arrow keys move it, plus and minus zoom, and Tab goes from hotspot to hotspot
+マップ。矢印キーで移動、プラスとマイナスでズーム、Tab キーでホットスポットを順に移動します
+
+OpenStreetMap asked us to wait. This is the built-in map
+OpenStreetMap から少し待つよう求められました。内蔵マップを表示しています
+
+The street map can't be reached. This is the built-in map
+インターネットの地図に接続できません。内蔵マップを表示しています
+
+Click to see them below. Double-click to zoom in
+クリックして下に表示。ダブルクリックでズームイン
+
+Click to select it
+クリックして選択
+
+Zoom in
+ズームイン
+
+Zoom out
+ズームアウト
+
+Fit all photos
+すべての写真に合わせる
+
+Street map from the internet. Click to turn it off
+インターネットの地図。クリックでオフにします
+
+Street map from the internet. It is off
+インターネットの地図。オフです
+
+No photos here
+ここに写真はありません
+
+The map shows photos where they were taken. Open a folder that has some.
+マップには、写真が撮影された場所が表示されます。写真のあるフォルダを開いてください。
+
+Looking for locations
+場所を探しています
+
+{n} photos left to read.
+読み込み待ちの写真: {n} 枚
+
+{n} not downloaded
+ダウンロードされていない写真: {n} 枚
+
+Not on this computer
+このコンピュータにありません
+
+This photo is online only, so BridgeCraft can't tell where it was taken. It never downloads files by itself: click "{button}" below to choose some.
+この写真はオンラインのみのため、BridgeCraft は撮影場所を判別できません。ファイルを自動でダウンロードすることはありません。下の"{button}"をクリックして選んでください。
+
+These {n} photos are online only, so BridgeCraft can't tell where they were taken. It never downloads files by itself: click "{button}" below to choose some.
+これらの {n} 枚の写真はオンラインのみのため、BridgeCraft は撮影場所を判別できません。ファイルを自動でダウンロードすることはありません。下の"{button}"をクリックして選んでください。
+
+Nothing to put on the map
+マップに表示するものがありません
+
+This photo doesn't say where it was taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+この写真には撮影場所が記録されていません。スマートフォンや一部のカメラは、カメラの位置情報をオンにしていると撮影場所を記録します。多くのウェブサイトやメッセージアプリは、それを削除します。
+
+These {n} photos don't say where they were taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+これらの {n} 枚の写真には撮影場所が記録されていません。スマートフォンや一部のカメラは、カメラの位置情報をオンにしていると撮影場所を記録します。多くのウェブサイトやメッセージアプリは、それを削除します。
+
+Close these photos
+これらの写真を閉じる
+
+Download all…
+すべてダウンロード…
+
+{n} photos have no location
+位置情報のない写真: {n} 枚
+
+Show them here
+ここに表示
+
+These are online only, so BridgeCraft can't tell where they were taken. Click to show them here
+これらはオンラインのみのため、BridgeCraft は撮影場所を判別できません。クリックするとここに表示します
+
+Reading {n} photos…
+{n} 枚の写真を読み込み中…
+
+{n} photos with no location
+位置情報のない写真: {n} 枚
+
+{n} photos not downloaded
+ダウンロードされていない写真: {n} 枚
+
+Click a hotspot to see its photos here
+ホットスポットをクリックすると、その写真がここに表示されます
+
+Stopping after this file…
+このファイルのあとで停止します…
+
+Copying {done} of {all}…
+{done} / {all} 個をコピー中…
+
+Moving {done} of {all}…
+{done} / {all} 個を移動中…
+
+{name}: that folder isn't there
+{name}: そのフォルダはありません
+
+BridgeCraft stopped halfway. Look in both folders to see what is where
+BridgeCraft は途中で停止しました。両方のフォルダを見て、何がどこにあるか確認してください
+
+Copy {n} files to {folder}
+{n} 個のファイルを {folder} にコピー
+
+Move {n} files to {folder}
+{n} 個のファイルを {folder} に移動
+
+Where should {n} files go?
+{n} 個のファイルをどこに置きますか？
+
+A folder, such as ~/Pictures/Rome
+フォルダ(例: ~/Pictures/Rome)
+
+Tags go along. To another disk, files are copied and stay here too.
+タグも一緒に移ります。別のディスクへは、ファイルがコピーされ、ここにも残ります。
+
+Move
+移動
+
+Copy
+コピー
+
+{n} names are already taken in {folder}:
+{folder} で、{n} 個の名前がすでに使われています:
+
+{from} would become {to}
+{from} は {to} になります
+
+Nothing is replaced either way.
+どちらの場合も、置き換えられるものはありません。
+
+Keep both
+両方残す
+
+Leave that one here
+それはここに残す
+
+Leave those here
+それらはここに残す
+
+Moved {n} files back
+{n} 個のファイルを元の場所に戻しました
+
+Moved {n} files to {folder}
+{n} 個のファイルを {folder} に移動しました
+
+Copied {n} files to {folder}
+{n} 個のファイルを {folder} にコピーしました
+
+Left {n} files here
+{n} 個のファイルをここに残しました
+
+Stopped before the rest
+残りは処理せずに停止しました
+
+Couldn't move {why}
+移動できませんでした: {why}
+
+Couldn't move {why}, and {n} more
+移動できませんでした: {why}、ほか {n} 個
+
+These files are in that folder already
+これらのファイルはすでにそのフォルダにあります
+
+the download was sent to another site
+ダウンロード先が別のサイトに転送されました
+
+GitHub can't be reached now
+GitHub に接続できません
+
+the download was cut off or is too large
+ダウンロードが途中で切れたか、大きすぎます
+
+GitHub gave an odd answer
+GitHub から想定外の応答がありました
+
+there is nothing to download yet
+まだダウンロードできるものがありません
+
+Opened {n} files
+{n} 個のファイルを開きました
+
+Sent {n} files to {app}
+{n} 個のファイルを {app} に送りました
+
+{name} is no longer in "Open in"
+{name} は"アプリで開く"にもうありません
+
+Added {name}. Select photos, then "Open in" and {name} gives them to it
+{name} を追加しました。写真を選んで"アプリで開く"から {name} を選ぶと、渡せます
+
+{name} isn't ready. Put in its disc or card, or connect it, and try again
+{name} は準備できていません。ディスクやカードを入れるか、接続してから、もう一度お試しください
+
+Can't open {name}: {why}
+{name} を開けません: {why}
+
+Can't open {name}
+{name} を開けません
+
+Stopped. Refresh reads all folders
+停止しました。更新するとすべてのフォルダを読み込みます
+
+Opening {name}…
+{name} を開いています…
+
+{name} isn't answering yet. You can go somewhere else meanwhile
+{name} がまだ応答しません。その間、ほかの場所へ移動できます
+
+Favorites
+お気に入り
+
+Folders
+フォルダ
+
+Left out of screenshots for assistants
+アシスタント向けのスクリーンショットには含めません
+
+Collections
+コレクション
+
+Filter
+フィルタ
+
+Metadata
+メタデータ
+
+Review
+レビュー
+
+Add this folder
+このフォルダを追加
+
+Remove from Favorites
+お気に入りから削除
+
+Add to Favorites
+お気に入りに追加
+
+Move folder to {trash}…
+フォルダを{trash}に入れる…
+
+Opening…
+開いています…
+
+Can't be opened now
+いまは開けません
+
+Delete collection
+コレクションを削除
+
+Delete it, and leave the files
+削除する(ファイルは残します)
+
+New collection
+新規コレクション
+
+Starts with the files you have selected.
+選択中のファイルから始めます。
+
+Add number
+番号を追加
+
+Add current name
+現在の名前を追加
+
+Restored {n} files
+{n} 個のファイルを元に戻しました
+
+Renamed {n} files
+{n} 個のファイルの名前を変更しました
+
+Your own order couldn't be saved: {why}
+並び順を保存できませんでした: {why}
+
+New name
+新しい名前
+
+Start at
+開始番号
+
+{name} is the current name, {n} counts up, {n:3} counts 001, 002…
+{name} は現在の名前、{n} は番号が増えていき、{n:3} は 001、002…
+
+Select some files first.
+先にファイルを選択してください。
+
+Rename {n} files
+{n} 個のファイルの名前を変更
+
+Click zooms   Arrow keys move   1–5 stars   0 clears   6–9 labels
+クリックで拡大   矢印キーで移動   1–5 で星   0 で解除   6–9 でラベル
+
+Some changes to favorites or collections couldn't be saved when BridgeCraft last closed
+BridgeCraft が前回終了したとき、お気に入りまたはコレクションの変更の一部を保存できませんでした
+
+Favorites and collections won't be saved: {why}
+お気に入りとコレクションは保存されません: {why}
+
+Stopped saving clean copies. Those already made are in “{folder}”
+クリーンなコピーの保存を停止しました。作成済みのコピーは“{folder}”にあります
+
+BridgeCraft stopped halfway. Don't rely on copies it made just now
+BridgeCraft は途中で停止しました。たったいま作られたコピーは信用しないでください
+
+Saving clean copies: {done} of {n} files
+クリーンなコピーを保存中: {n} 個のうち {done} 個
+
+Looking into {done} of {n} files
+{n} 個のうち {done} 個を調査中
+
+These still tell something. Look before you share them:
+これらにはまだ情報が残っています。共有する前に確認してください:
+
+No copy of {n} files:
+{n} 個のファイルのコピーはありません:
+
+Your own photos are as they were. File names stay the same, so check that they tell nothing either.
+お手元の写真は元のままです。ファイル名は変わらないので、ファイル名にも情報がないか確認してください。
+
+Show the copies
+コピーを表示
+
+Save a clean copy
+クリーンなコピーを保存
+
+Save {n} clean copies
+クリーンなコピー {n} 個を保存
+
+In a folder “{folder}” beside them
+横の“{folder}”フォルダに
+
+Besides the picture, this file tells:
+画像のほかに、このファイルには次の情報があります:
+
+Besides the pictures, these {n} files tell:
+画像のほかに、これらの {n} 個のファイルには次の情報があります:
+
+in {n} of {all}
+{all} 個中 {n} 個にあります
+
+{list}, and {n} more
+{list}、ほか {n} 個
+
+BridgeCraft found nothing besides the picture.
+BridgeCraft は画像のほかには何も見つけませんでした。
+
+BridgeCraft can clean only JPEG and PNG so far. This one can carry more than it found, and gets no copy:
+BridgeCraft がクリーンにできるのは、今のところ JPEG と PNG だけです。このファイルは見つかった以上の情報を持っている可能性があり、コピーは作られません:
+
+BridgeCraft can clean only JPEG and PNG so far. Each of these can carry more than it found, and gets no copy:
+BridgeCraft がクリーンにできるのは、今のところ JPEG と PNG だけです。これらはそれぞれ見つかった以上の情報を持っている可能性があり、コピーは作られません:
+
+Couldn't look into:
+調べられませんでした:
+
+BridgeCraft can't tell what the picture itself shows, such as a street sign or a face, or whether a message is hidden in its pixels.
+道路標識や顔など、画像そのものに何が写っているか、またピクセルにメッセージが隠されていないかは、BridgeCraft にはわかりません。
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving, and nothing was left in it.
+クリーンなコピー {n} 個を“{folder}”に保存しました。保存後にそれぞれを読み直し、何も残っていませんでした。
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving, and nothing was left in it.
+クリーンなコピー {n} 個を“{folder}”に保存しました。保存後にそれぞれを読み直し、何も残っていませんでした。
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving.
+クリーンなコピー {n} 個を“{folder}”に保存しました。保存後にそれぞれを読み直しました。
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving.
+クリーンなコピー {n} 個を“{folder}”に保存しました。保存後にそれぞれを読み直しました。
+
+Where it was taken
+撮影場所
+
+Serial numbers
+シリアル番号
+
+Names
+名前
+
+A small preview
+小さなプレビュー
+
+Something behind the picture
+画像の裏にあるもの
+
+Dates
+日付
+
+Camera and software
+カメラとソフトウェア
+
+Title, keywords and rating
+タイトル、キーワード、評価
+
+Other details
+その他の詳細
+
+They tell that photos came from the same camera
+同じカメラで撮った写真だとわかります
+
+It can show the picture as it was before it was cropped or changed
+切り抜きや加工の前の画像を表示できる場合があります
+
+Such as the short film that some phones add
+一部のスマートフォンが追加する短い動画などです
+
+BridgeCraft can't tell what all of it says
+BridgeCraft は、その内容をすべては把握できません
+
+© OpenStreetMap contributors
+© OpenStreetMap contributors
+
+Report a map issue
+地図の問題を報告
+
+Couldn't turn the street map on: {why}
+インターネットの地図をオンにできませんでした: {why}
+
+The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {why}
+インターネットの地図は、このウィンドウだけでオフになっています。保存できなかったため、ほかのウィンドウでは、また次の起動後もオンのままです: {why}
+
+The street map is off, but some of its pictures couldn't be deleted: {why}
+インターネットの地図はオフですが、一部の画像を削除できませんでした: {why}
+
+BridgeCraft couldn't make sense of this file
+BridgeCraft はこのファイルを解釈できませんでした
+
+{n} files left as they were. Only JPEG, PNG, TIFF and RAW photos can be rotated
+JPEG、PNG、TIFF、RAW の写真だけ回転できます。{n} 個のファイルはそのままです
+
+{n} files are online only and can't be rotated. Download them first
+{n} 個のファイルはオンラインのみのため回転できません。先にダウンロードしてください
+
+{n} files are online only and can't be tagged. Download them first
+{n} 個のファイルはオンラインのみのためタグを付けられません。先にダウンロードしてください
+
+The old names are still being put back. Try again in a moment.
+以前の名前をまだ戻しています。少ししてからもう一度お試しください。
+
+Files are still being moved. Try again in a moment.
+ファイルをまだ移動しています。少ししてからもう一度お試しください。
+
+Still saving tags. Try again in a moment.
+タグをまだ保存しています。少ししてからもう一度お試しください。
+
+This PC
+この PC
+
+This page
+このページ
+
+Computer
+コンピュータ
+
+Recycle Bin
+ごみ箱
+
+Trash
+ゴミ箱
+
+Red
+赤
+
+Yellow
+黄
+
+Green
+緑
+
+Blue
+青
+
+Purple
+紫
+
+Application
+アプリケーション
+
+JPEG image
+JPEG 画像
+
+TIFF image
+TIFF 画像
+
+Icon
+アイコン
+
+Photoshop document
+Photoshop ドキュメント
+
+Illustrator document
+Illustrator ドキュメント
+
+InDesign document
+InDesign ドキュメント
+
+After Effects project
+After Effects プロジェクト
+
+Premiere Pro project
+Premiere Pro プロジェクト
+
+PhotoCraft document
+PhotoCraft ドキュメント
+
+EffectCraft project
+EffectCraft プロジェクト
+
+FilmCraft project
+FilmCraft プロジェクト
+
+Word document
+Word 文書
+
+Excel spreadsheet
+Excel スプレッドシート
+
+PowerPoint presentation
+PowerPoint プレゼンテーション
+
+Text file
+テキストファイル
+
+Markdown file
+Markdown ファイル
+
+Web page
+Web ページ
+
+AIFF audio
+AIFF オーディオ
+
+QuickTime video
+QuickTime ムービー
+
+Shortcut
+ショートカット
+
+Web shortcut
+Web ショートカット
+
+Windows program
+Windows プログラム
+
+ZIP archive
+ZIP アーカイブ
+
+Font
+フォント
+
+Font collection
+フォントコレクション
+
+Web font
+Web フォント
+
+LightCraft preset
+LightCraft プリセット
+
+Lightroom preset
+Lightroom プリセット
+
+Color lookup table
+カラールックアップテーブル
+
+Photoshop brushes
+Photoshop ブラシ
+
+Photoshop patterns
+Photoshop パターン
+
+Photoshop styles
+Photoshop スタイル
+
+Photoshop gradients
+Photoshop グラデーション
+
+Photoshop actions
+Photoshop アクション
+
+After Effects preset
+After Effects プリセット
+
+Premiere Pro preset
+Premiere Pro プリセット
+
+Motion graphics template
+モーショングラフィックステンプレート
+
+Drive
+ドライブ
+
+Removable drive
+リムーバブルドライブ
+
+Network drive
+ネットワークドライブ
+
+Disc drive
+ディスクドライブ
+
+Not ready
+準備できていません
+
+Not answering
+応答なし
+
+{ext} image
+{ext} 画像
+
+{ext} RAW photo
+{ext} RAW 写真
+
+{ext} video
+{ext} ビデオ
+
+{ext} audio
+{ext} オーディオ
+
+{ext} document
+{ext} ドキュメント
+
+{ext} file
+{ext} ファイル
+
+System disk
+システムディスク
+
+Memory
+メモリ
+
+Bitmap
+ビットマップ
+
+Grayscale
+グレースケール
+
+Indexed
+インデックスカラー
+
+Multichannel
+マルチチャンネル
+
+Duotone
+ダブルトーン
+
+Creator
+作成者
+
+Lens
+レンズ
+
+Aperture
+絞り
+
+Shutter
+シャッター
+
+Exposure bias
+露出補正
+
+Focal length
+焦点距離
+
+On 35 mm film
+35mm 換算
+
+Program
+プログラム
+
+Metering
+測光モード
+
+White balance
+ホワイトバランス
+
+Flash
+フラッシュ
+
+Rejected
+却下
+
+No rating
+評価なし
+
+Not known
+不明
+
+Portrait
+縦
+
+Square
+正方形
+
+Landscape
+横
+
+Other
+その他
+
+Today, {time}
+今日 {time}
+
+KB
+KB
+
+MB
+MB
+
+GB
+GB
+
+{n} bytes
+{n} バイト
+
+Today
+今日
+
+Yesterday
+昨日
+
+Monday
+月曜日
+
+Tuesday
+火曜日
+
+Wednesday
+水曜日
+
+Thursday
+木曜日
+
+Friday
+金曜日
+
+Saturday
+土曜日
+
+Sunday
+日曜日
+
+{weekday}, {day} {month} {year}
+{year}年{month}{day}日{weekday}
+
+{month} {year}
+{year}年{month}
+
+January
+1月
+
+February
+2月
+
+March
+3月
+
+April
+4月
+
+May
+5月
+
+June
+6月
+
+July
+7月
+
+August
+8月
+
+September
+9月
+
+October
+10月
+
+November
+11月
+
+December
+12月
+
+Select {day}
+{day} を選択
+
+Click to select this day. Hold Shift, or Ctrl (Cmd on a Mac), to add it
+クリックでこの日を選択します。Shift キーまたは Ctrl キー(Mac では Cmd キー)を押すと追加できます
+
+{day}, the file's own date. It doesn't say when it was taken
+{day}。ファイル自体の日付です。撮影された日ではありません
+
+Jump to a date
+日付へジャンプ
+
+No photos or videos here. {n} items in the other views
+ここに写真やビデオはありません。ほかのビューに {n} 個の項目があります
+
+Moved {n} items to the {trash}
+{n} 個の項目を{trash}に入れました
+
+Moved {name} to the {trash}
+{name} を{trash}に入れました
+
+Open BridgeCraft
+BridgeCraft を開く
+
+Windows didn't take that. Its settings may be managed by someone else
+Windows に受け付けられませんでした。設定が別の管理者によって管理されている可能性があります
+
+another window is doing that now
+別のウィンドウが処理中です
+
+BridgeCraft {version} is the newest version
+BridgeCraft {version} は最新バージョンです
+
+BridgeCraft {version} is out
+BridgeCraft {version} が公開されました
+
+BridgeCraft {version} is ready to install
+BridgeCraft {version} をインストールする準備ができました
+
+Couldn't look for updates: {why}
+アップデートを確認できませんでした: {why}
+
+it can't be kept: {why}
+保持できません: {why}
+
+it was turned off
+オフになっていました
+
+Couldn't update: {why}
+アップデートできませんでした: {why}
+
+Download the new version and install it like the first time
+新しいバージョンをダウンロードして、最初のときと同じようにインストールしてください
+
+This copy came as a package for your system, so get the new .deb or .rpm and install it the same way
+このコピーはお使いのシステム用のパッケージとして届いたので、新しい .deb または .rpm を入手して、同じ方法でインストールしてください
+
+Get the new AppImage and put it in place of this one
+新しい AppImage を入手して、これと置き換えてください
+
+Move BridgeCraft to your Applications folder first, and open it there
+先に BridgeCraft を「アプリケーション」フォルダに移動して、そこから開いてください
+
+You can't change the folder BridgeCraft is in. Download the new version and install it like the first time
+BridgeCraft の場所は変更できません。新しいバージョンをダウンロードして、最初のときと同じようにインストールしてください
+
+BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk
+BridgeCraft は、この種類のディスク上では自分自身を置き換えられません。新しいバージョンをダウンロードして最初のときと同じようにインストールするか、Mac 本体のディスクに移動してください
+
+This copy of BridgeCraft wasn't built to update itself
+この BridgeCraft は、自動で更新するようには作られていません
+
+Couldn't change that: {why}
+変更できませんでした: {why}
+
+Something is still being saved or downloaded. Try again in a moment
+保存またはダウンロード中のものがあります。少ししてからもう一度お試しください
+
+Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself
+BridgeCraft は 1 日 1 回、GitHub に最新バージョンを問い合わせます。あなたやあなたのファイルに関する情報は送られず、あなたが指示するまで何もインストールされません。オフにすると、自動では問い合わせません
+
+Check once a day
+1 日 1 回確認
+
+Restart to update
+再起動してアップデート
+
+BridgeCraft {version} is ready. It opens in this folder, and this window closes once it runs
+BridgeCraft {version} の準備ができました。このフォルダで開き、起動するとこのウィンドウは閉じます
+
+Checking for updates…
+アップデートを確認中…
+
+Downloading BridgeCraft {version}…
+BridgeCraft {version} をダウンロード中…
+
+Starting BridgeCraft {version}…
+BridgeCraft {version} を起動中…
+
+{name}, online only
+{name}、オンラインのみ
+
+FILE
+ファイル
+
+Rating
+評価
+
+Nothing here yet
+まだ何もありません
+
+No files match your filters
+フィルタに一致するファイルがありません
+
+Sort by {name}
+{name}で並べ替え
+
+in {folder}
+{folder} 内
+
+Online only · {kind}
+オンラインのみ · {kind}
+
+Changes apply to all {n} selected.
+選択した {n} 個すべてに変更が適用されます。
+
+Your friend
+友だち
+
+{name} left. The room is still open
+{name} が退出しました。ルームはまだ開いています
+
+Saved your stars in {n} files
+{n} 個のファイルに自分の星を保存しました
+
+Your name
+あなたの名前
+
+What your friend sees
+友だちに見えるもの
+
+Share your photos
+写真を共有
+
+There are no photos here to share.
+共有する写真がここにありません。
+
+Share {n} photos from this view, and pick the best together.
+このビューの写真 {n} 枚を共有して、一緒にベストを選びましょう。
+
+Your friend gets small copies and the file names. The photos themselves, their folders and where they were taken stay here.
+友だちには小さなコピーとファイル名が届きます。写真そのもの、そのフォルダ、撮影場所は、ここに残ります。
+
+Start a room
+ルームを作成
+
+Join a friend
+友だちのルームに参加
+
+Room code
+ルームコード
+
+Join
+参加
+
+Pictures, names and chat are locked with the room code before they leave this computer. BridgeCraft's relay passes them on and can't open them, but it can see your internet address. Give the code only to your friend.
+写真、名前、チャットは、このコンピュータを出る前にルームコードで暗号化されます。BridgeCraft の中継サーバーは、それを受け渡しするだけで中身は開けませんが、インターネットのアドレスは見えます。コードは友だちにだけ伝えてください。
+
+Your stars for {n} photos aren't saved in the files yet.
+{n} 枚の写真に付けたあなたの星は、まだファイルに保存されていません。
+
+Save and leave
+保存して退出
+
+Leave without saving
+保存せずに退出
+
+The room is closed
+ルームは閉じられました
+
+Reviewing with {name}
+{name} とレビュー中
+
+Waiting for your friend
+友だちを待っています
+
+Joining…
+参加中…
+
+The room code. Give it to your friend
+ルームコードです。友だちに伝えてください
+
+Copy code
+コードをコピー
+
+Leave
+退出
+
+Save my stars ({n})
+自分の星を保存 ({n})
+
+Save my stars
+自分の星を保存
+
+Puts your own stars in the files. Your friend's stay here
+自分の星をファイルに保存します。友だちの星はここに残ります
+
+Both picked
+2人とも選択
+
+Only photos that you both gave enough stars
+2人とも十分な星を付けた写真だけ
+
+Arrow keys move   1–5 stars   0 clears   Space full size
+矢印キーで移動   1–5 で星   0 で解除   スペースで全体表示
+
+Nothing yet that you both gave {n} stars or more
+2人とも星 {n} 個以上を付けた写真は、まだありません
+
+Nothing yet that you both gave {n} stars
+2人とも星 {n} 個を付けた写真は、まだありません
+
+The photos appear here when your friend lets you in
+友だちが入室を許可すると、写真がここに表示されます
+
+No preview
+プレビューなし
+
+You
+あなた
+
+Chat
+チャット
+
+Say something
+メッセージを入力
+
+Send
+送信
+
+Only the two of you can read this.
+このやり取りを読めるのは2人だけです。
+
+You can chat once your friend is here.
+友だちが来たら、チャットできます。
+
+Your friend's connection broke. Waiting for them to come back…
+友だちの接続が切れました。戻ってくるのを待っています…
+
+{name}'s connection broke. Waiting for them to come back…
+{name} の接続が切れました。戻ってくるのを待っています…
+
+Someone else is in this room. If that was you a moment ago, this can take a minute or two…
+ほかの誰かがこのルームにいます。先ほどまであなただった場合は、1〜2分かかることがあります…
+
+Nobody has answered yet. Is the code right, and is the room still open?
+まだ誰も応答していません。コードは合っていますか？ ルームはまだ開いていますか？
+
+Something went wrong in this room. Please start a new one
+このルームで問題が発生しました。新しいルームを作成してください
+
+That isn't a room code
+それはルームコードではありません
+
+The connection broke. Trying again…
+接続が切れました。再試行しています…
+
+The connection broke and didn't come back
+接続が切れ、戻りませんでした
+
+Someone else is in this room already
+ほかの誰かがすでにこのルームにいます
+
+Your friend closed the room
+友だちがルームを閉じました
+
+{name} closed the room
+{name} がルームを閉じました
+
+Now at {name}: {tags}
+いまの位置: {name}: {tags}
+
+A menu is open
+メニューが開いています
+
+Download a copy
+コピーをダウンロード
+
+The desktop app opens {n} files in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.
+デスクトップアプリは、{n} 個のファイルを PhotoCraft、Photoshop、そのほかお持ちの Craft や Adobe のアプリで開きます。
+
+Get the free desktop app
+無料のデスクトップアプリを入手
+
+The street map is only in the desktop app
+インターネットの地図はデスクトップアプリだけで使えます
+

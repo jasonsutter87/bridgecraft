@@ -305,7 +305,7 @@ fn the_map_stays_private_until_the_person_says_otherwise() {
     assert!(r.ask(Request::Picture).unwrap_err().contains("turned off"));
     // The menu says what Full means before anyone picks it.
     r.s.click_text(&mut r.b, "Window");
-    assert!(r.s.rest(&mut r.b).iter().any(|t| t.text == crate::bars::FULL && t.clip.contains_rect(t.at)));
+    assert!(r.s.rest(&mut r.b).iter().any(|t| t.text == crate::bars::full() && t.clip.contains_rect(t.at)));
     r.s.click_text(&mut r.b, "Full");
     assert_eq!(read(&config), Locations::Full);
     r.s.press(&mut r.b, egui::KeyboardShortcut::new(Default::default(), egui::Key::Escape));

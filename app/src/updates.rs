@@ -4,6 +4,8 @@
 use crate::act::Act;
 use crate::app::Bridge;
 use crate::commands::Command;
+use crate::lang::t;
+use crate::tr;
 use crate::widgets::outlined;
 use bridgecraft_core::entry::Stamp;
 use bridgecraft_core::update::place::{started, turn, Place, BY_HAND};
@@ -112,6 +114,8 @@ impl Updates {
 
     /// Whether this copy can look for updates at all.
     pub fn can(&self) -> bool { self.ask.is_some() }
+    /// The new version runs, and this one is about to go.
+    pub fn is_replaced(&self) -> bool { self.stage() == Stage::Replaced }
     pub fn stage(&self) -> Stage { self.board.lock().unwrap().stage.clone() }
     pub fn by_itself(&self) -> bool { !refusal(&self.config).exists() }
     pub fn set_by_itself(&self, on: bool) -> io::Result<()> { fsutil::remember(&refusal(&self.config), !on) }
@@ -146,7 +150,7 @@ impl Worker {
         }
     }
 
-    fn turn(&self) -> Result<std::fs::File, String> { turn(&self.config).ok_or_else(|| "another window is doing that now".into()) }
+    fn turn(&self) -> Result<std::fs::File, String> { turn(&self.config).ok_or_else(|| t("another window is doing that now").into()) }
     /// What a release means for this copy. One that can't replace itself has no use for a package.
     fn news(&self, s: &Signed) -> Result<News, String> { s.news(self.source.now, self.source.platform.filter(|_| self.source.place.is_ok())) }
     fn file(&self, name: &str) -> PathBuf { self.config.join("updates").join(name) }
@@ -187,14 +191,14 @@ impl Worker {
         // What was ready stays, unless something else is the newest version now.
         if !matches!(found, Ok(News::Offer(_)) | Err(Failed::Other(_))) { self.forget() }
         let (stage, text) = match found {
-            Ok(News::None) => (Stage::Quiet, format!("BridgeCraft {} is the newest version", self.source.now)),
+            Ok(News::None) => (Stage::Quiet, tr!("BridgeCraft {version} is the newest version", version = self.source.now)),
             Ok(News::ByHand(v)) => {
                 let how = self.source.place.clone().err().unwrap_or_else(|| BY_HAND.into());
-                (Stage::ByHand(v, how), format!("BridgeCraft {v} is out"))
+                (Stage::ByHand(v, how), tr!("BridgeCraft {version} is out", version = v))
             }
-            Ok(News::Offer(o)) => { let v = o.version; self.ready = Some(o); (Stage::Ready(v), format!("BridgeCraft {v} is ready to install")) }
-            Err(Failed::Older(e)) => (Stage::Quiet, format!("Couldn't look for updates: {e}")),
-            Err(Failed::Other(e)) => (if matches!(before, Stage::Ready(_) | Stage::ByHand(..)) { before } else { Stage::Quiet }, format!("Couldn't look for updates: {e}")),
+            Ok(News::Offer(o)) => { let v = o.version; self.ready = Some(o); (Stage::Ready(v), tr!("BridgeCraft {version} is ready to install", version = v)) }
+            Err(Failed::Older(e)) => (Stage::Quiet, tr!("Couldn't look for updates: {why}", why = e)),
+            Err(Failed::Other(e)) => (if matches!(before, Stage::Ready(_) | Stage::ByHand(..)) { before } else { Stage::Quiet }, tr!("Couldn't look for updates: {why}", why = e)),
         };
         self.show(stage, asked.then_some(text));
     }
@@ -221,7 +225,7 @@ impl Worker {
             if self.kept(o).is_err() {
                 let package = self.fetch(asked, o)?;
                 for (name, bytes) in [(PACKAGE, &package), (MANIFEST, &manifest), (MANIFEST_SIGNATURE, &signature)] {
-                    fsutil::replace_private(&self.file(name), bytes).map_err(|e| format!("it can't be kept: {e}"))?;
+                    fsutil::replace_private(&self.file(name), bytes).map_err(|e| tr!("it can't be kept: {why}", why = e))?;
                 }
             }
         }
@@ -237,7 +241,7 @@ impl Worker {
     }
     /// Turning it off counts from the next request on.
     fn get(&self, asked: bool, at: String, most: u64) -> Result<Vec<u8>, String> {
-        if self.is_off(asked) { return Err("it was turned off".into()) }
+        if self.is_off(asked) { return Err(t("it was turned off").into()) }
         (self.source.fetch)(&format!("{RELEASES}/{at}"), most)
     }
     fn is_off(&self, asked: bool) -> bool { !asked && refusal(&self.config).exists() }
@@ -281,26 +285,39 @@ impl Worker {
         match done {
             // The turns end when this program does, so that nothing is cleared away before.
             Ok(turns) => { std::mem::forget(turns); self.discard(); self.show(Stage::Replaced, None) }
-            Err(e) => self.show(Stage::ByHand(o.version, e.clone()), Some(format!("Couldn't update: {e}"))),
+            Err(e) => self.show(Stage::ByHand(o.version, e.clone()), Some(tr!("Couldn't update: {why}", why = e))),
         }
+    }
+}
+
+/// How to get a new version by hand, which the core says in a few set ways. Anything else is why it failed.
+fn how_words(how: String) -> String {
+    match how.as_str() {
+        BY_HAND => t("Download the new version and install it like the first time").into(),
+        "This copy came as a package for your system, so get the new .deb or .rpm and install it the same way" => t("This copy came as a package for your system, so get the new .deb or .rpm and install it the same way").into(),
+        "Get the new AppImage and put it in place of this one" => t("Get the new AppImage and put it in place of this one").into(),
+        "Move BridgeCraft to your Applications folder first, and open it there" => t("Move BridgeCraft to your Applications folder first, and open it there").into(),
+        "You can't change the folder BridgeCraft is in. Download the new version and install it like the first time" => t("You can't change the folder BridgeCraft is in. Download the new version and install it like the first time").into(),
+        "BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk" => t("BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk").into(),
+        _ => how,
     }
 }
 
 impl Bridge {
     /// Looks for updates now, because the person asked.
     pub fn look_for_updates(&mut self) {
-        if !self.updates.can() { self.message = "This copy of BridgeCraft wasn't built to update itself".into(); return }
+        if !self.updates.can() { self.message = t("This copy of BridgeCraft wasn't built to update itself").into(); return }
         self.updates.send(Ask::Look);
     }
 
     pub fn update_by_itself(&mut self, on: bool) {
-        if let Err(e) = self.updates.set_by_itself(on) { self.message = format!("Couldn't change that: {e}") }
+        if let Err(e) = self.updates.set_by_itself(on) { self.message = tr!("Couldn't change that: {why}", why = e) }
     }
 
     /// Installs what is ready, or leads to the download. Never in the middle of something.
     pub fn update_now(&mut self) {
         match self.updates.stage() {
-            Stage::Ready(_) if self.is_busy() => self.message = "Something is still being saved or downloaded. Try again in a moment".into(),
+            Stage::Ready(_) if self.is_busy() => self.message = t("Something is still being saved or downloaded. Try again in a moment").into(),
             Stage::Ready(_) => {
                 let open = if let bridgecraft_core::library::Place::Folder(p) = &self.history.place { p.clone() } else { self.home.clone() };
                 self.updates.send(Ask::Install(open));
@@ -309,12 +326,12 @@ impl Bridge {
             _ => {}
         }
     }
-    fn is_busy(&self) -> bool { self.tagger.pending > 0 || self.fetching.is_some() || self.putting_back.is_some() }
+    fn is_busy(&self) -> bool { self.tagger.pending > 0 || self.fetching.is_some() || self.taking_back.putting_back.is_some() }
 
     /// Takes in what the thread has to say. The window closes once the new version runs.
     pub fn collect_updates(&mut self) {
         if let Some(m) = self.updates.board.lock().unwrap().message.take() { self.message = m }
-        if self.updates.stage() == Stage::Replaced && !self.is_busy() { self.ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
+        if self.updates.is_replaced() && !self.is_busy() { self.ctx.send_viewport_cmd(egui::ViewportCommand::Close) }
     }
 
     /// Notes that this version runs, a few frames after it started, and tells the one that updated to it.
@@ -336,16 +353,16 @@ impl Bridge {
         ui.separator();
         self.row(ui, acts, Command::Update);
         let mut on = self.updates.can() && self.updates.by_itself();
-        let tip = "Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself";
-        let row = ui.add_enabled_ui(self.updates.can(), |ui| outlined(ui, |ui| ui.checkbox(&mut on, "Check once a day"))).inner;
-        if row.on_hover_text(tip).on_disabled_hover_text("This copy of BridgeCraft wasn't built to update itself").changed() { acts.push(Act::AutoUpdates(on)) }
+        let tip = t("Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself");
+        let row = ui.add_enabled_ui(self.updates.can(), |ui| outlined(ui, |ui| ui.checkbox(&mut on, t("Check once a day")))).inner;
+        if row.on_hover_text(tip).on_disabled_hover_text(t("This copy of BridgeCraft wasn't built to update itself")).changed() { acts.push(Act::AutoUpdates(on)) }
     }
 
     /// There only when there is a new version.
     pub fn update_button(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let (name, tip) = match self.updates.stage() {
-            Stage::Ready(v) => ("Restart to update".to_owned(), format!("BridgeCraft {v} is ready. It opens in this folder, and this window closes once it runs")),
-            Stage::ByHand(v, how) => (format!("BridgeCraft {v} is out"), how),
+            Stage::Ready(v) => (t("Restart to update").to_owned(), tr!("BridgeCraft {version} is ready. It opens in this folder, and this window closes once it runs", version = v)),
+            Stage::ByHand(v, how) => (tr!("BridgeCraft {version} is out", version = v), how_words(how)),
             _ => return,
         };
         if ui.button(name).on_hover_text(tip).clicked() { acts.push(Act::UpdateNow) }
@@ -355,9 +372,9 @@ impl Bridge {
     /// What it is doing, for the end of the line below the files.
     pub fn update_words(&self) -> String {
         match self.updates.stage() {
-            Stage::Looking => ". Checking for updates…".into(),
-            Stage::Fetching(v) => format!(". Downloading BridgeCraft {v}…"),
-            Stage::Installing(v) => format!(". Starting BridgeCraft {v}…"),
+            Stage::Looking => format!(". {}", t("Checking for updates…")),
+            Stage::Fetching(v) => format!(". {}", tr!("Downloading BridgeCraft {version}…", version = v)),
+            Stage::Installing(v) => format!(". {}", tr!("Starting BridgeCraft {version}…", version = v)),
             _ => String::new(),
         }
     }

@@ -1,5 +1,6 @@
 //! BridgeCraft's engine. No UI here: everything can run headless.
-#[cfg(not(target_arch = "wasm32"))]
+pub mod at_login;
+pub mod tray;
 pub mod shared_colors;
 pub mod arranged;
 #[cfg(not(target_arch = "wasm32"))]
@@ -20,6 +21,7 @@ pub mod entry;
 pub mod facts;
 pub mod files;
 pub mod filter;
+pub mod fonts;
 pub mod fsutil;
 pub mod geo;
 pub mod handoff;

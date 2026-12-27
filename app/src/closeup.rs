@@ -1,6 +1,7 @@
 //! Looking closer at the photo in full-size review: by click, keys, wheel or pinch.
 use crate::app::Bridge;
 use crate::draw;
+use crate::tr;
 use crate::thumbs::{Pic, OWN_SIZE, PREVIEW};
 use crate::widgets::WHOLE;
 use bridgecraft_core::entry::Entry;
@@ -120,8 +121,8 @@ fn says(whole: &Option<Pic>, scale: Option<f32>) -> String {
     let percent = scale.map_or(String::new(), |s| format!("{:.0}%", s * 100.0));
     match whole {
         Some(Pic::Pieces(..)) => percent,
-        Some(Pic::Failed) => format!("{percent} of a smaller copy. The full picture can't be read").trim_start().into(),
-        _ => format!("{percent} Reading the full picture…").trim_start().into(),
+        Some(Pic::Failed) => tr!("{percent} of a smaller copy. The full picture can't be read", percent).trim_start().into(),
+        _ => tr!("{percent} Reading the full picture…", percent).trim_start().into(),
     }
 }
 

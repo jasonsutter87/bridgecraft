@@ -19,8 +19,10 @@ mod dropped;
 mod duplicates;
 mod fetch;
 mod filters;
+mod fonts;
 mod history;
 mod info;
+mod lang;
 mod listing;
 #[cfg(target_os = "macos")]
 mod mac_menu;
@@ -53,6 +55,7 @@ mod theme;
 mod thumbs;
 mod timeline;
 mod trash;
+mod tray;
 #[cfg_attr(target_arch = "wasm32", path = "web/updates.rs")]
 mod updates;
 mod views;
@@ -85,8 +88,13 @@ fn main() -> eframe::Result {
     let asked = card.and_then(|c| two_cards::ask_for(c, &args));
     let mut args = args.into_iter().peekable();
     let updated = args.next_if(|a| a == bridgecraft_core::update::place::UPDATED).is_some();
+    let in_tray = args.next_if(|a| a == bridgecraft_core::at_login::IN_TRAY).is_some();
     let start = args.next().map(std::path::PathBuf::from).and_then(|p| std::path::absolute(p).ok());
     std::thread::spawn(|| if let Ok(exe) = std::env::current_exe() { bridgecraft_core::update::listed::say_version(&exe, env!("CARGO_PKG_VERSION")) });
+    lang::start(&bridgecraft_core::places::config(&bridgecraft_core::places::home()));
+    if in_tray && !tray::wait_there() { return Ok(()) }
+    // Someone starts it while it rests in the tray. An update starts it too, and the old one is about to go.
+    if !in_tray && !updated && start.is_none() && bridgecraft_core::tray::wake_another() { return Ok(()) }
     let setup = app::Setup::on_this_computer(start, updated);
     let options = eframe::NativeOptions {
         // It remembers the window there, and `Bridge::save` adds the size of the thumbnails.

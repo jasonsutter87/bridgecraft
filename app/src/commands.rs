@@ -3,9 +3,11 @@
 use crate::act::Act;
 use crate::app::{Bridge, Dialog, View};
 use crate::closeup::Zoom;
-use crate::text::keys_text;
+use crate::lang::t;
+use crate::tr;
+use crate::text::{keys_text, trash_name};
 use crate::theme::LABELS;
-use bridgecraft_core::{discard, meta::Edit};
+use bridgecraft_core::meta::Edit;
 use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -33,15 +35,15 @@ impl Command {
     /// "…" means that it asks something first.
     pub fn name(self) -> String {
         match self {
-            Open => "Open", Review => "Review full size", Rename => "Rename…", Bin => return format!("Move to {}…", discard::NAME),
-            NewFolder => "New folder…", Undo => "Undo rename or move", MoveFiles => "Move or copy to folder…", SelectAll => "Select all", SelectNone => "Select none", Find => "Find in this view",
-            Up => "Up one folder", Back => "Back", Forward => "Forward", Refresh => "Refresh", TakeOut => "Remove from collection", Duplicates => "Find duplicates…", Sharing => "Check before sharing…", Together => "Review with a friend…",
-            Earlier => "Move one place earlier", Later => "Move one place later",
-            Droplet => "Add to or take out of \"Open in\"",
-            ClearKept => "Clear saved thumbnails",
-            TurnLeft => "Rotate left", TurnRight => "Rotate right",
-            ZoomFull => "In review: show at 100%, or all of it", ZoomIn => "In review: zoom in", ZoomOut => "In review: zoom out",
-            MapIn => "Zoom in on the map", MapOut => "Zoom out of the map", MapFit => "Fit all photos on the map", Keys => "Keyboard shortcuts", Download => "Download…", Update => "Check for updates", About => "About BridgeCraft",
+            Open => t("Open"), Review => t("Review full size"), Rename => t("Rename…"), Bin => return tr!("Move to {trash}…", trash = trash_name()),
+            NewFolder => t("New folder…"), Undo => t("Undo rename or move"), MoveFiles => t("Move or copy to folder…"), SelectAll => t("Select all"), SelectNone => t("Select none"), Find => t("Find in this view"),
+            Up => t("Up one folder"), Back => t("Back"), Forward => t("Forward"), Refresh => t("Refresh"), TakeOut => t("Remove from collection"), Duplicates => t("Find duplicates…"), Sharing => t("Check before sharing…"), Together => t("Review with a friend…"),
+            Earlier => t("Move one place earlier"), Later => t("Move one place later"),
+            Droplet => t("Add to or take out of \"Open in\""),
+            ClearKept => t("Clear saved thumbnails"),
+            TurnLeft => t("Rotate left"), TurnRight => t("Rotate right"),
+            ZoomFull => t("In review: show at 100%, or all of it"), ZoomIn => t("In review: zoom in"), ZoomOut => t("In review: zoom out"),
+            MapIn => t("Zoom in on the map"), MapOut => t("Zoom out of the map"), MapFit => t("Fit all photos on the map"), Keys => t("Keyboard shortcuts"), Download => t("Download…"), Update => t("Check for updates"), About => t("About BridgeCraft"),
         }.into()
     }
 
@@ -73,10 +75,10 @@ impl Command {
             Download => b.fetching.is_none() && b.any_absent(),
             Bin => !b.files.selected.is_empty() && !b.at_computer(),
             SelectNone => !b.files.selected.is_empty(),
-            NewFolder => b.can_add_folder() && !b.inside,
+            NewFolder => b.can_add_folder() && !b.open.inside,
             Duplicates => b.can_add_folder(),
             Up => b.in_folder(),
-            Undo => !b.undo.is_empty() && !b.moving.is_busy(),
+            Undo => !b.taking_back.undo.is_empty() && !b.moving.is_busy(),
             SelectAll => !b.files.shown.is_empty(),
             Back => b.history.can_go(false),
             Forward => b.history.can_go(true),

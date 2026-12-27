@@ -1,6 +1,7 @@
 //! The Filter tab, and the filter rows that the filter button shows too.
 use crate::app::Bridge;
 use crate::draw::{self, Icon};
+use crate::lang::{t, tn};
 use crate::text::facet_text;
 use crate::theme::{color, label_color};
 use crate::widgets::outlined;
@@ -15,16 +16,16 @@ impl Bridge {
         const INDENT: f32 = 20.0;
         for (i, f) in Facet::ALL.into_iter().enumerate() {
             let title = match f {
-                Facet::Label => "Labels", Facet::Rating => "Ratings", Facet::Type => "File type", Facet::Keyword => "Keywords", Facet::Copyright => "Copyright",
-                Facet::Created => "Date created", Facet::Modified => "Date modified", Facet::Orientation => "Orientation", Facet::Aspect => "Aspect ratio", Facet::Mode => "Color mode",
+                Facet::Label => t("Labels"), Facet::Rating => t("Ratings"), Facet::Type => t("File type"), Facet::Keyword => t("Keywords"), Facet::Copyright => t("Copyright"),
+                Facet::Created => t("Date created"), Facet::Modified => t("Date modified"), Facet::Orientation => t("Orientation"), Facet::Aspect => t("Aspect ratio"), Facet::Mode => t("Color mode"),
             };
             if i > 0 { ui.separator(); }
             let open = matches!(f, Facet::Label | Facet::Rating | Facet::Type);
-            egui::CollapsingHeader::new(RichText::new(title).strong()).default_open(open).show_unindented(ui, |ui| {
+            egui::CollapsingHeader::new(RichText::new(title).strong()).id_salt(("filter", f as u8)).default_open(open).show_unindented(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.add_space(INDENT);
                     ui.vertical(|ui| {
-                        if self.files.counts.get(&f).is_none_or(Vec::is_empty) { ui.weak("None here"); }
+                        if self.files.counts.get(&f).is_none_or(Vec::is_empty) { ui.weak(t("None here")); }
                         self.facet_rows(ui, f);
                     });
                 });
@@ -58,7 +59,7 @@ impl Bridge {
                 }
             });
         }
-        if all.len() > MOST_ROWS { ui.weak(format!("{} in all. Search to find others.", all.len())); }
+        if all.len() > MOST_ROWS { ui.weak(tn("{n} in all. Search to find others.", "{n} in all. Search to find others.", all.len())); }
         if let Some(v) = flip { self.files.filter.toggle(f, &v); self.files.refilter() }
     }
 
@@ -66,12 +67,12 @@ impl Bridge {
 
     pub fn filter_bar(&mut self, ui: &mut Ui) {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if ui.add_enabled_ui(!self.files.filter.is_empty(), |ui| draw::icon_button(ui, Icon::Clear, false, "Clear filters")).inner.clicked() { self.clear_filter() }
-            if draw::icon_button(ui, Icon::Pin, self.files.keep_filter, "Keep filters when changing folder").clicked() { self.files.keep_filter = !self.files.keep_filter }
+            if ui.add_enabled_ui(!self.files.filter.is_empty(), |ui| draw::icon_button(ui, Icon::Clear, false, t("Clear filters"))).inner.clicked() { self.clear_filter() }
+            if draw::icon_button(ui, Icon::Pin, self.files.keep_filter, t("Keep filters when changing folder")).clicked() { self.files.keep_filter = !self.files.keep_filter }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
-                let all = outlined(ui, |ui| ui.checkbox(&mut self.files.filter.all_keywords, RichText::new("All keywords").size(13.0)));
-                if all.on_hover_text("Files must have every checked keyword, not just one").changed() { self.files.refilter() }
+                let all = outlined(ui, |ui| ui.checkbox(&mut self.files.filter.all_keywords, RichText::new(t("All keywords")).size(13.0)));
+                if all.on_hover_text(t("Files must have every checked keyword, not just one")).changed() { self.files.refilter() }
             });
         });
     }

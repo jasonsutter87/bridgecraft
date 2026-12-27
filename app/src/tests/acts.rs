@@ -203,11 +203,11 @@ fn files_move_one_place_only_where_there_is_an_order_of_ones_own() {
     for no in [Act::View(View::Map), Act::View(View::Thumbnails)] {
         b.act(no);
         // Neither on the map, nor with the folders inside shown too.
-        b.inside = b.look.view != View::Map;
+        b.open.inside = b.look.view != View::Map;
         for a in [Act::Shift(false), Act::MoveTo(1)] { b.act(a) }
         assert_eq!(names(&b), ["sub", "00.png", "01.png", "02.png"]);
     }
-    b.inside = false;
+    b.open.inside = false;
     b.look.reveal = false;
     b.act(Act::Shift(false));
     assert!(b.look.reveal);

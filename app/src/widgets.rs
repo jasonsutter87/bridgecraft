@@ -1,5 +1,6 @@
 //! Small pieces that several parts of the window share.
 use crate::draw::{self, Icon};
+use crate::lang::tn;
 use crate::theme::color;
 use eframe::egui::{self, pos2, vec2, Align2, Button, Color32, FontId, Frame, Label, Margin, Rect, Response, RichText, Sense, Stroke, Ui};
 
@@ -87,8 +88,8 @@ pub fn first_few(ui: &mut Ui, lines: impl ExactSizeIterator<Item = RichText>) {
     const LISTED: usize = 8;
     let more = lines.len().saturating_sub(LISTED);
     for l in lines.take(LISTED) { ui.add(Label::new(l).truncate()); }
-    if more > 0 { ui.weak(format!("and {more} more")); }
+    if more > 0 { ui.weak(tn("and {n} more", "and {n} more", more)); }
 }
 
 /// Said beside controls that change every selected file.
-pub fn applies_to_all(ui: &mut Ui, selected: usize) { if selected > 1 { ui.weak(format!("Changes apply to all {selected} selected.")); } }
+pub fn applies_to_all(ui: &mut Ui, selected: usize) { if selected > 1 { ui.weak(tn("Changes apply to all {n} selected.", "Changes apply to all {n} selected.", selected)); } }

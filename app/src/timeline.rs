@@ -3,11 +3,12 @@
 use crate::act::Act;
 use crate::app::{Bridge, View};
 use crate::draw::{self, Icon};
-use crate::text::count;
+use crate::lang::{t, tn};
+use crate::tr;
 use crate::theme::{color, label_color};
 use crate::views::told;
 use bridgecraft_core::entry::Kind;
-use bridgecraft_core::timeline::{self, day_text, month_text, rows, Measures, Rows};
+use bridgecraft_core::timeline::{self, rows, Measures, Rows};
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, ScrollArea, Sense, Stroke, Ui};
 use jiff::civil::Date;
 use std::path::PathBuf;
@@ -120,13 +121,14 @@ impl Bridge {
     /// The day and how many there are. A click selects them all.
     fn day_heading(&self, ui: &mut Ui, r: Rect, files: std::ops::Range<usize>, acts: &mut Vec<Act>) {
         let Some((day, _)) = self.timeline.days.get(files.start) else { return };
-        let day = day_text(*day, timeline::today());
+        let day = crate::text::day_words(*day, timeline::today());
+        // The other days are dates, which stay as the core writes them for now.
         let resp = ui.interact(r, ui.scope_id().with(("day", files.start)), Sense::click());
-        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("Select {day}")));
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("Select {day}", day)));
         let base = r.max.y - 9.0;
-        let t = ui.painter().text(pos2(r.min.x + 2.0, base), Align2::LEFT_BOTTOM, day, FontId::proportional(16.0), if resp.hovered() || resp.has_focus() { color::GOLD } else { color::TEXT });
-        ui.painter().text(pos2(t.max.x + 10.0, base - 1.0), Align2::LEFT_BOTTOM, files.len().to_string(), FontId::proportional(12.0), color::MUTED);
-        if resp.on_hover_text("Click to select this day. Hold Shift, or Ctrl (Cmd on a Mac), to add it").clicked() {
+        let title = ui.painter().text(pos2(r.min.x + 2.0, base), Align2::LEFT_BOTTOM, day, FontId::proportional(16.0), if resp.hovered() || resp.has_focus() { color::GOLD } else { color::TEXT });
+        ui.painter().text(pos2(title.max.x + 10.0, base - 1.0), Align2::LEFT_BOTTOM, files.len().to_string(), FontId::proportional(12.0), color::MUTED);
+        if resp.on_hover_text(t("Click to select this day. Hold Shift, or Ctrl (Cmd on a Mac), to add it")).clicked() {
             let add = ui.input(|i| i.modifiers.command || i.modifiers.shift);
             let mut all: Vec<usize> = files.clone().collect();
             if add { all.extend((0..self.files.shown.len()).filter(|i| !files.contains(i) && self.files.at(*i).is_some_and(|e| self.files.selected.contains(&e.path)))) }
@@ -149,7 +151,7 @@ impl Bridge {
             let patch = Rect::from_min_size(r.left_bottom() + vec2(4.0, -24.0), vec2(wide, 20.0));
             if patch.max.x < r.max.x {
                 ui.painter().rect_filled(patch, 4.0, Color32::from_black_alpha(170));
-                if t.rating < 0 { ui.painter().text(patch.center(), Align2::CENTER_CENTER, "Rejected", FontId::proportional(12.0), color::REJECTED); }
+                if t.rating < 0 { ui.painter().text(patch.center(), Align2::CENTER_CENTER, crate::lang::t("Rejected"), FontId::proportional(12.0), color::REJECTED); }
                 else { draw::stars(ui.painter(), patch.left_center() + vec2(3.0, 0.0), t.rating, color::GOLD) }
             }
         }
@@ -161,7 +163,7 @@ impl Bridge {
         }
         self.outline(ui, r, on, &resp);
         let (day, said) = self.timeline.days.get(at).copied().unwrap_or_default();
-        let tip = if said { format!("{}\n{day}", told(&e)) } else { format!("{}\n{day}, the file's own date. It doesn't say when it was taken", told(&e)) };
+        let tip = if said { format!("{}\n{day}", told(&e)) } else { format!("{}\n{}", told(&e), tr!("{day}, the file's own date. It doesn't say when it was taken", day)) };
         self.item_events(ui, at, on, resp.on_hover_text(tip), acts);
     }
 
@@ -175,7 +177,7 @@ impl Bridge {
         let place = |top: f32| track.min.y + (top / most).min(1.0) * track.height();
         let day = |row: &timeline::Row| self.timeline.days[row.files.start].0;
         let resp = ui.interact(r, ui.scope_id().with("scrubber"), Sense::click_and_drag());
-        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Slider, true, "Jump to a date"));
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Slider, true, t("Jump to a date")));
         let (mut year, mut month, mut last_year, mut last_dot) = (None, None, f32::MIN, f32::MIN);
         for row in all.iter().filter(|r| r.is_heading()) {
             let (d, y) = (day(row), place(row.top));
@@ -199,7 +201,7 @@ impl Bridge {
         let here = &all[all.partition_point(|r| r.top <= to).saturating_sub(1)];
         let y = place(to);
         line(y, color::TEXT);
-        let g = ui.painter().layout_no_wrap(month_text(day(here)), FontId::proportional(13.0), color::TEXT);
+        let g = ui.painter().layout_no_wrap(crate::text::month_words(day(here)), FontId::proportional(13.0), color::TEXT);
         let tip = Rect::from_min_size(pos2(r.min.x - g.size().x - 10.0, (y - 13.0).clamp(r.min.y, r.max.y - 26.0)), g.size() + vec2(14.0, 10.0));
         // Above the pictures, which are drawn after this.
         let over = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, resp.id));
@@ -210,6 +212,6 @@ impl Bridge {
 
     /// Why the timeline is empty, if it is because nothing here belongs on it.
     pub fn nothing_for_timeline(&self) -> Option<String> {
-        (self.files.by_time && self.files.left_out > 0).then(|| format!("No photos or videos here. {} in the other views", count(self.files.left_out, "item")))
+        (self.files.by_time && self.files.left_out > 0).then(|| tn("No photos or videos here. {n} item in the other views", "No photos or videos here. {n} items in the other views", self.files.left_out))
     }
 }

@@ -1,0 +1,2017 @@
+# BridgeCraft in Polish. One English line, then ours. Corrections by native speakers are welcome.
+
+Website: trybridgecraft.com
+Strona: trybridgecraft.com
+
+Source code on GitHub
+Kod źródłowy na GitHub
+
+MIT license
+Licencja MIT
+
+Changelog
+Lista zmian
+
+Report a problem
+Zgłoś problem
+
+Drawn by {card}
+Rysunki: {card}
+
+Close
+Zamknij
+
+Version {version}
+Wersja {version}
+
+Good file. Fetch.
+Dobry plik. Aport!
+
+A free, open source file browser for creative work.
+Darmowa przeglądarka plików o otwartym kodzie do pracy twórczej.
+
+Thank you
+Dziękujemy
+
+To everyone who has written code for BridgeCraft:
+Wszystkim, którzy napisali kod BridgeCraft:
+
+Familjen Grotesk font · SIL Open Font License 1.1
+Czcionka Familjen Grotesk · SIL Open Font License 1.1
+
+Couldn't save that: {why}
+Nie udało się tego zapisać: {why}
+
+This computer has no font for {name}
+Ten komputer nie ma czcionki dla: {name}
+
+Assistants can't use this window: {why}
+Asystenci nie mogą używać tego okna: {why}
+
+Couldn't change what assistants see: {why}
+Nie udało się zmienić tego, co widzą asystenci: {why}
+
+{size} of saved thumbnails cleared. Photos you look at are saved again
+Usunięto zapisane miniatury ({size}). Oglądane zdjęcia będą znowu zapisywane
+
+Pick an app. Then "Open in" can give it the files you select.
+Wybierz aplikację. Wtedy „Otwórz w” będzie mogło przekazywać jej zaznaczone pliki.
+
+Name, or where the program is
+Nazwa lub miejsce programu
+
+Looking for apps…
+Szukanie aplikacji…
+
+No app like that. You can also type where the program is.
+Nie ma takiej aplikacji. Możesz też wpisać, gdzie jest program.
+
+BridgeCraft only starts it when you choose it, and an AI assistant can't add or start it.
+BridgeCraft uruchamia ją tylko wtedy, gdy ją wybierzesz, a asystent AI nie może jej dodać ani uruchomić.
+
+Couldn't save favorites and collections yet: {why}
+Nie udało się jeszcze zapisać ulubionych i kolekcji: {why}
+
+Your order is only here until you leave this folder. It couldn't be saved: {why}
+Twoja kolejność obowiązuje tylko do opuszczenia tego folderu. Nie udało się jej zapisać: {why}
+
+Couldn't rotate {name}: {why}
+Nie udało się obrócić: {name}: {why}
+
+Couldn't tag {name}: {why}
+Nie udało się zapisać tagów: {name}: {why}
+
+This won't be remembered: {why}
+To nie zostanie zapamiętane: {why}
+
+Newest first
+Najnowsze najpierw
+
+Oldest first
+Najstarsze najpierw
+
+Your own order
+Własna kolejność
+
+Name
+Nazwa
+
+Date modified
+Data modyfikacji
+
+Size
+Rozmiar
+
+Type
+Typ
+
+Thumbnails
+Miniatury
+
+Details
+Szczegóły
+
+List
+Lista
+
+Timeline
+Oś czasu
+
+Map
+Mapa
+
+File
+Plik
+
+Edit
+Edycja
+
+View
+Widok
+
+Label
+Etykieta
+
+Tools
+Narzędzia
+
+Window
+Okno
+
+Help
+Pomoc
+
+Open in
+Otwórz w
+
+Quit
+Zakończ
+
+Grid lines
+Linie siatki
+
+Sharp thumbnails
+Ostre miniatury
+
+Show hidden files
+Pokaż ukryte pliki
+
+Show files of subfolders
+Pokaż pliki z podfolderów
+
+Sort by
+Sortuj według
+
+Street map from the internet
+Mapa ulic z internetu
+
+Descending
+Malejąco
+
+Reject
+Odrzuć
+
+No label
+Brak etykiety
+
+Batch rename…
+Zmiana nazw wsadowo…
+
+Add to collection
+Dodaj do kolekcji
+
+Keep filters when changing folder
+Zachowaj filtry po zmianie folderu
+
+Left panels
+Panele po lewej
+
+Right panels
+Panele po prawej
+
+Language
+Język
+
+An AI assistant that you set up with bridgecraft-mcp can then see what this window shows and change what it shows
+Asystent AI skonfigurowany przez bridgecraft-mcp może wtedy zobaczyć, co pokazuje to okno, i zmienić to, co pokazuje
+
+Let assistants use this window
+Pozwól asystentom używać tego okna
+
+Minimize
+Minimalizuj
+
+Same as the computer
+Jak w komputerze
+
+BridgeCraft then opens at once. Its icon beside the clock opens the window again, and has Quit
+BridgeCraft otwiera się wtedy od razu. Jego ikona obok zegara otwiera okno ponownie i ma polecenie Zakończ
+
+Stay in the tray when closed
+Zostań w zasobniku po zamknięciu
+
+Start with Windows, in the tray
+Uruchamiaj z Windows, w zasobniku
+
+Photo locations for assistants
+Lokalizacje zdjęć dla asystentów
+
+Private
+Prywatne
+
+Full
+Pełne
+
+Clear filters
+Wyczyść filtry
+
+Default app
+Aplikacja domyślna
+
+Take {name} out of this menu
+Usuń {name} z tego menu
+
+{path} isn't there now
+{path} nie ma teraz
+
+No Craft or Adobe apps found
+Nie znaleziono aplikacji Craft ani Adobe
+
+Opens every selected file
+Otwiera każdy zaznaczony plik
+
+Add an app…
+Dodaj aplikację…
+
+Create one in the Collections tab
+Utwórz ją na karcie Kolekcje
+
+Quick thumbnails, for less memory
+Szybkie miniatury, mniej pamięci
+
+Recent folders
+Ostatnie foldery
+
+Click to reverse
+Kliknij, aby odwrócić
+
+Sort by date taken
+Sortuj według daty wykonania
+
+Descending. Click to reverse
+Malejąco. Kliknij, aby odwrócić
+
+Ascending. Click to reverse
+Rosnąco. Kliknij, aby odwrócić
+
+Filter by rating or label
+Filtruj według oceny lub etykiety
+
+Find in this view
+Szukaj w tym widoku
+
+With subfolders
+Z podfolderami
+
+Files of all folders inside this one are shown. Click to show only its own
+Pokazane są pliki ze wszystkich folderów wewnątrz tego. Kliknij, aby pokazać tylko jego własne
+
+Thumbnails only
+Tylko miniatury
+
+Hide names and ratings
+Ukryj nazwy i oceny
+
+Stop downloading
+Zatrzymaj pobieranie
+
+Stop reading folders
+Zatrzymaj czytanie folderów
+
+Stop moving files
+Zatrzymaj przenoszenie plików
+
+Larger
+Większe
+
+Thumbnail size: {size}
+Rozmiar miniatur: {size}
+
+Smaller
+Mniejsze
+
+Assistants allowed.
+Asystenci dozwoleni.
+
+Reading folders: {n} files so far.
+Czytanie folderów: dotąd {n} plik. | Czytanie folderów: dotąd {n} pliki. | Czytanie folderów: dotąd {n} plików.
+
+{n} items
+{n} element | {n} elementy | {n} elementów
+
+{n} not on the timeline
+{n} nie ma na osi czasu | {n} nie ma na osi czasu | {n} nie ma na osi czasu
+
+{n} hidden by filters
+{n} ukryty przez filtry | {n} ukryte przez filtry | {n} ukrytych przez filtry
+
+{n} selected
+{n} zaznaczony | {n} zaznaczone | {n} zaznaczonych
+
+Saving {n} tags…
+Zapisywanie {n} tagu… | Zapisywanie {n} tagów… | Zapisywanie {n} tagów…
+
+Full: assistants you connect can see exactly where your photos were taken, and may send that to the company that runs them.
+Pełne: podłączeni asystenci widzą dokładnie, gdzie zrobiono Twoje zdjęcia, i mogą to przesłać firmie, która je prowadzi.
+
+{percent} of a smaller copy. The full picture can't be read
+{percent} mniejszej kopii. Nie można odczytać całego zdjęcia
+
+{percent} Reading the full picture…
+{percent} Czytanie całego zdjęcia…
+
+Open
+Otwórz
+
+Review full size
+Przejrzyj w pełnym rozmiarze
+
+Rename…
+Zmień nazwę…
+
+Move to {trash}…
+Przenieś do: {trash}…
+
+New folder…
+Nowy folder…
+
+Undo rename or move
+Cofnij zmianę nazwy lub przeniesienie
+
+Move or copy to folder…
+Przenieś lub kopiuj do folderu…
+
+Select all
+Zaznacz wszystko
+
+Select none
+Odznacz wszystko
+
+Up one folder
+Folder wyżej
+
+Back
+Wstecz
+
+Forward
+Dalej
+
+Refresh
+Odśwież
+
+Remove from collection
+Usuń z kolekcji
+
+Find duplicates…
+Znajdź duplikaty…
+
+Check before sharing…
+Sprawdź przed udostępnieniem…
+
+Review with a friend…
+Przejrzyj ze znajomym…
+
+Move one place earlier
+O jedno miejsce wcześniej
+
+Move one place later
+O jedno miejsce później
+
+Add to or take out of "Open in"
+Dodaj do „Otwórz w” lub usuń z „Otwórz w”
+
+Clear saved thumbnails
+Wyczyść zapisane miniatury
+
+Rotate left
+Obróć w lewo
+
+Rotate right
+Obróć w prawo
+
+In review: show at 100%, or all of it
+W przeglądzie: pokaż w 100% lub całe
+
+In review: zoom in
+W przeglądzie: powiększ
+
+In review: zoom out
+W przeglądzie: pomniejsz
+
+Zoom in on the map
+Powiększ mapę
+
+Zoom out of the map
+Pomniejsz mapę
+
+Fit all photos on the map
+Dopasuj wszystkie zdjęcia na mapie
+
+Keyboard shortcuts
+Skróty klawiszowe
+
+Download…
+Pobierz…
+
+Check for updates
+Sprawdź aktualizacje
+
+About BridgeCraft
+O programie BridgeCraft
+
+Put the old names back
+Przywróć dawne nazwy
+
+Show hidden files again
+Pokaż ukryte pliki ponownie
+
+{name}  (a copy of tags, goes away)
+{name}  (kopia tagów, zniknie)
+
+{name}  (hidden now)
+{name}  (teraz ukryty)
+
+{from}  to  {to}
+{from}  na  {to}
+
+A rename in this folder was cut off before it was done.
+Zmiana nazw w tym folderze została przerwana przed końcem.
+
+Some files here are hidden, since a rename was cut off.
+Niektóre pliki tutaj są ukryte, bo zmiana nazw została przerwana.
+
+No name can be put back.
+Nie można przywrócić żadnej nazwy.
+
+This changes {n} files, tag files included:
+To zmienia {n} plik, razem z plikami tagów: | To zmienia {n} pliki, razem z plikami tagów: | To zmienia {n} plików, razem z plikami tagów:
+
+{n} files keep the name now in place, because of a change since, or because BridgeCraft can't tell which is which.
+{n} plik zachowuje obecną nazwę z powodu późniejszej zmiany albo dlatego, że BridgeCraft nie potrafi ich rozróżnić. | {n} pliki zachowują obecną nazwę z powodu późniejszej zmiany albo dlatego, że BridgeCraft nie potrafi ich rozróżnić. | {n} plików zachowuje obecną nazwę z powodu późniejszej zmiany albo dlatego, że BridgeCraft nie potrafi ich rozróżnić.
+
+Not beside their tags: {names}. The tag files stay under another name, unless they were deleted.
+Już nie obok swoich tagów: {names}. Pliki tagów zostają pod inną nazwą, chyba że je usunięto.
+
+Not beside their tags: {names} and {n} more. The tag files stay under another name, unless they were deleted.
+Już nie obok swoich tagów: {names} i jeszcze {n}. Pliki tagów zostają pod inną nazwą, chyba że je usunięto. | Już nie obok swoich tagów: {names} i jeszcze {n}. Pliki tagów zostają pod inną nazwą, chyba że je usunięto. | Już nie obok swoich tagów: {names} i jeszcze {n}. Pliki tagów zostają pod inną nazwą, chyba że je usunięto.
+
+Tags stay with their files, and nothing is replaced.
+Tagi zostają przy swoich plikach i nic nie jest zastępowane.
+
+Nothing is replaced.
+Nic nie jest zastępowane.
+
+If you keep these names, the old ones are forgotten.
+Jeśli zachowasz te nazwy, dawne zostaną zapomniane.
+
+Put back
+Przywróć
+
+Show again
+Pokaż ponownie
+
+Keep these names
+Zachowaj te nazwy
+
+Later
+Później
+
+The hidden files are here again
+Ukryte pliki są znowu widoczne
+
+The old names are back, but not for {n} files
+Dawne nazwy wróciły, ale nie dla {n} pliku | Dawne nazwy wróciły, ale nie dla {n} plików | Dawne nazwy wróciły, ale nie dla {n} plików
+
+The old names are back
+Dawne nazwy wróciły
+
+The names stay as they are
+Nazwy zostają, jakie są
+
+Putting the names back…
+Przywracanie nazw…
+
+Couldn't put the names back
+Nie udało się przywrócić nazw
+
+Rename files
+Zmień nazwy plików
+
+New folder
+Nowy folder
+
+Move to {trash}
+Przenieś do: {trash}
+
+Move folder to {trash}
+Przenieś folder do: {trash}
+
+Move or copy to folder
+Przenieś lub kopiuj do folderu
+
+Names already taken
+Nazwy są już zajęte
+
+Could run a program
+Może uruchomić program
+
+Online only
+Tylko online
+
+Download
+Pobierz
+
+Street map
+Mapa ulic
+
+Review with a friend
+Przejrzyj ze znajomym
+
+Leave the room
+Opuść pokój
+
+Find duplicates
+Znajdź duplikaty
+
+Check before sharing
+Sprawdź przed udostępnieniem
+
+Add an app to "Open in"
+Dodaj aplikację do „Otwórz w”
+
+Folder name
+Nazwa folderu
+
+Create
+Utwórz
+
+Move {n} items to the {trash}?
+Przenieść {n} element do: {trash}? | Przenieść {n} elementy do: {trash}? | Przenieść {n} elementów do: {trash}?
+
+Here that is a folder of this page, next to the samples.
+Tutaj jest to folder tej strony, obok przykładów.
+
+Tags stay with their files. You can restore them from there.
+Tagi zostają przy swoich plikach. Możesz je stamtąd przywrócić.
+
+Move the folder {name} and everything in it to the {trash}?
+Przenieść folder {name} i wszystko, co w nim jest, do: {trash}?
+
+You can restore it from there.
+Możesz go stamtąd przywrócić.
+
+Download {n} files?
+Pobrać {n} plik? | Pobrać {n} pliki? | Pobrać {n} plików?
+
+BridgeCraft can't check what is in a file before it is here.
+BridgeCraft nie może sprawdzić, co jest w pliku, zanim ten się tu znajdzie.
+
+Only open it if you know where it came from.
+Otwórz go tylko wtedy, gdy wiesz, skąd pochodzi.
+
+Open anyway
+Otwórz mimo to
+
+Download and open
+Pobierz i otwórz
+
+Open {n} files? It could run a program instead of showing a document.
+Otworzyć {n} plik? Może uruchomić program zamiast pokazać dokument. | Otworzyć {n} pliki? Mogą uruchomić program zamiast pokazać dokument. | Otworzyć {n} plików? Mogą uruchomić program zamiast pokazać dokument.
+
+Open {n} files? That downloads what isn't on this computer yet.
+Otworzyć {n} plik? To pobierze to, czego jeszcze nie ma na tym komputerze. | Otworzyć {n} pliki? To pobierze to, czego jeszcze nie ma na tym komputerze. | Otworzyć {n} plików? To pobierze to, czego jeszcze nie ma na tym komputerze.
+
+Open {n} files in {app}? It could run a program instead of showing a document.
+Otworzyć {n} plik w programie {app}? Może uruchomić program zamiast pokazać dokument. | Otworzyć {n} pliki w programie {app}? Mogą uruchomić program zamiast pokazać dokument. | Otworzyć {n} plików w programie {app}? Mogą uruchomić program zamiast pokazać dokument.
+
+Open {n} files in {app}? That downloads what isn't on this computer yet.
+Otworzyć {n} plik w programie {app}? To pobierze to, czego jeszcze nie ma na tym komputerze. | Otworzyć {n} pliki w programie {app}? To pobierze to, czego jeszcze nie ma na tym komputerze. | Otworzyć {n} plików w programie {app}? To pobierze to, czego jeszcze nie ma na tym komputerze.
+
+Cancel
+Anuluj
+
+That doesn't fit. BridgeCraft leaves at least {size} free. Select fewer files.
+To się nie zmieści. BridgeCraft zostawia wolne co najmniej {size}. Zaznacz mniej plików.
+
+The map provider, OpenStreetMap, can see which area you look at, and never your photos.
+Dostawca mapy, OpenStreetMap, widzi, na jaki obszar patrzysz, a Twoich zdjęć nigdy.
+
+Turn on
+Włącz
+
+Arrow keys
+Klawisze strzałek
+
+Move the selection, or the map
+Przesuń zaznaczenie lub mapę
+
+{first} to {last}
+{first} do {last}
+
+Rate 1 to 5 stars
+Oceń od 1 do 5 gwiazdek
+
+Clear the rating
+Wyczyść ocenę
+
+Red, yellow, green, blue label
+Czerwona, żółta, zielona, niebieska etykieta
+
+In review, the number keys work on their own.
+W przeglądzie klawisze cyfr działają same.
+
+{n} stars
+{n} gwiazdka | {n} gwiazdki | {n} gwiazdek
+
+Rejected. Click to undo
+Odrzucone. Kliknij, aby cofnąć
+
+What you dropped can't be opened now
+To, co upuszczono, nie może być teraz otwarte
+
+What you dropped is in this folder, but isn't shown now
+To, co upuszczono, jest w tym folderze, ale teraz nie jest pokazane
+
+Drop to open
+Upuść, aby otworzyć
+
+Couldn't look through this folder
+Nie udało się przejrzeć tego folderu
+
+BridgeCraft stopped halfway. Look again to see what is left
+BridgeCraft zatrzymał się w połowie. Szukaj ponownie, aby zobaczyć, co zostało
+
+Moved {n} duplicates to the {trash}
+Przeniesiono {n} duplikat do: {trash} | Przeniesiono {n} duplikaty do: {trash} | Przeniesiono {n} duplikatów do: {trash}
+
+One stayed: {why}
+Jeden został: {why}
+
+{n} stayed. The first: {why}
+{n} został. Pierwszy: {why} | {n} zostały. Pierwszy: {why} | {n} zostało. Pierwszy: {why}
+
+Moving duplicates to the {trash}…
+Przenoszenie duplikatów do: {trash}…
+
+Looking for photos and videos: {n} so far
+Szukanie zdjęć i filmów: dotąd {n}
+
+Comparing {n} of {all} that have the same size as another
+Porównywanie {n} z {all}, które mają ten sam rozmiar co inny
+
+Stop
+Zatrzymaj
+
+Look in “{folder}” for photos and videos that are there more than once.
+Szukaj w „{folder}” zdjęć i filmów, które są tam więcej niż raz.
+
+Also in the folders inside it
+Także w folderach wewnątrz
+
+Only exact copies count, whatever they are called. One that was resized, edited or saved again is another photo.
+Liczą się tylko dokładne kopie, bez względu na nazwę. Zdjęcie zmniejszone, edytowane lub zapisane ponownie to inne zdjęcie.
+
+Look
+Szukaj
+
+{n} online only and left out.
+{n} tylko online i pominięty. | {n} tylko online i pominięte. | {n} tylko online i pominiętych.
+
+{n} couldn't be read.
+{n} nie dało się odczytać. | {n} nie dało się odczytać. | {n} nie dało się odczytać.
+
+No exact copies among {n} files.
+Brak dokładnych kopii wśród {n} pliku. | Brak dokładnych kopii wśród {n} plików. | Brak dokładnych kopii wśród {n} plików.
+
+{n} sets
+{n} zestaw | {n} zestawy | {n} zestawów
+
+{n} files
+{n} plik | {n} pliki | {n} plików
+
+{sets} of exact copies, among {files}. Click a photo to keep that one instead.
+{sets} dokładnych kopii, wśród: {files}. Kliknij zdjęcie, aby zachować raczej to.
+
+{n} copies, {size} each
+{n} kopia, po {size} | {n} kopie, po {size} | {n} kopii, po {size}
+
+Their stars, labels or keywords differ. Only those of the kept one stay.
+Ich gwiazdki, etykiety lub słowa kluczowe się różnią. Zostają tylko te z zachowanego.
+
+Move {n} duplicates to the {trash}? One of each stays.
+Przenieść {n} duplikat do: {trash}? Z każdego zostaje jedno. | Przenieść {n} duplikaty do: {trash}? Z każdego zostaje jedno. | Przenieść {n} duplikatów do: {trash}? Z każdego zostaje jedno.
+
+Yes, move
+Tak, przenieś
+
+No
+Nie
+
+Move {n} duplicates to the {trash}…
+Przenieś {n} duplikat do: {trash}… | Przenieś {n} duplikaty do: {trash}… | Przenieś {n} duplikatów do: {trash}…
+
+All
+Wszystkie
+
+None
+Żadne
+
+{size} to win back when you empty the {trash}
+{size} do odzyskania po opróżnieniu: {trash}
+
+Keep
+Zachowaj
+
+Duplicate
+Duplikat
+
+Stays
+Zostaje
+
+{mark}: {name}
+{mark}: {name}
+
+Tags can't be read
+Nie można odczytać tagów
+
+{n} keywords
+{n} słowo kluczowe | {n} słowa kluczowe | {n} słów kluczowych
+
+the disk is almost full
+dysk jest prawie pełny
+
+Stopped after {done} of {n} files
+Zatrzymano po {done} z {n} pliku | Zatrzymano po {done} z {n} plików | Zatrzymano po {done} z {n} plików
+
+Downloading {done} of {all}…
+Pobieranie {done} z {all}…
+
+Downloaded {n} files
+Pobrano {n} plik | Pobrano {n} pliki | Pobrano {n} plików
+
+Couldn't download {why}
+Nie udało się pobrać: {why}
+
+There's no telling how much room the disk has.
+Nie wiadomo, ile miejsca ma dysk.
+
+The disk has {size} free.
+Dysk ma {size} wolnego miejsca.
+
+{size} to download.
+Do pobrania: {size}.
+
+Labels
+Etykiety
+
+Ratings
+Oceny
+
+File type
+Typ pliku
+
+Keywords
+Słowa kluczowe
+
+Copyright
+Prawa autorskie
+
+Date created
+Data utworzenia
+
+Orientation
+Orientacja
+
+Aspect ratio
+Proporcje
+
+Color mode
+Tryb koloru
+
+None here
+Brak tutaj
+
+{n} in all. Search to find others.
+{n} w sumie. Szukaj, aby znaleźć inne. | {n} w sumie. Szukaj, aby znaleźć inne. | {n} w sumie. Szukaj, aby znaleźć inne.
+
+All keywords
+Wszystkie słowa kluczowe
+
+Files must have every checked keyword, not just one
+Pliki muszą mieć każde zaznaczone słowo kluczowe, a nie tylko jedno
+
+Preview
+Podgląd
+
+Select a file to preview it
+Zaznacz plik, aby zobaczyć podgląd
+
+Click to view full size
+Kliknij, aby zobaczyć w pełnym rozmiarze
+
+Nothing selected
+Nic nie zaznaczono
+
+Its tags can't be read: {why}
+Nie można odczytać jego tagów: {why}
+
+This file isn't on this computer. Its picture, tags and details appear once it is downloaded.
+Tego pliku nie ma na tym komputerze. Jego obraz, tagi i szczegóły pojawią się po pobraniu.
+
+The .xmp file with its tags isn't on this computer. The tags appear once it is downloaded.
+Pliku .xmp z jego tagami nie ma na tym komputerze. Tagi pojawią się po pobraniu.
+
+Select files to add keywords
+Zaznacz pliki, aby dodać słowa kluczowe
+
+Add a keyword
+Dodaj słowo kluczowe
+
+Add
+Dodaj
+
+Remove {keyword}
+Usuń: {keyword}
+
+and {n} more
+i jeszcze {n} | i jeszcze {n} | i jeszcze {n}
+
+{x} ppi
+{x} ppi
+
+{x} × {y} ppi
+{x} × {y} ppi
+
+Width and height in pixels
+Szerokość i wysokość w pikselach
+
+File size
+Rozmiar pliku
+
+Resolution
+Rozdzielczość
+
+Color mode and profile
+Tryb koloru i profil
+
+Auto
+Automatyczny
+
+Manual
+Ręczny
+
+File properties
+Właściwości pliku
+
+Date taken
+Data wykonania
+
+File created
+Plik utworzono
+
+File modified
+Plik zmodyfikowano
+
+Dimensions
+Wymiary
+
+{w} × {h} pixels
+{w} × {h} pikseli
+
+In inches
+W calach
+
+{w} × {h} in
+{w} × {h} cali
+
+In centimeters
+W centymetrach
+
+{w} × {h} cm
+{w} × {h} cm
+
+Bit depth
+Głębia bitowa
+
+{n} bits per channel
+{n} bit na kanał | {n} bity na kanał | {n} bitów na kanał
+
+Color profile
+Profil kolorów
+
+Folder
+Folder
+
+Title and credits
+Tytuł i autorzy
+
+Camera
+Aparat
+
+{n} photos
+{n} zdjęcie | {n} zdjęcia | {n} zdjęć
+
+near {city}
+koło: {city}
+
+{km} km from {city}
+{km} km od: {city}
+
+Nearest city: {city}, {km} km
+Najbliższe miasto: {city}, {km} km
+
+Map. The arrow keys move it, plus and minus zoom, and Tab goes from hotspot to hotspot
+Mapa. Strzałki ją przesuwają, plus i minus powiększają, a Tab przechodzi od punktu do punktu
+
+OpenStreetMap asked us to wait. This is the built-in map
+OpenStreetMap poprosiło o chwilę czekania. To jest wbudowana mapa
+
+The street map can't be reached. This is the built-in map
+Mapa ulic jest nieosiągalna. To jest wbudowana mapa
+
+Click to see them below. Double-click to zoom in
+Kliknij, aby zobaczyć je poniżej. Kliknij dwukrotnie, aby powiększyć
+
+Click to select it
+Kliknij, aby to zaznaczyć
+
+Zoom in
+Powiększ
+
+Zoom out
+Pomniejsz
+
+Fit all photos
+Dopasuj wszystkie zdjęcia
+
+Street map from the internet. Click to turn it off
+Mapa ulic z internetu. Kliknij, aby wyłączyć
+
+Street map from the internet. It is off
+Mapa ulic z internetu. Jest wyłączona
+
+No photos here
+Brak zdjęć
+
+The map shows photos where they were taken. Open a folder that has some.
+Mapa pokazuje zdjęcia tam, gdzie je zrobiono. Otwórz folder, który je ma.
+
+Looking for locations
+Szukanie lokalizacji
+
+{n} photos left to read.
+Zostało do odczytania {n} zdjęcie. | Zostały do odczytania {n} zdjęcia. | Zostało do odczytania {n} zdjęć.
+
+{n} not downloaded
+{n} niepobrane | {n} niepobrane | {n} niepobranych
+
+Not on this computer
+Nie ma na tym komputerze
+
+This photo is online only, so BridgeCraft can't tell where it was taken. It never downloads files by itself: click "{button}" below to choose some.
+To zdjęcie jest tylko online, więc BridgeCraft nie wie, gdzie je zrobiono. Nigdy samo nie pobiera plików: kliknij poniżej „{button}”, aby jakieś wybrać.
+
+These {n} photos are online only, so BridgeCraft can't tell where they were taken. It never downloads files by itself: click "{button}" below to choose some.
+To {n} zdjęcie jest tylko online, więc BridgeCraft nie wie, gdzie je zrobiono. Nigdy samo nie pobiera plików: kliknij poniżej „{button}”, aby jakieś wybrać. | Te {n} zdjęcia są tylko online, więc BridgeCraft nie wie, gdzie je zrobiono. Nigdy samo nie pobiera plików: kliknij poniżej „{button}”, aby jakieś wybrać. | Te {n} zdjęć jest tylko online, więc BridgeCraft nie wie, gdzie je zrobiono. Nigdy samo nie pobiera plików: kliknij poniżej „{button}”, aby jakieś wybrać.
+
+Nothing to put on the map
+Nic do pokazania na mapie
+
+This photo doesn't say where it was taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+To zdjęcie nie mówi, gdzie je zrobiono. Telefony i niektóre aparaty dodają to, gdy lokalizacja jest włączona dla aparatu. Wiele stron i komunikatorów to usuwa.
+
+These {n} photos don't say where they were taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+To {n} zdjęcie nie mówi, gdzie je zrobiono. Telefony i niektóre aparaty dodają to, gdy lokalizacja jest włączona dla aparatu. Wiele stron i komunikatorów to usuwa. | Te {n} zdjęcia nie mówią, gdzie je zrobiono. Telefony i niektóre aparaty dodają to, gdy lokalizacja jest włączona dla aparatu. Wiele stron i komunikatorów to usuwa. | Te {n} zdjęć nie mówi, gdzie je zrobiono. Telefony i niektóre aparaty dodają to, gdy lokalizacja jest włączona dla aparatu. Wiele stron i komunikatorów to usuwa.
+
+Close these photos
+Zamknij te zdjęcia
+
+Download all…
+Pobierz wszystkie…
+
+{n} photos have no location
+{n} zdjęcie nie ma lokalizacji | {n} zdjęcia nie mają lokalizacji | {n} zdjęć nie ma lokalizacji
+
+Show them here
+Pokaż je tutaj
+
+These are online only, so BridgeCraft can't tell where they were taken. Click to show them here
+Te są tylko online, więc BridgeCraft nie wie, gdzie je zrobiono. Kliknij, aby pokazać je tutaj
+
+Reading {n} photos…
+Czytanie {n} zdjęcia… | Czytanie {n} zdjęć… | Czytanie {n} zdjęć…
+
+{n} photos with no location
+{n} zdjęcie bez lokalizacji | {n} zdjęcia bez lokalizacji | {n} zdjęć bez lokalizacji
+
+{n} photos not downloaded
+{n} zdjęcie niepobrane | {n} zdjęcia niepobrane | {n} zdjęć niepobranych
+
+Click a hotspot to see its photos here
+Kliknij punkt, aby zobaczyć tutaj jego zdjęcia
+
+Stopping after this file…
+Zatrzymywanie po tym pliku…
+
+Copying {done} of {all}…
+Kopiowanie {done} z {all}…
+
+Moving {done} of {all}…
+Przenoszenie {done} z {all}…
+
+{name}: that folder isn't there
+{name}: nie ma tego folderu
+
+BridgeCraft stopped halfway. Look in both folders to see what is where
+BridgeCraft zatrzymał się w połowie. Sprawdź oba foldery, aby zobaczyć, co gdzie jest
+
+Copy {n} files to {folder}
+Kopiuj {n} plik do: {folder} | Kopiuj {n} pliki do: {folder} | Kopiuj {n} plików do: {folder}
+
+Move {n} files to {folder}
+Przenieś {n} plik do: {folder} | Przenieś {n} pliki do: {folder} | Przenieś {n} plików do: {folder}
+
+Where should {n} files go?
+Dokąd ma trafić {n} plik? | Dokąd mają trafić {n} pliki? | Dokąd ma trafić {n} plików?
+
+A folder, such as ~/Pictures/Rome
+Folder, na przykład ~/Pictures/Rome
+
+Tags go along. To another disk, files are copied and stay here too.
+Tagi idą razem z plikami. Na inny dysk pliki są kopiowane i zostają także tutaj.
+
+Move
+Przenieś
+
+Copy
+Kopiuj
+
+{n} names are already taken in {folder}:
+{n} nazwa jest już zajęta w: {folder}: | {n} nazwy są już zajęte w: {folder}: | {n} nazw jest już zajętych w: {folder}:
+
+{from} would become {to}
+{from} zmieniłoby się w {to}
+
+Nothing is replaced either way.
+Tak czy inaczej nic nie jest zastępowane.
+
+Keep both
+Zachowaj oba
+
+Leave that one here
+Zostaw ten tutaj
+
+Leave those here
+Zostaw te tutaj
+
+Moved {n} files back
+Przeniesiono z powrotem {n} plik | Przeniesiono z powrotem {n} pliki | Przeniesiono z powrotem {n} plików
+
+Moved {n} files to {folder}
+Przeniesiono {n} plik do: {folder} | Przeniesiono {n} pliki do: {folder} | Przeniesiono {n} plików do: {folder}
+
+Copied {n} files to {folder}
+Skopiowano {n} plik do: {folder} | Skopiowano {n} pliki do: {folder} | Skopiowano {n} plików do: {folder}
+
+Left {n} files here
+Zostawiono tutaj {n} plik | Zostawiono tutaj {n} pliki | Zostawiono tutaj {n} plików
+
+Stopped before the rest
+Zatrzymano przed resztą
+
+Couldn't move {why}
+Nie udało się przenieść: {why}
+
+Couldn't move {why}, and {n} more
+Nie udało się przenieść: {why} i jeszcze {n} | Nie udało się przenieść: {why} i jeszcze {n} | Nie udało się przenieść: {why} i jeszcze {n}
+
+These files are in that folder already
+Te pliki są już w tym folderze
+
+the download was sent to another site
+pobieranie przekierowano na inną witrynę
+
+GitHub can't be reached now
+GitHub jest teraz nieosiągalny
+
+the download was cut off or is too large
+pobieranie przerwano lub jest zbyt duże
+
+GitHub gave an odd answer
+GitHub dał dziwną odpowiedź
+
+there is nothing to download yet
+nie ma jeszcze nic do pobrania
+
+Opened {n} files
+Otwarto {n} plik | Otwarto {n} pliki | Otwarto {n} plików
+
+Sent {n} files to {app}
+Wysłano {n} plik do: {app} | Wysłano {n} pliki do: {app} | Wysłano {n} plików do: {app}
+
+{name} is no longer in "Open in"
+{name} nie jest już w „Otwórz w”
+
+Added {name}. Select photos, then "Open in" and {name} gives them to it
+Dodano {name}. Zaznacz zdjęcia, potem wybierz „Otwórz w” i {name}, aby mu je przekazać
+
+{name} isn't ready. Put in its disc or card, or connect it, and try again
+{name} nie jest gotowy. Włóż dysk lub kartę albo go podłącz i spróbuj ponownie
+
+Can't open {name}: {why}
+Nie można otworzyć {name}: {why}
+
+Can't open {name}
+Nie można otworzyć {name}
+
+Stopped. Refresh reads all folders
+Zatrzymano. Odśwież czyta wszystkie foldery
+
+Opening {name}…
+Otwieranie: {name}…
+
+{name} isn't answering yet. You can go somewhere else meanwhile
+{name} jeszcze nie odpowiada. Możesz tymczasem przejść gdzie indziej
+
+Favorites
+Ulubione
+
+Folders
+Foldery
+
+Left out of screenshots for assistants
+Pominięto na zrzutach ekranu dla asystentów
+
+Collections
+Kolekcje
+
+Filter
+Filtr
+
+Metadata
+Metadane
+
+Review
+Przegląd
+
+Add this folder
+Dodaj ten folder
+
+Remove from Favorites
+Usuń z ulubionych
+
+Add to Favorites
+Dodaj do ulubionych
+
+Move folder to {trash}…
+Przenieś folder do: {trash}…
+
+Opening…
+Otwieranie…
+
+Can't be opened now
+Nie można teraz otworzyć
+
+Delete collection
+Usuń kolekcję
+
+Delete it, and leave the files
+Usuń ją, a pliki zostaw
+
+New collection
+Nowa kolekcja
+
+Starts with the files you have selected.
+Zaczyna się od zaznaczonych plików.
+
+Add number
+Dodaj numer
+
+Add current name
+Dodaj bieżącą nazwę
+
+Restored {n} files
+Przywrócono {n} plik | Przywrócono {n} pliki | Przywrócono {n} plików
+
+Renamed {n} files
+Zmieniono nazwę {n} pliku | Zmieniono nazwy {n} plików | Zmieniono nazwy {n} plików
+
+Your own order couldn't be saved: {why}
+Nie udało się zapisać Twojej kolejności: {why}
+
+New name
+Nowa nazwa
+
+Start at
+Zacznij od
+
+{name} is the current name, {n} counts up, {n:3} counts 001, 002…
+{name} to bieżąca nazwa, {n} liczy w górę, {n:3} liczy 001, 002…
+
+Select some files first.
+Najpierw zaznacz kilka plików.
+
+Rename {n} files
+Zmień nazwę {n} pliku | Zmień nazwy {n} plików | Zmień nazwy {n} plików
+
+Click zooms   Arrow keys move   1–5 stars   0 clears   6–9 labels
+Kliknięcie powiększa   Strzałki przesuwają   1–5 gwiazdek   0 czyści   6–9 etykiety
+
+Some changes to favorites or collections couldn't be saved when BridgeCraft last closed
+Niektórych zmian w ulubionych lub kolekcjach nie udało się zapisać, gdy BridgeCraft był zamykany ostatnio
+
+Favorites and collections won't be saved: {why}
+Ulubione i kolekcje nie zostaną zapisane: {why}
+
+Stopped saving clean copies. Those already made are in “{folder}”
+Zatrzymano zapisywanie czystych kopii. Te już zrobione są w „{folder}”
+
+BridgeCraft stopped halfway. Don't rely on copies it made just now
+BridgeCraft zatrzymał się w połowie. Nie polegaj na kopiach, które właśnie zrobił
+
+Saving clean copies: {done} of {n} files
+Zapisywanie czystych kopii: {done} z {n} pliku | Zapisywanie czystych kopii: {done} z {n} plików | Zapisywanie czystych kopii: {done} z {n} plików
+
+Looking into {done} of {n} files
+Sprawdzanie {done} z {n} pliku | Sprawdzanie {done} z {n} plików | Sprawdzanie {done} z {n} plików
+
+These still tell something. Look before you share them:
+Te jeszcze coś zdradzają. Sprawdź je, zanim je udostępnisz:
+
+No copy of {n} files:
+Brak kopii dla {n} pliku: | Brak kopii dla {n} plików: | Brak kopii dla {n} plików:
+
+Your own photos are as they were. File names stay the same, so check that they tell nothing either.
+Twoje zdjęcia są takie, jakie były. Nazwy plików zostają te same, więc sprawdź, czy one też nic nie zdradzają.
+
+Show the copies
+Pokaż kopie
+
+Save a clean copy
+Zapisz czystą kopię
+
+Save {n} clean copies
+Zapisz {n} czystą kopię | Zapisz {n} czyste kopie | Zapisz {n} czystych kopii
+
+In a folder “{folder}” beside them
+W folderze „{folder}” obok nich
+
+Besides the picture, this file tells:
+Oprócz zdjęcia ten plik zdradza:
+
+Besides the pictures, these {n} files tell:
+Oprócz zdjęcia ten {n} plik zdradza: | Oprócz zdjęć te {n} pliki zdradzają: | Oprócz zdjęć tych {n} plików zdradza:
+
+in {n} of {all}
+w {n} z {all}
+
+{list}, and {n} more
+{list} i jeszcze {n} | {list} i jeszcze {n} | {list} i jeszcze {n}
+
+BridgeCraft found nothing besides the picture.
+BridgeCraft nie znalazł niczego oprócz zdjęcia.
+
+BridgeCraft can clean only JPEG and PNG so far. This one can carry more than it found, and gets no copy:
+BridgeCraft potrafi na razie czyścić tylko JPEG i PNG. Ten może zawierać więcej, niż znaleziono, i nie dostaje kopii:
+
+BridgeCraft can clean only JPEG and PNG so far. Each of these can carry more than it found, and gets no copy:
+BridgeCraft potrafi na razie czyścić tylko JPEG i PNG. Każdy z nich może zawierać więcej, niż znaleziono, i nie dostaje kopii:
+
+Couldn't look into:
+Nie udało się sprawdzić:
+
+BridgeCraft can't tell what the picture itself shows, such as a street sign or a face, or whether a message is hidden in its pixels.
+BridgeCraft nie wie, co samo zdjęcie pokazuje, na przykład tablicę z nazwą ulicy lub twarz, ani czy w jego pikselach ukryto wiadomość.
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving, and nothing was left in it.
+Zapisano {n} czystą kopię w „{folder}”. Każdą odczytano ponownie po zapisaniu i nic w niej nie zostało.
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving, and nothing was left in it.
+Zapisano {n} czystą kopię w „{folder}”. Każdą odczytano ponownie po zapisaniu i nic w niej nie zostało. | Zapisano {n} czyste kopie w „{folder}”. Każdą odczytano ponownie po zapisaniu i nic w niej nie zostało. | Zapisano {n} czystych kopii w „{folder}”. Każdą odczytano ponownie po zapisaniu i nic w niej nie zostało.
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving.
+Zapisano {n} czystą kopię w „{folder}”. Każdą odczytano ponownie po zapisaniu.
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving.
+Zapisano {n} czystą kopię w „{folder}”. Każdą odczytano ponownie po zapisaniu. | Zapisano {n} czyste kopie w „{folder}”. Każdą odczytano ponownie po zapisaniu. | Zapisano {n} czystych kopii w „{folder}”. Każdą odczytano ponownie po zapisaniu.
+
+Where it was taken
+Gdzie je zrobiono
+
+Serial numbers
+Numery seryjne
+
+Names
+Nazwy
+
+A small preview
+Mały podgląd
+
+Something behind the picture
+Coś za zdjęciem
+
+Dates
+Daty
+
+Camera and software
+Aparat i oprogramowanie
+
+Title, keywords and rating
+Tytuł, słowa kluczowe i ocena
+
+Other details
+Inne szczegóły
+
+They tell that photos came from the same camera
+Zdradzają, że zdjęcia pochodzą z tego samego aparatu
+
+It can show the picture as it was before it was cropped or changed
+Może pokazać zdjęcie takie, jakie było przed przycięciem lub zmianą
+
+Such as the short film that some phones add
+Na przykład krótki film, który dodają niektóre telefony
+
+BridgeCraft can't tell what all of it says
+BridgeCraft nie wie, co to wszystko mówi
+
+© OpenStreetMap contributors
+© współtwórcy OpenStreetMap
+
+Report a map issue
+Zgłoś błąd mapy
+
+Couldn't turn the street map on: {why}
+Nie udało się włączyć mapy ulic: {why}
+
+The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {why}
+Mapa ulic jest wyłączona tylko w tym oknie. Nie udało się tego zapisać, więc w innych oknach i po następnym uruchomieniu nadal jest włączona: {why}
+
+The street map is off, but some of its pictures couldn't be deleted: {why}
+Mapa ulic jest wyłączona, ale niektórych jej obrazów nie udało się usunąć: {why}
+
+BridgeCraft couldn't make sense of this file
+BridgeCraft nie potrafił odczytać tego pliku
+
+{n} files left as they were. Only JPEG, PNG, TIFF and RAW photos can be rotated
+{n} plik zostawiono bez zmian. Obracać można tylko zdjęcia JPEG, PNG, TIFF i RAW | {n} pliki zostawiono bez zmian. Obracać można tylko zdjęcia JPEG, PNG, TIFF i RAW | {n} plików zostawiono bez zmian. Obracać można tylko zdjęcia JPEG, PNG, TIFF i RAW
+
+{n} files are online only and can't be rotated. Download them first
+{n} plik jest tylko online i nie można go obrócić. Najpierw go pobierz | {n} pliki są tylko online i nie można ich obrócić. Najpierw je pobierz | {n} plików jest tylko online i nie można ich obrócić. Najpierw je pobierz
+
+{n} files are online only and can't be tagged. Download them first
+{n} plik jest tylko online i nie można go otagować. Najpierw go pobierz | {n} pliki są tylko online i nie można ich otagować. Najpierw je pobierz | {n} plików jest tylko online i nie można ich otagować. Najpierw je pobierz
+
+The old names are still being put back. Try again in a moment.
+Dawne nazwy są jeszcze przywracane. Spróbuj ponownie za chwilę.
+
+Files are still being moved. Try again in a moment.
+Pliki są jeszcze przenoszone. Spróbuj ponownie za chwilę.
+
+Still saving tags. Try again in a moment.
+Tagi są jeszcze zapisywane. Spróbuj ponownie za chwilę.
+
+This PC
+Ten komputer
+
+This page
+Ta strona
+
+Computer
+Komputer
+
+Recycle Bin
+Kosz
+
+Trash
+Kosz
+
+Red
+Czerwony
+
+Yellow
+Żółty
+
+Green
+Zielony
+
+Blue
+Niebieski
+
+Purple
+Fioletowy
+
+Application
+Aplikacja
+
+JPEG image
+Obraz JPEG
+
+TIFF image
+Obraz TIFF
+
+Icon
+Ikona
+
+Photoshop document
+Dokument Photoshopa
+
+Illustrator document
+Dokument Illustratora
+
+InDesign document
+Dokument InDesigna
+
+After Effects project
+Projekt After Effects
+
+Premiere Pro project
+Projekt Premiere Pro
+
+PhotoCraft document
+Dokument PhotoCraft
+
+EffectCraft project
+Projekt EffectCraft
+
+FilmCraft project
+Projekt FilmCraft
+
+Word document
+Dokument Worda
+
+Excel spreadsheet
+Arkusz Excela
+
+PowerPoint presentation
+Prezentacja PowerPointa
+
+Text file
+Plik tekstowy
+
+Markdown file
+Plik Markdown
+
+Web page
+Strona internetowa
+
+AIFF audio
+Dźwięk AIFF
+
+QuickTime video
+Wideo QuickTime
+
+Shortcut
+Skrót
+
+Web shortcut
+Skrót internetowy
+
+Windows program
+Program dla Windows
+
+ZIP archive
+Archiwum ZIP
+
+Font
+Czcionka
+
+Font collection
+Zbiór czcionek
+
+Web font
+Czcionka internetowa
+
+LightCraft preset
+Ustawienie wstępne LightCraft
+
+Lightroom preset
+Ustawienie wstępne Lightroom
+
+Color lookup table
+Tabela wyszukiwania kolorów
+
+Photoshop brushes
+Pędzle Photoshop
+
+Photoshop patterns
+Wzorki Photoshop
+
+Photoshop styles
+Style Photoshop
+
+Photoshop gradients
+Gradienty Photoshop
+
+Photoshop actions
+Operacje Photoshop
+
+After Effects preset
+Ustawienie wstępne After Effects
+
+Premiere Pro preset
+Ustawienie wstępne Premiere Pro
+
+Motion graphics template
+Szablon ruchomej grafiki
+
+Drive
+Dysk
+
+Removable drive
+Dysk wymienny
+
+Network drive
+Dysk sieciowy
+
+Disc drive
+Napęd dysków
+
+Not ready
+Nie jest gotowy
+
+Not answering
+Nie odpowiada
+
+{ext} image
+Obraz {ext}
+
+{ext} RAW photo
+Zdjęcie RAW {ext}
+
+{ext} video
+Wideo {ext}
+
+{ext} audio
+Dźwięk {ext}
+
+{ext} document
+Dokument {ext}
+
+{ext} file
+Plik {ext}
+
+System disk
+Dysk systemowy
+
+Memory
+Pamięć
+
+Bitmap
+Bitmapa
+
+Grayscale
+Skala szarości
+
+Indexed
+Kolory indeksowane
+
+Multichannel
+Wielokanałowy
+
+Duotone
+Duotone
+
+Creator
+Autor
+
+Lens
+Obiektyw
+
+Aperture
+Przysłona
+
+Shutter
+Czas naświetlania
+
+Exposure bias
+Korekta ekspozycji
+
+Focal length
+Ogniskowa
+
+On 35 mm film
+Na filmie 35 mm
+
+Program
+Program
+
+Metering
+Pomiar światła
+
+White balance
+Balans bieli
+
+Flash
+Lampa błyskowa
+
+Rejected
+Odrzucone
+
+No rating
+Brak oceny
+
+Not known
+Nieznane
+
+Portrait
+Pionowa
+
+Square
+Kwadrat
+
+Landscape
+Pozioma
+
+Other
+Inne
+
+Today, {time}
+Dzisiaj, {time}
+
+KB
+KB
+
+MB
+MB
+
+GB
+GB
+
+{n} bytes
+{n} bajt | {n} bajty | {n} bajtów
+
+Today
+Dzisiaj
+
+Yesterday
+Wczoraj
+
+Monday
+poniedziałek
+
+Tuesday
+wtorek
+
+Wednesday
+środa
+
+Thursday
+czwartek
+
+Friday
+piątek
+
+Saturday
+sobota
+
+Sunday
+niedziela
+
+{weekday}, {day} {month} {year}
+{weekday}, {day} {month} {year}
+
+{month} {year}
+{month} {year}
+
+January
+styczeń | stycznia
+
+February
+luty | lutego
+
+March
+marzec | marca
+
+April
+kwiecień | kwietnia
+
+May
+maj | maja
+
+June
+czerwiec | czerwca
+
+July
+lipiec | lipca
+
+August
+sierpień | sierpnia
+
+September
+wrzesień | września
+
+October
+październik | października
+
+November
+listopad | listopada
+
+December
+grudzień | grudnia
+
+Select {day}
+Zaznacz: {day}
+
+Click to select this day. Hold Shift, or Ctrl (Cmd on a Mac), to add it
+Kliknij, aby zaznaczyć ten dzień. Przytrzymaj Shift lub Ctrl (Cmd na Macu), aby go dodać
+
+{day}, the file's own date. It doesn't say when it was taken
+{day}, własna data pliku. Nie mówi, kiedy zrobiono zdjęcie
+
+Jump to a date
+Przejdź do daty
+
+No photos or videos here. {n} items in the other views
+Brak zdjęć i filmów. {n} element w innych widokach | Brak zdjęć i filmów. {n} elementy w innych widokach | Brak zdjęć i filmów. {n} elementów w innych widokach
+
+Moved {n} items to the {trash}
+Przeniesiono {n} element do: {trash} | Przeniesiono {n} elementy do: {trash} | Przeniesiono {n} elementów do: {trash}
+
+Moved {name} to the {trash}
+Przeniesiono {name} do: {trash}
+
+Open BridgeCraft
+Otwórz BridgeCraft
+
+Windows didn't take that. Its settings may be managed by someone else
+Windows tego nie przyjął. Jego ustawieniami może zarządzać ktoś inny
+
+another window is doing that now
+inne okno właśnie to robi
+
+BridgeCraft {version} is the newest version
+BridgeCraft {version} to najnowsza wersja
+
+BridgeCraft {version} is out
+BridgeCraft {version} jest już dostępny
+
+BridgeCraft {version} is ready to install
+BridgeCraft {version} jest gotowy do instalacji
+
+Couldn't look for updates: {why}
+Nie udało się sprawdzić aktualizacji: {why}
+
+it can't be kept: {why}
+nie można tego zachować: {why}
+
+it was turned off
+wyłączono to
+
+Couldn't update: {why}
+Nie udało się zaktualizować: {why}
+
+Download the new version and install it like the first time
+Pobierz nową wersję i zainstaluj ją tak jak za pierwszym razem
+
+This copy came as a package for your system, so get the new .deb or .rpm and install it the same way
+Ta kopia przyszła jako pakiet dla Twojego systemu, więc pobierz nowy plik .deb lub .rpm i zainstaluj go tak samo
+
+Get the new AppImage and put it in place of this one
+Pobierz nowy AppImage i połóż go w miejscu tego
+
+Move BridgeCraft to your Applications folder first, and open it there
+Najpierw przenieś BridgeCraft do folderu Programy i otwórz go tam
+
+You can't change the folder BridgeCraft is in. Download the new version and install it like the first time
+Nie możesz zmienić folderu, w którym jest BridgeCraft. Pobierz nową wersję i zainstaluj ją tak jak za pierwszym razem
+
+BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk
+BridgeCraft nie może zastąpić samego siebie na tego rodzaju dysku. Pobierz nową wersję i zainstaluj ją tak jak za pierwszym razem albo przenieś go na własny dysk Maca
+
+This copy of BridgeCraft wasn't built to update itself
+Ta kopia BridgeCraft nie została zbudowana tak, by aktualizować się sama
+
+Couldn't change that: {why}
+Nie udało się tego zmienić: {why}
+
+Something is still being saved or downloaded. Try again in a moment
+Coś jest jeszcze zapisywane lub pobierane. Spróbuj ponownie za chwilę
+
+Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself
+Raz dziennie BridgeCraft pyta GitHub o swoją najnowszą wersję. Nic o Tobie ani Twoich plikach nie jest wysyłane i nic nie jest instalowane, dopóki tego nie powiesz. Wyłączone oznacza, że nigdy nie pyta samo
+
+Check once a day
+Sprawdzaj raz dziennie
+
+Restart to update
+Uruchom ponownie, aby zaktualizować
+
+BridgeCraft {version} is ready. It opens in this folder, and this window closes once it runs
+BridgeCraft {version} jest gotowy. Otwiera się w tym folderze, a to okno zamknie się, gdy ruszy
+
+Checking for updates…
+Sprawdzanie aktualizacji…
+
+Downloading BridgeCraft {version}…
+Pobieranie BridgeCraft {version}…
+
+Starting BridgeCraft {version}…
+Uruchamianie BridgeCraft {version}…
+
+{name}, online only
+{name}, tylko online
+
+FILE
+PLIK
+
+Rating
+Ocena
+
+Nothing here yet
+Jeszcze nic tutaj
+
+No files match your filters
+Żaden plik nie pasuje do filtrów
+
+Sort by {name}
+Sortuj według: {name}
+
+in {folder}
+w: {folder}
+
+Online only · {kind}
+Tylko online · {kind}
+
+Changes apply to all {n} selected.
+Zmiany dotyczą {n} zaznaczonego. | Zmiany dotyczą wszystkich {n} zaznaczonych. | Zmiany dotyczą wszystkich {n} zaznaczonych.
+
+Your friend
+Twój znajomy
+
+{name} left. The room is still open
+{name} wyszedł(-ła). Pokój nadal jest otwarty
+
+Saved your stars in {n} files
+Zapisano Twoje gwiazdki w {n} pliku | Zapisano Twoje gwiazdki w {n} plikach | Zapisano Twoje gwiazdki w {n} plikach
+
+Your name
+Twoje imię
+
+What your friend sees
+Co widzi Twój znajomy
+
+Share your photos
+Udostępnij swoje zdjęcia
+
+There are no photos here to share.
+Nie ma tutaj zdjęć do udostępnienia.
+
+Share {n} photos from this view, and pick the best together.
+Udostępnij {n} zdjęcie z tego widoku i wybierzcie razem najlepsze. | Udostępnij {n} zdjęcia z tego widoku i wybierzcie razem najlepsze. | Udostępnij {n} zdjęć z tego widoku i wybierzcie razem najlepsze.
+
+Your friend gets small copies and the file names. The photos themselves, their folders and where they were taken stay here.
+Twój znajomy dostaje małe kopie i nazwy plików. Same zdjęcia, ich foldery i miejsca, gdzie je zrobiono, zostają tutaj.
+
+Start a room
+Utwórz pokój
+
+Join a friend
+Dołącz do znajomego
+
+Room code
+Kod pokoju
+
+Join
+Dołącz
+
+Pictures, names and chat are locked with the room code before they leave this computer. BridgeCraft's relay passes them on and can't open them, but it can see your internet address. Give the code only to your friend.
+Zdjęcia, nazwy i czat są zamykane kodem pokoju, zanim opuszczą ten komputer. Przekaźnik BridgeCraft przekazuje je dalej i nie może ich otworzyć, ale widzi Twój adres internetowy. Podaj kod tylko znajomemu.
+
+Your stars for {n} photos aren't saved in the files yet.
+Twoje gwiazdki dla {n} zdjęcia nie są jeszcze zapisane w plikach. | Twoje gwiazdki dla {n} zdjęć nie są jeszcze zapisane w plikach. | Twoje gwiazdki dla {n} zdjęć nie są jeszcze zapisane w plikach.
+
+Save and leave
+Zapisz i wyjdź
+
+Leave without saving
+Wyjdź bez zapisywania
+
+The room is closed
+Pokój jest zamknięty
+
+Reviewing with {name}
+Przegląd z: {name}
+
+Waiting for your friend
+Czekanie na znajomego
+
+Joining…
+Dołączanie…
+
+The room code. Give it to your friend
+Kod pokoju. Podaj go znajomemu
+
+Copy code
+Kopiuj kod
+
+Leave
+Wyjdź
+
+Save my stars ({n})
+Zapisz moje gwiazdki ({n})
+
+Save my stars
+Zapisz moje gwiazdki
+
+Puts your own stars in the files. Your friend's stay here
+Wpisuje Twoje gwiazdki do plików. Gwiazdki znajomego zostają tutaj
+
+Both picked
+Wybrane przez oboje
+
+Only photos that you both gave enough stars
+Tylko zdjęcia, którym oboje daliście dość gwiazdek
+
+Arrow keys move   1–5 stars   0 clears   Space full size
+Strzałki przesuwają   1–5 gwiazdek   0 czyści   Spacja pełny rozmiar
+
+Nothing yet that you both gave {n} stars or more
+Jeszcze nic, czemu oboje daliście {n} gwiazdkę lub więcej | Jeszcze nic, czemu oboje daliście {n} gwiazdki lub więcej | Jeszcze nic, czemu oboje daliście {n} gwiazdek lub więcej
+
+Nothing yet that you both gave {n} stars
+Jeszcze nic, czemu oboje daliście {n} gwiazdkę | Jeszcze nic, czemu oboje daliście {n} gwiazdki | Jeszcze nic, czemu oboje daliście {n} gwiazdek
+
+The photos appear here when your friend lets you in
+Zdjęcia pojawią się tutaj, gdy znajomy Cię wpuści
+
+No preview
+Brak podglądu
+
+You
+Ty
+
+Chat
+Czat
+
+Say something
+Napisz coś
+
+Send
+Wyślij
+
+Only the two of you can read this.
+Tylko wy dwoje możecie to przeczytać.
+
+You can chat once your friend is here.
+Czatować możesz, gdy znajomy tu będzie.
+
+Your friend's connection broke. Waiting for them to come back…
+Połączenie znajomego zostało przerwane. Czekanie, aż wróci…
+
+{name}'s connection broke. Waiting for them to come back…
+Połączenie użytkownika {name} zostało przerwane. Czekanie, aż wróci…
+
+Someone else is in this room. If that was you a moment ago, this can take a minute or two…
+Ktoś inny jest w tym pokoju. Jeśli to Ty przed chwilą, może to potrwać minutę lub dwie…
+
+Nobody has answered yet. Is the code right, and is the room still open?
+Nikt jeszcze nie odpowiedział. Czy kod jest dobry i czy pokój nadal jest otwarty?
+
+Something went wrong in this room. Please start a new one
+Coś poszło nie tak w tym pokoju. Utwórz nowy
+
+That isn't a room code
+To nie jest kod pokoju
+
+The connection broke. Trying again…
+Połączenie zostało przerwane. Próbuję ponownie…
+
+The connection broke and didn't come back
+Połączenie zostało przerwane i nie wróciło
+
+Someone else is in this room already
+Ktoś inny jest już w tym pokoju
+
+Your friend closed the room
+Znajomy zamknął pokój
+
+{name} closed the room
+Pokój zamknięty przez: {name}
+
+Now at {name}: {tags}
+Teraz w: {name}: {tags}
+
+A menu is open
+Menu jest otwarte
+
+Download a copy
+Pobierz kopię
+
+The desktop app opens {n} files in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.
+Aplikacja na komputer otwiera {n} plik w PhotoCraft, Photoshopie i innych aplikacjach Craft i Adobe, które masz. | Aplikacja na komputer otwiera {n} pliki w PhotoCraft, Photoshopie i innych aplikacjach Craft i Adobe, które masz. | Aplikacja na komputer otwiera {n} plików w PhotoCraft, Photoshopie i innych aplikacjach Craft i Adobe, które masz.
+
+Get the free desktop app
+Pobierz darmową aplikację na komputer
+
+The street map is only in the desktop app
+Mapa ulic jest tylko w aplikacji na komputer

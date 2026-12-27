@@ -1,17 +1,20 @@
 //! The files themselves: thumbnails, details or a list. The map has its own file.
 use crate::act::{Act, rate};
 use crate::app::{Bridge, View};
-use crate::bars::sort_name;
+use crate::bars::sort_label;
+use crate::lang::t;
+use crate::tr;
 use crate::commands::Command;
 use crate::draw::{self, Icon};
-use crate::text::keyword_line;
+use crate::text::{keyword_line, type_words};
 use crate::theme::{color, label_color};
 use crate::thumbs::Pic;
 use crate::widgets::{small_icon, WHOLE};
 use bridgecraft_core::drives::State;
 use bridgecraft_core::library::Place;
 use bridgecraft_core::meta::Edit;
-use bridgecraft_core::entry::{day, size_text, Entry, Kind, SortBy};
+use crate::text::size_words;
+use bridgecraft_core::entry::{day, Entry, Kind, SortBy};
 use bridgecraft_core::xmp::Tags;
 use bridgecraft_core::pictures::has_thumbnail;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
@@ -36,7 +39,7 @@ fn fit(size: Vec2, into: Rect) -> Rect {
 
 /// What a pointer and a screen reader are told about a file.
 pub fn told(e: &Entry) -> String {
-    if e.online_only { format!("{}, online only", e.name) } else if is_away(e) { format!("{}, {}", e.name, e.type_name.to_lowercase()) } else { e.name.clone() }
+    if e.online_only { tr!("{name}, online only", name = e.name) } else if is_away(e) { format!("{}, {}", e.name, type_midway(&e.type_name)) } else { e.name.clone() }
 }
 
 /// A drive that can't be used now is greyed.
@@ -52,7 +55,10 @@ fn cut(ui: &Ui, text: &str, size: f32, tint: Color32, wide: f32, rows: usize) ->
 }
 
 /// "JPG", for a card.
-fn ending(e: &Entry) -> String { e.path.extension().map_or("FILE".into(), |x| x.to_string_lossy().to_uppercase()) }
+/// English goes on in small letters after a name. Other languages keep their own capitals.
+fn type_midway(name: &str) -> String { let words = type_words(name); if words == name { words.to_lowercase() } else { words } }
+
+fn ending(e: &Entry) -> String { e.path.extension().map_or_else(|| t("FILE").into(), |x| x.to_string_lossy().to_uppercase()) }
 
 /// The square at the top of a thumbnail, without the stars and name.
 fn picture_cell(r: Rect) -> Rect { Rect::from_min_size(r.min, vec2(r.width(), r.width())) }
@@ -78,7 +84,7 @@ impl Column {
             Column::Size => Some(SortBy::Size), Column::Type => Some(SortBy::Type), Column::Rating => None,
         }
     }
-    fn title(self) -> &'static str { self.sorts().map_or("Rating", sort_name) }
+    fn title(self) -> &'static str { self.sorts().map_or_else(|| t("Rating"), sort_label) }
 }
 
 /// List columns that fit, left to right. The name takes what the rest leave.
@@ -149,7 +155,7 @@ impl Bridge {
         if let Some(t) = self.thumbs.had(&e.path) { painter.image(t.id(), fit(t.resolution_vec2(), top), WHOLE, Color32::WHITE); }
         else { draw::card(painter, top, e.kind, &ending(e)) }
         if roomy {
-            let g = painter.layout_no_wrap("Online only".into(), FontId::proportional(SMALL), color::MUTED);
+            let g = painter.layout_no_wrap(t("Online only").into(), FontId::proportional(SMALL), color::MUTED);
             let left = row.center().x - (SIDE + 5.0 + g.size().x) / 2.0;
             draw::icon(painter, Icon::Cloud, pos2(left + SIDE / 2.0, row.center().y), SIDE, color::MUTED);
             painter.galley(pos2(left + SIDE + 5.0, row.center().y - g.size().y / 2.0), g, color::MUTED);
@@ -162,7 +168,7 @@ impl Bridge {
 
     pub fn content(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         if self.files.shown.is_empty() {
-            let empty = if self.files.entries.is_empty() { "Nothing here yet" } else { "No files match your filters" };
+            let empty = if self.files.entries.is_empty() { t("Nothing here yet") } else { t("No files match your filters") };
             let text = self.opening_text().or_else(|| self.nothing_for_timeline()).unwrap_or_else(|| empty.into());
             ui.centered_and_justified(|ui| ui.weak(text));
             return;
@@ -208,8 +214,8 @@ impl Bridge {
             let t = ui.painter().text(left, Align2::LEFT_CENTER, name, FontId::proportional(SMALL), if on { color::GOLD } else { color::MUTED });
             let Some(by) = by else { continue };
             if on { draw::icon(ui.painter(), if self.files.sort.1 { Icon::Down } else { Icon::Up }, t.right_center() + vec2(10.0, 0.0), 11.0, color::GOLD) }
-            let resp = ui.interact(r, ui.scope_id().with(name), Sense::click());
-            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("Sort by {name}")));
+            let resp = ui.interact(r, ui.scope_id().with(("column", column as u8)), Sense::click());
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("Sort by {name}", name)));
             if resp.clicked() { acts.push(Act::Sort(by, on && !self.files.sort.1)) }
         }
         ui.painter().hline(area.x_range(), area.max.y, Stroke::new(1.0, color::BORDER));
@@ -217,7 +223,7 @@ impl Bridge {
 
     fn item(&mut self, ui: &mut Ui, at: usize, size: Vec2, acts: &mut Vec<Act>) {
         let e = self.files.entries[self.files.shown[at]].clone();
-        let t = self.files.tags_to_show(&e.path);
+        let tags = self.files.tags_to_show(&e.path);
         let on = self.files.selected.contains(&e.path);
         let drag = self.can_drag();
         let folder = self.folder_of(&e);
@@ -229,13 +235,13 @@ impl Bridge {
             else { ui.painter().hline(r.x_range(), r.max.y, line); }
         }
         match self.look.view {
-            View::Thumbnails => self.cell_face(ui, &e, &t, on, r, acts),
-            View::Details => self.details_face(ui, &e, &t, on, r, acts),
-            View::List | View::Map | View::Timeline => { let icon = self.thumbs.icon_of(&e); list_face(ui, &e, &t, icon, r, folder.as_deref()) }
+            View::Thumbnails => self.cell_face(ui, &e, &tags, on, r, acts),
+            View::Details => self.details_face(ui, &e, &tags, on, r, acts),
+            View::List | View::Map | View::Timeline => { let icon = self.thumbs.icon_of(&e); list_face(ui, &e, &tags, icon, r, folder.as_deref()) }
         }
         self.outline(ui, if self.look.view == View::Thumbnails { picture_cell(r) } else { r }, on, &resp);
         if drag { self.dragging(ui, at, on, &e, r, &resp, acts) }
-        self.item_events(ui, at, on, resp.on_hover_text(match &folder { Some(f) => format!("{}\nin {f}", told(&e)), None => told(&e) }), acts);
+        self.item_events(ui, at, on, resp.on_hover_text(match &folder { Some(f) => format!("{}\n{}", told(&e), tr!("in {folder}", folder = f)), None => told(&e) }), acts);
     }
 
     /// Dragging files to another place in the view, with a line where they would go.
@@ -286,13 +292,13 @@ impl Bridge {
         if resp.has_focus() { outline(edge.shrink(if on { 3.0 } else { 0.0 }), 1.5, color::TEXT) }
     }
 
-    fn cell_face(&mut self, ui: &mut Ui, e: &Entry, t: &Tags, on: bool, r: Rect, acts: &mut Vec<Act>) {
+    fn cell_face(&mut self, ui: &mut Ui, e: &Entry, tags: &Tags, on: bool, r: Rect, acts: &mut Vec<Act>) {
         let square = picture_cell(r);
         ui.painter().rect_filled(square, 6.0, color::SURFACE);
         self.picture(ui, e, self.look.thumb, square.shrink(8.0));
         if !self.look.captions { return }
         let row = Rect::from_min_size(pos2(r.min.x + 6.0, square.max.y), vec2(r.width() - 12.0, RATING_ROW));
-        rating_row(ui, e, t, on, row, acts);
+        rating_row(ui, e, tags, on, row, acts);
         let folder = self.folder_of(e);
         let name = cut(ui, &e.name, NAME, name_tint(e), row.width(), if folder.is_some() { 1 } else { 2 });
         let below = row.left_bottom() + vec2(0.0, name.size().y);
@@ -300,7 +306,7 @@ impl Bridge {
         if let Some(f) = folder { ui.painter_at(r).galley(below, cut(ui, &f, SMALL, color::MUTED, row.width(), 1), color::MUTED); }
     }
 
-    fn details_face(&mut self, ui: &mut Ui, e: &Entry, t: &Tags, on: bool, r: Rect, acts: &mut Vec<Act>) {
+    fn details_face(&mut self, ui: &mut Ui, e: &Entry, tags: &Tags, on: bool, r: Rect, acts: &mut Vec<Act>) {
         let side = r.height();
         self.picture(ui, e, self.look.thumb, Rect::from_min_size(r.min, vec2(side, side)).shrink(6.0));
         let left = r.min.x + side + 8.0;
@@ -311,14 +317,14 @@ impl Bridge {
         let high = name.size().y;
         p.galley(pos2(left, y), name, color::TEXT);
         y += high + 2.0;
-        let mut facts = vec![e.type_name.clone()];
-        if e.online_only { facts.insert(0, "Online only".into()) }
+        let mut facts = vec![type_words(&e.type_name)];
+        if e.online_only { facts.insert(0, t("Online only").into()) }
         facts.splice(0..0, self.folder_of(e));
-        if e.kind != Kind::Folder { facts.push(size_text(e.size)) }
+        if e.kind != Kind::Folder { facts.push(size_words(e.size)) }
         facts.extend(e.modified.and_then(day));
-        facts.extend((!t.keywords.is_empty()).then(|| keyword_line(&t.keywords)));
+        facts.extend((!tags.keywords.is_empty()).then(|| keyword_line(&tags.keywords)));
         p.galley(pos2(left, y), cut(ui, &facts.join("   "), SMALL, color::MUTED, wide, 1), color::MUTED);
-        rating_row(ui, e, t, on, Rect::from_min_size(pos2(left, y + 17.0), vec2(wide, RATING_ROW)), acts);
+        rating_row(ui, e, tags, on, Rect::from_min_size(pos2(left, y + 17.0), vec2(wide, RATING_ROW)), acts);
     }
 
     pub fn item_events(&mut self, ui: &Ui, at: usize, on: bool, resp: Response, acts: &mut Vec<Act>) {
@@ -330,10 +336,10 @@ impl Bridge {
             if self.can_review() { self.row(ui, acts, Command::Review) }
             if self.any_absent() { self.row(ui, acts, Command::Download) }
             ui.add_enabled_ui(self.files.has_files(), |ui| {
-                ui.menu_button("Open in", |ui| self.open_menu(ui, acts));
+                ui.menu_button(t("Open in"), |ui| self.open_menu(ui, acts));
                 for c in [Command::TurnLeft, Command::TurnRight] { self.row(ui, acts, c) }
                 for c in [Command::Rename, Command::MoveFiles] { self.row(ui, acts, c) }
-                ui.menu_button("Add to collection", |ui| self.collection_menu(ui, acts));
+                ui.menu_button(t("Add to collection"), |ui| self.collection_menu(ui, acts));
             });
             if matches!(self.history.place, Place::Collection(_)) { self.row(ui, acts, Command::TakeOut) }
             ui.separator();
@@ -343,19 +349,19 @@ impl Bridge {
 }
 
 /// The label and rating. On a selected file every star can be clicked.
-fn rating_row(ui: &mut Ui, e: &Entry, t: &Tags, on: bool, row: Rect, acts: &mut Vec<Act>) {
-    if is_away(e) { ui.painter().text(row.left_center(), Align2::LEFT_CENTER, &e.type_name, FontId::proportional(SMALL), color::MUTED); }
+fn rating_row(ui: &mut Ui, e: &Entry, tags: &Tags, on: bool, row: Rect, acts: &mut Vec<Act>) {
+    if is_away(e) { ui.painter().text(row.left_center(), Align2::LEFT_CENTER, type_words(&e.type_name), FontId::proportional(SMALL), color::MUTED); }
     if e.kind == Kind::Folder { return }
-    let dot = label_color(&t.label);
+    let dot = label_color(&tags.label);
     if let Some(c) = dot { ui.painter().circle_filled(row.right_center() - vec2(6.0, 0.0), 5.0, c); }
     if !on {
-        if t.rating < 0 { ui.painter().text(row.left_center(), Align2::LEFT_CENTER, "Rejected", FontId::proportional(SMALL), color::REJECTED); }
-        else { draw::stars(ui.painter(), row.left_center(), t.rating, color::GOLD) }
+        if tags.rating < 0 { ui.painter().text(row.left_center(), Align2::LEFT_CENTER, t("Rejected"), FontId::proportional(SMALL), color::REJECTED); }
+        else { draw::stars(ui.painter(), row.left_center(), tags.rating, color::GOLD) }
         return;
     }
     // A child of its own, so the next item isn't pushed along.
     let mut over = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::left_to_right(egui::Align::Center)));
-    rating_buttons(&mut over, t.rating, acts);
+    rating_buttons(&mut over, tags.rating, acts);
 }
 
 pub fn rating_buttons(ui: &mut Ui, rating: i8, acts: &mut Vec<Act>) {
@@ -366,7 +372,7 @@ pub fn rating_buttons(ui: &mut Ui, rating: i8, acts: &mut Vec<Act>) {
     }
 }
 
-fn list_face(ui: &Ui, e: &Entry, t: &Tags, icon: Option<egui::TextureId>, r: Rect, folder: Option<&str>) {
+fn list_face(ui: &Ui, e: &Entry, tags: &Tags, icon: Option<egui::TextureId>, r: Rect, folder: Option<&str>) {
     for (column, c) in columns(r.shrink2(vec2(6.0, 0.0))) {
         let write = |x: f32, text: &str, tint| {
             let g = cut(ui, text, NAME, tint, c.max.x - x, 1);
@@ -381,13 +387,13 @@ fn list_face(ui: &Ui, e: &Entry, t: &Tags, icon: Option<egui::TextureId>, r: Rec
                 let end = left + cut(ui, &e.name, NAME, name_tint(e), c.max.x - left, 1).size().x + 12.0;
                 if let Some(f) = folder.filter(|_| end + 24.0 < c.max.x) { write(end, f, color::MUTED) }
             }
-            Column::Type if e.online_only => write(c.min.x, &format!("Online only · {}", e.type_name), color::MUTED),
-            Column::Type => write(c.min.x, &e.type_name, color::MUTED),
-            Column::Size => if e.kind != Kind::Folder { write(c.min.x, &size_text(e.size), color::MUTED) },
+            Column::Type if e.online_only => write(c.min.x, &tr!("Online only · {kind}", kind = type_words(&e.type_name)), color::MUTED),
+            Column::Type => write(c.min.x, &type_words(&e.type_name), color::MUTED),
+            Column::Size => if e.kind != Kind::Folder { write(c.min.x, &size_words(e.size), color::MUTED) },
             Column::Modified => write(c.min.x, &e.modified.and_then(day).unwrap_or_default(), color::MUTED),
             Column::Rating => {
-                if let Some(l) = label_color(&t.label) { ui.painter().circle_filled(c.right_center() - vec2(8.0, 0.0), 5.0, l); }
-                if t.rating < 0 { write(c.min.x, "Rejected", color::REJECTED) } else { draw::stars(ui.painter(), c.left_center(), t.rating, color::GOLD) }
+                if let Some(l) = label_color(&tags.label) { ui.painter().circle_filled(c.right_center() - vec2(8.0, 0.0), 5.0, l); }
+                if tags.rating < 0 { write(c.min.x, t("Rejected"), color::REJECTED) } else { draw::stars(ui.painter(), c.left_center(), tags.rating, color::GOLD) }
             }
         }
     }

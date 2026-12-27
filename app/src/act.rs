@@ -1,7 +1,8 @@
 //! Everything a click, a key or a menu can do.
 use crate::app::{Bridge, Dialog, View};
 use crate::map::Strip;
-use bridgecraft_core::entry::{size_text, SortBy};
+use crate::text::size_words;
+use bridgecraft_core::entry::SortBy;
 use bridgecraft_core::library::Place;
 use bridgecraft_core::locations::Locations;
 use bridgecraft_core::map::Flat;
@@ -10,6 +11,8 @@ use bridgecraft_core::rename;
 use bridgecraft_core::pictures::can_show;
 use eframe::egui::Modifiers;
 use std::path::PathBuf;
+use crate::lang::{self, Language};
+use crate::tr;
 
 pub enum Act {
     Go(Place), /** Dragged in from another app. */ Dropped(Vec<PathBuf>), Back, Forward, Up, Refresh,
@@ -28,7 +31,7 @@ pub enum Act {
     SaveClean,
     /// Adds an app to "Open in", or takes it out.
     SwitchApp(PathBuf),
-    Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), /** Files of the folders inside too. */ Inside(bool), StopReading, Assistants(bool), Locations(Locations), Streets(bool),
+    Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), /** Files of the folders inside too. */ Inside(bool), StopReading, Assistants(bool), /** Hide in the tray of Windows instead of closing. */ StayInTray(bool), StartAtLogin(bool), /** `None` for the computer's own. */ Language(Option<&'static Language>), Quit, Locations(Locations), Streets(bool),
     StartRoom, JoinRoom,
     /// Whether stars that aren't saved may be lost.
     LeaveRoom(bool), SaveRoomStars,
@@ -86,8 +89,12 @@ impl Bridge {
             Act::View(v) => self.show_view(v),
             Act::Hidden(on) => self.show_hidden(on),
             Act::Inside(on) => self.show_inside(on),
-            Act::StopReading => self.stop_walk(),
+            Act::StopReading => self.open.stop_walk(),
             Act::Assistants(on) => self.let_assistants(on),
+            Act::StayInTray(on) => self.stay_in_tray(on),
+            Act::StartAtLogin(on) => self.start_at_login(on),
+            Act::Quit => self.quit(),
+            Act::Language(l) => self.speak(l),
             Act::StartRoom => self.start_room(),
             Act::JoinRoom => self.join_room(),
             Act::LeaveRoom(sure) => self.leave_room(sure),
@@ -171,12 +178,26 @@ impl Bridge {
         self.look.reveal = true
     }
 
+    fn speak(&mut self, l: Option<&'static Language>) {
+        if let Err(e) = lang::choose(&self.config, l) { self.message = tr!("Couldn't save that: {why}", why = e); return }
+        if !crate::fonts::use_for(&self.ctx, lang::now().code) {
+            // Otherwise all of it would be empty boxes, the way back too.
+            let name = lang::now().english;
+            lang::set(&lang::ALL[0]);
+            self.message = tr!("This computer has no font for {name}", name);
+        }
+        // Its menu has words too.
+        self.tray.show_icon(&self.ctx);
+        // The names of the drives were listed in the language before.
+        if self.at_computer() { self.show_drives() }
+    }
+
     fn let_assistants(&mut self, on: bool) {
-        if let Err(e) = self.remote.turn(on) { self.message = format!("Assistants can't use this window: {e}") }
+        if let Err(e) = self.remote.turn(on) { self.message = tr!("Assistants can't use this window: {why}", why = e) }
     }
 
     fn share_locations(&mut self, l: Locations) {
-        if let Err(e) = self.remote.share_locations(l) { self.message = format!("Couldn't change what assistants see: {e}") }
+        if let Err(e) = self.remote.share_locations(l) { self.message = tr!("Couldn't change what assistants see: {why}", why = e) }
     }
 
     /// The answer to the question about the street map, which closes it.
@@ -187,18 +208,18 @@ impl Bridge {
 
     fn clear_kept(&mut self) {
         let Some(k) = &self.thumbs.kept else { return };
-        self.message = format!("{} of saved thumbnails cleared. Photos you look at are saved again", size_text(k.clear()))
+        self.message = tr!("{size} of saved thumbnails cleared. Photos you look at are saved again", size = size_words(k.clear()))
     }
 
     pub fn can_review(&self) -> bool { self.files.current().is_some_and(|e| can_show(e.kind)) }
     pub fn in_folder(&self) -> bool { matches!(self.history.place, Place::Folder(_)) }
     /// Not in one that doesn't answer.
-    pub fn can_add_folder(&self) -> bool { self.in_folder() && self.opening.is_none() && self.trouble.is_none() }
+    pub fn can_add_folder(&self) -> bool { self.in_folder() && self.open.opening.is_none() && self.open.trouble.is_none() }
 
     fn up(&mut self) {
         let Place::Folder(p) = &self.history.place else { return };
         // Above a drive is the computer, wherever the system keeps the drive.
-        let up = p.parent().filter(|_| !self.drives.is_root(p)).map_or(Place::Computer, |up| Place::Folder(up.into()));
+        let up = p.parent().filter(|_| !self.sidebar.drives.is_root(p)).map_or(Place::Computer, |up| Place::Folder(up.into()));
         self.act(Act::Go(up))
     }
 

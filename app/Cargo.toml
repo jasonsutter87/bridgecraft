@@ -13,6 +13,10 @@ test-updates = []
 
 [dependencies]
 jiff = "1"
+# To look into a font before egui does, in the version egui uses.
+skrifa = "0.49"
+# The language of the computer.
+sys-locale = "0.3"
 bridgecraft-core = { path = "../core" }
 eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "persistence", "wayland", "x11"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff", "tga", "ico"] }

@@ -10,6 +10,7 @@ Unicode true
 !define APP "$INSTDIR\BridgeCraft.exe"
 !define SERVER "$INSTDIR\bridgecraft-mcp.exe"
 !define LISTED "Software\Microsoft\Windows\CurrentVersion\Uninstall\BridgeCraft"
+!define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
 
 Name BridgeCraft
 OutFile "..\${OUT}\BridgeCraft-${VERSION}-windows-x64-setup.exe"
@@ -92,7 +93,7 @@ SectionEnd
 Section Uninstall
   Delete "${APP}"
   ${If} ${FileExists} "${APP}"
-    MessageBox MB_ICONEXCLAMATION "BridgeCraft is open. Close it, then try again." /SD IDOK
+    MessageBox MB_ICONEXCLAMATION "BridgeCraft is open. Close it, or choose Quit at its icon beside the clock, then try again." /SD IDOK
     Abort
   ${EndIf}
   Delete "${SERVER}"
@@ -105,5 +106,10 @@ Section Uninstall
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\BridgeCraft.lnk"
+  ; Starting with Windows, if it is this copy that does. core/src/at_login.rs writes it.
+  ReadRegStr $0 HKCU "${RUN}" BridgeCraft
+  ${If} $0 == '"${APP}" --in-tray'
+    DeleteRegValue HKCU "${RUN}" BridgeCraft
+  ${EndIf}
   DeleteRegKey HKCU "${LISTED}"
 SectionEnd

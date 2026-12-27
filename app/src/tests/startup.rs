@@ -29,6 +29,33 @@ fn it_opens_in_the_last_folder() {
     assert_eq!(place(&start(&home, None)), *z);
 }
 
+#[test]
+fn without_pictures_it_opens_at_home_and_a_path_that_isnt_there_asks_for_nothing() {
+    let (home, a) = (scratch(), scratch());
+    assert_eq!(place(&start(&home, None)), *home);
+    drop(start(&home, Some(&a)));
+    assert_eq!(place(&start(&home, Some(&a.join("none")))), *a);
+}
+
+/// It may hold years of work, which one bad read mustn't cost.
+#[test]
+fn a_library_that_cant_be_read_is_never_written_over() {
+    let (home, a) = (scratch(), scratch());
+    picture(&a.join("x.png"));
+    let file = home.join("config/library.json");
+    fs::create_dir(home.join("config")).unwrap();
+    fs::write(&file, "x").unwrap();
+    let mut b = start(&home, Some(&a));
+    assert!(b.message.starts_with("Favorites and collections won't be saved: "), "{}", b.message);
+    b.act(Act::SelectAll);
+    b.act(Act::NewCollection("Here".into()));
+    b.act(Act::Favorite(a.to_path_buf()));
+    assert_eq!((b.library.collections.len(), &b.library.favorites, &b.library.recent), (1, &vec![a.to_path_buf()], &vec![a.to_path_buf()]), "until it closes");
+    drop(b);
+    assert_eq!(fs::read(&file).unwrap(), b"x");
+    assert!(!home.join("config/library.lost").exists());
+}
+
 #[derive(Default)]
 struct Kept(HashMap<String, String>);
 impl eframe::Storage for Kept {
@@ -55,4 +82,17 @@ fn the_size_of_thumbnails_is_remembered() {
         b.recall_look(&kept);
         assert_eq!(b.look.cell, if odd == "NaN" || odd == "big" { 100.0 } else { cell }, "{odd}");
     }
+}
+
+#[test]
+fn the_kept_sort_order_is_read_again_in_another_language() {
+    let (home, mut kept) = (scratch(), Kept::default());
+    let mut b = start(&home, None);
+    crate::lang::set(crate::lang::ALL.iter().find(|l| l.code == "de").unwrap());
+    b.act(Act::Sort(bridgecraft_core::entry::SortBy::Size, true));
+    eframe::App::save(&mut b, &mut kept);
+    crate::lang::set(crate::lang::ALL.iter().find(|l| l.code == "fr").unwrap());
+    let mut b = start(&home, None);
+    b.recall_look(&kept);
+    assert_eq!(b.files.sort, (bridgecraft_core::entry::SortBy::Size, true));
 }

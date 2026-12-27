@@ -1,10 +1,12 @@
 //! Moving things to the trash, and what of ours has to forget them.
 use crate::app::{Bridge, Dialog};
+use crate::lang::{fill, tn};
+use crate::tr;
 use crate::opening::away;
-use crate::text::count;
+use crate::text::trash_name;
 use bridgecraft_core::{arranged, disk as fs};
 use bridgecraft_core::library::Place;
-use bridgecraft_core::{background, deep, discard, fsutil};
+use bridgecraft_core::{background, deep, fsutil};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
@@ -19,8 +21,8 @@ impl Bridge {
         // Some of them can have gone even if others couldn't.
         let gone: Vec<PathBuf> = going.iter().filter(|p| !fsutil::is_taken(p)).cloned().collect();
         let order = self.forget(&gone).err();
-        self.message = done.map_or_else(|e| format!("Couldn't move {e}"), |_| format!("Moved {} to the {}", count(going.len(), "item"), discard::NAME));
-        if let Some(e) = order { self.message += &format!(". Your own order couldn't be saved: {e}") }
+        self.message = done.map_or_else(|e| tr!("Couldn't move {why}", why = e), |_| fill(&tn("Moved {n} item to the {trash}", "Moved {n} items to the {trash}", going.len()), &[("trash", trash_name())]));
+        if let Some(e) = order { self.message += &format!(". {}", tr!("Your own order couldn't be saved: {why}", why = e)) }
         self.load();
         // While reviewing, carry on with the next picture.
         self.keep_reviewing();
@@ -51,7 +53,7 @@ impl Bridge {
         let real = |p: &Path| fs::canonicalize(p).unwrap_or_else(|_| p.into());
         let Ok(place) = fs::canonicalize(p) else { return false };
         let home = real(&self.home);
-        let needed = [&self.home, &self.config].into_iter().chain(self.standard.iter().map(|s| &s.1));
+        let needed = [&self.home, &self.config].into_iter().chain(self.sidebar.standard.iter().map(|s| &s.1));
         // What the system itself is made of is at the top of its disk, and on a Mac in the Library.
         let up = place.parent();
         let library = home.join("Library");
@@ -60,7 +62,7 @@ impl Bridge {
         const CLOUDS: [&str; 7] = ["Dropbox", "OneDrive", "Google Drive", "iCloudDrive", "Box", "Nextcloud", "ownCloud"];
         let named = |n: &str| CLOUDS.iter().any(|c| n.strip_prefix(c).is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '-', '('])));
         let is_cloud = up == Some(&home) && named(&fsutil::name_of(&place)) || cfg!(target_os = "macos") && ["CloudStorage", "Mobile Documents"].iter().any(|n| up == Some(&library.join(n)));
-        !self.drives.is_root(p) && !self.drives.is_root(&place) && !of_the_system && !is_cloud && !needed.into_iter().any(|n| real(n).starts_with(&place))
+        !self.sidebar.drives.is_root(p) && !self.sidebar.drives.is_root(&place) && !of_the_system && !is_cloud && !needed.into_iter().any(|n| real(n).starts_with(&place))
     }
 
     pub fn ask_bin_folder(&mut self, p: PathBuf) {
@@ -80,7 +82,7 @@ impl Bridge {
         let name = fsutil::name_of(&going);
         if done.is_ok() {
             if let Some(k) = &self.thumbs.kept { k.forget(&photos) }
-            self.tree.retain(|p, _| !p.starts_with(&going));
+            self.sidebar.tree.retain(|p, _| !p.starts_with(&going));
             let is_gone = |p: &Place| matches!(p, Place::Folder(f) if f.starts_with(&going));
             self.history.forget(is_gone);
             if is_gone(&self.history.place) {
@@ -88,6 +90,6 @@ impl Bridge {
                 self.enter();
             } else { self.load() }
         } else { self.load() }
-        self.message = done.map_or_else(|e| format!("Couldn't move {e}"), |_| format!("Moved {name} to the {}", discard::NAME));
+        self.message = done.map_or_else(|e| tr!("Couldn't move {why}", why = e), |_| tr!("Moved {name} to the {trash}", name, trash = trash_name()));
     }
 }

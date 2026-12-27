@@ -1,4 +1,5 @@
 //! Reads and writes ratings, labels and keywords away from the window.
+use crate::lang::t;
 use bridgecraft_core::arranged;
 use bridgecraft_core::background::{self, Next, Worker};
 use bridgecraft_core::facts::{self, Facts};
@@ -60,7 +61,7 @@ impl Reports {
 
 /// One strange file must never stop the thread that reads or saves the others.
 fn guarded<T>(work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).unwrap_or_else(|_| Err("BridgeCraft couldn't make sense of this file".into()))
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).unwrap_or_else(|_| Err(t("BridgeCraft couldn't make sense of this file").into()))
 }
 
 pub struct Tagger {
