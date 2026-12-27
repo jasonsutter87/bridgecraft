@@ -6,9 +6,6 @@ What changes for people who use BridgeCraft, newest first.
 
 - Linux: another program could cut BridgeCraft off from the screen reader until it was started again (RUSTSEC-2026-0724, in the library zbus).
   It couldn't read or change anything that way
-- 16 more RAW formats, among them Canon CRW, Hasselblad 3FR, Minolta MRW, Nikon NRW, Phase One IIQ and Sigma X3F. PPM pictures too. Thanks to @evanwitek
-- Canon CR3 and Olympus ORF photos show the camera's own preview, on Windows and Linux as well, and CR3 can be rotated. A RAW photo with only a small preview shows that one, where the system has no reader for it
-- Filter for all RAW photos at once. Thumbnails of RAW photos say so in a corner, and the details have the size of the camera's preview
 
 ## 0.2.0
 
