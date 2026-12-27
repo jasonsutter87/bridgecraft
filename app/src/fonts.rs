@@ -106,7 +106,9 @@ mod tests {
     fn every_language_shows_all_its_letters() {
         for l in crate::lang::ALL {
             let ctx = Context::default();
-            if !use_for(&ctx, l.code) { assert!(!cfg!(target_os = "macos"), "{}", l.code); println!("no font for {}", l.code); continue }
+            let there = use_for(&ctx, l.code);
+            assert!(there || cfg!(not(target_os = "macos")), "{}", l.code);
+            if !there { println!("no font for {}", l.code); continue }
             let mut out = ctx.run_ui(Default::default(), |ui| ui.ctx().fonts_mut(|f| {
                 let font = eframe::egui::FontId::proportional(14.0);
                 for c in l.words().chars().filter(|c| !c.is_whitespace() && !c.is_control()) { assert!(f.has_glyph(&font, c), "{} lacks {c}", l.code) }
