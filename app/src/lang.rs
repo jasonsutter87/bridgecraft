@@ -194,14 +194,42 @@ mod tests {
     /// They draw nothing, or turn around what comes after them.
     fn is_hidden(c: char) -> bool { c.is_control() || matches!(c, '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{e0000}'..='\u{e0fff}') }
 
+    /// The alphabet of the language itself, Latin and common signs. A Cyrillic "о" looks like ours.
+    fn is_of(code: &str, c: char) -> bool {
+        let own = match code {
+            "ja" => matches!(c, '\u{3001}'..='\u{30ff}' | '\u{4e00}'..='\u{9fff}'),
+            "zh" => matches!(c, '\u{3001}'..='\u{301f}' | '\u{4e00}'..='\u{9fff}'),
+            "ko" => matches!(c, '\u{ac00}'..='\u{d7a3}'),
+            "th" => matches!(c, '\u{e01}'..='\u{e5b}'),
+            "lo" => matches!(c, '\u{e81}'..='\u{edf}'),
+            _ => false,
+        };
+        // Signs of double width, but not its letters.
+        let wide = matches!(code, "ja" | "zh") && matches!(c, '\u{ff01}'..='\u{ff0f}' | '\u{ff1a}'..='\u{ff1f}');
+        own || wide || matches!(c, ' '..='~' | '\u{a0}'..='\u{24f}' | '\u{1e00}'..='\u{1eff}' | '\u{2010}'..='\u{2027}' | '→') && !is_hidden(c)
+    }
+
+    /// Whoever adds a file also adds its language, or none of the tests here would look at it.
+    #[test]
+    fn every_file_is_a_language() {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("lang");
+        let mut files: Vec<_> = std::fs::read_dir(folder).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap()).collect();
+        files.sort();
+        assert_eq!(files, ALL[1..].iter().map(|l| format!("{}.txt", l.code)).collect::<Vec<_>>());
+    }
+
     /// Anyone can send us a translation, and few of us can read it.
     #[test]
     fn no_language_hides_something_or_names_another_address() {
         assert_eq!(addresses("Siehe z.B. evil.example. Oder https://x/y"), ["evil.example", "https://x/y"].into());
+        assert_eq!(addresses(&plain("evil[.]example, evil。example")), ["evil.example"].into());
+        for c in ['о', '\u{2800}', '\u{3164}', '\u{115f}', '\u{fe0f}', '\u{34f}', '\u{200b}', '\u{202e}', '\u{ad}', 'ａ'] { assert!(!ALL.iter().any(|l| is_of(l.code, c)), "{c:?}") }
+        // Other ways to write the dot of an address.
+        fn plain(text: &str) -> String { text.replace(['[', ']'], "").replace('。', ".") }
         for l in &ALL[1..] {
             // By line, because Git ends them in its own way on Windows.
-            assert!(!l.list.lines().flat_map(str::chars).any(is_hidden), "{}", l.code);
-            for (english, own) in read(l.list) { assert!(addresses(own).is_subset(&addresses(english)), "{}: {own}", l.code) }
+            if let Some(c) = l.list.lines().flat_map(str::chars).find(|c| !is_of(l.code, *c)) { panic!("{} has {c:?}", l.code) }
+            for (english, own) in read(l.list) { assert!(addresses(&plain(own)).is_subset(&addresses(english)), "{}: {own}", l.code) }
         }
     }
 

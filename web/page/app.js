@@ -43,9 +43,11 @@ class Words {
   async speak(code) {
     if (code === this.#asked) return;
     this.#asked = code;
-    const own = code === 'en' ? {} : await fetch(new URL(`./words-${code}.json`, import.meta.url)).then(a => a.ok ? a.json() : null).catch(() => null);
+    // Nobody should have to wait for words: after five seconds it goes on without them.
+    const own = code === 'en' ? {} : await fetch(new URL(`./words-${code}.json`, import.meta.url), { signal: AbortSignal.timeout(5000) })
+      .then(a => a.ok ? a.json() : null).catch(() => null);
     // Another one may have been chosen meanwhile.
-    if (!own || this.#asked !== code) return;
+    if (!own || this.#asked !== code || Object.values(own).some(w => typeof w !== 'string')) return;
     this.#own = own;
     document.documentElement.lang = code;
     for (const [at, what, english] of this.#all) at[what] = english.replace(english.trim(), () => this.t(english.trim()));

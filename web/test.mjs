@@ -223,7 +223,9 @@ try {
     }));
   });
   await step('says so if files can not be opened', async () => {
-    const other = await browser.newPage();
+    // Nor does it wait forever for the words of a language: the page stays in English then.
+    const other = await browser.newPage({ locale: 'de' });
+    await other.route('**/words-de.json', () => {});
     await other.goto(`${origin}${NO_WORKER}/`);
     await other.locator('#cover').waitFor({ state: 'hidden', timeout: 60_000 });
     await other.waitForTimeout(6000);

@@ -20,6 +20,7 @@ app=$(program bridgecraft) core=$(program bridgecraft_core)
 
 powershell_() { powershell -NoProfile -NonInteractive -Command "\$ErrorActionPreference = 'Stop'; $1"; }
 give_back() { powershell_ "Remove-NetFirewallRule -DisplayName '$rule'" || true; }
+case $(uname -s) in MINGW* | MSYS*) [ -n "${CI:-}" ] || { echo "On Windows this changes the firewall, so it only runs on a computer for tests"; exit 1; } ;; esac
 case $(uname -s) in
   # Only this computer itself can be reached.
   Darwin) cut_off() { sandbox-exec -p '(version 1)(allow default)(deny network-outbound (remote ip "*:*"))(allow network-outbound (remote ip "localhost:*"))' "$@"; } ;;
@@ -29,10 +30,12 @@ case $(uname -s) in
 esac
 
 "$app" --ignored --exact net::tests::the_internet_is_there > /dev/null || { echo "not so: there is a way to the internet now, so that cutting it off means something"; exit 1; }
-if [ "$(uname -s | cut -c1-5)" = MINGW ] || [ "$(uname -s | cut -c1-4)" = MSYS ]; then
+case $(uname -s) in MINGW* | MSYS*)
   trap give_back EXIT
-  powershell_ "Set-NetFirewallProfile -All -Enabled True; foreach (\$p in '$app', '$core') { New-NetFirewallRule -DisplayName '$rule' -Direction Outbound -Action Block -Program \$p | Out-Null }"
-fi
+  # As variables: Git's shell changes what looks like a path in a command.
+  APP="$app" CORE="$core" powershell_ "Set-NetFirewallProfile -All -Enabled True
+    foreach (\$p in \$env:APP, \$env:CORE) { \$p = [IO.Path]::GetFullPath(\$p); echo \$p; New-NetFirewallRule -DisplayName '$rule' -Direction Outbound -Action Block -Program \$p | Out-Null }" ;;
+esac
 said=$(cut_off "$app" --ignored --exact net::tests::the_internet_is_there 2>&1) && { echo "not so: it is cut off"; exit 1; }
 echo "$said" | grep -q "nobody answers" || { echo "not so: it failed because it is cut off"; echo "$said"; exit 1; }
 echo "ok: the program is cut off"

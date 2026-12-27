@@ -24,12 +24,12 @@ cp brand/logo/png/icon-192.png "$out/new/icon.png"
 python3 -I - "$out/new" <<'END'
 import json, pathlib, sys
 page = "".join(pathlib.Path("web/page", n).read_text("utf-8").replace("\\'", "'").replace('\\"', '"') for n in ("index.html", "app.js"))
-for file in pathlib.Path("app/lang").glob("*.txt"):
+for file in pathlib.Path("app/lang").glob("[a-z][a-z].txt"):
     lines = [l for l in file.read_text("utf-8").splitlines() if l and not l.startswith("#")]
     own = {english: words for english, words in zip(lines[::2], lines[1::2]) if english in page}
     pathlib.Path(sys.argv[1], f"words-{file.stem}.json").write_text(json.dumps(own, ensure_ascii=False), "utf-8")
 END
-languages=$(cd app/lang && ls -- *.txt | sed 's/\.txt$//' | tr '\n' ' ' | sed 's/ $//')
+languages=$(cd app/lang && ls -- [a-z][a-z].txt | sed 's/\.txt$//' | tr '\n' ' ' | sed 's/ $//')
 
 # Everything but the page itself is in a folder named after its contents, so a
 # browser can keep it for good and never mixes two versions.
