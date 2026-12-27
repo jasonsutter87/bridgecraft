@@ -27,7 +27,7 @@ impl Bridge {
         let (top, bottom) = area.split_top_bottom_at_y(area.max.y - CAPTION);
         self.picture(ui, &e, PREVIEW, top);
         ui.painter().text(bottom.center(), Align2::CENTER_CENTER, middle(ui, &e.name, 13.0, bottom.width()), FontId::proportional(13.0), color::TEXT);
-        let tip = if self.can_review() { tr!("{name}\nClick to view full size", name = e.name) } else { e.name };
+        let tip = if self.can_review() { format!("{}\n{}", e.name, t("Click to view full size")) } else { e.name };
         if r.on_hover_text(tip).clicked() { acts.push(Act::Review(true)) }
     }
 

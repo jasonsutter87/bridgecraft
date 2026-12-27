@@ -240,7 +240,7 @@ impl Bridge {
         }
         self.outline(ui, if self.look.view == View::Thumbnails { picture_cell(r) } else { r }, on, &resp);
         if drag { self.dragging(ui, at, on, &e, r, &resp, acts) }
-        self.item_events(ui, at, on, resp.on_hover_text(match &folder { Some(f) => tr!("{file}\nin {folder}", file = told(&e), folder = f), None => told(&e) }), acts);
+        self.item_events(ui, at, on, resp.on_hover_text(match &folder { Some(f) => format!("{}\n{}", told(&e), tr!("in {folder}", folder = f)), None => told(&e) }), acts);
     }
 
     /// Dragging files to another place in the view, with a line where they would go.

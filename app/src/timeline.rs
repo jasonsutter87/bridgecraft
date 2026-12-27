@@ -164,7 +164,7 @@ impl Bridge {
         }
         self.outline(ui, r, on, &resp);
         let (day, said) = self.timeline.days.get(at).copied().unwrap_or_default();
-        let tip = if said { format!("{}\n{day}", told(&e)) } else { tr!("{file}\n{day}, the file's own date. It doesn't say when it was taken", file = told(&e), day) };
+        let tip = if said { format!("{}\n{day}", told(&e)) } else { format!("{}\n{}", told(&e), tr!("{day}, the file's own date. It doesn't say when it was taken", day)) };
         self.item_events(ui, at, on, resp.on_hover_text(tip), acts);
     }
 
