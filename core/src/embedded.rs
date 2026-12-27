@@ -4,7 +4,7 @@
 //! Most RAW formats are TIFF files (specification 6.0, section 2; DNG 1.7 for the previews).
 //! Where a picture is comes from the file, so nothing here is believed before it is checked.
 use crate::files;
-use crate::pictures::{space_of, Opened};
+use crate::pictures::{jpeg_could_hold, space_of, Opened};
 use image::{codecs::jpeg::JpegDecoder, metadata::Orientation, DynamicImage, ImageDecoder};
 use std::collections::HashSet;
 use std::io::{BufReader, Cursor, Read, Seek, SeekFrom};
@@ -78,7 +78,7 @@ fn looked_at(r: &mut (impl Read + Seek), at: u32, len: u32) -> Option<Found> {
         // 0, 1 and 2 are for pictures. 3 is how some cameras keep what the sensor saw.
         if matches!(m[1], 0xC0..=0xC2) {
             let size = [u16::from_be_bytes([m[7], m[8]]) as u32, u16::from_be_bytes([m[5], m[6]]) as u32];
-            return (size[0] > 0 && size[1] > 0 && size[0] as u64 * size[1] as u64 <= MOST_PIXELS).then_some(Found { at: start, len, size });
+            return (size[0] > 0 && size[1] > 0 && size[0] as u64 * size[1] as u64 <= MOST_PIXELS && jpeg_could_hold(len as u64, size.into())).then_some(Found { at: start, len, size });
         }
         if matches!(m[1], 0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF | 0xD9 | 0xDA) { return None }
         p += 2 + u16::from_be_bytes([m[2], m[3]]).max(2) as u64;

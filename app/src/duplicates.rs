@@ -109,6 +109,7 @@ impl Bridge {
         let (halt, tell) = (stop.clone(), progress.clone());
         let answer = away(&self.ctx, move || duplicates::find(&folder, inside, &halt, |p| { *tell.lock().unwrap() = p; ctx.request_repaint_after(Duration::from_millis(100)) }));
         self.duplicates.problem.clear();
+        if duplicates::is_in_package(&self.duplicates.folder) { self.duplicates.problem = t("This folder belongs to an app. Taking files out of it would break it").into(); return }
         self.duplicates.search = Some(Search { stop, progress, answer });
         self.take_duplicates(self.patience.files);
     }

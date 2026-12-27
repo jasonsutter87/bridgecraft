@@ -2641,3 +2641,9 @@ unknown token {token}
 
 {other} already exists and would give {name} its tags
 {other} 已存在，会让 {name} 带上它的标记
+
+{name} stays: your computer, your cloud or BridgeCraft needs this folder
+{name} 保留不动：你的电脑、云盘或 BridgeCraft 需要这个文件夹
+
+This folder belongs to an app. Taking files out of it would break it
+这个文件夹属于某个应用。从中取出文件会损坏它

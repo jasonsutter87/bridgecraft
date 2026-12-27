@@ -2640,3 +2640,9 @@ bilinmeyen belirteç {token}
 
 {other} already exists and would give {name} its tags
 {other} zaten var ve {name} dosyasına işaretlerini verirdi
+
+{name} stays: your computer, your cloud or BridgeCraft needs this folder
+{name} kalıyor: bilgisayarınızın, bulutunuzun veya BridgeCraft'ın bu klasöre ihtiyacı var
+
+This folder belongs to an app. Taking files out of it would break it
+Bu klasör bir uygulamaya ait. İçinden dosya almak onu bozar

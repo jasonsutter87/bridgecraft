@@ -56,6 +56,9 @@ In 0.1.0:
   `.vncloc`, `.rdp` and `.dmg`
 - After a crash in the middle of saving, a hidden copy of a photo could stay in its folder and go along when you
   shared that. BridgeCraft now removes such copies after a day
+- A folder that you or the system need could be moved to the Trash when it was selected among the files, after the usual question.
+  Now it stays, as in the folder tree
+- Tiny RAW, BMP, GIF and PNG files could claim to be huge, as JPEGs could
 - Mac: if another user of the computer began an update and didn't finish it, BridgeCraft now says that
 
 In what is new here, before anyone had it:
@@ -76,6 +79,11 @@ In what is new here, before anyone had it:
 - Moving a photo could leave its tags behind if they are in a linked file, or if the computer stopped halfway
 - Small pictures of a photo stayed on your computer after it went to the Trash
 - Small files could use a lot of memory in "Check before sharing" and when rotating
+- In a review room, a dishonest friend could fill your computer's memory with small pictures that weren't small
+- "Find duplicates" could take files out of another app's library if you opened a folder inside it. And it took very long with
+  thousands of copies in one folder, or many files that begin alike
+- If one drive can be reached in two ways, a photo could count as its own duplicate. Now it is never moved to the Trash for that
+- The filmstrip kept the last photo you zoomed into in memory
 
 ## 0.1.0
 

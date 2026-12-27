@@ -124,13 +124,18 @@ pub fn jpeg(mut img: RgbaImage, most: usize) -> Result<Vec<u8>, String> {
 const MOST_PIXELS: u64 = if cfg!(target_arch = "wasm32") { 100_000_000 } else { 500_000_000 };
 const MOST_BYTES: u64 = if cfg!(target_arch = "wasm32") { 512 << 20 } else { 2 << 30 };
 
-/// Whether a JPEG of this many bytes can be this large. Even one colour needs a bit for each
-/// 8 by 8 pixels, so more than 512 for a byte is a lie that would cost a lot of memory.
-fn could_hold(bytes: u64, (w, h): (u32, u32)) -> bool {
-    const FOR_A_BYTE: u64 = 2_000;
+/// Whether a picture of this many bytes can be this large, if a byte holds at most so many pixels.
+/// More is a lie that would cost a lot of memory.
+fn could_hold(bytes: u64, (w, h): (u32, u32), for_a_byte: u64) -> bool {
     const SMALL: u64 = 10_000_000;
     let pixels = w as u64 * h as u64;
-    pixels < SMALL || pixels / FOR_A_BYTE < bytes
+    pixels < SMALL || pixels / for_a_byte < bytes
+}
+/// Even one colour needs a bit for each 8 by 8 pixels, so it is 512 at most, and some to spare.
+pub(crate) fn jpeg_could_hold(bytes: u64, size: (u32, u32)) -> bool { could_hold(bytes, size, 2_000) }
+/// The most pixels for a byte in the best case of each kind. The others don't take their memory at once.
+fn most_for_a_byte(of: Option<image::ImageFormat>) -> u64 {
+    match of { Some(image::ImageFormat::Jpeg | image::ImageFormat::Bmp) => 2_000, Some(image::ImageFormat::Gif) => 4_000, Some(image::ImageFormat::Png) => 10_000, _ => u64::MAX }
 }
 
 enum Why { TooLarge, Unreadable }
@@ -141,10 +146,10 @@ fn open(path: &Path) -> Result<Opened, Why> {
     if file.metadata().is_ok_and(|m| m.len() > files::LARGEST) { return Err(Why::TooLarge) }
     let size = file.metadata().map_or(u64::MAX, |m| m.len());
     let known = ImageReader::new(BufReader::new(file)).with_guessed_format().map_err(|_| Why::Unreadable)?;
-    let is_jpeg = known.format() == Some(image::ImageFormat::Jpeg);
+    let most = most_for_a_byte(known.format());
     let mut d = known.into_decoder().map_err(|_| Why::Unreadable)?;
     if d.total_bytes() > MOST_BYTES { return Err(Why::TooLarge) }
-    if is_jpeg && !could_hold(size, d.dimensions()) { return Err(Why::TooLarge) }
+    if !could_hold(size, d.dimensions(), most) { return Err(Why::TooLarge) }
     let turn = d.orientation().unwrap_or(Orientation::NoTransforms);
     let space = space_of(&mut d);
     let mut img = DynamicImage::from_decoder(d).map_err(|_| Why::Unreadable)?;
@@ -297,12 +302,27 @@ fn within(program: &mut Command, limit: Duration, memory: u64) -> End {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn tiny_files_of_other_kinds_that_claim_to_be_huge_are_not_tried() {
+        let d = tempfile::tempdir().unwrap();
+        let gif = [b"GIF89a".to_vec(), [22_000u16.to_le_bytes(), 22_000u16.to_le_bytes()].concat(), vec![0x80, 0, 0, 0, 0, 0, 255, 255, 255], vec![0x2C, 0, 0, 0, 0], [22_000u16.to_le_bytes(), 22_000u16.to_le_bytes()].concat(), vec![0, 2, 1, 0x44, 0, 0x3B]].concat();
+        let p = d.path().join("a.gif");
+        std::fs::write(&p, gif).unwrap();
+        assert!(matches!(open(&p), Err(Why::TooLarge)));
+        // One colour all over, as small as such files get.
+        for (name, format) in [("b.png", image::ImageFormat::Png), ("b.gif", image::ImageFormat::Gif), ("b.bmp", image::ImageFormat::Bmp)] {
+            let p = d.path().join(name);
+            image::RgbImage::from_pixel(3400, 3400, image::Rgb([9; 3])).save_with_format(&p, format).unwrap();
+            assert!(open(&p).is_ok(), "{name}, {} bytes", std::fs::metadata(&p).unwrap().len());
+        }
+    }
+
     /// 634 bytes that claimed 10,000 by 10,000 pixels took 300 MB and ten seconds.
     #[test]
     fn a_tiny_jpeg_that_claims_to_be_huge_is_not_tried() {
-        assert!(!could_hold(634, (10_000, 10_000)) && !could_hold(90_000, (22_000, 22_000)));
+        assert!(!jpeg_could_hold(634, (10_000, 10_000)) && !jpeg_could_hold(90_000, (22_000, 22_000)));
         // The emptiest ones that can be made still open, and so do small ones that were cut off.
-        assert!(could_hold(100_000_000 / 512, (10_000, 10_000)) && could_hold(600, (3_000, 3_000)));
+        assert!(jpeg_could_hold(100_000_000 / 512, (10_000, 10_000)) && jpeg_could_hold(600, (3_000, 3_000)));
         let d = tempfile::tempdir().unwrap();
         let p = d.path().join("a.jpg");
         image::RgbImage::from_pixel(4000, 4000, image::Rgb([255; 3])).save(&p).unwrap();

@@ -2641,3 +2641,9 @@ unknown token {token}
 
 {other} already exists and would give {name} its tags
 {other}이(가) 이미 있어서 {name}에 그 태그가 달리게 돼요
+
+{name} stays: your computer, your cloud or BridgeCraft needs this folder
+{name}은(는) 그대로 둬요: 컴퓨터, 클라우드 또는 BridgeCraft에 필요한 폴더예요
+
+This folder belongs to an app. Taking files out of it would break it
+이 폴더는 앱에 속해 있어요. 파일을 빼내면 망가져요

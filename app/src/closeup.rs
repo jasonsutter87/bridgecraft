@@ -146,7 +146,11 @@ impl Bridge {
     }
 
     pub fn reviewed(&mut self, ui: &mut Ui, e: &Entry, area: Rect, acts: &mut Vec<Act>) {
-        if self.closeup.path != e.path { self.closeup = Closeup { path: e.path.clone(), swipe: self.closeup.swipe, ..Closeup::default() } }
+        if self.closeup.path != e.path {
+            // The one before it takes a lot of memory.
+            self.thumbs.drop_whole();
+            self.closeup = Closeup { path: e.path.clone(), swipe: self.closeup.swipe, ..Closeup::default() }
+        }
         self.closeup.says.clear();
         // Without the keyboard's focus, which would keep the arrow keys from moving on.
         let resp = ui.interact(area, ui.scope_id().with("photo"), Sense::CLICK | Sense::DRAG);

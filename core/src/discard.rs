@@ -1,8 +1,8 @@
 //! Moving files to the system Trash or Recycle Bin. Nothing here deletes for good.
 use crate::tr;
 use crate::drives::{holds_a_drive, is_drive};
-use crate::fsutil::name_of;
-use crate::meta::by_sidecar;
+use crate::fsutil::{is_taken, name_of};
+use crate::meta::{by_sidecar, sidecar};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
@@ -11,7 +11,8 @@ pub const NAME: &str = if cfg!(windows) { "Recycle Bin" } else { "Trash" };
 /// Each file with the sidecar that leaves along with it. RAW photos can share
 /// one: it goes with the last of them, and stays if any of them stays.
 pub fn with_sidecars(files: &[PathBuf]) -> Vec<(PathBuf, Option<PathBuf>)> {
-    let folders: HashSet<_> = files.iter().filter_map(|f| f.parent()).collect();
+    // Only where there is one: reading a large folder again for each of many files takes hours.
+    let folders: HashSet<_> = files.iter().filter(|f| is_taken(&sidecar(f))).filter_map(|f| f.parent()).collect();
     with_sides(files, folders.into_iter().flat_map(by_sidecar))
 }
 

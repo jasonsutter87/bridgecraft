@@ -2641,3 +2641,9 @@ unknown token {token}
 
 {other} already exists and would give {name} its tags
 {other} がすでにあり、{name} にそのタグがついてしまいます
+
+{name} stays: your computer, your cloud or BridgeCraft needs this folder
+{name} は残します: コンピュータ、クラウド、または BridgeCraft がこのフォルダを必要としています
+
+This folder belongs to an app. Taking files out of it would break it
+このフォルダはアプリのものです。ファイルを取り出すと壊れてしまいます

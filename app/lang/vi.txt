@@ -2640,3 +2640,9 @@ mã thông báo lạ {token}
 
 {other} already exists and would give {name} its tags
 {other} đã tồn tại và sẽ cho {name} thẻ của nó
+
+{name} stays: your computer, your cloud or BridgeCraft needs this folder
+{name} được giữ lại: máy tính, đám mây của bạn hoặc BridgeCraft cần thư mục này
+
+This folder belongs to an app. Taking files out of it would break it
+Thư mục này thuộc về một ứng dụng. Lấy tệp ra khỏi đó sẽ làm hỏng nó

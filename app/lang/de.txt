@@ -2640,3 +2640,9 @@ unbekanntes Token {token}
 
 {other} already exists and would give {name} its tags
 {other} gibt es schon und würde {name} seine Tags geben
+
+{name} stays: your computer, your cloud or BridgeCraft needs this folder
+{name} bleibt: Ihr Computer, Ihre Cloud oder BridgeCraft braucht diesen Ordner
+
+This folder belongs to an app. Taking files out of it would break it
+Dieser Ordner gehört zu einer App. Dateien herauszunehmen würde sie beschädigen

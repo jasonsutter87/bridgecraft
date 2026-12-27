@@ -10,6 +10,7 @@ use crate::fsutil::name_of;
 use crate::xmp::Tags;
 use crate::{discard, files, meta};
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::hash::{DefaultHasher, Hasher};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
@@ -24,6 +25,9 @@ pub struct Copy {
     /// None if they couldn't be read.
     pub tags: Option<Tags>,
 }
+
+/// Files found to be the same so far, and the sum of what is in them once that was needed.
+type Alike = (Vec<Entry>, Option<u64>);
 
 /// Files with the same contents. There are always two or more, and always one to keep.
 #[derive(Clone, Debug)]
@@ -66,6 +70,9 @@ pub enum Progress { /// This many photos and videos so far.
     Listing(usize), /// Done, of all that have to be read.
     Comparing(usize, usize) }
 
+/// Whether this folder is one of those that belong to an app, or is inside one.
+pub fn is_in_package(folder: &Path) -> bool { folder.ancestors().any(|a| PACKAGES.contains(&ext_of(a).as_str())) }
+
 /// None if it was stopped.
 pub fn find(folder: &Path, inside: bool, stop: &AtomicBool, mut told: impl FnMut(Progress)) -> Option<Found> {
     let mut found = Found::default();
@@ -94,7 +101,7 @@ pub fn find(folder: &Path, inside: bool, stop: &AtomicBool, mut told: impl FnMut
     let (all, mut done) = (sizes.values().map(Vec::len).sum(), 0);
     for same in sizes.into_values().rev() {
         // By their start, then each with one of every kind so far.
-        let mut starts: HashMap<Vec<u8>, Vec<Vec<Entry>>> = HashMap::new();
+        let mut starts: HashMap<Vec<u8>, Vec<Alike>> = HashMap::new();
         for e in same {
             told(Progress::Comparing(done, all));
             done += 1;
@@ -102,12 +109,19 @@ pub fn find(folder: &Path, inside: bool, stop: &AtomicBool, mut told: impl FnMut
             let Ok(start) = start_of(&e.path) else { found.unread += 1; continue };
             let kinds = starts.entry(start).or_default();
             let mut fits = None;
-            for (i, k) in kinds.iter().enumerate() {
+            // Many that begin alike and are all different: comparing each with each would take hours.
+            const MANY: usize = 4;
+            let sum = if kinds.len() < MANY { None } else { sum_of(&e.path, stop).ok() };
+            for (i, (k, known)) in kinds.iter_mut().enumerate() {
+                if sum.is_some() {
+                    if known.is_none() { *known = sum_of(&k[0].path, stop).ok() }
+                    if *known != sum { continue }
+                }
                 match is_equal(&k[0].path, &e.path, stop) { Ok(true) => { fits = Some(i); break } _ if stop.load(SeqCst) => return None, _ => {} }
             }
-            match fits { Some(i) => kinds[i].push(e), None => kinds.push(vec![e]) }
+            match fits { Some(i) => kinds[i].0.push(e), None => kinds.push((vec![e], sum)) }
         }
-        let sets = starts.into_values().flatten().filter(|k| k.len() > 1);
+        let sets = starts.into_values().flatten().map(|k| k.0).filter(|k| k.len() > 1);
         found.sets.extend(sets.map(|k| Set::new(k.into_iter().map(|entry| Copy { tags: meta::read(&entry.path).ok(), entry }).collect())));
     }
     found.sets.sort_by(|a, b| b.frees().cmp(&a.frees()).then_with(|| natural(&a.copies[0].entry.path.to_string_lossy(), &b.copies[0].entry.path.to_string_lossy())));
@@ -122,6 +136,28 @@ fn is_same_file(path: &Path, known: &mut HashSet<(u64, u64)>) -> bool {
 }
 #[cfg(not(unix))]
 fn is_same_file(_: &Path, _: &mut HashSet<(u64, u64)>) -> bool { false }
+
+/// Whether these are one file that can be reached in two ways, as when a drive is mounted twice.
+#[cfg(unix)]
+fn is_one_file(a: &Path, b: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let id = |p: &Path| fs::metadata(p).ok().map(|m| (m.dev(), m.ino())).filter(|i| i.1 != 0);
+    id(a).is_some_and(|i| id(b) == Some(i))
+}
+#[cfg(not(unix))]
+fn is_one_file(_: &Path, _: &Path) -> bool { false }
+
+/// Only says which ones are worth comparing.
+fn sum_of(path: &Path, stop: &AtomicBool) -> io::Result<u64> {
+    let (mut f, mut held, mut sum) = (files::open(path)?, Vec::with_capacity(PIECE), DefaultHasher::new());
+    loop {
+        if stop.load(SeqCst) { return Err(io::ErrorKind::Interrupted.into()) }
+        held.clear();
+        f.by_ref().take(PIECE as u64).read_to_end(&mut held)?;
+        if held.is_empty() { return Ok(sum.finish()) }
+        sum.write(&held);
+    }
+}
 
 fn start_of(path: &Path) -> io::Result<Vec<u8>> {
     const START: u64 = 4096;
@@ -161,7 +197,7 @@ fn clear_with(sets: &[Set], bin: impl Fn(&Path) -> Result<(), String>) -> Cleare
         let kept = &s.copies[s.keep].entry.path;
         for c in s.going() {
             let going = &c.entry.path;
-            let is_still = going != kept && !fs::is_symlink(kept) && is_equal(kept, going, &stop).unwrap_or(false);
+            let is_still = going != kept && !fs::is_symlink(kept) && !is_one_file(kept, going) && is_equal(kept, going, &stop).unwrap_or(false);
             match if is_still { bin(going) } else { Err(tr!("{name}: it changed since", name = name_of(going))) } {
                 Ok(()) => done.moved.push((going.clone(), kept.clone())),
                 Err(e) => done.problems.push(e),
@@ -182,6 +218,36 @@ mod tests {
         std::fs::write(&p, held).unwrap();
         p
     }
+    #[test]
+    fn many_that_begin_alike_are_told_apart() {
+        let d = tempfile::tempdir().unwrap();
+        let held = |n: u8| [vec![7; 9000], vec![n; 10]].concat();
+        for n in 0..12 { put(d.path(), &format!("{n}.jpg"), &held(n)); }
+        for n in [2, 9] { put(d.path(), &format!("again {n}.jpg"), &held(n)); }
+        let found = all(d.path(), false);
+        let mut names: Vec<Vec<String>> = found.sets.iter().map(|s| s.copies.iter().map(|c| c.entry.name.clone()).collect()).collect();
+        names.sort();
+        assert_eq!(names, [["2.jpg", "again 2.jpg"], ["9.jpg", "again 9.jpg"]]);
+    }
+
+    #[test]
+    fn a_folder_of_an_app_is_known_from_inside() {
+        for p in ["/a/Photos.photoslibrary", "/a/Photos.photoslibrary/originals/0", "/a/B.LRDATA/x"] { assert!(is_in_package(Path::new(p)), "{p}") }
+        for p in ["/a/photoslibrary", "/a/2024.05", "/"] { assert!(!is_in_package(Path::new(p)), "{p}") }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn one_file_with_two_ways_to_it_stays() {
+        let d = tempfile::tempdir().unwrap();
+        let (a, b) = (put(d.path(), "a.jpg", b"same"), put(d.path(), "b.jpg", b"same"));
+        let sets = all(d.path(), false).sets;
+        fs::remove_file(&b).unwrap();
+        std::fs::hard_link(&a, &b).unwrap();
+        let done = clear_with(&sets, |_| panic!("nothing may go"));
+        assert!(done.moved.is_empty() && done.problems.len() == 1 && a.exists() && b.exists());
+    }
+
     fn all(dir: &Path, inside: bool) -> Found { find(dir, inside, &AtomicBool::new(false), |_| {}).unwrap() }
     fn names(s: &Set) -> Vec<&str> { s.copies.iter().map(|c| c.entry.name.as_str()).collect() }
     /// Instead of the real trash.

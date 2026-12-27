@@ -154,3 +154,24 @@ fn the_keyboard_does_it_too() {
     }
     panic!("the folder never got the keyboard");
 }
+
+/// The folder tree refuses these, and so does the list of files.
+#[test]
+fn a_folder_that_is_needed_stays_when_selected_among_the_files() {
+    let (d, home) = (scratch(), scratch());
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    b.to_bin = |all| all.iter().try_for_each(|p| fs::remove_dir_all(p).map_err(|e| e.to_string()));
+    fs::create_dir_all(home.join("config")).unwrap();
+    fs::create_dir(home.join("other")).unwrap();
+    b.act(Act::Go(Place::Folder(home.to_path_buf())));
+    settle_files(&mut b);
+    b.act(Act::SelectAll);
+    b.discard();
+    assert!(home.join("config").exists() && home.join("other").exists(), "nothing goes when one of them has to stay");
+    assert!(b.message.starts_with("config stays"), "{}", b.message);
+    let other = b.files.position(&home.join("other")).unwrap();
+    b.act(Act::Pick(other));
+    b.discard();
+    assert!(home.join("config").exists() && !home.join("other").exists());
+}

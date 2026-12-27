@@ -2640,3 +2640,9 @@ onbekend token {token}
 
 {other} already exists and would give {name} its tags
 {other} bestaat al en zou {name} zijn tags geven
+
+{name} stays: your computer, your cloud or BridgeCraft needs this folder
+{name} blijft: je computer, je cloud of BridgeCraft heeft deze map nodig
+
+This folder belongs to an app. Taking files out of it would break it
+Deze map hoort bij een app. Bestanden eruit halen zou die beschadigen

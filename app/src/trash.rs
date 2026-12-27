@@ -5,6 +5,7 @@ use crate::tr;
 use crate::opening::away;
 use crate::text::trash_name;
 use bridgecraft_core::{arranged, disk as fs};
+use bridgecraft_core::entry::Kind;
 use bridgecraft_core::library::Place;
 use bridgecraft_core::{background, deep, fsutil};
 use std::path::{Path, PathBuf};
@@ -17,6 +18,11 @@ impl Bridge {
         if self.at_computer() || self.still_saving() { return }
         let going: Vec<PathBuf> = self.files.selection().map(|e| e.path.clone()).collect();
         if going.is_empty() { return }
+        // A link to such a folder may go: only the link does.
+        if let Some(p) = self.files.selection().filter(|e| e.kind == Kind::Folder && !fs::is_symlink(&e.path)).map(|e| &e.path).find(|p| !self.can_bin_folder(p)) {
+            self.message = tr!("{name} stays: your computer, your cloud or BridgeCraft needs this folder", name = fsutil::name_of(p));
+            return
+        }
         let done = (self.to_bin)(&going);
         // Some of them can have gone even if others couldn't.
         let gone: Vec<PathBuf> = going.iter().filter(|p| !fsutil::is_taken(p)).cloned().collect();

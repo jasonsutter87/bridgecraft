@@ -221,10 +221,10 @@ mod tests {
 
     #[test]
     fn a_friends_picture_is_no_larger_than_ours() {
-        let jpeg = |side: u32| { let mut out = std::io::Cursor::new(vec![]); image::RgbImage::from_pixel(side, side / 2, image::Rgb([255; 3])).write_to(&mut out, image::ImageFormat::Jpeg).unwrap(); out.into_inner() };
+        let jpeg = |side: u32| { let mut out = std::io::Cursor::new(vec![]); image::GrayImage::from_pixel(side, side / 2, image::Luma([255])).write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 20)).unwrap(); out.into_inner() };
         let [small, large] = bridgecraft_room::SIDES;
         assert!(decode(&jpeg(small), false).is_some() && decode(&jpeg(large), true).is_some());
-        // All white, it is a small file, but it takes 15 MB on screen.
+        // All white, it is a small file, but it takes 8 MB on screen.
         let plain = jpeg(2000);
         assert!(plain.len() < bridgecraft_room::MOST_SMALL);
         assert!(decode(&plain, false).is_none() && decode(&plain, true).is_none() && decode(&jpeg(small + 1), false).is_none());

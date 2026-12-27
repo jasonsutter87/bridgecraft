@@ -2640,3 +2640,9 @@ O {app} já está aberto e só recebe arquivos ao iniciar. Feche o {app} e tente
 
 {other} already exists and would give {name} its tags
 {other} já existe e daria suas tags a {name}
+
+{name} stays: your computer, your cloud or BridgeCraft needs this folder
+{name} fica: seu computador, sua nuvem ou o BridgeCraft precisa desta pasta
+
+This folder belongs to an app. Taking files out of it would break it
+Esta pasta pertence a um aplicativo. Tirar arquivos dela a danificaria

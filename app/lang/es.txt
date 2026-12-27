@@ -2641,3 +2641,8 @@ símbolo desconocido {token}
 {other} already exists and would give {name} its tags
 {other} ya existe y le daría sus marcas a {name}
 
+{name} stays: your computer, your cloud or BridgeCraft needs this folder
+{name} se queda: tu ordenador, tu nube o BridgeCraft necesita esta carpeta
+
+This folder belongs to an app. Taking files out of it would break it
+Esta carpeta pertenece a una aplicación. Sacar archivos de ella la dañaría

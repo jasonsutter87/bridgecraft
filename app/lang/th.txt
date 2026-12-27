@@ -2640,3 +2640,9 @@ unknown token {token}
 
 {other} already exists and would give {name} its tags
 {other} มีอยู่แล้ว และจะให้แท็กของมันแก่ {name}
+
+{name} stays: your computer, your cloud or BridgeCraft needs this folder
+{name} ยังอยู่ที่เดิม: คอมพิวเตอร์ คลาวด์ หรือ BridgeCraft ต้องใช้โฟลเดอร์นี้
+
+This folder belongs to an app. Taking files out of it would break it
+โฟลเดอร์นี้เป็นของแอป การนำไฟล์ออกจะทำให้เสียหาย
