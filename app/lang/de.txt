@@ -114,6 +114,9 @@ Details
 List
 Liste
 
+Filmstrip
+Filmstreifen
+
 Timeline
 Zeitleiste
 
@@ -399,14 +402,14 @@ Nach links drehen
 Rotate right
 Nach rechts drehen
 
-In review: show at 100%, or all of it
-Im Prüfmodus: mit 100 % zeigen oder ganz
+Show the photo at 100%, or all of it
+Foto mit 100 % zeigen oder ganz
 
-In review: zoom in
-Im Prüfmodus: vergrößern
+Zoom in on the photo
+Foto vergrößern
 
-In review: zoom out
-Im Prüfmodus: verkleinern
+Zoom out of the photo
+Foto verkleinern
 
 Zoom in on the map
 Karte vergrößern
@@ -627,8 +630,8 @@ Bewertung löschen
 Red, yellow, green, blue label
 Rote, gelbe, grüne, blaue Beschriftung
 
-In review, the number keys work on their own.
-Im Prüfmodus wirken die Zifferntasten allein.
+In review and in the filmstrip, the number keys work on their own.
+Im Prüfmodus und im Filmstreifen wirken die Zifferntasten allein.
 
 {n} stars
 {n} Stern | {n} Sterne

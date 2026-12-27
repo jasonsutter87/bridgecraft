@@ -92,7 +92,7 @@ impl Bridge {
             Act::Ask(d) => self.open_dialog(d),
             Act::Find => self.forms.find = true,
             Act::OldestFirst(on) => self.set_oldest_first(on),
-            Act::View(v) => self.show_view(v),
+            Act::View(v) => { self.show_view(v); self.start_filmstrip() }
             Act::Hidden(on) => self.show_hidden(on),
             Act::Inside(on) => self.show_inside(on),
             Act::StopReading => self.open.stop_walk(),

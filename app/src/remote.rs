@@ -198,7 +198,7 @@ impl Bridge {
         if s.place.is_some() && to_map && self.streets.is_on() { self.act(Act::View(View::Thumbnails)); s.view = None }
         if let Some(p) = s.place { self.act(Act::Go(p)) }
         if let Some((by, down)) = s.sort { self.act(Act::Sort(by, down)) }
-        if let Some(v) = s.view { self.act(Act::View(v)) }
+        if let Some(v) = s.view { self.show_view(v) }
         if let Some(f) = s.filter {
             // What stays selected or under review must not depend on whether a hidden file passes.
             self.files.unselect_hidden();

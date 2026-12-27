@@ -114,6 +114,9 @@ Chi tiết
 List
 Danh sách
 
+Filmstrip
+Dải phim
+
 Timeline
 Dòng thời gian
 
@@ -399,14 +402,14 @@ Xoay trái
 Rotate right
 Xoay phải
 
-In review: show at 100%, or all of it
-Khi xem lại: hiện ở 100%, hoặc toàn bộ
+Show the photo at 100%, or all of it
+Hiện ảnh ở 100%, hoặc toàn bộ
 
-In review: zoom in
-Khi xem lại: phóng to
+Zoom in on the photo
+Phóng to ảnh
 
-In review: zoom out
-Khi xem lại: thu nhỏ
+Zoom out of the photo
+Thu nhỏ ảnh
 
 Zoom in on the map
 Phóng to bản đồ
@@ -627,8 +630,8 @@ Xóa xếp hạng
 Red, yellow, green, blue label
 Nhãn đỏ, vàng, xanh lục, xanh lam
 
-In review, the number keys work on their own.
-Khi xem lại, các phím số hoạt động riêng.
+In review and in the filmstrip, the number keys work on their own.
+Khi xem lại và trong dải phim, các phím số hoạt động riêng.
 
 {n} stars
 {n} sao

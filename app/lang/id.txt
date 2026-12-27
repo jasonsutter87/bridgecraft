@@ -114,6 +114,9 @@ Detail
 List
 Daftar
 
+Filmstrip
+Strip film
+
 Timeline
 Linimasa
 
@@ -399,14 +402,14 @@ Putar ke kiri
 Rotate right
 Putar ke kanan
 
-In review: show at 100%, or all of it
-Saat ditinjau: tampilkan 100%, atau seluruhnya
+Show the photo at 100%, or all of it
+Tampilkan foto 100%, atau seluruhnya
 
-In review: zoom in
-Saat ditinjau: perbesar
+Zoom in on the photo
+Perbesar foto
 
-In review: zoom out
-Saat ditinjau: perkecil
+Zoom out of the photo
+Perkecil foto
 
 Zoom in on the map
 Perbesar peta
@@ -627,8 +630,8 @@ Hapus peringkat
 Red, yellow, green, blue label
 Label merah, kuning, hijau, biru
 
-In review, the number keys work on their own.
-Saat ditinjau, tombol angka bekerja sendiri.
+In review and in the filmstrip, the number keys work on their own.
+Saat ditinjau dan di strip film, tombol angka bekerja sendiri.
 
 {n} stars
 {n} bintang

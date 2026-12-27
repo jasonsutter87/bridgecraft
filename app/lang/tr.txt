@@ -114,6 +114,9 @@ Ayrıntılar
 List
 Liste
 
+Filmstrip
+Film şeridi
+
 Timeline
 Zaman çizelgesi
 
@@ -399,14 +402,14 @@ Sola döndür
 Rotate right
 Sağa döndür
 
-In review: show at 100%, or all of it
-İncelemede: %100 göster veya tamamını göster
+Show the photo at 100%, or all of it
+Fotoğrafı %100 göster veya tamamını göster
 
-In review: zoom in
-İncelemede: yakınlaştır
+Zoom in on the photo
+Fotoğrafı yakınlaştır
 
-In review: zoom out
-İncelemede: uzaklaştır
+Zoom out of the photo
+Fotoğrafı uzaklaştır
 
 Zoom in on the map
 Haritayı yakınlaştır
@@ -627,8 +630,8 @@ Derecelendirmeyi temizle
 Red, yellow, green, blue label
 Kırmızı, sarı, yeşil, mavi etiket
 
-In review, the number keys work on their own.
-İncelemede sayı tuşları tek başına çalışır.
+In review and in the filmstrip, the number keys work on their own.
+İncelemede ve film şeridinde sayı tuşları tek başına çalışır.
 
 {n} stars
 {n} yıldız | {n} yıldız

@@ -26,8 +26,8 @@ fn times() -> [(&'static str, bool); 2] { [(t("Newest first"), false), (t("Oldes
 /// The name that is kept from one start to the next, so it stays English. `sort_label` is what is shown.
 pub fn sort_name(by: SortBy) -> &'static str { SORTS.iter().find(|s| s.0 == by).map_or("", |s| s.1) }
 pub fn sort_label(by: SortBy) -> &'static str { match by { SortBy::Manual => t("Your own order"), SortBy::Name => t("Name"), SortBy::Modified => t("Date modified"), SortBy::Size => t("Size"), SortBy::Type => t("Type") } }
-pub const VIEWS: [(View, Icon); 5] = [(View::Thumbnails, Icon::Grid), (View::Details, Icon::Details), (View::List, Icon::List), (View::Timeline, Icon::Timeline), (View::Map, Icon::Map)];
-pub fn view_name(v: View) -> &'static str { match v { View::Thumbnails => t("Thumbnails"), View::Details => t("Details"), View::List => t("List"), View::Timeline => t("Timeline"), View::Map => t("Map") } }
+pub const VIEWS: [(View, Icon); 6] = [(View::Thumbnails, Icon::Grid), (View::Filmstrip, Icon::Filmstrip), (View::Details, Icon::Details), (View::List, Icon::List), (View::Timeline, Icon::Timeline), (View::Map, Icon::Map)];
+pub fn view_name(v: View) -> &'static str { match v { View::Thumbnails => t("Thumbnails"), View::Filmstrip => t("Filmstrip"), View::Details => t("Details"), View::List => t("List"), View::Timeline => t("Timeline"), View::Map => t("Map") } }
 
 impl Bridge {
     pub fn menu_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
@@ -71,7 +71,7 @@ impl Bridge {
             if outlined(ui, |ui| ui.add_enabled(can, egui::RadioButton::new(self.look.view == v, view_name(v)))).clicked() { acts.push(Act::View(v)); ui.close() }
         }
         ui.separator();
-        ui.add_enabled_ui(self.look.view == View::Thumbnails, |ui| self.captions_box(ui));
+        ui.add_enabled_ui(matches!(self.look.view, View::Thumbnails | View::Filmstrip), |ui| self.captions_box(ui));
         outlined(ui, |ui| ui.checkbox(&mut self.look.grid_lines, t("Grid lines")));
         let mut sharp = self.look.thumb == SHARP;
         if outlined(ui, |ui| ui.checkbox(&mut sharp, t("Sharp thumbnails"))).changed() { self.look.thumb = if sharp { SHARP } else { THUMB } }
@@ -342,7 +342,7 @@ impl Bridge {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 3.0;
             if ui.available_width() > ROOMY {
-                ui.add_enabled_ui(self.look.view == View::Thumbnails, |ui| self.captions_box(ui));
+                ui.add_enabled_ui(matches!(self.look.view, View::Thumbnails | View::Filmstrip), |ui| self.captions_box(ui));
                 ui.add_space(6.0);
             }
             for (v, what) in VIEWS.into_iter().rev() {

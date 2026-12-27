@@ -1,6 +1,6 @@
 //! The window's layout, and the panels on either side of the files.
 use crate::act::Act;
-use crate::app::Bridge;
+use crate::app::{Bridge, View};
 use crate::commands::Command;
 use crate::draw::Icon;
 use crate::lang::t;
@@ -71,7 +71,8 @@ impl Bridge {
     fn right_column(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         /// With room to spare, only the properties scroll, inside their own box.
         const ROOMY: f32 = 260.0;
-        self.upper_block(ui, "right_top", 0.55, |b, ui| b.preview(ui, acts));
+        // The filmstrip has it larger.
+        if self.look.view != View::Filmstrip { self.upper_block(ui, "right_top", 0.55, |b, ui| b.preview(ui, acts)) }
         egui::CentralPanel::default().frame(block(PAD)).show(ui, |ui| {
             tabs(ui, &[t("Metadata"), t("Keywords")], &mut self.look.right_bottom);
             let metadata = self.look.right_bottom == 0;

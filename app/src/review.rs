@@ -4,10 +4,8 @@ use crate::app::Bridge;
 use crate::lang::t;
 use crate::text::{facet_text, label_name};
 use crate::theme::{color, label_color};
-use crate::thumbs::PREVIEW;
 use crate::widgets::middle;
 use bridgecraft_core::filter::Facet;
-use bridgecraft_core::pictures::can_show;
 use eframe::egui::{self, Ui};
 
 impl Bridge {
@@ -29,10 +27,7 @@ impl Bridge {
         egui::CentralPanel::default().show(ui, |ui| {
             let area = ui.available_rect_before_wrap();
             if let Some(e) = self.files.current().cloned() { self.reviewed(ui, &e, area) }
-            // Load the neighbours early so flipping feels instant.
-            for at in [self.files.cursor.wrapping_sub(1), self.files.cursor + 1] {
-                if let Some(e) = self.files.shown.get(at).map(|&i| self.files.entries[i].clone()) { if can_show(e.kind) && !e.online_only { self.thumbs.get(&e.path, PREVIEW); } }
-            }
+            self.ready_neighbours();
         });
     }
 }

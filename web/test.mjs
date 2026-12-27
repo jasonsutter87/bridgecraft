@@ -171,9 +171,14 @@ try {
     const bytes = await readFile(await download.path());
     assert.match(bytes.toString('latin1'), /xmp:Rating/, 'the copy has its stars inside');
   });
-  await step('shows the map', async () => {
+  await step('shows the filmstrip and the map', async () => {
     await press('ControlOrMeta+[');
     await until('back', /^World trip/);
+    await click(722, 796);
+    await until('the filmstrip, with a photo selected', /^World trip, Filmstrip.*1 selected/);
+    await press('ArrowRight');
+    await page.waitForTimeout(2500);
+    if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `${kind}-filmstrip.png`) });
     await click(838, 796);
     await until('the map', /^World trip, Map/);
     await page.waitForTimeout(2500);

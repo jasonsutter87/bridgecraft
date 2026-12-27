@@ -114,6 +114,9 @@ Detalles
 List
 Lista
 
+Filmstrip
+Tira de película
+
 Timeline
 Cronología
 
@@ -399,14 +402,14 @@ Girar a la izquierda
 Rotate right
 Girar a la derecha
 
-In review: show at 100%, or all of it
-En revisión: mostrar al 100 % o completa
+Show the photo at 100%, or all of it
+Mostrar la foto al 100 % o completa
 
-In review: zoom in
-En revisión: acercar
+Zoom in on the photo
+Acercar la foto
 
-In review: zoom out
-En revisión: alejar
+Zoom out of the photo
+Alejar la foto
 
 Zoom in on the map
 Acercar el mapa
@@ -627,8 +630,8 @@ Quitar la calificación
 Red, yellow, green, blue label
 Etiqueta roja, amarilla, verde, azul
 
-In review, the number keys work on their own.
-En la revisión, las teclas numéricas funcionan por sí solas.
+In review and in the filmstrip, the number keys work on their own.
+En la revisión y en la tira de película, las teclas numéricas funcionan por sí solas.
 
 {n} stars
 {n} estrella | {n} estrellas

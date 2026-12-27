@@ -114,6 +114,9 @@ Dettagli
 List
 Elenco
 
+Filmstrip
+Striscia
+
 Timeline
 Cronologia
 
@@ -399,14 +402,14 @@ Ruota a sinistra
 Rotate right
 Ruota a destra
 
-In review: show at 100%, or all of it
-In revisione: mostra al 100% o intera
+Show the photo at 100%, or all of it
+Mostra la foto al 100% o intera
 
-In review: zoom in
-In revisione: ingrandisci
+Zoom in on the photo
+Ingrandisci la foto
 
-In review: zoom out
-In revisione: riduci
+Zoom out of the photo
+Riduci la foto
 
 Zoom in on the map
 Ingrandisci la mappa
@@ -627,8 +630,8 @@ Cancella la valutazione
 Red, yellow, green, blue label
 Etichetta rossa, gialla, verde, blu
 
-In review, the number keys work on their own.
-In revisione, i tasti numerici funzionano da soli.
+In review and in the filmstrip, the number keys work on their own.
+In revisione e nella striscia, i tasti numerici funzionano da soli.
 
 {n} stars
 {n} stella | {n} stelle

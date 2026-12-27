@@ -25,7 +25,7 @@ pub struct Which {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum Views { Thumbnails, Details, List, /** By the day they were taken. */ Timeline }
+pub enum Views { Thumbnails, /** One large, with all of them in a row below. */ Filmstrip, Details, List, /** By the day they were taken. */ Timeline }
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -119,7 +119,7 @@ impl State {
         if place.is_none() { self.may_see(&now)? }
         let show = Show {
             place, select, filter: a.filter.map(|f| f.filter()), sort: a.sort.map(|s| (s.by(), a.descending)), review: a.review,
-            view: a.view.map(|v| match v { Views::Thumbnails => View::Thumbnails, Views::Details => View::Details, Views::List => View::List, Views::Timeline => View::Timeline }),
+            view: a.view.map(|v| match v { Views::Thumbnails => View::Thumbnails, Views::Filmstrip => View::Filmstrip, Views::Details => View::Details, Views::List => View::List, Views::Timeline => View::Timeline }),
         };
         let (s, _) = ask(&w, &Request::Show(Box::new(show)))?;
         self.state_json(&w, &s)

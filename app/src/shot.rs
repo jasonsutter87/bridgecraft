@@ -77,7 +77,7 @@ impl Bridge {
 
     /// The view, how wide the window is, and what of the map.
     fn shot_looks(&mut self, ctx: &egui::Context) {
-        match var("VIEW").as_deref() { Some("details") => self.look.view = View::Details, Some("list") => self.look.view = View::List, Some("map") => self.look.view = View::Map, Some("timeline") => self.set_view(View::Timeline), _ => {} }
+        match var("VIEW").as_deref() { Some("filmstrip") => self.look.view = View::Filmstrip, Some("details") => self.look.view = View::Details, Some("list") => self.look.view = View::List, Some("map") => self.look.view = View::Map, Some("timeline") => self.set_view(View::Timeline), _ => {} }
         // A layout width such as 1920, whatever the size of this screen.
         if let Some(w) = var("WIDTH").and_then(|w| w.parse::<f32>().ok()) {
             let now = ctx.content_rect().width() * ctx.zoom_factor();

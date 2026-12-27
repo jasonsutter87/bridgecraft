@@ -114,6 +114,9 @@ Details
 List
 목록
 
+Filmstrip
+필름 스트립
+
 Timeline
 타임라인
 
@@ -399,14 +402,14 @@ Rotate left
 Rotate right
 오른쪽으로 회전
 
-In review: show at 100%, or all of it
-검토 중: 100%로 보기 또는 전체 보기
+Show the photo at 100%, or all of it
+사진을 100%로 보기 또는 전체 보기
 
-In review: zoom in
-검토 중: 확대
+Zoom in on the photo
+사진 확대
 
-In review: zoom out
-검토 중: 축소
+Zoom out of the photo
+사진 축소
 
 Zoom in on the map
 지도 확대
@@ -627,8 +630,8 @@ Clear the rating
 Red, yellow, green, blue label
 빨강, 노랑, 초록, 파랑 레이블
 
-In review, the number keys work on their own.
-검토 중에는 숫자 키가 단독으로 작동해요.
+In review and in the filmstrip, the number keys work on their own.
+검토 중과 필름 스트립에서는 숫자 키가 단독으로 작동해요.
 
 {n} stars
 별 {n}개

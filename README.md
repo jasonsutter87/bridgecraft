@@ -61,6 +61,8 @@ You see the new names first, and you can undo it.
 
 ![The rename window, listing each old name beside its new one](docs/images/rename.webp)
 
+**Look at one, with the rest in sight.** The filmstrip shows a photo large, with all of them in a row below it.
+
 **Go back in time.** The timeline shows your photos by the day they were taken, with the years beside them
 to jump to. [More about the timeline](docs/TIMELINE.md)
 

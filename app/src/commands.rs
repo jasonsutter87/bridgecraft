@@ -42,7 +42,7 @@ impl Command {
             Droplet => t("Add to or take out of \"Open in\""),
             ClearKept => t("Clear saved thumbnails"),
             TurnLeft => t("Rotate left"), TurnRight => t("Rotate right"),
-            ZoomFull => t("In review: show at 100%, or all of it"), ZoomIn => t("In review: zoom in"), ZoomOut => t("In review: zoom out"),
+            ZoomFull => t("Show the photo at 100%, or all of it"), ZoomIn => t("Zoom in on the photo"), ZoomOut => t("Zoom out of the photo"),
             MapIn => t("Zoom in on the map"), MapOut => t("Zoom out of the map"), MapFit => t("Fit all photos on the map"), Keys => t("Keyboard shortcuts"), Download => t("Download…"), Update => t("Check for updates"), About => t("About BridgeCraft"),
         }.into()
     }
@@ -155,7 +155,7 @@ impl Bridge {
             if on_map { self.map_keys(i, acts) }
             self.photo_keys(i, acts);
             for c in Command::ALL {
-                // Outside review these belong to the window itself.
+                // Without a large photo these belong to the window itself.
                 if matches!(c, ZoomIn | ZoomOut) && !c.enabled(self) { continue }
                 if c.shortcut().is_some_and(|s| i.consume_shortcut(&s)) && c.enabled(self) { acts.push(c.act(self)) }
             }
@@ -170,8 +170,8 @@ impl Bridge {
         for (n, s) in DIGITS.iter().enumerate() {
             // This one fits the map.
             if crate::WEB && on_map && n == 0 { continue }
-            // In review the numbers work on their own.
-            if i.consume_shortcut(s) || (self.review && i.consume_key(Modifiers::NONE, s.logical_key)) { acts.push(digit_act(n)) }
+            // With one photo large the numbers work on their own.
+            if i.consume_shortcut(s) || (self.is_close_up() && i.consume_key(Modifiers::NONE, s.logical_key)) { acts.push(digit_act(n)) }
         }
     }
 

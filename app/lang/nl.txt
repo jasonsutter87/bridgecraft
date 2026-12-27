@@ -114,6 +114,9 @@ Details
 List
 Lijst
 
+Filmstrip
+Filmstrip
+
 Timeline
 Tijdlijn
 
@@ -399,14 +402,14 @@ Naar links draaien
 Rotate right
 Naar rechts draaien
 
-In review: show at 100%, or all of it
-In controle: op 100% tonen, of helemaal
+Show the photo at 100%, or all of it
+De foto op 100% tonen, of helemaal
 
-In review: zoom in
-In controle: inzoomen
+Zoom in on the photo
+Inzoomen op de foto
 
-In review: zoom out
-In controle: uitzoomen
+Zoom out of the photo
+Uitzoomen van de foto
 
 Zoom in on the map
 Inzoomen op de kaart
@@ -627,8 +630,8 @@ De beoordeling wissen
 Red, yellow, green, blue label
 Rood, geel, groen, blauw label
 
-In review, the number keys work on their own.
-In controle werken de cijfertoetsen op zichzelf.
+In review and in the filmstrip, the number keys work on their own.
+In controle en in de filmstrip werken de cijfertoetsen op zichzelf.
 
 {n} stars
 {n} ster | {n} sterren

@@ -21,6 +21,7 @@ mod acts;
 mod adding;
 mod drives;
 mod duplicates;
+mod filmstrip;
 mod hidden;
 mod keys;
 mod language;

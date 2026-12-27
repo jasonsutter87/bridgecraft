@@ -114,6 +114,9 @@ Szczegóły
 List
 Lista
 
+Filmstrip
+Pasek filmu
+
 Timeline
 Oś czasu
 
@@ -399,14 +402,14 @@ Obróć w lewo
 Rotate right
 Obróć w prawo
 
-In review: show at 100%, or all of it
-W przeglądzie: pokaż w 100% lub całe
+Show the photo at 100%, or all of it
+Pokaż zdjęcie w 100% lub całe
 
-In review: zoom in
-W przeglądzie: powiększ
+Zoom in on the photo
+Powiększ zdjęcie
 
-In review: zoom out
-W przeglądzie: pomniejsz
+Zoom out of the photo
+Pomniejsz zdjęcie
 
 Zoom in on the map
 Powiększ mapę
@@ -627,8 +630,8 @@ Wyczyść ocenę
 Red, yellow, green, blue label
 Czerwona, żółta, zielona, niebieska etykieta
 
-In review, the number keys work on their own.
-W przeglądzie klawisze cyfr działają same.
+In review and in the filmstrip, the number keys work on their own.
+W przeglądzie i na pasku filmu klawisze cyfr działają same.
 
 {n} stars
 {n} gwiazdka | {n} gwiazdki | {n} gwiazdek

@@ -1,0 +1,109 @@
+//! The Filmstrip view: one photo large, and all of them in a row below.
+use super::*;
+use egui::{Key, KeyboardShortcut, Modifiers};
+
+const fn plain(k: Key) -> KeyboardShortcut { KeyboardShortcut::new(Modifiers::NONE, k) }
+
+fn desk(photos: usize) -> (Scratch, Scratch, Screen, Bridge) {
+    let (d, home) = (scratch(), scratch());
+    fs::create_dir(d.join("a folder")).unwrap();
+    for n in 0..photos { picture(&d.join(format!("p{n:03}.png"))) }
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle_files(&mut b);
+    b.act(Act::View(View::Filmstrip));
+    (d, home, s, b)
+}
+/// The names in the row, with where they are. Those of the panels beside it don't count.
+fn row(s: &Screen, b: &mut Bridge) -> Vec<(String, f32)> {
+    s.rest(b).into_iter().filter(|t| t.text.starts_with('p') && t.text.ends_with(".png") && t.at.min.y > 500.0 && t.at.min.x > 205.0 && t.at.min.x < 975.0).map(|t| (t.text, t.at.min.x)).collect()
+}
+
+#[test]
+fn it_starts_with_a_photo_and_shows_the_rest_in_a_row() {
+    let (_d, _home, s, mut b) = desk(40);
+    // Not with the folder, which comes first.
+    assert_eq!(picked(&b), ["p000.png"]);
+    let all = row(&s, &mut b);
+    assert!(all.len() > 3 && all.len() < 12, "only those in sight: {}", all.len());
+    assert!(all.is_sorted_by(|a, b| a.1 < b.1), "side by side");
+    // The panel beside it would show the same photo again.
+    assert!(!s.rest(&mut b).iter().any(|t| t.text == "Preview"));
+    b.act(Act::View(View::Thumbnails));
+    assert!(s.rest(&mut b).iter().any(|t| t.text == "Preview"));
+}
+
+#[test]
+fn what_was_selected_stays_so() {
+    let (_d, _home, _s, mut b) = desk(3);
+    b.act(Act::View(View::Thumbnails));
+    b.act(Act::Pick(2));
+    b.act(Act::View(View::Filmstrip));
+    assert_eq!(picked(&b), ["p001.png"]);
+}
+
+#[test]
+fn the_keys_go_on_and_set_stars_and_the_row_follows() {
+    let (_d, _home, s, mut b) = desk(40);
+    s.rest(&mut b);
+    s.press(&mut b, plain(Key::ArrowRight));
+    s.press(&mut b, plain(Key::ArrowDown));
+    assert_eq!(picked(&b), ["p002.png"]);
+    s.press(&mut b, plain(Key::Num4));
+    let p = b.files.current().unwrap().path.clone();
+    until(&mut b, "four stars", |b| { b.collect_tags(); b.files.tags_of(&p).rating == 4 });
+    for _ in 0..25 { s.press(&mut b, plain(Key::ArrowRight)) }
+    let all = row(&s, &mut b);
+    let at = all.iter().find(|t| t.0 == "p027.png").expect("the photo is in sight").1;
+    assert!((400.0..700.0).contains(&at), "in the middle: {at}");
+    // The numbers alone do nothing in the grid.
+    b.act(Act::View(View::Thumbnails));
+    s.press(&mut b, plain(Key::Num2));
+    let p = b.files.current().unwrap().path.clone();
+    throughout(&mut b, "no stars", |b| b.files.tags_of(&p).rating == 0);
+}
+
+#[test]
+fn a_click_selects_in_the_row_and_the_large_photo_zooms() {
+    let (_d, _home, s, mut b) = desk(5);
+    let third = row(&s, &mut b)[2].clone();
+    s.click_text(&mut b, &third.0);
+    assert_eq!(picked(&b), [third.0.as_str()]);
+    until(&mut b, "its size", |b| b.files.current().is_some_and(|e| b.files.facts.contains_key(&e.path)));
+    s.rest(&mut b);
+    assert!(b.can_zoom() && b.closeup.says.is_empty());
+    s.click(&mut b, pos2(590.0, 300.0));
+    until(&mut b, "a closer look", |b| { s.rest(b); b.closeup.says.contains('%') });
+    // Another photo, and another view, start as a whole again.
+    s.press(&mut b, plain(Key::ArrowRight));
+    s.rest(&mut b);
+    assert!(b.closeup.says.is_empty());
+    s.press(&mut b, plain(Key::Z));
+    until(&mut b, "a closer look by key", |b| { s.rest(b); b.closeup.says.contains('%') });
+    b.act(Act::View(View::Thumbnails));
+    s.rest(&mut b);
+    assert!(b.closeup.says.is_empty() && !b.can_zoom());
+}
+
+#[test]
+fn an_ordinary_wheel_scrolls_the_row() {
+    let (_d, _home, s, mut b) = desk(40);
+    let before = row(&s, &mut b)[0].0.clone();
+    let turn = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -600.0), modifiers: Default::default(), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel };
+    s.frame(&mut b, vec![egui::Event::PointerMoved(pos2(590.0, 700.0))]);
+    s.frame(&mut b, vec![turn]);
+    for _ in 0..30 { s.rest(&mut b); }
+    assert!(row(&s, &mut b)[0].0 > before);
+    assert_eq!(picked(&b), ["p000.png"]);
+}
+
+#[test]
+fn it_fits_a_small_window_and_a_large_slider() {
+    let (_d, _home, _s, mut b) = desk(5);
+    for (size, cell) in [(vec2(900.0, 560.0), 480.0), (vec2(900.0, 560.0), 100.0), (vec2(2560.0, 1400.0), 480.0)] {
+        let s = Screen::new(size);
+        b.look.cell = cell;
+        let gold = s.blocks(&mut b).into_iter().find(|r| r.edge == color::GOLD).expect("the selected one has its outline").at;
+        assert!(gold.max.y < size.y && gold.min.y > size.y * 0.3, "{size:?} {cell}: {gold:?}");
+    }
+}

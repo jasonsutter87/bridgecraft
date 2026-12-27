@@ -114,6 +114,9 @@ Détails
 List
 Liste
 
+Filmstrip
+Pellicule
+
 Timeline
 Chronologie
 
@@ -399,14 +402,14 @@ Pivoter à gauche
 Rotate right
 Pivoter à droite
 
-In review: show at 100%, or all of it
-En révision : afficher à 100 % ou en entier
+Show the photo at 100%, or all of it
+Afficher la photo à 100 % ou en entier
 
-In review: zoom in
-En révision : zoom avant
+Zoom in on the photo
+Zoom avant sur la photo
 
-In review: zoom out
-En révision : zoom arrière
+Zoom out of the photo
+Zoom arrière sur la photo
 
 Zoom in on the map
 Zoom avant sur la carte
@@ -627,8 +630,8 @@ Effacer la note
 Red, yellow, green, blue label
 Étiquette rouge, jaune, verte, bleue
 
-In review, the number keys work on their own.
-En révision, les touches numériques fonctionnent seules.
+In review and in the filmstrip, the number keys work on their own.
+En révision et dans la pellicule, les touches numériques fonctionnent seules.
 
 {n} stars
 {n} étoile | {n} étoiles

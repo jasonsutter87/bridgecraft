@@ -19,17 +19,17 @@ use bridgecraft_core::xmp::Tags;
 use bridgecraft_core::pictures::has_thumbnail;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
 
-const GAP: f32 = 8.0;
+pub const GAP: f32 = 8.0;
 const NAME: f32 = 13.0;
 const SMALL: f32 = 12.0;
 /// Two lines of `NAME` text.
-const NAME_ROWS: f32 = 36.0;
-const RATING_ROW: f32 = 22.0;
+pub const NAME_ROWS: f32 = 36.0;
+pub const RATING_ROW: f32 = 22.0;
 const LIST_ROW: f32 = 26.0;
 /// Room for the icon before a name in the list.
 const NAME_INSET: f32 = 24.0;
 /// The scroll bar and its margin.
-const SCROLL_BAR: f32 = 14.0;
+pub const SCROLL_BAR: f32 = 14.0;
 pub const USUAL_WINDOW: f32 = 1360.0;
 
 fn fit(size: Vec2, into: Rect) -> Rect {
@@ -175,6 +175,7 @@ impl Bridge {
         }
         if self.look.view == View::Map { return self.map_view(ui, acts) }
         if self.look.view == View::Timeline { return self.timeline_view(ui, acts) }
+        if self.look.view == View::Filmstrip { return self.filmstrip_view(ui, acts) }
         if self.look.view == View::List { self.list_header(ui, acts) }
         let gap = if self.look.view == View::List { 0.0 } else { GAP };
         ui.spacing_mut().item_spacing = vec2(gap, gap);
@@ -187,7 +188,7 @@ impl Bridge {
         let cell = vec2(wide, match self.look.view {
             View::Thumbnails => wide + if self.look.captions { RATING_ROW + NAME_ROWS + 4.0 } else { 0.0 },
             View::Details => (self.look.cell * 0.45).max(84.0),
-            View::List | View::Map | View::Timeline => LIST_ROW,
+            View::List | View::Filmstrip | View::Map | View::Timeline => LIST_ROW,
         });
         let rows = self.files.shown.len().div_ceil(self.look.columns);
         let mut scroll = egui::ScrollArea::vertical().id_salt(("files", self.look.view as u8)).auto_shrink(false);
@@ -221,28 +222,32 @@ impl Bridge {
         ui.painter().hline(area.x_range(), area.max.y, Stroke::new(1.0, color::BORDER));
     }
 
-    fn item(&mut self, ui: &mut Ui, at: usize, size: Vec2, acts: &mut Vec<Act>) {
+    pub fn item(&mut self, ui: &mut Ui, at: usize, size: Vec2, acts: &mut Vec<Act>) {
         let e = self.files.entries[self.files.shown[at]].clone();
         let tags = self.files.tags_to_show(&e.path);
         let on = self.files.selected.contains(&e.path);
         let drag = self.can_drag();
         let folder = self.folder_of(&e);
+        let grid = self.in_squares();
         let (r, resp) = ui.allocate_exact_size(size, if drag { Sense::click_and_drag() } else { Sense::click() });
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, told(&e)));
         if self.look.grid_lines {
             let line = Stroke::new(1.0, color::BORDER);
-            if self.look.view == View::Thumbnails { ui.painter().rect_stroke(r.expand(GAP / 2.0), 0.0, line, StrokeKind::Middle); }
+            if grid { ui.painter().rect_stroke(r.expand(GAP / 2.0), 0.0, line, StrokeKind::Middle); }
             else { ui.painter().hline(r.x_range(), r.max.y, line); }
         }
         match self.look.view {
-            View::Thumbnails => self.cell_face(ui, &e, &tags, on, r, acts),
+            View::Thumbnails | View::Filmstrip => self.cell_face(ui, &e, &tags, on, r, acts),
             View::Details => self.details_face(ui, &e, &tags, on, r, acts),
             View::List | View::Map | View::Timeline => { let icon = self.thumbs.icon_of(&e); list_face(ui, &e, &tags, icon, r, folder.as_deref()) }
         }
-        self.outline(ui, if self.look.view == View::Thumbnails { picture_cell(r) } else { r }, on, &resp);
+        self.outline(ui, if grid { picture_cell(r) } else { r }, on, &resp);
         if drag { self.dragging(ui, at, on, &e, r, &resp, acts) }
         self.item_events(ui, at, on, resp.on_hover_text(match &folder { Some(f) => format!("{}\n{}", told(&e), tr!("in {folder}", folder = f)), None => told(&e) }), acts);
     }
+
+    /// Whether each file is a square with its name below, one beside the other.
+    fn in_squares(&self) -> bool { matches!(self.look.view, View::Thumbnails | View::Filmstrip) }
 
     /// Dragging files to another place in the view, with a line where they would go.
     #[allow(clippy::too_many_arguments)]
@@ -252,9 +257,9 @@ impl Bridge {
             self.look.drag = Some(None);
         }
         if !self.can_arrange() { return }
+        let grid = self.in_squares();
         let Some(to) = &mut self.look.drag else { return };
         let Some(p) = ui.input(|i| i.pointer.latest_pos()) else { return };
-        let grid = self.look.view == View::Thumbnails;
         let near = r.expand2(if grid { vec2(GAP / 2.0, GAP / 2.0) } else { vec2(0.0, GAP / 2.0) });
         if !near.contains(p) || !ui.clip_rect().contains(p) || e.kind == Kind::Folder { return }
         let after = if grid { p.x > r.center().x } else { p.y > r.center().y };
@@ -265,7 +270,7 @@ impl Bridge {
     }
 
     /// Scrolls while something is held near an edge, and lets go of it.
-    fn drag_on(&mut self, ui: &Ui, acts: &mut Vec<Act>) {
+    pub fn drag_on(&mut self, ui: &Ui, acts: &mut Vec<Act>) {
         const EDGE: f32 = 40.0;
         const SPEED: f32 = 900.0;
         let Some(to) = self.look.drag else { return };
@@ -280,8 +285,9 @@ impl Bridge {
         if !held { self.look.drag = None; if let Some(to) = to { acts.push(Act::MoveTo(to)) } return }
         let (Some(p), clip) = (pos, ui.clip_rect()) else { return };
         if !clip.expand(EDGE).contains(p) { self.look.drag = Some(None); return }
-        let push = ((clip.min.y + EDGE - p.y).max(0.0) - (p.y - clip.max.y + EDGE).max(0.0)) / EDGE;
-        if push != 0.0 { ui.scroll_with_delta(vec2(0.0, push * SPEED * dt)); ui.ctx().request_repaint() }
+        let along = |at: f32, from: f32, to: f32| ((from + EDGE - at).max(0.0) - (at - to + EDGE).max(0.0)) / EDGE;
+        let push = if self.look.view == View::Filmstrip { vec2(along(p.x, clip.min.x, clip.max.x), 0.0) } else { vec2(0.0, along(p.y, clip.min.y, clip.max.y)) };
+        if push != Vec2::ZERO { ui.scroll_with_delta(push * SPEED * dt); ui.ctx().request_repaint() }
         ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
     }
 

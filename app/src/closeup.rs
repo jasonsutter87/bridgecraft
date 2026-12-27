@@ -1,4 +1,4 @@
-//! Looking closer at the photo in full-size review: by click, keys, wheel or pinch.
+//! Looking closer at the photo in full-size review and in the filmstrip: by click, keys, wheel or pinch.
 use crate::app::Bridge;
 use crate::draw;
 use crate::tr;
@@ -95,7 +95,7 @@ fn step(now: f32, fits: f32, into: bool) -> Option<f32> {
 }
 
 impl Bridge {
-    pub fn can_zoom(&self) -> bool { self.review && self.files.current().is_some_and(|e| can_show(e.kind) && !e.online_only) }
+    pub fn can_zoom(&self) -> bool { self.is_close_up() && self.files.current().is_some_and(|e| can_show(e.kind) && !e.online_only) }
 
     /// Forgets the large picture, which takes a lot of memory.
     pub fn leave_closeup(&mut self) { self.closeup = Closeup::default(); self.thumbs.drop_whole() }

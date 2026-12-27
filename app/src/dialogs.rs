@@ -160,5 +160,5 @@ fn keys_box(ui: &mut Ui) {
     });
     if crate::WEB { return }
     ui.add_space(6.0);
-    ui.weak(t("In review, the number keys work on their own."));
+    ui.weak(t("In review and in the filmstrip, the number keys work on their own."));
 }

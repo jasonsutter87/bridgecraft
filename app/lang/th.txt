@@ -114,6 +114,9 @@ Details
 List
 รายการ
 
+Filmstrip
+แถบฟิล์ม
+
 Timeline
 ไทม์ไลน์
 
@@ -399,14 +402,14 @@ Rotate left
 Rotate right
 หมุนขวา
 
-In review: show at 100%, or all of it
-ในโหมดตรวจดู: แสดง 100% หรือทั้งภาพ
+Show the photo at 100%, or all of it
+แสดงภาพ 100% หรือทั้งภาพ
 
-In review: zoom in
-ในโหมดตรวจดู: ซูมเข้า
+Zoom in on the photo
+ซูมเข้าภาพ
 
-In review: zoom out
-ในโหมดตรวจดู: ซูมออก
+Zoom out of the photo
+ซูมออกจากภาพ
 
 Zoom in on the map
 ซูมเข้าแผนที่
@@ -627,8 +630,8 @@ Clear the rating
 Red, yellow, green, blue label
 ป้ายสีแดง เหลือง เขียว น้ำเงิน
 
-In review, the number keys work on their own.
-ในโหมดตรวจดู ปุ่มตัวเลขใช้ได้โดยตรง
+In review and in the filmstrip, the number keys work on their own.
+ในโหมดตรวจดูและแถบฟิล์ม ปุ่มตัวเลขใช้ได้โดยตรง
 
 {n} stars
 {n} ดาว

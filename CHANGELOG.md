@@ -30,6 +30,7 @@ What changes for people who use BridgeCraft, newest first.
 - RAW photos show much sooner: BridgeCraft uses the picture that the camera put in the file, and keeps finished thumbnails for the next time. Tools > "Clear saved thumbnails" removes them
 - Rotate photos with [ and ], or from the Edit menu. The pixels stay as they are, and RAW files are never written to
 - Full-size review zooms: click for 100% and again for all of it, or use the wheel, a pinch, Cmd or Ctrl with + and -, or Z. Drag to move around
+- View > Filmstrip shows one photo large, with all of them in a row below it. Click the photo to zoom in, go on with the arrow keys, and set stars with the number keys
 - View > Timeline shows photos and videos by the day they were taken, with the years beside them to jump to
 - Tools > "Find duplicates…" shows exact copies side by side, in a folder and those inside it. You choose
   which to keep, and the others go to the Trash or Recycle Bin

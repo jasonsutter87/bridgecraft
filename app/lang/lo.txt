@@ -114,6 +114,9 @@ Details
 List
 ລາຍການ
 
+Filmstrip
+ແຖບຟິມ
+
 Timeline
 ເສັ້ນເວລາ
 
@@ -399,14 +402,14 @@ Rotate left
 Rotate right
 ໝຸນຂວາ
 
-In review: show at 100%, or all of it
-ໃນໂໝດກວດເບິ່ງ: ສະແດງ 100% ຫຼື ທັງໝົດ
+Show the photo at 100%, or all of it
+ສະແດງຮູບ 100% ຫຼື ທັງໝົດ
 
-In review: zoom in
-ໃນໂໝດກວດເບິ່ງ: ຊູມເຂົ້າ
+Zoom in on the photo
+ຊູມເຂົ້າຮູບ
 
-In review: zoom out
-ໃນໂໝດກວດເບິ່ງ: ຊູມອອກ
+Zoom out of the photo
+ຊູມອອກຮູບ
 
 Zoom in on the map
 ຊູມເຂົ້າແຜນທີ່
@@ -627,8 +630,8 @@ Clear the rating
 Red, yellow, green, blue label
 ປ້າຍສີແດງ ເຫຼືອງ ຂຽວ ຟ້າ
 
-In review, the number keys work on their own.
-ໃນໂໝດກວດເບິ່ງ ປຸ່ມຕົວເລກໃຊ້ໄດ້ໂດຍກົງ
+In review and in the filmstrip, the number keys work on their own.
+ໃນໂໝດກວດເບິ່ງ ແລະ ແຖບຟິມ ປຸ່ມຕົວເລກໃຊ້ໄດ້ໂດຍກົງ
 
 {n} stars
 {n} ດາວ

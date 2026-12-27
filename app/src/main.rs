@@ -18,6 +18,7 @@ mod draw;
 mod dropped;
 mod duplicates;
 mod fetch;
+mod filmstrip;
 mod filters;
 mod fonts;
 mod history;

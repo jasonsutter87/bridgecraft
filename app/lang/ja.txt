@@ -114,6 +114,9 @@ Details
 List
 リスト
 
+Filmstrip
+フィルムストリップ
+
 Timeline
 タイムライン
 
@@ -399,14 +402,14 @@ Rotate left
 Rotate right
 右に回転
 
-In review: show at 100%, or all of it
-レビュー中: 100% 表示、または全体表示
+Show the photo at 100%, or all of it
+写真を 100% 表示、または全体表示
 
-In review: zoom in
-レビュー中: 拡大
+Zoom in on the photo
+写真を拡大
 
-In review: zoom out
-レビュー中: 縮小
+Zoom out of the photo
+写真を縮小
 
 Zoom in on the map
 マップを拡大
@@ -627,8 +630,8 @@ Clear the rating
 Red, yellow, green, blue label
 赤・黄・緑・青のラベル
 
-In review, the number keys work on their own.
-レビュー中は、数字キーだけで操作できます。
+In review and in the filmstrip, the number keys work on their own.
+レビュー中とフィルムストリップでは、数字キーだけで操作できます。
 
 {n} stars
 {n} 個の星
