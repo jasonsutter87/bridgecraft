@@ -196,9 +196,9 @@ impl Bridge {
         }
     }
 
-    fn pick_file(&mut self, p: &Path) {
-        let at = (0..self.files.shown.len()).find(|&i| self.files.at(i).is_some_and(|e| e.path == p));
-        if let Some(i) = at { self.files.pick(i); self.look.reveal = true }
+    /// Selects this file and scrolls to it, if it is shown.
+    pub fn pick_file(&mut self, p: &Path) {
+        if let Some(i) = self.files.position(p) { self.files.pick(i); self.look.reveal = true }
     }
 
     /// Puts the open folder at the top of the recent ones.

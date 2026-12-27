@@ -98,6 +98,8 @@ impl Listing {
     }
     /// The entry at a place in the view.
     pub fn at(&self, i: usize) -> Option<&Entry> { self.shown.get(i).map(|&e| &self.entries[e]) }
+    /// Where a file is among those shown.
+    pub fn position(&self, p: &Path) -> Option<usize> { self.shown.iter().position(|&i| self.entries[i].path == p) }
     pub fn current(&self) -> Option<&Entry> { self.at(self.cursor).filter(|e| self.selected.contains(&e.path)) }
     pub fn selection(&self) -> impl Iterator<Item = &Entry> {
         self.shown.iter().map(|&i| &self.entries[i]).filter(|e| self.selected.contains(&e.path))
@@ -293,7 +295,7 @@ impl Listing {
         let visible: HashSet<&PathBuf> = self.shown.iter().map(|&i| &self.entries[i].path).collect();
         self.selected.retain(|p| visible.contains(p));
         self.counts = self.filter.count(&self.entries, &self.tags, &self.facts);
-        let [cursor, anchor] = marks.map(|p| p.and_then(|p| self.shown.iter().position(|&i| self.entries[i].path == p)));
+        let [cursor, anchor] = marks.map(|p| p.and_then(|p| self.position(&p)));
         let last = self.shown.len().saturating_sub(1);
         // If its file is gone, the cursor goes to the one that took its place.
         let next = || { let all = self.unhidden().0; all.get(place).or(all.last()).copied() };

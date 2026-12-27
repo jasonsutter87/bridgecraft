@@ -236,8 +236,7 @@ impl Bridge {
                 self.forms.dialog = Dialog::None;
                 self.message.clear();
                 self.load();
-                let at = self.files.shown.iter().position(|&i| self.files.entries[i].path == made);
-                if let Some(i) = at { self.files.pick(i); self.look.reveal = true }
+                self.pick_file(&made);
             }
             Err(e) => self.message = e,
         }
