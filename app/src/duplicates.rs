@@ -14,6 +14,7 @@ use crate::text::size_words;
 use bridgecraft_core::entry::moment;
 use bridgecraft_core::filter::Facet;
 use bridgecraft_core::library::Place;
+use bridgecraft_core::xmp::Tags;
 use bridgecraft_core::rename::Step;
 use bridgecraft_core::background;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, RichText, ScrollArea, Sense, Stroke, StrokeKind, Ui};
@@ -27,6 +28,9 @@ use std::time::Duration;
 /// How wide the window is while it shows what was found.
 pub const WIDE: f32 = 760.0;
 const CARD: egui::Vec2 = vec2(176.0, 206.0);
+/// The line above the copies of a set, and how high a set is with the space below it.
+const SET_HEAD: f32 = 26.0;
+const SET_HIGH: f32 = SET_HEAD + CARD.y + 20.0;
 
 /// A search that is going on. It ends when this is dropped.
 pub struct Search { stop: Arc<AtomicBool>, progress: Arc<Mutex<Progress>>, answer: Receiver<Option<Found>> }
@@ -50,7 +54,42 @@ impl Duplicates {
     /// Files are on their way to the trash.
     pub fn is_clearing(&self) -> bool { self.clearing.is_some() }
     pub fn is_wide(&self) -> bool { self.found.as_ref().is_some_and(|f| !f.sets.is_empty()) }
-    fn picked(&self) -> Vec<Set> { self.found.iter().flat_map(|f| f.sets.iter().zip(&self.chosen)).filter(|(_, on)| **on).map(|(s, _)| s.clone()).collect() }
+    fn picked(&self) -> Vec<Set> { self.found.iter().flat_map(|f| picked_sets(&f.sets, &self.chosen)).cloned().collect() }
+}
+
+/// The sets whose duplicates go.
+fn picked_sets<'a>(sets: &'a [Set], on: &'a [bool]) -> impl Iterator<Item = &'a Set> { sets.iter().zip(on).filter(|(_, on)| **on).map(|(s, _)| s) }
+
+/// Puts the name of the system's trash in.
+fn with_trash(words: &str) -> String { fill(words, &[("trash", trash_name())]) }
+
+/// What wasn't compared, to go after what was found.
+fn left_out(found: &Found) -> String {
+    let mut out = String::new();
+    if found.online_only > 0 { out += &format!(" {}", tn("{n} online only and left out.", "{n} online only and left out.", found.online_only)) }
+    if found.unread > 0 { out += &format!(" {}", tn("{n} couldn't be read.", "{n} couldn't be read.", found.unread)) }
+    out
+}
+
+/// The folder a copy is in, from the one that was looked through, since that part is the same for all.
+fn place_words(copy: &Path, top: &Path) -> String {
+    let folder = copy.parent().unwrap_or(top);
+    folder.strip_prefix(top).ok().filter(|p| !p.as_os_str().is_empty()).map_or_else(|| file_name(folder), |p| bridgecraft_core::fsutil::shown(&p.to_string_lossy()))
+}
+
+fn tags_words(tags: &Option<Tags>) -> String {
+    match tags {
+        None => t("Tags can't be read").into(),
+        Some(tags) => [(tags.rating != 0).then(|| facet_text(Facet::Rating, &tags.rating.to_string())), (!tags.label.is_empty()).then(|| label_name(&tags.label).to_owned()), (!tags.keywords.is_empty()).then(|| tn("{n} keyword", "{n} keywords", tags.keywords.len()))].into_iter().flatten().collect::<Vec<_>>().join(", "),
+    }
+}
+
+/// Says on a picture whether it stays.
+fn mark_badge(p: &egui::Painter, at: egui::Pos2, mark: &str, kept: bool, chosen: bool) {
+    let tag = p.layout_no_wrap(mark.into(), FontId::proportional(12.0), if kept { color::BG } else { Color32::WHITE });
+    let back = Rect::from_min_size(at, tag.size() + vec2(12.0, 6.0));
+    p.rect_filled(back, 4.0, if kept { color::GOLD } else if chosen { Color32::from_rgb(160, 52, 48) } else { color::BORDER });
+    p.galley(back.min + vec2(6.0, 3.0), tag, color::TEXT);
 }
 
 impl Bridge {
@@ -122,7 +161,7 @@ impl Bridge {
             });
             self.load();
         }
-        let moved = fill(&tn("Moved {n} duplicate to the {trash}", "Moved {n} duplicates to the {trash}", done.moved.len()), &[("trash", trash_name())]);
+        let moved = with_trash(&tn("Moved {n} duplicate to the {trash}", "Moved {n} duplicates to the {trash}", done.moved.len()));
         self.message = match &done.problems[..] {
             [] => moved,
             [one] => format!("{moved}. {}", tr!("One stayed: {why}", why = one)),
@@ -162,11 +201,7 @@ impl Bridge {
 
     fn found_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>, mut found: Found) -> Found {
         const TALLEST: f32 = 470.0;
-        const HEAD: f32 = 26.0;
-        const GAP: f32 = 20.0;
-        let mut left_out = String::new();
-        if found.online_only > 0 { left_out += &format!(" {}", tn("{n} online only and left out.", "{n} online only and left out.", found.online_only)) }
-        if found.unread > 0 { left_out += &format!(" {}", tn("{n} couldn't be read.", "{n} couldn't be read.", found.unread)) }
+        let left_out = left_out(&found);
         if found.sets.is_empty() {
             ui.label(format!("{}{left_out}", tn("No exact copies among {n} file.", "No exact copies among {n} files.", found.looked)));
             if ui.button(t("Close")).clicked() { acts.push(Act::Ask(Dialog::None)) }
@@ -177,39 +212,46 @@ impl Bridge {
         ui.add_space(4.0);
         let folder = self.duplicates.folder.clone();
         let all = found.sets.len();
-        ScrollArea::vertical().max_height(TALLEST.min(ui.ctx().content_rect().height() - 230.0)).auto_shrink([false, true]).show_rows(ui, HEAD + CARD.y + GAP, all, |ui, range| {
-            for n in range {
-                let set = &mut found.sets[n];
-                ui.allocate_ui(vec2(ui.available_width(), HEAD + CARD.y + GAP - ui.spacing().item_spacing.y), |ui| {
-                    ui.set_min_height(HEAD + CARD.y + GAP - ui.spacing().item_spacing.y);
-                    ui.horizontal(|ui| {
-                        ui.set_height(HEAD - 4.0);
-                        if outlined(ui, |ui| ui.checkbox(&mut self.duplicates.chosen[n], fill(&tn("{n} copy, {size} each", "{n} copies, {size} each", set.copies.len()), &[("size", &size_words(set.copies[0].entry.size))]))).changed() { self.duplicates.sure = false }
-                        if set.tags_differ() { ui.colored_label(color::GOLD, t("Their stars, labels or keywords differ. Only those of the kept one stay.")); }
-                    });
-                    ScrollArea::horizontal().id_salt(n).max_height(CARD.y + 12.0).show(ui, |ui| ui.horizontal(|ui| {
-                        for i in 0..set.copies.len() {
-                            if self.copy_card(ui, &set.copies[i], i == set.kept(), self.duplicates.chosen[n], &folder) { set.keep(i); self.duplicates.sure = false }
-                        }
-                    }));
-                });
-            }
+        ScrollArea::vertical().max_height(TALLEST.min(ui.ctx().content_rect().height() - 230.0)).auto_shrink([false, true]).show_rows(ui, SET_HIGH, all, |ui, range| {
+            for n in range { self.set_row(ui, n, &mut found.sets[n], &folder) }
         });
         ui.separator();
-        let picked = found.sets.iter().zip(&self.duplicates.chosen).filter(|(_, on)| **on).map(|(s, _)| s);
-        let (going, frees) = picked.fold((0, 0), |(n, b), s| (n + s.copies.len() - 1, b + s.frees()));
+        self.clear_bar(ui, acts, &found.sets);
+        found
+    }
+
+    /// The copies of the `n`th set side by side, under whether its duplicates go.
+    fn set_row(&mut self, ui: &mut Ui, n: usize, set: &mut Set, top: &Path) {
+        let high = SET_HIGH - ui.spacing().item_spacing.y;
+        ui.allocate_ui(vec2(ui.available_width(), high), |ui| {
+            ui.set_min_height(high);
+            ui.horizontal(|ui| {
+                ui.set_height(SET_HEAD - 4.0);
+                if outlined(ui, |ui| ui.checkbox(&mut self.duplicates.chosen[n], fill(&tn("{n} copy, {size} each", "{n} copies, {size} each", set.copies.len()), &[("size", &size_words(set.copies[0].entry.size))]))).changed() { self.duplicates.sure = false }
+                if set.tags_differ() { ui.colored_label(color::GOLD, t("Their stars, labels or keywords differ. Only those of the kept one stay.")); }
+            });
+            ScrollArea::horizontal().id_salt(n).max_height(CARD.y + 12.0).show(ui, |ui| ui.horizontal(|ui| {
+                for i in 0..set.copies.len() {
+                    if self.copy_card(ui, &set.copies[i], i == set.kept(), self.duplicates.chosen[n], top) { set.keep(i); self.duplicates.sure = false }
+                }
+            }));
+        });
+    }
+
+    /// The button that moves the duplicates, or the question whether it is meant.
+    fn clear_bar(&mut self, ui: &mut Ui, acts: &mut Vec<Act>, sets: &[Set]) {
+        let (going, frees) = picked_sets(sets, &self.duplicates.chosen).fold((0, 0), |(n, b), s| (n + s.copies.len() - 1, b + s.frees()));
         ui.horizontal(|ui| {
             if self.duplicates.sure {
-                ui.label(fill(&tn("Move {n} duplicate to the {trash}? One of each stays.", "Move {n} duplicates to the {trash}? One of each stays.", going), &[("trash", trash_name())]));
+                ui.label(with_trash(&tn("Move {n} duplicate to the {trash}? One of each stays.", "Move {n} duplicates to the {trash}? One of each stays.", going)));
                 if ui.button(t("Yes, move")).clicked() { acts.push(Act::ClearDuplicates) }
                 if ui.button(t("No")).clicked() { self.duplicates.sure = false }
                 return;
             }
-            if ui.add_enabled(going > 0, egui::Button::new(fill(&tn("Move {n} duplicate to the {trash}…", "Move {n} duplicates to the {trash}…", going), &[("trash", trash_name())]))).clicked() { self.duplicates.sure = true }
+            if ui.add_enabled(going > 0, egui::Button::new(with_trash(&tn("Move {n} duplicate to the {trash}…", "Move {n} duplicates to the {trash}…", going)))).clicked() { self.duplicates.sure = true }
             for (name, on) in [(t("All"), true), (t("None"), false)] { if ui.button(name).clicked() { self.duplicates.chosen.fill(on) } }
             ui.weak(tr!("{size} to win back when you empty the {trash}", size = size_words(frees), trash = trash_name()));
         });
-        found
     }
 
     /// One copy, with whether it stays. True if the person wants to keep this one.
@@ -225,18 +267,8 @@ impl Bridge {
         let inner = r.shrink(PAD);
         let area = Rect::from_min_size(inner.min, vec2(inner.width(), PICTURE));
         self.picture(ui, &c.entry, THUMB, area);
-        let p = ui.painter();
-        let tag = p.layout_no_wrap(mark.into(), FontId::proportional(12.0), if kept { color::BG } else { Color32::WHITE });
-        let back = Rect::from_min_size(area.min, tag.size() + vec2(12.0, 6.0));
-        p.rect_filled(back, 4.0, if kept { color::GOLD } else if chosen { Color32::from_rgb(160, 52, 48) } else { color::BORDER });
-        p.galley(back.min + vec2(6.0, 3.0), tag, color::TEXT);
-        // From the folder that was looked through, since that part is the same for all.
-        let folder = c.entry.path.parent().unwrap_or(top);
-        let place = folder.strip_prefix(top).ok().filter(|p| !p.as_os_str().is_empty()).map_or_else(|| file_name(folder), |p| bridgecraft_core::fsutil::shown(&p.to_string_lossy()));
-        let tags = match &c.tags {
-            None => t("Tags can't be read").into(),
-            Some(tags) => [(tags.rating != 0).then(|| facet_text(Facet::Rating, &tags.rating.to_string())), (!tags.label.is_empty()).then(|| label_name(&tags.label).to_owned()), (!tags.keywords.is_empty()).then(|| tn("{n} keyword", "{n} keywords", tags.keywords.len()))].into_iter().flatten().collect::<Vec<_>>().join(", "),
-        };
+        mark_badge(ui.painter(), area.min, mark, kept, chosen);
+        let (place, tags) = (place_words(&c.entry.path, top), tags_words(&c.tags));
         let lines = [(c.entry.name.clone(), 13.0, color::TEXT), (place, 12.0, color::MUTED), (c.entry.modified.and_then(moment).map(moment_words).unwrap_or_default(), 12.0, color::MUTED), (tags, 12.0, color::GOLD)];
         let mut y = area.max.y + 5.0;
         for (text, size, tint) in lines {
@@ -246,5 +278,18 @@ impl Bridge {
         }
         if let Some(dot) = c.tags.as_ref().and_then(|t| label_color(&t.label)) { ui.painter().circle_filled(pos2(inner.max.x - 5.0, area.max.y + 12.0), 4.5, dot); }
         resp.on_hover_text(RichText::new(c.entry.path.display().to_string())).clicked() && !kept
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_copy_says_where_it_is_from_the_folder_looked_through() {
+        let top = Path::new("/photos");
+        assert_eq!(place_words(&top.join("a.jpg"), top), "photos");
+        assert_eq!(place_words(&top.join("trip/a.jpg"), top), "trip");
+        assert_eq!(place_words(Path::new("/elsewhere/a.jpg"), top), "elsewhere");
     }
 }
