@@ -38,7 +38,7 @@ fn fit(size: Vec2, into: Rect) -> Rect {
 
 /// What a pointer and a screen reader are told about a file.
 pub fn told(e: &Entry) -> String {
-    if e.online_only { tr!("{name}, online only", name = e.name) } else if is_away(e) { format!("{}, {}", e.name, type_words(&e.type_name).to_lowercase()) } else { e.name.clone() }
+    if e.online_only { tr!("{name}, online only", name = e.name) } else if is_away(e) { format!("{}, {}", e.name, type_midway(&e.type_name)) } else { e.name.clone() }
 }
 
 /// A drive that can't be used now is greyed.
@@ -54,6 +54,9 @@ fn cut(ui: &Ui, text: &str, size: f32, tint: Color32, wide: f32, rows: usize) ->
 }
 
 /// "JPG", for a card.
+/// English goes on in small letters after a name. Other languages keep their own capitals.
+fn type_midway(name: &str) -> String { let words = type_words(name); if words == name { words.to_lowercase() } else { words } }
+
 fn ending(e: &Entry) -> String { e.path.extension().map_or_else(|| t("FILE").into(), |x| x.to_string_lossy().to_uppercase()) }
 
 /// The square at the top of a thumbnail, without the stars and name.

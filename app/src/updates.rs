@@ -296,6 +296,9 @@ fn how_words(how: String) -> String {
         BY_HAND => t("Download the new version and install it like the first time").into(),
         "This copy came as a package for your system, so get the new .deb or .rpm and install it the same way" => t("This copy came as a package for your system, so get the new .deb or .rpm and install it the same way").into(),
         "Get the new AppImage and put it in place of this one" => t("Get the new AppImage and put it in place of this one").into(),
+        "Move BridgeCraft to your Applications folder first, and open it there" => t("Move BridgeCraft to your Applications folder first, and open it there").into(),
+        "You can't change the folder BridgeCraft is in. Download the new version and install it like the first time" => t("You can't change the folder BridgeCraft is in. Download the new version and install it like the first time").into(),
+        "BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk" => t("BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk").into(),
         _ => how,
     }
 }

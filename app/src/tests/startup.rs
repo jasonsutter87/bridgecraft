@@ -83,3 +83,16 @@ fn the_size_of_thumbnails_is_remembered() {
         assert_eq!(b.look.cell, if odd == "NaN" || odd == "big" { 100.0 } else { cell }, "{odd}");
     }
 }
+
+#[test]
+fn the_kept_sort_order_is_read_again_in_another_language() {
+    let (home, mut kept) = (scratch(), Kept::default());
+    let mut b = start(&home, None);
+    crate::lang::set(crate::lang::ALL.iter().find(|l| l.code == "de").unwrap());
+    b.act(Act::Sort(bridgecraft_core::entry::SortBy::Size, true));
+    eframe::App::save(&mut b, &mut kept);
+    crate::lang::set(crate::lang::ALL.iter().find(|l| l.code == "fr").unwrap());
+    let mut b = start(&home, None);
+    b.recall_look(&kept);
+    assert_eq!(b.files.sort, (bridgecraft_core::entry::SortBy::Size, true));
+}
