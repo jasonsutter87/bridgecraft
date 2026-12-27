@@ -2,6 +2,11 @@
 
 What changes for people who use BridgeCraft, newest first.
 
+## Next
+
+- Linux: another program could cut BridgeCraft off from the screen reader until it was started again (RUSTSEC-2026-0724, in the library zbus).
+  It couldn't read or change anything that way
+
 ## 0.2.0
 
 - Review with a friend: Tools > "Review with a friend…" opens a room where two people give stars to the same

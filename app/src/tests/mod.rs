@@ -41,6 +41,8 @@ mod sidebar;
 mod streets;
 mod together;
 mod arranged;
+#[cfg(target_os = "linux")]
+mod dbus;
 mod droplets;
 mod dropped;
 mod timeline;
