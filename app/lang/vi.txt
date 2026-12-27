@@ -2647,6 +2647,12 @@ mã thông báo lạ {token}
 This folder belongs to an app. Taking files out of it would break it
 Thư mục này thuộc về một ứng dụng. Lấy tệp ra khỏi đó sẽ làm hỏng nó
 
+Only the first {n} are shown
+Chỉ hiển thị {n} ảnh đầu tiên
+
+Click to see only this one
+Nhấp để chỉ xem ảnh này
+
 All RAW photos
 Tất cả ảnh RAW
 

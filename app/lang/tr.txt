@@ -2647,6 +2647,12 @@ bilinmeyen belirteç {token}
 This folder belongs to an app. Taking files out of it would break it
 Bu klasör bir uygulamaya ait. İçinden dosya almak onu bozar
 
+Only the first {n} are shown
+Yalnızca ilk {n} tanesi gösteriliyor
+
+Click to see only this one
+Yalnızca bunu görmek için tıklayın
+
 All RAW photos
 Tüm RAW fotoğraflar
 

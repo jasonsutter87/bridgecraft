@@ -2647,6 +2647,12 @@ unbekanntes Token {token}
 This folder belongs to an app. Taking files out of it would break it
 Dieser Ordner gehört zu einer App. Dateien herauszunehmen würde sie beschädigen
 
+Only the first {n} are shown
+Nur die ersten {n} werden gezeigt
+
+Click to see only this one
+Klicken, um nur dieses zu sehen
+
 All RAW photos
 Alle RAW-Fotos
 

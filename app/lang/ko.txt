@@ -2648,6 +2648,12 @@ unknown token {token}
 This folder belongs to an app. Taking files out of it would break it
 이 폴더는 앱에 속해 있어요. 파일을 빼내면 망가져요
 
+Only the first {n} are shown
+처음 {n}장만 보입니다
+
+Click to see only this one
+클릭하면 이 사진만 보입니다
+
 All RAW photos
 모든 RAW 사진
 

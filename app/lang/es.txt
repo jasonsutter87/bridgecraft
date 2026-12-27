@@ -2647,6 +2647,12 @@ símbolo desconocido {token}
 This folder belongs to an app. Taking files out of it would break it
 Esta carpeta pertenece a una aplicación. Sacar archivos de ella la dañaría
 
+Only the first {n} are shown
+Solo se muestran las primeras {n}
+
+Click to see only this one
+Haz clic para ver solo esta
+
 All RAW photos
 Todas las fotos RAW
 

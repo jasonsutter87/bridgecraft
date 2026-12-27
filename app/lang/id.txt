@@ -2647,6 +2647,12 @@ token tidak dikenal {token}
 This folder belongs to an app. Taking files out of it would break it
 Folder ini milik sebuah aplikasi. Mengeluarkan file darinya akan merusaknya
 
+Only the first {n} are shown
+Hanya {n} yang pertama ditampilkan
+
+Click to see only this one
+Klik untuk melihat yang ini saja
+
 All RAW photos
 Semua foto RAW
 

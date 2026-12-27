@@ -2647,6 +2647,12 @@ O {app} já está aberto e só recebe arquivos ao iniciar. Feche o {app} e tente
 This folder belongs to an app. Taking files out of it would break it
 Esta pasta pertence a um aplicativo. Tirar arquivos dela a danificaria
 
+Only the first {n} are shown
+Só as primeiras {n} são mostradas
+
+Click to see only this one
+Clique para ver só esta
+
 All RAW photos
 Todas as fotos RAW
 
