@@ -17,6 +17,8 @@ pub const MOST_ITEMS: usize = 2000;
 pub const MOST_PICTURE: usize = 700_000;
 /// The same for the small ones, which a guest keeps for all photos at once.
 pub const MOST_SMALL: usize = 40_000;
+/// The longest side of a small copy and of a large one.
+pub const SIDES: [u32; 2] = [320, 1600];
 pub const MOST_STARS: u8 = 5;
 pub const MOST_PERSON: usize = 24;
 const MOST_NAME: usize = 120;

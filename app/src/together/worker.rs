@@ -59,12 +59,13 @@ impl Side {
     fn leave(&mut self) { match self { Side::Host(h) => h.end(), Side::Guest(g) => g.leave() } }
 }
 
-/// A picture from the friend, if it is one of a size we would send.
-pub fn decode(jpeg: &[u8]) -> Option<egui::ColorImage> {
-    const LONGEST: u32 = 2000;
+/// A picture from the friend, if it is one of a size we would send. A plain one of many megapixels
+/// is a small file as well, and hundreds of them would fill the memory.
+pub fn decode(jpeg: &[u8], large: bool) -> Option<egui::ColorImage> {
+    let longest = bridgecraft_room::SIDES[large as usize];
     let mut r = image::ImageReader::with_format(std::io::Cursor::new(jpeg), image::ImageFormat::Jpeg);
     let mut limits = image::Limits::default();
-    (limits.max_image_width, limits.max_image_height, limits.max_alloc) = (Some(LONGEST), Some(LONGEST), Some(64 << 20));
+    (limits.max_image_width, limits.max_image_height, limits.max_alloc) = (Some(longest), Some(longest), Some(64 << 20));
     r.limits(limits);
     let img = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| r.decode().ok())).ok()??.into_rgba8();
     Some(egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw()))
@@ -206,7 +207,7 @@ fn what_is_new(side: &mut Side, told: &mut Told) -> Result<Vec<News>, String> {
                 if i.theirs != told.theirs[n] { told.theirs[n] = i.theirs; out.push(News::Theirs(n, i.theirs)) }
                 if i.no_picture && !told.missing[n] { told.missing[n] = true; out.push(News::NoPicture(n)) }
                 if let Some(b) = i.small.collect() { out.push(News::Small(n, b)) }
-                if let Some(b) = i.large.collect() { out.push(News::Large(n, decode(&b))) }
+                if let Some(b) = i.large.collect() { out.push(News::Large(n, decode(&b, true))) }
             }
             out.extend(std::mem::take(&mut g.chat).into_iter().filter(|c| c.0).map(|c| News::Said(c.1)));
         }
@@ -217,6 +218,17 @@ fn what_is_new(side: &mut Side, told: &mut Told) -> Result<Vec<News>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_friends_picture_is_no_larger_than_ours() {
+        let jpeg = |side: u32| { let mut out = std::io::Cursor::new(vec![]); image::RgbImage::from_pixel(side, side / 2, image::Rgb([255; 3])).write_to(&mut out, image::ImageFormat::Jpeg).unwrap(); out.into_inner() };
+        let [small, large] = bridgecraft_room::SIDES;
+        assert!(decode(&jpeg(small), false).is_some() && decode(&jpeg(large), true).is_some());
+        // All white, it is a small file, but it takes 15 MB on screen.
+        let plain = jpeg(2000);
+        assert!(plain.len() < bridgecraft_room::MOST_SMALL);
+        assert!(decode(&plain, false).is_none() && decode(&plain, true).is_none() && decode(&jpeg(small + 1), false).is_none());
+    }
 
     #[test]
     fn a_broken_line_is_tried_again_after_a_rest_that_grows() {

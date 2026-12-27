@@ -45,7 +45,7 @@ impl Room {
             if let Some(t) = self.had((item, true)) { return Some(t) }
         }
         if !self.textures.contains_key(&(item, false)) {
-            let p = super::worker::decode(self.items[item].small.as_ref()?);
+            let p = super::worker::decode(self.items[item].small.as_ref()?, false);
             self.keep(ctx, (item, false), p);
         }
         self.had((item, false))
