@@ -55,7 +55,7 @@ impl Bridge {
                 ui.spacing_mut().item_spacing.y = 1.0;
                 if b.look.left_top == 0 { b.favorites(ui, acts) }
                 // It names folders that an assistant may not have been given.
-                else if b.remote.is_posing() { ui.weak(t("Left out of pictures for assistants")); }
+                else if b.remote.is_posing() { ui.weak(t("Left out of screenshots for assistants")); }
                 else { b.computer(ui, acts) }
             });
         });

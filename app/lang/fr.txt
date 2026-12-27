@@ -1149,8 +1149,8 @@ Favoris
 Folders
 Dossiers
 
-Left out of pictures for assistants
-Exclus des images pour les assistants
+Left out of screenshots for assistants
+Exclus des captures d'écran pour les assistants
 
 Collections
 Collections

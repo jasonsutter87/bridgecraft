@@ -1149,8 +1149,8 @@ Sık Kullanılanlar
 Folders
 Klasörler
 
-Left out of pictures for assistants
-Asistanlar için resimlerin dışında bırakıldı
+Left out of screenshots for assistants
+Asistanlara verilen ekran görüntülerine dahil edilmez
 
 Collections
 Koleksiyonlar
@@ -1216,7 +1216,7 @@ Start at
 Başlangıç
 
 {name} is the current name, {n} counts up, {n:3} counts 001, 002…
-{name} geçerli adı, {n} sayar, {n:3} 001, 002… diye sayar
+{name} geçerli ad, {n} sayar, {n:3} şöyle sayar: 001, 002…
 
 Select some files first.
 Önce birkaç dosya seçin.

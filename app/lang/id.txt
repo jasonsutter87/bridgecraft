@@ -727,7 +727,7 @@ None
 Tidak ada
 
 {size} to win back when you empty the {trash}
-{size} bisa dipulihkan saat Anda mengosongkan {trash}
+{size} ruang disk kembali kosong saat Anda mengosongkan {trash}
 
 Keep
 Simpan
@@ -1149,8 +1149,8 @@ Favorit
 Folders
 Folder
 
-Left out of pictures for assistants
-Dikecualikan dari gambar untuk asisten
+Left out of screenshots for assistants
+Dikecualikan dari tangkapan layar untuk asisten
 
 Collections
 Koleksi
