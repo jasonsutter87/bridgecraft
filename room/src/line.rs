@@ -26,12 +26,16 @@ pub enum Lost { /// It may work again.
     Refused(String) }
 impl Lost { pub fn why(self) -> String { match self { Lost::Broken(s) | Lost::Refused(s) => s } } }
 
-trait Stream: Read + Write + Send {}
-impl<T: Read + Write + Send> Stream for T {}
+trait Stream: Read + Write + Send {
+    /// How long reading waits. Asked of the connection itself: on Windows, what is set on a copy
+    /// from `try_clone` does nothing for the one it was made from.
+    fn patience(&self, d: Duration) -> std::io::Result<()>;
+}
+impl Stream for TcpStream { fn patience(&self, d: Duration) -> std::io::Result<()> { self.set_read_timeout(Some(d)) } }
+impl Stream for StreamOwned<ClientConnection, TcpStream> { fn patience(&self, d: Duration) -> std::io::Result<()> { self.sock.patience(d) } }
 
 pub struct Line {
     socket: WebSocket<Box<dyn Stream>>,
-    /// For setting how long reading waits.
     left: f64, since: Instant, heard: Instant, asked: Instant, pub sent: (u64, u64),
 }
 
@@ -64,14 +68,13 @@ impl Line {
         let tcp = tcp(host, port)?;
         tcp.set_nodelay(true).map_err(broken)?;
         for set in [TcpStream::set_read_timeout, TcpStream::set_write_timeout] { set(&tcp, Some(PATIENCE)).map_err(broken)? }
-        // The same connection, to change how long it waits after the greeting.
-        let handle = tcp.try_clone().map_err(broken)?;
         let stream: Box<dyn Stream> = if relay == Relay::Ours { Box::new(tls(host, tcp)?) } else { Box::new(tcp) };
         let url = if relay == Relay::Ours { format!("{scheme}://{host}/p/{room}") } else { format!("{scheme}://{host}:{port}/p/{room}") };
         // The relay lets nothing longer through, so it has no reason to send it.
         let config = WebSocketConfig::default().max_message_size(Some(MOST_FRAME)).max_frame_size(Some(MOST_FRAME));
         let (socket, _) = client_with_config(url, stream, Some(config)).map_err(broken)?;
-        handle.set_read_timeout(Some(WAIT)).map_err(broken)?;
+        // It was longer for the greeting.
+        socket.get_ref().patience(WAIT).map_err(broken)?;
         let now = Instant::now();
         let mut line = Line { socket, left: AT_ONCE, since: now, heard: now, asked: now, sent: (0, 0) };
         line.send(hello)?;
@@ -123,5 +126,21 @@ impl Line {
         while start.elapsed() < SOON && matches!(self.send_some(&mut next), Ok(false)) { std::thread::sleep(WAIT) }
         let _ = self.socket.close(None);
         let _ = self.socket.flush();
+    }
+}
+
+#[cfg(all(test, feature = "test-relay"))]
+mod tests {
+    use super::*;
+
+    /// On Windows each turn once took ten seconds, and stars and pictures waited for it.
+    #[test]
+    fn a_turn_is_short_when_nobody_says_anything() {
+        const TURNS: u32 = 10;
+        let relay = crate::relay::start();
+        let mut line = Line::open(Relay::Here(relay.port), "a", serde_json::json!({ "type": "hello", "from": "me", "room": "a" }).to_string()).unwrap();
+        let start = Instant::now();
+        for _ in 0..TURNS { assert_eq!(line.turn(|| None), Ok(None)) }
+        assert!(start.elapsed() < PATIENCE / 2, "{:?}", start.elapsed());
     }
 }

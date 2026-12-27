@@ -31,9 +31,13 @@ pub mod meta;
 pub mod moving;
 pub mod pictures;
 pub mod places;
+#[cfg(windows)]
+mod registry;
 pub mod rename;
 pub mod sharing;
 pub mod timeline;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod two_cards;
 #[cfg(not(target_arch = "wasm32"))] // a page is new each time it is loaded
 pub mod update;
 #[cfg(target_arch = "wasm32")]
