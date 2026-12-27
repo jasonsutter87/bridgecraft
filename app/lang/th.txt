@@ -2652,3 +2652,9 @@ Only the first {n} are shown
 
 Click to see only this one
 คลิกเพื่อดูเฉพาะภาพนี้
+
+All RAW photos
+ภาพ RAW ทั้งหมด
+
+Camera's preview
+ตัวอย่างจากกล้อง

@@ -2652,3 +2652,9 @@ Only the first {n} are shown
 
 Click to see only this one
 ຄລິກເພື່ອເບິ່ງພຽງຮູບນີ້
+
+All RAW photos
+ຮູບ RAW ທັງໝົດ
+
+Camera's preview
+ຕົວຢ່າງຈາກກ້ອງ

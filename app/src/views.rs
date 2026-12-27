@@ -304,6 +304,7 @@ impl Bridge {
         let square = picture_cell(r);
         ui.painter().rect_filled(square, 6.0, color::SURFACE);
         self.picture(ui, e, self.look.thumb, square.shrink(8.0));
+        if e.kind == Kind::Raw { raw_mark(ui, square) }
         if !self.look.captions { return }
         let row = Rect::from_min_size(pos2(r.min.x + 6.0, square.max.y), vec2(r.width() - 12.0, RATING_ROW));
         rating_row(ui, e, tags, on, row, acts);
@@ -354,6 +355,14 @@ impl Bridge {
             self.row(ui, acts, Command::Bin);
         });
     }
+}
+
+/// In the corner of a thumbnail, since a RAW photo looks like the JPEG that is often beside it.
+fn raw_mark(ui: &Ui, square: Rect) {
+    let words = ui.painter().layout_no_wrap("RAW".into(), FontId::proportional(10.0), color::TEXT);
+    let r = Align2::RIGHT_BOTTOM.anchor_size(square.max - vec2(5.0, 5.0), words.size() + vec2(8.0, 4.0));
+    ui.painter().rect_filled(r, 3.0, color::BG.gamma_multiply(0.8));
+    ui.painter().galley(r.min + vec2(4.0, 2.0), words, color::TEXT);
 }
 
 /// The label and rating. On a selected file every star can be clicked.

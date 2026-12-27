@@ -2653,3 +2653,9 @@ Only the first {n} are shown
 
 Click to see only this one
 클릭하면 이 사진만 보입니다
+
+All RAW photos
+모든 RAW 사진
+
+Camera's preview
+카메라 미리보기

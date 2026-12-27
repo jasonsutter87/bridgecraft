@@ -2653,3 +2653,9 @@ Only the first {n} are shown
 
 Click to see only this one
 クリックするとこの1枚だけを表示します
+
+All RAW photos
+すべてのRAW写真
+
+Camera's preview
+カメラのプレビュー

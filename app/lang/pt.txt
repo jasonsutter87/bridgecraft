@@ -2652,3 +2652,9 @@ Só as primeiras {n} são mostradas
 
 Click to see only this one
 Clique para ver só esta
+
+All RAW photos
+Todas as fotos RAW
+
+Camera's preview
+Pré-visualização da câmera

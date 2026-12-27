@@ -2652,3 +2652,9 @@ Chỉ hiển thị {n} ảnh đầu tiên
 
 Click to see only this one
 Nhấp để chỉ xem ảnh này
+
+All RAW photos
+Tất cả ảnh RAW
+
+Camera's preview
+Bản xem trước của máy ảnh

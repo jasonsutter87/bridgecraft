@@ -2652,3 +2652,9 @@ Widać tylko pierwsze {n}
 
 Click to see only this one
 Kliknij, aby zobaczyć tylko to zdjęcie
+
+All RAW photos
+Wszystkie zdjęcia RAW
+
+Camera's preview
+Podgląd z aparatu

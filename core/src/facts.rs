@@ -20,6 +20,8 @@ pub type Named = Vec<(&'static str, String)>;
 pub struct Facts {
     /// Width and height as shown, after any rotation the file asks for.
     pub size: Option<[u32; 2]>,
+    /// The largest picture that the camera put inside a RAW photo.
+    pub preview: Option<[u32; 2]>,
     /// Bits for each channel.
     pub bits: Option<u32>,
     pub mode: Option<&'static str>,
@@ -62,7 +64,7 @@ pub fn read_without_place(path: &Path) -> Facts { Facts { spot: None, ..read_and
 
 /// Which way up a RAW photo was taken, 1 to 8. None if there is no telling.
 pub(crate) fn orientation(raw: &Path) -> Option<u16> {
-    let e = tiff(BufReader::new(files::open(raw).ok()?))?;
+    let Some(e) = tiff(BufReader::new(files::open(raw).ok()?)) else { return crate::embedded::way_up(raw).map(u16::from).filter(|o| (1..=8).contains(o)) };
     Some(number(&e, Tag::Orientation).map(|o| o as u16).filter(|o| (1..=8).contains(o)).unwrap_or(1))
 }
 
@@ -87,6 +89,7 @@ fn read_and_place(path: &Path, place: bool) -> Facts {
             f.size = files::open(path).ok().and_then(|r| imagesize::reader_size(BufReader::new(r)).ok()).and_then(|s| Some([s.width.try_into().ok()?, s.height.try_into().ok()?]));
         }
     }
+    if kind == Kind::Raw { f.preview = crate::embedded::largest_size(path) }
     if let Some(e) = &exif { from_exif(e, kind, &ext_of(path), &mut f) }
     f.turn = meta::turn::beside(path);
     if f.turn % 2 == 1 { if let Some(s) = &mut f.size { s.reverse() } }

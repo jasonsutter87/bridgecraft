@@ -2652,3 +2652,9 @@ Hanya {n} yang pertama ditampilkan
 
 Click to see only this one
 Klik untuk melihat yang ini saja
+
+All RAW photos
+Semua foto RAW
+
+Camera's preview
+Pratinjau kamera

@@ -2652,3 +2652,9 @@ Yalnızca ilk {n} tanesi gösteriliyor
 
 Click to see only this one
 Yalnızca bunu görmek için tıklayın
+
+All RAW photos
+Tüm RAW fotoğraflar
+
+Camera's preview
+Kameranın önizlemesi

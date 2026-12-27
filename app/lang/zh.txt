@@ -2653,3 +2653,9 @@ Only the first {n} are shown
 
 Click to see only this one
 点击只看这一张
+
+All RAW photos
+所有 RAW 照片
+
+Camera's preview
+相机预览
