@@ -55,7 +55,7 @@ fn what_a_new_dialog_leaves_behind() {
     b.act(Act::Ask(Dialog::Sharing));
     until(&mut b, "it looked", |b| !b.sharing.is_busy());
     b.patience.files = Duration::ZERO;
-    b.act(Act::SaveClean);
+    b.save_without_end();
     assert!(b.sharing.is_busy() && d.join("00.png").exists());
     b.act(Act::Ask(Dialog::None));
     assert!(!b.sharing.is_busy() && b.message.starts_with("Stopped saving clean copies"), "{}", b.message);

@@ -70,6 +70,12 @@ impl Bridge {
         self.take_shared(self.patience.files);
     }
 
+    /// Saves until it is stopped, for a test that has to be there while it does.
+    #[cfg(test)]
+    pub fn save_without_end(&mut self) {
+        self.share_work(1, true, |_, stop| { while !stop.load(SeqCst) { std::thread::sleep(Duration::from_millis(5)) } Answer::Saved(Saved::default()) });
+    }
+
     pub fn take_shared(&mut self, wait: Duration) {
         const AGAIN: Duration = Duration::from_millis(100);
         let Some(w) = &self.sharing.work else { return };
