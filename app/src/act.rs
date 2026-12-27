@@ -1,7 +1,8 @@
 //! Everything a click, a key or a menu can do.
 use crate::app::{Bridge, Dialog, View};
 use crate::map::Strip;
-use bridgecraft_core::entry::{size_text, SortBy};
+use crate::text::size_words;
+use bridgecraft_core::entry::SortBy;
 use bridgecraft_core::library::Place;
 use bridgecraft_core::locations::Locations;
 use bridgecraft_core::map::Flat;
@@ -185,6 +186,8 @@ impl Bridge {
             lang::set(&lang::ALL[0]);
             self.message = tr!("This computer has no font for {name}", name);
         }
+        // Its menu has words too.
+        self.tray.show_icon(&self.ctx);
         // The names of the drives were listed in the language before.
         if self.at_computer() { self.show_drives() }
     }
@@ -205,7 +208,7 @@ impl Bridge {
 
     fn clear_kept(&mut self) {
         let Some(k) = &self.thumbs.kept else { return };
-        self.message = tr!("{size} of saved thumbnails cleared. Photos you look at are saved again", size = size_text(k.clear()))
+        self.message = tr!("{size} of saved thumbnails cleared. Photos you look at are saved again", size = size_words(k.clear()))
     }
 
     pub fn can_review(&self) -> bool { self.files.current().is_some_and(|e| can_show(e.kind)) }

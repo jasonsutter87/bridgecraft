@@ -5,12 +5,13 @@ use crate::commands::Command;
 use crate::filters::MOST_ROWS;
 use crate::lang::{t, tn};
 use crate::tr;
-use crate::text::{fact_name, keyword_line, label_name, mode_name, moment_words, short, type_words};
+use crate::text::{decimal, fact_name, keyword_line, label_name, mode_name, moment_words, short, type_words};
 use crate::theme::{color, LABELS};
 use crate::thumbs::PREVIEW;
 use crate::views::rating_buttons;
 use crate::widgets::{applies_to_all, bordered, middle, tabs, typed};
-use bridgecraft_core::entry::{moment, size_text, Entry, Kind};
+use crate::text::size_words;
+use bridgecraft_core::entry::{moment, Entry, Kind};
 use bridgecraft_core::facts::{named, Facts, CM_PER_INCH};
 use bridgecraft_core::{meta::Edit, xmp::Tags};
 use eframe::egui::{self, vec2, Align, Align2, Button, Color32, FontId, Label, Layout, RichText, Sense, Stroke, StrokeKind, Ui};
@@ -131,7 +132,7 @@ fn summary(ui: &mut Ui, e: &Entry, f: &Facts) {
                 ui.set_min_width(ui.available_width());
                 cell(ui, f.size.map(|[w, h]| format!("{w} × {h}")), t("Width and height in pixels"));
                 ui.columns(2, |c| {
-                    cell(&mut c[0], Some(size_text(e.size)), t("File size"));
+                    cell(&mut c[0], Some(size_words(e.size)), t("File size"));
                     cell(&mut c[1], f.dpi.map(dpi_text), t("Resolution"));
                 });
                 let color: Vec<&str> = f.mode.map(mode_name).into_iter().chain(f.profile.as_deref()).collect();
@@ -161,10 +162,10 @@ fn groups(ui: &mut Ui, e: &Entry, f: &Facts, keywords: &[String]) {
         (t("Date taken"), f.taken.clone()),
         (t("File created"), e.created.and_then(moment).map(moment_words)),
         (t("File modified"), e.modified.and_then(moment).map(moment_words)),
-        (t("File size"), (e.kind != Kind::Folder).then(|| size_text(e.size))),
+        (t("File size"), (e.kind != Kind::Folder).then(|| size_words(e.size))),
         (t("Dimensions"), f.size.map(|[w, h]| tr!("{w} × {h} pixels", w, h))),
-        (t("In inches"), printed.map(|[w, h]| tr!("{w} × {h} in", w = format!("{w:.1}"), h = format!("{h:.1}")))),
-        (t("In centimeters"), printed.map(|[w, h]| tr!("{w} × {h} cm", w = format!("{:.1}", w * CM_PER_INCH), h = format!("{:.1}", h * CM_PER_INCH)))),
+        (t("In inches"), printed.map(|[w, h]| tr!("{w} × {h} in", w = decimal(&format!("{w:.1}")), h = decimal(&format!("{h:.1}"))))),
+        (t("In centimeters"), printed.map(|[w, h]| tr!("{w} × {h} cm", w = decimal(&format!("{:.1}", w * CM_PER_INCH)), h = decimal(&format!("{:.1}", h * CM_PER_INCH))))),
         (t("Resolution"), f.dpi.map(dpi_text)),
         (t("Bit depth"), f.bits.map(|b| tn("{n} bits per channel", "{n} bits per channel", b as usize))),
         (t("Color mode"), f.mode.map(|m| mode_name(m).to_owned())),

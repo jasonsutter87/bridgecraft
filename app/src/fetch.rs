@@ -5,7 +5,8 @@ use crate::lang::{fill, t, tn};
 use crate::tr;
 use crate::text::file_name;
 use bridgecraft_core::background;
-use bridgecraft_core::entry::{size_text, Kind};
+use crate::text::size_words;
+use bridgecraft_core::entry::Kind;
 use bridgecraft_core::files::{self, room};
 use bridgecraft_core::meta::sidecar;
 use eframe::egui;
@@ -105,6 +106,6 @@ impl Bridge {
 }
 
 pub fn plan_text(p: &Plan) -> String {
-    let free = p.free.map_or_else(|| t("There's no telling how much room the disk has.").to_owned(), |f| tr!("The disk has {size} free.", size = size_text(f)));
-    format!("{} {free}", tr!("{size} to download.", size = size_text(p.bytes)))
+    let free = p.free.map_or_else(|| t("There's no telling how much room the disk has.").to_owned(), |f| tr!("The disk has {size} free.", size = size_words(f)));
+    format!("{} {free}", tr!("{size} to download.", size = size_words(p.bytes)))
 }

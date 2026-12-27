@@ -11,7 +11,8 @@ use crate::theme::{color, LABELS};
 use crate::thumbs::{SHARP, THUMB};
 use crate::widgets::outlined;
 use bridgecraft_core::meta::Edit;
-use bridgecraft_core::entry::{size_text, Kind, SortBy};
+use crate::text::size_words;
+use bridgecraft_core::entry::{Kind, SortBy};
 use bridgecraft_core::filter::Facet;
 use bridgecraft_core::library::Place;
 use bridgecraft_core::locations::Locations;
@@ -388,7 +389,7 @@ impl Bridge {
         if !f.selected.is_empty() {
             text += &format!(", {}", tn("{n} selected", "{n} selected", f.selected.len()));
             let size: u64 = f.selection().filter(|e| e.kind != Kind::Folder).map(|e| e.size).sum();
-            if size > 0 { text += &format!(" ({})", size_text(size)) }
+            if size > 0 { text += &format!(" ({})", size_words(size)) }
         }
         text += &self.update_words();
         if self.tagger.pending > 0 { text += &format!(". {}", tn("Saving {n} tag…", "Saving {n} tags…", self.tagger.pending)) }

@@ -13,7 +13,8 @@ use crate::widgets::{small_icon, WHOLE};
 use bridgecraft_core::drives::State;
 use bridgecraft_core::library::Place;
 use bridgecraft_core::meta::Edit;
-use bridgecraft_core::entry::{day, size_text, Entry, Kind, SortBy};
+use crate::text::size_words;
+use bridgecraft_core::entry::{day, Entry, Kind, SortBy};
 use bridgecraft_core::xmp::Tags;
 use bridgecraft_core::pictures::has_thumbnail;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
@@ -319,7 +320,7 @@ impl Bridge {
         let mut facts = vec![type_words(&e.type_name)];
         if e.online_only { facts.insert(0, t("Online only").into()) }
         facts.splice(0..0, self.folder_of(e));
-        if e.kind != Kind::Folder { facts.push(size_text(e.size)) }
+        if e.kind != Kind::Folder { facts.push(size_words(e.size)) }
         facts.extend(e.modified.and_then(day));
         facts.extend((!tags.keywords.is_empty()).then(|| keyword_line(&tags.keywords)));
         p.galley(pos2(left, y), cut(ui, &facts.join("   "), SMALL, color::MUTED, wide, 1), color::MUTED);
@@ -388,7 +389,7 @@ fn list_face(ui: &Ui, e: &Entry, tags: &Tags, icon: Option<egui::TextureId>, r: 
             }
             Column::Type if e.online_only => write(c.min.x, &tr!("Online only · {kind}", kind = type_words(&e.type_name)), color::MUTED),
             Column::Type => write(c.min.x, &type_words(&e.type_name), color::MUTED),
-            Column::Size => if e.kind != Kind::Folder { write(c.min.x, &size_text(e.size), color::MUTED) },
+            Column::Size => if e.kind != Kind::Folder { write(c.min.x, &size_words(e.size), color::MUTED) },
             Column::Modified => write(c.min.x, &e.modified.and_then(day).unwrap_or_default(), color::MUTED),
             Column::Rating => {
                 if let Some(l) = label_color(&tags.label) { ui.painter().circle_filled(c.right_center() - vec2(8.0, 0.0), 5.0, l); }

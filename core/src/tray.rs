@@ -13,7 +13,7 @@ pub enum Said { Open, Quit }
 mod elsewhere {
     pub struct Icon;
     impl Icon {
-        pub fn new(_: impl Fn(super::Said) + 'static + Send) -> Icon { Icon }
+        pub fn new(_: [&str; 2], _: impl Fn(super::Said) + 'static + Send) -> Icon { Icon }
         pub fn shows(&self) -> bool { false }
         /// Whether there is only the icon, and no window.
         pub fn rests(&self, _: bool) {}
@@ -30,7 +30,7 @@ mod windows_tray {
     use std::sync::Arc;
     use std::thread::{self, JoinHandle};
     use std::time::Duration;
-    use windows::core::{w, PCWSTR};
+    use windows::core::{w, HSTRING, PCWSTR};
     use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::UI::Shell::{Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW};
@@ -45,7 +45,7 @@ mod windows_tray {
     const QUIT: usize = 2;
 
     /// What the window's procedure needs. Only the icon's thread has it.
-    struct Ours { say: Box<dyn Fn(Said)>, shared: Arc<Shared>, /** Sent to all windows when the taskbar has started again, without our icon. */ taskbar: u32 }
+    struct Ours { say: Box<dyn Fn(Said)>, words: [HSTRING; 2], shared: Arc<Shared>, /** Sent to all windows when the taskbar has started again, without our icon. */ taskbar: u32 }
     #[derive(Default)]
     struct Shared { shows: AtomicBool, rests: AtomicBool, stop: AtomicBool, window: AtomicIsize }
     thread_local! { static OURS: RefCell<Option<Ours>> = const { RefCell::new(None) } }
@@ -53,18 +53,18 @@ mod windows_tray {
     pub struct Icon { shared: Arc<Shared>, thread: Option<JoinHandle<()>> }
 
     impl Icon {
-        /// `say` is called on the icon's thread. While another BridgeCraft has an icon there is no
+        /// `words` are those for opening and quitting. `say` is called on the icon's thread. While another BridgeCraft has an icon there is no
         /// second one: this one comes when that one is gone.
-        pub fn new(say: impl Fn(Said) + 'static + Send) -> Icon {
+        pub fn new(words: [&str; 2], say: impl Fn(Said) + 'static + Send) -> Icon {
             const AGAIN: Duration = Duration::from_secs(1);
             let shared = Arc::new(Shared::default());
-            let of = shared.clone();
+            let (of, words) = (shared.clone(), words.map(HSTRING::from));
             let thread = thread::spawn(move || {
                 while there_is_another() {
                     if of.stop.load(SeqCst) { return }
                     thread::park_timeout(AGAIN);
                 }
-                run(Box::new(say), of);
+                run(Box::new(say), words, of);
             });
             Icon { shared, thread: Some(thread) }
         }
@@ -111,7 +111,7 @@ mod windows_tray {
     }
 
     /// The whole life of the icon. Its window is never shown, and only takes messages.
-    fn run(say: Box<dyn Fn(Said)>, shared: Arc<Shared>) {
+    fn run(say: Box<dyn Fn(Said)>, words: [HSTRING; 2], shared: Arc<Shared>) {
         // SAFETY: the names live as long as the program, and all calls are on the window's own thread.
         unsafe {
             let Ok(program) = GetModuleHandleW(None) else { return };
@@ -119,7 +119,7 @@ mod windows_tray {
             // It fails if the class is there already, from an icon before this one.
             RegisterClassW(&class);
             let taskbar = RegisterWindowMessageW(w!("TaskbarCreated"));
-            OURS.set(Some(Ours { say, shared: shared.clone(), taskbar }));
+            OURS.set(Some(Ours { say, words, shared: shared.clone(), taskbar }));
             let made = CreateWindowExW(Default::default(), CLASS, w!("BridgeCraft"), WS_OVERLAPPED, 0, 0, 0, 0, None, None, Some(program.into()), None);
             if let Ok(window) = made {
                 shared.window.store(window.0 as isize, SeqCst);
@@ -179,11 +179,12 @@ mod windows_tray {
 
     /// Nothing may be borrowed here: messages keep coming in while the menu is open.
     fn menu(window: HWND) -> Option<Said> {
-        // SAFETY: the menu is made and destroyed here, and the texts live as long as the program.
+        let [open, quit] = OURS.with_borrow(|o| o.as_ref().map(|o| o.words.clone()))?;
+        // SAFETY: the menu is made and destroyed here, and it copies the texts.
         unsafe {
             let menu = CreatePopupMenu().ok()?;
-            let _ = AppendMenuW(menu, MF_STRING, OPEN, w!("Open BridgeCraft"));
-            let _ = AppendMenuW(menu, MF_STRING, QUIT, w!("Quit"));
+            let _ = AppendMenuW(menu, MF_STRING, OPEN, &open);
+            let _ = AppendMenuW(menu, MF_STRING, QUIT, &quit);
             let mut at = POINT::default();
             let _ = GetCursorPos(&mut at);
             // Otherwise the menu stays when someone clicks beside it.
@@ -204,14 +205,14 @@ mod windows_tray {
         fn one_icon_at_a_time_that_wakes_only_when_it_rests() {
             const SOON: Duration = Duration::from_secs(20);
             let (send, said) = mpsc::channel();
-            let icon = Icon::new(move |s| { let _ = send.send(s); });
+            let icon = Icon::new(["Open", "Quit"], move |s| { let _ = send.send(s); });
             let start = std::time::Instant::now();
             while !there_is_another() { assert!(start.elapsed() < SOON); thread::sleep(Duration::from_millis(20)) }
             assert!(!wake_another(), "its window is open");
             icon.rests(true);
             assert!(wake_another());
             assert_eq!(said.recv_timeout(SOON), Ok(Said::Open));
-            let waits = Icon::new(|_| {});
+            let waits = Icon::new(["Open", "Quit"], |_| {});
             thread::sleep(Duration::from_millis(100));
             assert!(!waits.shows());
             drop(waits);

@@ -75,7 +75,7 @@ pub fn fill(words: &str, with: &[(&str, &str)]) -> String {
 }
 
 /// Between the forms of a word for different numbers.
-const FORMS: &str = " | ";
+pub const FORMS: &str = " | ";
 /// `tn("{n} file", "{n} files", 3)`. A list has the second one, with as many forms as `form` knows.
 pub fn tn(one: &'static str, many: &'static str, n: usize) -> String {
     let words = match list().get(many) { Some(w) => w.split(FORMS).nth(form(now().code, n)).or_else(|| w.split(FORMS).last()).unwrap_or(many), None if n == 1 => one, None => many };
@@ -92,6 +92,9 @@ fn form(code: &str, n: usize) -> usize {
 }
 #[cfg(test)]
 fn forms(code: &str) -> usize { (0..200).map(|n| form(code, n)).max().unwrap_or(0) + 1 }
+
+/// Whether 1.5 is written 1,5.
+pub fn has_comma() -> bool { !matches!(now().code, "en" | "ja" | "ko" | "th" | "zh") }
 
 /// The first of these that we have. "pt-BR" is Portuguese to us.
 fn known(wanted: impl IntoIterator<Item = String>) -> &'static Language {
@@ -159,6 +162,7 @@ mod tests {
         }
         panic!("a text without an end: {code:.60}")
     }
+    const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     fn holes(words: &str) -> BTreeSet<&str> { words.split('{').skip(1).filter_map(|p| p.split_once('}')).map(|p| p.0).collect() }
 
     #[test]
@@ -173,7 +177,9 @@ mod tests {
             for (english, own) in &list {
                 if !used.contains(*english) { wrong.push(format!("{} has what nobody uses: {english}", l.code)) }
                 let parts: Vec<&str> = own.split(FORMS).collect();
-                if parts.len() > 1 && parts.len() != forms(l.code) || english.starts_with("{n} ") && parts.len() != forms(l.code) { wrong.push(format!("{} needs {} forms: {own}", l.code, forms(l.code))) }
+                // One for a month alone, and one for beside a day.
+                let is_month = MONTHS.contains(english) && parts.len() == 2;
+                if !is_month && parts.len() > 1 && parts.len() != forms(l.code) || english.starts_with("{n} ") && parts.len() != forms(l.code) { wrong.push(format!("{} needs {} forms: {own}", l.code, forms(l.code))) }
                 for p in parts { if holes(p) != holes(english) { wrong.push(format!("{} has other names in braces: {p}", l.code)) } }
                 if english.ends_with('…') != own.ends_with('…') { wrong.push(format!("{}: … says that it asks something first: {own}", l.code)) }
             }

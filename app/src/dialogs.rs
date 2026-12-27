@@ -10,7 +10,7 @@ use crate::tr;
 use crate::text::{file_name, keys_text, trash_name};
 use crate::theme::color;
 use crate::widgets::{first_few, typed};
-use bridgecraft_core::entry::size_text;
+use crate::text::size_words;
 use eframe::egui::{self, Align2, Ui};
 
 impl Bridge {
@@ -134,7 +134,7 @@ impl Bridge {
 }
 
 pub fn cancel(ui: &mut Ui, acts: &mut Vec<Act>) { if ui.button(t("Cancel")).clicked() { acts.push(Act::Ask(Dialog::None)) } }
-fn too_large(ui: &mut Ui) { ui.colored_label(color::REJECTED, tr!("That doesn't fit. BridgeCraft leaves at least {size} free. Select fewer files.", size = size_text(KEEP_FREE))); }
+fn too_large(ui: &mut Ui) { ui.colored_label(color::REJECTED, tr!("That doesn't fit. BridgeCraft leaves at least {size} free. Select fewer files.", size = size_words(KEEP_FREE))); }
 
 fn streets_box(ui: &mut Ui, acts: &mut Vec<Act>) {
     ui.label(t("The map provider, OpenStreetMap, can see which area you look at, and never your photos."));

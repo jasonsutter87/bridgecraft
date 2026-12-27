@@ -8,7 +8,7 @@ use crate::tr;
 use crate::theme::{color, label_color};
 use crate::views::told;
 use bridgecraft_core::entry::Kind;
-use bridgecraft_core::timeline::{self, day_text, month_text, rows, Measures, Rows};
+use bridgecraft_core::timeline::{self, rows, Measures, Rows};
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, ScrollArea, Sense, Stroke, Ui};
 use jiff::civil::Date;
 use std::path::PathBuf;
@@ -121,9 +121,8 @@ impl Bridge {
     /// The day and how many there are. A click selects them all.
     fn day_heading(&self, ui: &mut Ui, r: Rect, files: std::ops::Range<usize>, acts: &mut Vec<Act>) {
         let Some((day, _)) = self.timeline.days.get(files.start) else { return };
-        let mut day = day_text(*day, timeline::today());
+        let mut day = crate::text::day_words(*day, timeline::today());
         // The other days are dates, which stay as the core writes them for now.
-        match day.as_str() { "Today" => day = t("Today").into(), "Yesterday" => day = t("Yesterday").into(), _ => {} }
         let resp = ui.interact(r, ui.scope_id().with(("day", files.start)), Sense::click());
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("Select {day}", day)));
         let base = r.max.y - 9.0;
@@ -202,7 +201,7 @@ impl Bridge {
         let here = &all[all.partition_point(|r| r.top <= to).saturating_sub(1)];
         let y = place(to);
         line(y, color::TEXT);
-        let g = ui.painter().layout_no_wrap(month_text(day(here)), FontId::proportional(13.0), color::TEXT);
+        let g = ui.painter().layout_no_wrap(crate::text::month_words(day(here)), FontId::proportional(13.0), color::TEXT);
         let tip = Rect::from_min_size(pos2(r.min.x - g.size().x - 10.0, (y - 13.0).clamp(r.min.y, r.max.y - 26.0)), g.size() + vec2(14.0, 10.0));
         // Above the pictures, which are drawn after this.
         let over = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, resp.id));

@@ -517,7 +517,7 @@ fn scale_bar(painter: &egui::Painter, area: Rect, sight: &Sight, whereabouts: Op
     let most = LONGEST * km_per_point;
     let step = 10f64.powf(most.log10().floor());
     let km = [5.0, 2.0, 1.0].into_iter().map(|n| n * step).find(|k| *k <= most).unwrap_or(step);
-    let name = |n: f64, large: &str, small: &str, per: f64| if n >= 1.0 { format!("{} {large}", if n < 10.0 { (n * 10.0).round() / 10.0 } else { n.round() }) } else { format!("{:.0} {small}", n * per) };
+    let name = |n: f64, large: &str, small: &str, per: f64| if n >= 1.0 { format!("{} {large}", crate::text::decimal(&(if n < 10.0 { (n * 10.0).round() / 10.0 } else { n.round() }).to_string())) } else { format!("{:.0} {small}", n * per) };
     let mut text = format!("{} · {}", name(km, "km", "m", 1000.0), name(km / MILE, "mi", "ft", 5280.0));
     if let Some(w) = whereabouts { text += &format!("     {w}") }
     let left = area.left_bottom() + vec2(12.0, -12.0);

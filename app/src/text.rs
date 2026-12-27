@@ -1,4 +1,5 @@
 //! How things read on screen.
+use jiff::civil::{Date, Weekday};
 use crate::lang::{t, tn};
 use crate::tr;
 use bridgecraft_core::discard;
@@ -92,5 +93,40 @@ pub fn facet_text(f: Facet, value: &str) -> String {
 
 pub use bridgecraft_core::fsutil::{name_of as file_name, shown as short};
 
-/// The core's date and time, with its one word in the language. The rest stays as it is for now.
+/// The core's date and time, with its one word in the language. The date itself, such as 2026-03-09, reads the same everywhere.
 pub fn moment_words(said: String) -> String { match said.strip_prefix("Today, ") { Some(time) => tr!("Today, {time}", time), None => said } }
+
+/// A size with its unit in the language of the app, such as "4,21 MB" in German.
+pub fn size_words(bytes: u64) -> String {
+    let said = bridgecraft_core::entry::size_text(bytes);
+    let Some((n, unit)) = said.split_once(' ') else { return said };
+    match unit {
+        "KB" => format!("{n} {}", t("KB")), "MB" => format!("{} {}", decimal(n), t("MB")), "GB" => format!("{} {}", decimal(n), t("GB")),
+        _ => tn("{n} byte", "{n} bytes", bytes as usize),
+    }
+}
+/// A number that was written with a point, as the language writes it.
+pub fn decimal(n: &str) -> String { if crate::lang::has_comma() { n.replace('.', ",") } else { n.into() } }
+
+/// "Today", "Yesterday" or "Saturday, 14 June 2025", with the parts in the order of the language.
+pub fn day_words(d: Date, today: Date) -> String {
+    if d == today { return t("Today").into() }
+    if today.yesterday().is_ok_and(|y| y == d) { return t("Yesterday").into() }
+    let weekday = match d.weekday() {
+        Weekday::Monday => t("Monday"), Weekday::Tuesday => t("Tuesday"), Weekday::Wednesday => t("Wednesday"), Weekday::Thursday => t("Thursday"),
+        Weekday::Friday => t("Friday"), Weekday::Saturday => t("Saturday"), Weekday::Sunday => t("Sunday"),
+    };
+    tr!("{weekday}, {day} {month} {year}", weekday, day = d.day(), month = month_name(d.month(), true), year = d.year())
+}
+/// "June 2025".
+pub fn month_words(d: Date) -> String { tr!("{month} {year}", month = month_name(d.month(), false), year = d.year()) }
+/// Polish has another form of a month beside a day. A list gives it second.
+fn month_name(n: i8, beside_a_day: bool) -> &'static str {
+    let all = match n {
+        1 => t("January"), 2 => t("February"), 3 => t("March"), 4 => t("April"), 5 => t("May"), 6 => t("June"),
+        7 => t("July"), 8 => t("August"), 9 => t("September"), 10 => t("October"), 11 => t("November"), _ => t("December"),
+    };
+    let mut forms = all.split(crate::lang::FORMS);
+    let first = forms.next().unwrap_or(all);
+    if beside_a_day { forms.next().unwrap_or(first) } else { first }
+}

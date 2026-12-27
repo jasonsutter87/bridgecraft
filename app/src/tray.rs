@@ -31,10 +31,13 @@ impl Tray {
         t
     }
 
-    fn show_icon(&mut self, ctx: &egui::Context) {
+    /// Also after a change of language.
+    pub fn show_icon(&mut self, ctx: &egui::Context) {
         if cfg!(test) { return }
+        // The old one first, because there is one at a time.
+        self.icon = None;
         let (said, ctx) = (self.said.clone(), ctx.clone());
-        self.icon = self.on.then(|| Icon::new(move |s| { *said.lock().unwrap() = Some(s); ctx.request_repaint() }));
+        self.icon = self.on.then(|| Icon::new(words(), move |s| { *said.lock().unwrap() = Some(s); ctx.request_repaint() }));
     }
 
     /// Without an icon that shows, nobody could get the window back.
@@ -48,13 +51,15 @@ impl Tray {
     }
 }
 
+fn words() -> [&'static str; 2] { [t("Open BridgeCraft"), t("Quit")] }
+
 /// At login: there is only the icon, and no window is made until someone wants one. False if they quit.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn wait_there() -> bool {
     if !cfg!(windows) { return true }
     if bridgecraft_core::tray::there_is_another() { return false }
     let (send, said) = std::sync::mpsc::channel();
-    let icon = Icon::new(move |s| { let _ = send.send(s); });
+    let icon = Icon::new(words(), move |s| { let _ = send.send(s); });
     icon.rests(true);
     said.recv() == Ok(Said::Open)
 }

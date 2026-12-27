@@ -10,7 +10,8 @@ use crate::theme::{color, label_color};
 use crate::thumbs::THUMB;
 use crate::widgets::{middle, outlined};
 use bridgecraft_core::duplicates::{self, Cleared, Copy, Found, Progress, Set};
-use bridgecraft_core::entry::{moment, size_text};
+use crate::text::size_words;
+use bridgecraft_core::entry::moment;
 use bridgecraft_core::filter::Facet;
 use bridgecraft_core::library::Place;
 use bridgecraft_core::rename::Step;
@@ -179,7 +180,7 @@ impl Bridge {
                     ui.set_min_height(HEAD + CARD.y + GAP - ui.spacing().item_spacing.y);
                     ui.horizontal(|ui| {
                         ui.set_height(HEAD - 4.0);
-                        if outlined(ui, |ui| ui.checkbox(&mut self.duplicates.chosen[n], fill(&tn("{n} copy, {size} each", "{n} copies, {size} each", set.copies.len()), &[("size", &size_text(set.copies[0].entry.size))]))).changed() { self.duplicates.sure = false }
+                        if outlined(ui, |ui| ui.checkbox(&mut self.duplicates.chosen[n], fill(&tn("{n} copy, {size} each", "{n} copies, {size} each", set.copies.len()), &[("size", &size_words(set.copies[0].entry.size))]))).changed() { self.duplicates.sure = false }
                         if set.tags_differ() { ui.colored_label(color::GOLD, t("Their stars, labels or keywords differ. Only those of the kept one stay.")); }
                     });
                     ScrollArea::horizontal().id_salt(n).max_height(CARD.y + 12.0).show(ui, |ui| ui.horizontal(|ui| {
@@ -202,7 +203,7 @@ impl Bridge {
             }
             if ui.add_enabled(going > 0, egui::Button::new(fill(&tn("Move {n} duplicate to the {trash}…", "Move {n} duplicates to the {trash}…", going), &[("trash", trash_name())]))).clicked() { self.duplicates.sure = true }
             for (name, on) in [(t("All"), true), (t("None"), false)] { if ui.button(name).clicked() { self.duplicates.chosen.fill(on) } }
-            ui.weak(tr!("{size} to win back when you empty the {trash}", size = size_text(frees), trash = trash_name()));
+            ui.weak(tr!("{size} to win back when you empty the {trash}", size = size_words(frees), trash = trash_name()));
         });
         found
     }

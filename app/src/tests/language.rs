@@ -35,3 +35,18 @@ fn a_label_chosen_in_another_language_is_saved_in_english() {
     until(&mut b, "the label in the file", |_| meta::read(&file).is_ok_and(|t| t.label == "Red"));
     assert_eq!(facet_text(Facet::Label, "Red"), lang::t("Red"), "shown in the language");
 }
+
+#[test]
+fn dates_and_sizes_follow_the_language() {
+    use crate::text::{day_words, month_words, size_words};
+    let d = jiff::civil::date(2025, 6, 14);
+    let of = |code: &str| { lang::set(lang::ALL.iter().find(|l| l.code == code).unwrap()); (day_words(d, d.tomorrow().unwrap().tomorrow().unwrap()), month_words(d)) };
+    let is = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+    assert_eq!(of("en"), is("Saturday, 14 June 2025", "June 2025"));
+    assert!(size_words(5_250_000).contains('.') && size_words(1) == "1 byte" && size_words(12) == "12 bytes");
+    assert_eq!(of("de"), is("Samstag, 14. Juni 2025", "Juni 2025"));
+    assert!(size_words(5_250_000).contains(',') && !size_words(5_250_000).contains('.'));
+    assert_eq!(of("pl"), is("sobota, 14 czerwca 2025", "czerwiec 2025"));
+    assert_eq!(of("ja"), is("2025年6月14日土曜日", "2025年6月"));
+    assert_eq!(day_words(d, d.tomorrow().unwrap()), "昨日");
+}
