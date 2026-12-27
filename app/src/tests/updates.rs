@@ -100,8 +100,9 @@ fn it_asks_once_a_day_and_not_at_all_when_turned_off() {
     assert!(k.b.updates.stage() == Stage::Ready(v("0.2.0")), "what was fetched is still there");
     k.now.fetch_add(24 * 60 * 60, SeqCst);
     k.again();
-    let hub = k.hub.clone();
-    k.wait("the next day", |_| hub.times() == n + 2);
+    // It has its turn for a moment longer than it asks, and the next window would only hear that.
+    let (hub, config) = (k.hub.clone(), k.home.join("config"));
+    k.wait("the next day", |_| hub.times() == n + 2 && turn(&config).is_some());
     k.now.fetch_add(24 * 60 * 60, SeqCst);
     k.b.act(Act::AutoUpdates(false));
     assert!(quiet(&mut k), "turned off, also for the next window");
