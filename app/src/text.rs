@@ -15,7 +15,7 @@ pub fn keys_text(ctx: &egui::Context, k: KeyboardShortcut) -> String {
 }
 
 /// A place in full, for messages.
-pub fn place_name(place: &Place) -> String { match place { Place::Folder(p) => short(&p.to_string_lossy()), Place::Collection(n) => n.clone(), Place::Computer => computer_name().into() } }
+pub fn place_name(place: &Place) -> String { match place { Place::Folder(p) => short(&p.to_string_lossy()), Place::Collection(n) => n.clone(), Place::Catalog => t("Catalog").into(), Place::Computer => computer_name().into() } }
 
 // What the core calls things, in the language of the app. What isn't known here stays as it is.
 pub fn computer_name() -> &'static str { match COMPUTER { "This PC" => t("This PC"), "This page" => t("This page"), _ => t("Computer") } }

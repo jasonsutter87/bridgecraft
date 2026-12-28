@@ -81,6 +81,7 @@ pub struct Listing {
     /// What passes the filter and has no place on the timeline.
     pub left_out: usize,
     pub filter: Filter,
+    pub only_in: crate::only_in::OnlyIn,
     /// Only these pass, the best first, when someone searches by what's in photos.
     best: Option<HashMap<PathBuf, usize>>,
     /// Counts up when the files of the place are listed anew.
@@ -186,7 +187,15 @@ impl Listing {
         self.order.clear();
         self.selected.clear();
         (self.cursor, self.anchor, self.from_map, self.map_trace) = (0, 0, false, false);
+        // Another place has other folders.
+        self.only_in.clear();
         if !self.keep_filter { self.filter.clear(); self.best = None }
+    }
+
+    /// Takes in what the catalog knows about files that are about to be shown.
+    pub fn know(&mut self, tags: HashMap<PathBuf, Tags>, facts: HashMap<PathBuf, Facts>) {
+        (self.tags, self.facts) = (tags, facts);
+        self.facts_version += 1;
     }
 
     /// Takes in what is in the place now, in any order.
@@ -262,7 +271,7 @@ impl Listing {
         true
     }
     pub fn is_best_first(&self) -> bool { self.best.is_some() }
-    pub fn is_filtered(&self) -> bool { self.best.is_some() || !self.filter.is_empty() }
+    pub fn is_filtered(&self) -> bool { self.best.is_some() || !self.filter.is_empty() || self.only_in.is_on() }
 
     /// Ask for this after the filter changes, and after tags do, since they decide what passes.
     pub fn refilter(&mut self) { let at = self.marks(); self.show(at) }
@@ -300,10 +309,11 @@ impl Listing {
     /// Applies the filter, and puts the cursor and anchor back on their files.
     fn show(&mut self, (marks, place): ([Option<PathBuf>; 2], usize)) {
         let (none, unread) = (Tags::default(), Facts::default());
+        self.only_in.count(&self.entries);
         let before = std::mem::take(&mut self.shown);
         self.shown = (0..self.entries.len()).filter(|&i| {
             let e = &self.entries[i];
-            self.filter.allows(e, self.tags.get(&e.path).unwrap_or(&none), self.facts.get(&e.path).unwrap_or(&unread))
+            self.only_in.allows(e) && self.filter.allows(e, self.tags.get(&e.path).unwrap_or(&none), self.facts.get(&e.path).unwrap_or(&unread))
         }).collect();
         if let Some(best) = &self.best {
             let place = |i: &usize| best.get(&self.entries[*i].path);

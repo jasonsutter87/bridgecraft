@@ -62,14 +62,14 @@ impl Bridge {
     pub fn absent(&self) -> Vec<(PathBuf, u64)> {
         let mut all: Vec<_> = self.files.selection().filter(|e| e.kind != Kind::Folder).flat_map(|e| {
             let side = e.sidecar.filter(|_| e.sidecar_online_only).map(|s| (sidecar(&e.path), s.0));
-            e.online_only.then(|| (e.path.clone(), e.size)).into_iter().chain(side)
+            (e.online_only && !e.offline).then(|| (e.path.clone(), e.size)).into_iter().chain(side)
         }).collect();
         // RAW photos of one shot share their `.xmp` file.
         all.sort();
         all.dedup();
         all
     }
-    pub fn any_absent(&self) -> bool { self.files.selection().any(|e| e.online_only || e.sidecar_online_only) }
+    pub fn any_absent(&self) -> bool { self.files.selection().any(|e| !e.offline && (e.online_only || e.sidecar_online_only)) }
 
     pub fn ask_download(&mut self) {
         let files = self.absent();

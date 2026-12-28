@@ -1,10 +1,11 @@
 //! Tools > Import from another app.
 use super::*;
+use super::catalog::until_catalog;
 use bridgecraft_catalogs::plan::Choice;
 use bridgecraft_core::meta;
 
 /// As darktable has it, where BridgeCraft looks: 00 has 5 stars, a label and a keyword, 01 is rejected, and 02 is elsewhere.
-fn catalog(at: &Path, photos: &Path) {
+fn darktable(at: &Path, photos: &Path) {
     fs::create_dir_all(at).unwrap();
     // Windows puts "\\?\" before a path when a test asks for its real name, and darktable doesn't.
     let make = |name: &str, sql: &str| rusqlite::Connection::open(at.join(name)).unwrap().execute_batch(sql).unwrap();
@@ -21,7 +22,7 @@ fn desk() -> (Scratch, Scratch, Screen, Bridge) {
     for n in 0..2 { picture(&d.join(format!("{n:02}.png"))) }
     fs::create_dir(home.join("moved")).unwrap();
     picture(&home.join("moved").join("02.png"));
-    catalog(&home.join("dark"), &d);
+    darktable(&home.join("dark"), &d);
     // The smallest window.
     let s = Screen::new(vec2(820.0, 520.0));
     let mut b = open(&s.ctx, &d, &home);
@@ -113,4 +114,25 @@ fn a_catalog_in_its_usual_place_is_offered() {
     b.act(Act::Ask(Dialog::Import));
     assert_eq!(b.import.from, home.join("Pictures").join("digikam4.db").display().to_string());
     assert!(words(&s, &mut b).lines().any(|l| l == "digiKam"));
+}
+
+/// Else someone who then unplugs the drive would look for those stars in vain.
+#[test]
+fn the_catalog_knows_what_was_imported() {
+    use crate::catalog::{Do, Here};
+    let (d, home, _s, mut b) = desk();
+    b.act(Act::Catalog(Do::Add(d.to_path_buf())));
+    until_catalog(&mut b, |b| b.catalog.files() == 2 && !b.catalog.is_busy());
+    b.import.from = "~/dark".into();
+    look(&mut b);
+    import(&mut b);
+    until_catalog(&mut b, |b| !b.catalog.is_busy());
+    let unplugged = home.join("unplugged");
+    fs::rename(&*d, &unplugged).unwrap();
+    until_catalog(&mut b, |b| { b.catalog.look_now(); b.catalog.here(&d) == Some(Here::Away) && !b.catalog.is_busy() });
+    b.act(Act::Go(Place::Catalog));
+    until_catalog(&mut b, |b| b.files.entries.len() == 2);
+    let t = b.files.tags_of(&d.join("00.png"));
+    fs::rename(unplugged, &*d).unwrap();
+    assert_eq!((t.rating, t.label.as_str()), (5, "Red"));
 }

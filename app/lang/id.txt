@@ -2758,6 +2758,99 @@ Serupa dengan {name}
 To everyone whose ideas and reports made it better:
 Untuk semua yang ide dan laporannya membuatnya lebih baik:
 
+Add to the catalog
+Tambahkan ke katalog
+
+Catalog
+Katalog
+
+Catalog…
+Katalog…
+
+Connected
+Terhubung
+
+For when its drive or folder is in another place now
+Untuk saat drive atau foldernya kini ada di tempat lain
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+Katalog tetap di komputer ini. File Anda tetap di tempatnya, dan katalog tidak mengubah apa pun di dalamnya.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+Drive atau foldernya sedang tidak terhubung. Inilah yang diketahui katalog.
+
+Look for changes
+Cari perubahan
+
+Looking for changes
+Mencari perubahan
+
+Offline
+Luring
+
+Show all files
+Tampilkan semua file
+
+Take out…
+Keluarkan…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+Katalog mengingat isi folder yang Anda pilih, dengan gambar kecil. Anda dapat melihat, mencari, dan memfilternya saat drive-nya tidak terhubung.
+
+There are other files in its place, as if it were another drive.
+Ada file lain di tempatnya, seolah-olah itu drive lain.
+
+They are the right ones
+File itu benar
+
+To add a folder, open it first.
+Untuk menambahkan folder, buka dulu foldernya.
+
+Yes, take it out
+Ya, keluarkan
+
+{n} files are offline. Connect their drive first
+{n} file sedang luring. Hubungkan drive-nya dulu
+
+{folder} is being added to the catalog
+{folder} sedang ditambahkan ke katalog
+
+{name} is offline. This is what the catalog knows
+{name} sedang luring. Inilah yang diketahui katalog
+
+{name}, offline
+{name}, luring
+
+Add “{folder}”
+Tambahkan “{folder}”
+
+Adding to the catalog: {done} of {all}.
+Menambahkan ke katalog: {done} dari {all}.
+
+Couldn't change the catalog: {why}
+Katalog tidak dapat diubah: {why}
+
+It is “{folder}” now
+Sekarang “{folder}”
+
+Reading {done} of {all}
+Membaca {done} dari {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+Keluarkan {folder} dari katalog? File-filenya tetap seperti semula.
+
+The catalog couldn't be saved: {why}
+Katalog tidak dapat disimpan: {why}
+
+its name has signs that can't be saved
+namanya memiliki tanda yang tidak dapat disimpan
+
+it is in the catalog already, with {folder}
+sudah ada di katalog, bersama {folder}
+
+{folder} in it is in the catalog already. Take that out first
+{folder} di dalamnya sudah ada di katalog. Keluarkan itu dulu
+
 Import from another app…
 Impor dari aplikasi lain…
 

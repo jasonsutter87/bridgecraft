@@ -2758,6 +2758,99 @@ Simili a {name}
 To everyone whose ideas and reports made it better:
 A tutte le persone che l'hanno migliorato con idee e segnalazioni:
 
+Add to the catalog
+Aggiungi al catalogo
+
+Catalog
+Catalogo
+
+Catalog…
+Catalogo…
+
+Connected
+Collegata
+
+For when its drive or folder is in another place now
+Per quando la sua unità o cartella si trova ora altrove
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+Resta su questo computer. I tuoi file restano dove sono e il catalogo non vi cambia nulla.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+La sua unità o cartella ora non è collegata. Questo è ciò che sa il catalogo.
+
+Look for changes
+Cerca modifiche
+
+Looking for changes
+Ricerca di modifiche
+
+Offline
+Non in linea
+
+Show all files
+Mostra tutti i file
+
+Take out…
+Togli…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+Il catalogo ricorda che cosa c'è nelle cartelle che scegli, con piccole immagini. Puoi sfogliarle, cercare e filtrare anche se la loro unità non è collegata.
+
+There are other files in its place, as if it were another drive.
+Al suo posto ci sono altri file, come se fosse un'altra unità.
+
+They are the right ones
+Sono quelli giusti
+
+To add a folder, open it first.
+Per aggiungere una cartella, prima aprila.
+
+Yes, take it out
+Sì, togli
+
+{n} files are offline. Connect their drive first
+{n} file non è in linea. Collega prima la sua unità | {n} file non sono in linea. Collega prima la loro unità
+
+{folder} is being added to the catalog
+{folder} viene aggiunta al catalogo
+
+{name} is offline. This is what the catalog knows
+{name} non è in linea. Questo è ciò che sa il catalogo
+
+{name}, offline
+{name}, non in linea
+
+Add “{folder}”
+Aggiungi “{folder}”
+
+Adding to the catalog: {done} of {all}.
+Aggiunta al catalogo: {done} di {all}.
+
+Couldn't change the catalog: {why}
+Impossibile modificare il catalogo: {why}
+
+It is “{folder}” now
+Ora è “{folder}”
+
+Reading {done} of {all}
+Lettura di {done} su {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+Togliere {folder} dal catalogo? I suoi file restano come sono.
+
+The catalog couldn't be saved: {why}
+Impossibile salvare il catalogo: {why}
+
+its name has signs that can't be saved
+il nome ha segni che non si possono salvare
+
+it is in the catalog already, with {folder}
+è già nel catalogo, con {folder}
+
+{folder} in it is in the catalog already. Take that out first
+{folder} al suo interno è già nel catalogo. Prima togli quella
+
 Import from another app…
 Importa da un'altra app…
 

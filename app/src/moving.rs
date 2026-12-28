@@ -116,6 +116,7 @@ impl Bridge {
             let steps = done.moved.clone();
             let left = self.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>()).unwrap_or_else(|e| { order = Some(e); vec![] });
             if g.back { order = self.taking_back.came_back(&steps).err().or(order) } else { self.taking_back.remember(rename::undo(&steps), left) }
+            self.catalog.follow(&steps);
             self.change_library(move |l| l.follow(&steps));
         }
         // Those that came back are what one wants to see.

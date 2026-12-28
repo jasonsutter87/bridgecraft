@@ -112,6 +112,8 @@ impl Bridge {
             Ok(Answer::Done(d)) => {
                 // Only their tags are new, so their pictures needn't be looked at again.
                 for (p, before, after) in &d.changed { if let (Some(b), Some(a)) = (before, after) { self.sight.tagged(p, *b, *a) } }
+                // The catalog reads again what is different now.
+                self.catalog.check_all();
                 self.import.done = Some(d);
                 self.load()
             }
@@ -124,7 +126,7 @@ impl Bridge {
         if let Some(d) = &self.import.done { return done_box(ui, acts, d) }
         // For the window's title, its edges and the buttons.
         const AROUND: f32 = 150.0;
-        let Some(l) = self.import.looked.take() else { return self.from_box(ui, acts) };
+        let Some(l) = self.import.looked.take() else { return self.ask_where_box(ui, acts) };
         ScrollArea::vertical().max_height(ui.ctx().content_rect().height() - AROUND).auto_shrink([false, true]).show(ui, |ui| {
             catalog_words(ui, &l);
             self.missing_box(ui, acts, &l.found);
@@ -140,7 +142,7 @@ impl Bridge {
     }
 
     /// Asks where the catalog is.
-    fn from_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
+    fn ask_where_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         ui.label(t("Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first."));
         ui.add_space(4.0);
         for (app, path) in &self.import.usual {

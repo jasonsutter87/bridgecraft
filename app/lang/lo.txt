@@ -2758,6 +2758,99 @@ Similar to {name}
 To everyone whose ideas and reports made it better:
 ເຖິງທຸກຄົນທີ່ແນວຄິດ ແລະການລາຍງານຊ່ວຍໃຫ້ມັນດີຂຶ້ນ:
 
+Add to the catalog
+ເພີ່ມໃສ່ລາຍການ
+
+Catalog
+ລາຍການ
+
+Catalog…
+ລາຍການ…
+
+Connected
+ເຊື່ອມຕໍ່ແລ້ວ
+
+For when its drive or folder is in another place now
+ສຳລັບເມື່ອໄດຣຟ໌ ຫຼື ໂຟນເດີຢູ່ບ່ອນອື່ນແລ້ວ
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+ມັນຢູ່ໃນຄອມພິວເຕີນີ້. ໄຟລ໌ຂອງທ່ານຢູ່ບ່ອນເກົ່າ ແລະ ລາຍການບໍ່ປ່ຽນຫຍັງໃນນັ້ນ.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+ໄດຣຟ໌ ຫຼື ໂຟນເດີບໍ່ໄດ້ເຊື່ອມຕໍ່ຕອນນີ້. ນີ້ແມ່ນສິ່ງທີ່ລາຍການຮູ້.
+
+Look for changes
+ຊອກຫາການປ່ຽນແປງ
+
+Looking for changes
+ກຳລັງຊອກຫາການປ່ຽນແປງ
+
+Offline
+ອອບລາຍ
+
+Show all files
+ສະແດງໄຟລ໌ທັງໝົດ
+
+Take out…
+ເອົາອອກ…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+ລາຍການຈື່ສິ່ງທີ່ຢູ່ໃນໂຟນເດີທີ່ທ່ານເລືອກ ພ້ອມຮູບນ້ອຍ. ທ່ານສາມາດເບິ່ງ ຊອກຫາ ແລະ ກັ່ນຕອງໄດ້ ເມື່ອໄດຣຟ໌ບໍ່ໄດ້ເຊື່ອມຕໍ່.
+
+There are other files in its place, as if it were another drive.
+ມີໄຟລ໌ອື່ນຢູ່ບ່ອນນັ້ນ ຄືກັບວ່າເປັນໄດຣຟ໌ອື່ນ.
+
+They are the right ones
+ໄຟລ໌ເຫຼົ່ານີ້ຖືກຕ້ອງ
+
+To add a folder, open it first.
+ເພື່ອເພີ່ມໂຟນເດີ ໃຫ້ເປີດມັນກ່ອນ.
+
+Yes, take it out
+ແມ່ນ, ເອົາອອກ
+
+{n} files are offline. Connect their drive first
+{n} ໄຟລ໌ອອບລາຍ. ເຊື່ອມຕໍ່ໄດຣຟ໌ກ່ອນ
+
+{folder} is being added to the catalog
+ກຳລັງເພີ່ມ {folder} ໃສ່ລາຍການ
+
+{name} is offline. This is what the catalog knows
+{name} ອອບລາຍ. ນີ້ແມ່ນສິ່ງທີ່ລາຍການຮູ້
+
+{name}, offline
+{name}, ອອບລາຍ
+
+Add “{folder}”
+ເພີ່ມ “{folder}”
+
+Adding to the catalog: {done} of {all}.
+ກຳລັງເພີ່ມໃສ່ລາຍການ: {done} ຈາກ {all}.
+
+Couldn't change the catalog: {why}
+ປ່ຽນລາຍການບໍ່ໄດ້: {why}
+
+It is “{folder}” now
+ຕອນນີ້ແມ່ນ “{folder}”
+
+Reading {done} of {all}
+ກຳລັງອ່ານ {done} ຈາກ {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+ເອົາ {folder} ອອກຈາກລາຍການບໍ? ໄຟລ໌ຍັງຄືເກົ່າ.
+
+The catalog couldn't be saved: {why}
+ບັນທຶກລາຍການບໍ່ໄດ້: {why}
+
+its name has signs that can't be saved
+ຊື່ມີເຄື່ອງໝາຍທີ່ບັນທຶກບໍ່ໄດ້
+
+it is in the catalog already, with {folder}
+ມັນຢູ່ໃນລາຍການແລ້ວ ກັບ {folder}
+
+{folder} in it is in the catalog already. Take that out first
+{folder} ທີ່ຢູ່ໃນນັ້ນຢູ່ໃນລາຍການແລ້ວ. ເອົາອັນນັ້ນອອກກ່ອນ
+
 Import from another app…
 ນຳເຂົ້າຈາກແອັບອື່ນ…
 

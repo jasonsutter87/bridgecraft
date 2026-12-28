@@ -108,7 +108,7 @@ pub(crate) fn turn(file: &Path, patience: Duration) -> Result<Option<File>, Stri
 /// Somewhere to be: a folder, a collection by name, or the computer, which holds the drives.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Place { Folder(PathBuf), Collection(String), Computer }
+pub enum Place { Folder(PathBuf), Collection(String), Computer, /** All files of the folders that were picked for the catalog. */ Catalog }
 
 /// How the files of a place are shown.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -120,12 +120,12 @@ pub enum View { Thumbnails, Filmstrip, Details, List, Map, Timeline }
 pub enum Source { Folder(PathBuf), Files(Vec<PathBuf>), /** A folder with the files of all folders inside it. */ Deep(PathBuf) }
 
 impl Place {
-    /// Nothing for the computer. Its drives come from `drives`, and only to the window.
+    /// Nothing for the computer and the catalog, which only the window shows.
     pub fn source(&self, library: &Library) -> Source {
         match self {
             Place::Folder(p) => Source::Folder(p.clone()),
             Place::Collection(n) => Source::Files(library.collections.get(n).cloned().unwrap_or_default()),
-            Place::Computer => Source::Files(vec![]),
+            Place::Computer | Place::Catalog => Source::Files(vec![]),
         }
     }
 }

@@ -40,6 +40,12 @@ pub struct Facts {
 
 pub fn named<'a>(list: &'a Named, name: &str) -> Option<&'a str> { list.iter().find(|n| n.0 == name).map(|n| n.1.as_str()) }
 
+/// The names and color modes that are used here.
+const OWN_NAMES: [&str; 24] = ["Camera", "Lens", "Aperture", "Shutter", "Exposure bias", "ISO", "Focal length", "On 35 mm film", "Program", "Metering", "White balance", "Flash",
+    "Title", "Description", "Creator", "Copyright", "Bitmap", "Grayscale", "Indexed", "RGB", "CMYK", "Multichannel", "Duotone", "Lab"];
+/// The same name, if it is one of ours, for facts that were saved.
+pub(crate) fn own_name(name: &str) -> Option<&'static str> { OWN_NAMES.into_iter().find(|n| *n == name) }
+
 impl Facts {
     pub fn orientation(&self) -> Option<&'static str> {
         let [w, h] = self.size?;
@@ -350,6 +356,16 @@ mod tests {
         assert_eq!(profile_name(&icc(old)).as_deref(), Some("sRGB"));
         assert_eq!(profile_name(&icc(new)).as_deref(), Some("P3"));
         for n in 0..160 { profile_name(&vec![0xFF; n]); }
+    }
+    /// A new one that isn't in the list would be lost when it is saved.
+    #[test]
+    fn every_name_is_known_again() {
+        let code = include_str!("facts.rs").split("mod tests").next().unwrap();
+        // Values such as "Auto" become text of their own, so any will do.
+        let after = |start: &str| code.split(start).skip(1).filter_map(|s| s.split_once('"')).filter(|(_, rest)| !rest.starts_with(".into")).map(|(name, _)| name).map(str::to_owned).collect::<Vec<_>>();
+        let found = [after("=> Some(\""), after("        (\""), crate::xmp::CREDITS.map(|c| c.1.to_owned()).into()].concat();
+        assert!(found.len() > 25, "{found:?}");
+        for n in found { assert!(own_name(&n).is_some(), "{n}") }
     }
     #[test]
     fn shapes() {

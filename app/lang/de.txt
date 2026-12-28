@@ -2758,6 +2758,99 @@ Similar to {name}
 To everyone whose ideas and reports made it better:
 An alle, deren Ideen und Meldungen es besser gemacht haben:
 
+Add to the catalog
+Zum Katalog hinzufügen
+
+Catalog
+Katalog
+
+Catalog…
+Katalog…
+
+Connected
+Verbunden
+
+For when its drive or folder is in another place now
+Für den Fall, dass das Laufwerk oder der Ordner jetzt woanders ist
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+Er bleibt auf diesem Computer. Ihre Dateien bleiben, wo sie sind, und der Katalog ändert nichts an ihnen.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+Das Laufwerk oder der Ordner ist gerade nicht verbunden. Das weiß der Katalog darüber.
+
+Look for changes
+Nach Änderungen suchen
+
+Looking for changes
+Sucht nach Änderungen
+
+Offline
+Offline
+
+Show all files
+Alle Dateien zeigen
+
+Take out…
+Herausnehmen…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+Der Katalog merkt sich, was in den gewählten Ordnern ist, mit kleinen Bildern. Sie können darin blättern, suchen und filtern, auch wenn das Laufwerk nicht verbunden ist.
+
+There are other files in its place, as if it were another drive.
+An dieser Stelle sind andere Dateien, als wäre es ein anderes Laufwerk.
+
+They are the right ones
+Es sind die richtigen
+
+To add a folder, open it first.
+Um einen Ordner hinzuzufügen, öffnen Sie ihn zuerst.
+
+Yes, take it out
+Ja, herausnehmen
+
+{n} files are offline. Connect their drive first
+{n} Datei ist offline. Verbinden Sie zuerst das Laufwerk | {n} Dateien sind offline. Verbinden Sie zuerst das Laufwerk
+
+{folder} is being added to the catalog
+{folder} wird zum Katalog hinzugefügt
+
+{name} is offline. This is what the catalog knows
+{name} ist offline. Das weiß der Katalog darüber
+
+{name}, offline
+{name}, offline
+
+Add “{folder}”
+„{folder}“ hinzufügen
+
+Adding to the catalog: {done} of {all}.
+Wird zum Katalog hinzugefügt: {done} von {all}.
+
+Couldn't change the catalog: {why}
+Der Katalog konnte nicht geändert werden: {why}
+
+It is “{folder}” now
+Er ist jetzt „{folder}“
+
+Reading {done} of {all}
+Liest {done} von {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+{folder} aus dem Katalog nehmen? Die Dateien bleiben, wie sie sind.
+
+The catalog couldn't be saved: {why}
+Der Katalog konnte nicht gespeichert werden: {why}
+
+its name has signs that can't be saved
+der Name hat Zeichen, die nicht gespeichert werden können
+
+it is in the catalog already, with {folder}
+er ist schon im Katalog, mit {folder}
+
+{folder} in it is in the catalog already. Take that out first
+{folder} darin ist schon im Katalog. Nehmen Sie das zuerst heraus
+
 Import from another app…
 Aus einer anderen App importieren…
 

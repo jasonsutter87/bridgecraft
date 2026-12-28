@@ -47,6 +47,7 @@ impl Bridge {
     /// Where it is, and a photo selected there, so that there is something to show.
     fn shot_selects(&mut self) {
         if wants_drives() && !self.at_computer() { self.act(Act::Go(Place::Computer)); self.look.left_top = set("TREE") as usize }
+        if set("CATALOG") && !self.at_catalog() { self.act(Act::Go(Place::Catalog)) }
         if self.files.selected.is_empty() && !self.files.shown.is_empty() {
             let first = self.files.shown.iter().position(|&i| pictures::can_show(self.files.entries[i].kind)).unwrap_or(0);
             self.files.selected.insert(self.files.entries[self.files.shown[first]].path.clone());
@@ -72,11 +73,11 @@ impl Bridge {
             self.act(Act::Ask(Dialog::Duplicates));
             self.act(Act::FindDuplicates);
         }
-        // "share" checks all files, "colors" compares color settings, "sight" is about searching by photos, "import" is about other apps, "catalog" also looks at the one that is found, and "move" asks where to.
+        // "share" checks all files, "colors" compares color settings, "sight" is about searching by photos, "import" is about other apps, "import-look" also looks at the one that is found, "catalog" is the catalog, and "move" asks where to.
         if let (Some(what), Dialog::None) = (var("DIALOG"), self.forms.dialog) {
             self.act(Act::SelectAll);
-            self.act(Act::Ask(match what.as_str() { "share" => Dialog::Sharing, "colors" => Dialog::Colors, "sight" => Dialog::Sight, "import" | "catalog" => Dialog::Import, _ => Dialog::MoveFiles }));
-            if what == "catalog" { self.act(Act::LookAtCatalog) }
+            self.act(Act::Ask(match what.as_str() { "share" => Dialog::Sharing, "colors" => Dialog::Colors, "sight" => Dialog::Sight, "catalog" => Dialog::Catalog, "import" | "import-look" => Dialog::Import, _ => Dialog::MoveFiles }));
+            if what == "import-look" { self.act(Act::LookAtCatalog) }
         }
         if set("ABOUT") && self.forms.dialog == Dialog::None {
             #[cfg(target_os = "macos")]

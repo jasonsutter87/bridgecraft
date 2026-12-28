@@ -35,7 +35,7 @@ pub enum Act {
     ColorFolder(bool), BringColors, PutColorsBack,
     /// Adds an app to "Open in", or takes it out.
     SwitchApp(PathBuf),
-    Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), /** Files of the folders inside too. */ Inside(bool), StopReading, Assistants(bool), /** Hide in the tray of Windows instead of closing. */ StayInTray(bool), StartAtLogin(bool), /** `None` for the computer's own. */ Language(Option<&'static Language>), Quit, Locations(Locations), Streets(bool), /** Searching by what's in photos: on, which fetches the model, or off, which deletes it. */ Sight(bool), PauseSight, Similar,
+    Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), /** Files of the folders inside too. */ Inside(bool), StopReading, Assistants(bool), /** Hide in the tray of Windows instead of closing. */ StayInTray(bool), StartAtLogin(bool), /** `None` for the computer's own. */ Language(Option<&'static Language>), Quit, Locations(Locations), Streets(bool), /** Searching by what's in photos: on, which fetches the model, or off, which deletes it. */ Sight(bool), PauseSight, Similar, Catalog(crate::catalog::Do),
     StartRoom, JoinRoom,
     /// Whether stars that aren't saved may be lost.
     LeaveRoom(bool), SaveRoomStars,
@@ -94,6 +94,7 @@ impl Bridge {
             Act::FindDuplicates => self.find_duplicates(),
             Act::ClearDuplicates => self.clear_duplicates(),
             Act::Ask(Dialog::MoveFiles) => self.ask_where(),
+            Act::Ask(Dialog::Catalog) => self.ask_catalog(),
             Act::Ask(d) => self.open_dialog(d),
             Act::Find => self.forms.find = true,
             Act::OldestFirst(on) => self.set_oldest_first(on),
@@ -118,6 +119,7 @@ impl Bridge {
             Act::Sight(on) => self.turn_sight(on),
             Act::PauseSight => self.pause_sight(),
             Act::Similar => self.find_similar(),
+            Act::Catalog(what) => self.change_catalog(what),
             Act::NewFolder(name) => self.new_folder(&name),
             Act::Bin => self.discard(),
             Act::AskBinFolder(p) => self.ask_bin_folder(p),
@@ -164,6 +166,8 @@ impl Bridge {
 
     fn refresh(&mut self) {
         self.thumbs.clear_all();
+        self.catalog.look_now();
+        if self.at_catalog() { self.catalog.check_all() }
         self.load()
     }
 
@@ -229,7 +233,7 @@ impl Bridge {
     pub fn can_review(&self) -> bool { self.files.current().is_some_and(|e| can_show(e.kind)) }
     pub fn in_folder(&self) -> bool { matches!(self.history.place, Place::Folder(_)) }
     /// Not in one that doesn't answer.
-    pub fn can_add_folder(&self) -> bool { self.in_folder() && self.open.opening.is_none() && self.open.trouble.is_none() }
+    pub fn can_add_folder(&self) -> bool { self.in_folder() && self.open.opening.is_none() && self.open.trouble.is_none() && !self.open.from_catalog }
 
     fn up(&mut self) {
         let Place::Folder(p) = &self.history.place else { return };

@@ -2758,6 +2758,99 @@ Similar to {name}
 To everyone whose ideas and reports made it better:
 ถึงทุกคนที่แนวคิดและการแจ้งปัญหาช่วยให้ดีขึ้น:
 
+Add to the catalog
+เพิ่มในแคตตาล็อก
+
+Catalog
+แคตตาล็อก
+
+Catalog…
+แคตตาล็อก…
+
+Connected
+เชื่อมต่อแล้ว
+
+For when its drive or folder is in another place now
+สำหรับเมื่อไดรฟ์หรือโฟลเดอร์อยู่ที่อื่นแล้ว
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+แคตตาล็อกอยู่ในคอมพิวเตอร์เครื่องนี้ ไฟล์ของคุณอยู่ที่เดิม และแคตตาล็อกไม่เปลี่ยนอะไรในไฟล์
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+ไดรฟ์หรือโฟลเดอร์ไม่ได้เชื่อมต่ออยู่ นี่คือสิ่งที่แคตตาล็อกรู้
+
+Look for changes
+ค้นหาการเปลี่ยนแปลง
+
+Looking for changes
+กำลังค้นหาการเปลี่ยนแปลง
+
+Offline
+ออฟไลน์
+
+Show all files
+แสดงไฟล์ทั้งหมด
+
+Take out…
+เอาออก…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+แคตตาล็อกจำสิ่งที่อยู่ในโฟลเดอร์ที่คุณเลือกพร้อมภาพขนาดเล็ก คุณดู ค้นหา และกรองได้แม้ไดรฟ์ไม่ได้เชื่อมต่อ
+
+There are other files in its place, as if it were another drive.
+มีไฟล์อื่นอยู่ที่นั่น เหมือนเป็นไดรฟ์อื่น
+
+They are the right ones
+ไฟล์เหล่านี้ถูกต้อง
+
+To add a folder, open it first.
+หากต้องการเพิ่มโฟลเดอร์ ให้เปิดก่อน
+
+Yes, take it out
+ใช่ เอาออก
+
+{n} files are offline. Connect their drive first
+{n} ไฟล์ออฟไลน์อยู่ เชื่อมต่อไดรฟ์ก่อน
+
+{folder} is being added to the catalog
+กำลังเพิ่ม {folder} ในแคตตาล็อก
+
+{name} is offline. This is what the catalog knows
+{name} ออฟไลน์อยู่ นี่คือสิ่งที่แคตตาล็อกรู้
+
+{name}, offline
+{name}, ออฟไลน์
+
+Add “{folder}”
+เพิ่ม “{folder}”
+
+Adding to the catalog: {done} of {all}.
+กำลังเพิ่มในแคตตาล็อก: {done} จาก {all}
+
+Couldn't change the catalog: {why}
+เปลี่ยนแคตตาล็อกไม่ได้: {why}
+
+It is “{folder}” now
+ตอนนี้คือ “{folder}”
+
+Reading {done} of {all}
+กำลังอ่าน {done} จาก {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+เอา {folder} ออกจากแคตตาล็อกหรือไม่ ไฟล์ยังคงเดิม
+
+The catalog couldn't be saved: {why}
+บันทึกแคตตาล็อกไม่ได้: {why}
+
+its name has signs that can't be saved
+ชื่อมีเครื่องหมายที่บันทึกไม่ได้
+
+it is in the catalog already, with {folder}
+อยู่ในแคตตาล็อกแล้ว กับ {folder}
+
+{folder} in it is in the catalog already. Take that out first
+{folder} ข้างในอยู่ในแคตตาล็อกแล้ว เอาออกก่อน
+
 Import from another app…
 นำเข้าจากแอปอื่น…
 

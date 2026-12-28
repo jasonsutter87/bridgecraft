@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 mod about;
+mod catalog;
 mod acts;
 mod adding;
 mod drives;
