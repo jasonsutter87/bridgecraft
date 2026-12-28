@@ -118,6 +118,7 @@ impl Bridge {
 
     fn favorites(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.computer_row(ui, acts);
+        self.catalog_row(ui, acts);
         for (icon, p) in self.sidebar.standard.clone() { self.place_row(ui, icon, &p, false, "", acts) }
         if !self.library.favorites.is_empty() { ui.separator(); }
         for p in self.library.favorites.clone() { self.place_row(ui, Icon::Folder, &p, false, "", acts) }
@@ -131,6 +132,12 @@ impl Bridge {
 
     pub fn computer_row(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         if wide_row(ui, (Icon::Computer, None), computer_name(), "", self.at_computer()).clicked() { acts.push(Act::Go(Place::Computer)) }
+    }
+
+    /// All files of the catalog, for those who have one.
+    pub fn catalog_row(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        if self.catalog.is_empty() { return }
+        if wide_row(ui, (Icon::Collection, None), t("Catalog"), &self.catalog.files().to_string(), self.at_catalog()).clicked() { acts.push(Act::Go(Place::Catalog)) }
     }
 
     /// A folder with its icon. The whole row is the button. Only the tree offers to delete one:
@@ -163,6 +170,7 @@ impl Bridge {
         r.context_menu(|ui| {
             if can_keep && ui.button(if kept { t("Remove from Favorites") } else { t("Add to Favorites") }).clicked() { acts.push(Act::Favorite(p.to_path_buf())); ui.close() }
             if in_tree && note.is_empty() && ui.button(t("Open with all folders inside")).clicked() { self.unfold(p); ui.close() }
+            if in_tree && !crate::WEB && !self.catalog.has(p) && ui.button(t("Add to the catalog")).clicked() { acts.push(Act::Catalog(crate::catalog::Do::Add(p.to_path_buf()))); ui.close() }
             if can_go {
                 ui.separator();
                 if ui.button(tr!("Move folder to {trash}…", trash = trash_name())).clicked() { acts.push(Act::AskBinFolder(p.to_path_buf())); ui.close() }

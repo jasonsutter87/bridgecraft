@@ -120,6 +120,8 @@ pub struct Entry {
     pub online_only: bool,
     /// The same for its `.xmp` file.
     pub sidecar_online_only: bool,
+    /// Its drive or folder isn't there. What is known about it is from the catalog.
+    pub offline: bool,
     /// Left out of folders unless the person asks for hidden files.
     pub hidden: bool,
     /// How it is, if this is a drive in the list of them.
@@ -157,7 +159,7 @@ fn size_in(bytes: u64, k: f64) -> String {
     else if b < k * k * k { format!("{:.2} MB", b / k / k) } else { format!("{:.2} GB", b / k / k / k) }
 }
 
-fn shown_name(name: &str, windows: bool) -> &str {
+pub(crate) fn shown_name(name: &str, windows: bool) -> &str {
     const LINK: &str = ".lnk";
     let cut = name.len().saturating_sub(LINK.len());
     if windows && cut > 0 && name.get(cut..).is_some_and(|e| e.eq_ignore_ascii_case(LINK)) { &name[..cut] } else { name }
@@ -194,7 +196,7 @@ fn describe(path: &Path, (m, online_only): (fs::Metadata, bool)) -> Option<Entry
     let name = shown_name(&full, cfg!(windows) && kind != Kind::Folder).to_owned();
     Some(Entry {
         path: path.to_path_buf(), name, kind, type_name: type_name(path, kind),
-        size: m.len(), created: m.created().ok(), modified: m.modified().ok(), sidecar: None, online_only, sidecar_online_only: false, hidden: false, drive: None,
+        size: m.len(), created: m.created().ok(), modified: m.modified().ok(), sidecar: None, online_only, sidecar_online_only: false, offline: false, hidden: false, drive: None,
     })
 }
 

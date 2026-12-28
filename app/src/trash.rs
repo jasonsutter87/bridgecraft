@@ -93,6 +93,7 @@ impl Bridge {
         let name = fsutil::name_of(&going);
         if done.is_ok() {
             if let Some(k) = &self.thumbs.kept { k.forget(&photos) }
+            self.catalog.gone(&photos);
             self.sidebar.tree.retain(|p, _| !p.starts_with(&going));
             let is_gone = |p: &Place| matches!(p, Place::Folder(f) if f.starts_with(&going));
             self.history.forget(is_gone);
