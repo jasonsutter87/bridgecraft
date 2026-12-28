@@ -102,7 +102,10 @@ impl Kept {
     /// We tagged this photo ourselves, which leaves its picture as it was: what was kept stays good.
     pub fn tagged(&self, path: &Path, before: Stamp, after: Stamp) {
         if before == after { return }
-        for side in TIERS { let _ = fs::rename(self.file_with(path, before, 0, side), self.file_with(path, after, 0, side)); }
+        for side in TIERS {
+            let [from, to] = [before, after].map(|stamp| self.file_with(path, stamp, 0, side));
+            let _ = fs::rename(from.as_path(), to.as_path());
+        }
     }
 
     /// Keeps a picture under the stamps the caller already knows. Nothing is asked of the photo.
