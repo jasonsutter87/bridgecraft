@@ -8,7 +8,8 @@ use std::io::{Read, Seek, SeekFrom};
 const MOST_LIST: u64 = 4 << 20;
 const MOST_EXIF: u64 = 1 << 20;
 const MOST_PIECES: u64 = 100;
-const MOST_CHUNKS: usize = 1000;
+/// An animation has one for each of its pictures, and the Exif comes after them.
+const MOST_CHUNKS: usize = 100_000;
 
 /// The Exif in such a file, which is a small TIFF file.
 pub(crate) fn exif(r: &mut (impl Read + Seek)) -> Option<Vec<u8>> {
