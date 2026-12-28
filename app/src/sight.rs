@@ -182,7 +182,7 @@ impl Sight {
 }
 
 /// A photo that can be looked at without downloading it.
-fn can_look(e: &Entry) -> bool { e.kind.is_photo() && !e.online_only }
+fn can_look(e: &Entry) -> bool { e.kind.is_photo() && (!e.online_only || e.offline) }
 
 impl Bridge {
     /// Once a frame: tells the thread what is here and what is asked, and takes in its answers.
@@ -190,7 +190,11 @@ impl Bridge {
         if !self.sight.is_ready() { self.sight.orders = None; self.sight.listed = None; if self.sight.on { self.search_by_look(false) } return }
         if self.open.opening.is_none() && self.sight.listed != Some(self.files.listed) {
             self.sight.listed = Some(self.files.listed);
-            let photos = self.files.entries.iter().filter(|e| can_look(e)).map(|e| (e.path.clone(), e.stamp())).collect();
+            let photos = self.files.entries.iter().filter(|e| can_look(e)).filter_map(|e| {
+                let small = self.catalog.picture(&e.path).cloned();
+                // Without its drive there is only the small picture to look at.
+                (small.is_some() || !e.offline).then(|| (e.path.clone(), e.stamp(), small))
+            }).collect();
             let whole = match &self.history.place { Place::Folder(p) if !self.open.inside => Some(p.clone()), _ => None };
             self.sight.order(Order::Photos(photos, whole), &self.thumbs.kept);
         }
@@ -210,6 +214,11 @@ impl Bridge {
             // The best one is at the top.
             if first && id > 0 && !self.review { self.files.cursor = 0; self.look.reveal = true }
         }
+    }
+
+    /// Photos that are somewhere else now needn't be looked at again.
+    pub fn sight_moved(&mut self, moves: Vec<bridgecraft_core::catalog::Move>) {
+        if self.sight.is_ready() && !moves.is_empty() { self.sight.order(Order::Moved(moves), &self.thumbs.kept) }
     }
 
     /// Whether the search box is for what's in photos. What was typed stays.

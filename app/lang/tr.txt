@@ -2757,3 +2757,96 @@ Similar to {name}
 
 To everyone whose ideas and reports made it better:
 Fikirleri ve bildirimleriyle onu daha iyi yapan herkese:
+
+Add to the catalog
+Kataloğa ekle
+
+Catalog
+Katalog
+
+Catalog…
+Katalog…
+
+Connected
+Bağlı
+
+For when its drive or folder is in another place now
+Sürücüsü veya klasörü artık başka bir yerdeyse
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+Bu bilgisayarda kalır. Dosyalarınız oldukları yerde kalır ve katalog onlarda hiçbir şeyi değiştirmez.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+Sürücüsü veya klasörü şu anda bağlı değil. Kataloğun bildikleri bunlar.
+
+Look for changes
+Değişiklikleri ara
+
+Looking for changes
+Değişiklikler aranıyor
+
+Offline
+Çevrimdışı
+
+Show all files
+Tüm dosyaları göster
+
+Take out…
+Çıkar…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+Katalog, seçtiğiniz klasörlerde ne olduğunu küçük resimlerle hatırlar. Sürücüleri bağlı değilken onlara bakabilir, arayabilir ve filtreleyebilirsiniz.
+
+There are other files in its place, as if it were another drive.
+Yerinde başka dosyalar var, sanki başka bir sürücüymüş gibi.
+
+They are the right ones
+Bunlar doğru dosyalar
+
+To add a folder, open it first.
+Klasör eklemek için önce onu açın.
+
+Yes, take it out
+Evet, çıkar
+
+{n} files are offline. Connect their drive first
+{n} dosya çevrimdışı. Önce sürücüsünü bağlayın | {n} dosya çevrimdışı. Önce sürücülerini bağlayın
+
+{folder} is being added to the catalog
+{folder} kataloğa ekleniyor
+
+{name} is offline. This is what the catalog knows
+{name} çevrimdışı. Kataloğun bildikleri bunlar
+
+{name}, offline
+{name}, çevrimdışı
+
+Add “{folder}”
+“{folder}” ekle
+
+Adding to the catalog: {done} of {all}.
+Kataloğa ekleniyor: {done} / {all}.
+
+Couldn't change the catalog: {why}
+Katalog değiştirilemedi: {why}
+
+It is “{folder}” now
+Artık “{folder}”
+
+Reading {done} of {all}
+Okunuyor: {done} / {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+{folder} katalogdan çıkarılsın mı? Dosyaları olduğu gibi kalır.
+
+The catalog couldn't be saved: {why}
+Katalog kaydedilemedi: {why}
+
+its name has signs that can't be saved
+adında kaydedilemeyen işaretler var
+
+it is in the catalog already, with {folder}
+zaten katalogda, {folder} ile birlikte
+
+{folder} in it is in the catalog already. Take that out first
+içindeki {folder} zaten katalogda. Önce onu çıkarın

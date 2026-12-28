@@ -133,7 +133,7 @@ impl MapView {
             let e = &files.entries[e];
             if !e.kind.is_photo() { continue }
             match files.facts.get(&e.path).map(|f| f.spot) {
-                None | Some(None) if e.online_only || e.sidecar_online_only => self.away.push(i),
+                None | Some(None) if !e.offline && (e.online_only || e.sidecar_online_only) => self.away.push(i),
                 None => self.unread += 1,
                 Some(None) => self.nowhere.push(i),
                 Some(Some(s)) => found.push((i as u32, flat(s))),

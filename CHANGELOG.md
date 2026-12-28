@@ -14,6 +14,9 @@ What changes for people who use BridgeCraft, newest first.
 - The Folders panel says how many photos each folder has, and with its subfolders when you point at it. It has a box to find a folder by name, and can open or close all folders at once. Your favorites are in it too, and say so when their drive isn't connected. Thanks to @evanwitek
 - Search by what's in photos: type "dog on a beach" and see the photos that show one, in many languages. It is off until you turn it on under Tools, which downloads about 400 MB once. All of it happens on your computer, and no photo leaves it. [More about it](docs/PHOTO-SEARCH.md). Thanks to @evanwitek
 - Find similar photos: select one, and see those most like it. It is part of searching by what's in photos. Thanks to @evanwitek
+- The catalog: pick folders or whole drives under Tools > "Catalog…", and look through their photos, search and filter while the drive isn't connected.
+  It keeps small pictures, tags and details on your computer, notices moved and renamed photos, and never takes an unplugged drive for deleted files. [More about it](docs/CATALOG.md). Thanks to @evanwitek
+- The Filter tab lists the folders when files of several are shown, so you can see only those of one. Thanks to @evanwitek
 - Help > About also thanks everyone whose ideas and reports made BridgeCraft better
 
 ## 0.2.0

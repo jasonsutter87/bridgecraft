@@ -2757,3 +2757,96 @@ Tương tự {name}
 
 To everyone whose ideas and reports made it better:
 Gửi tới mọi người có ý tưởng và báo cáo giúp nó tốt hơn:
+
+Add to the catalog
+Thêm vào danh mục
+
+Catalog
+Danh mục
+
+Catalog…
+Danh mục…
+
+Connected
+Đã kết nối
+
+For when its drive or folder is in another place now
+Dành cho khi ổ đĩa hoặc thư mục nay ở nơi khác
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+Danh mục ở lại trên máy tính này. Tệp của bạn vẫn ở nguyên chỗ, và danh mục không thay đổi gì trong đó.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+Ổ đĩa hoặc thư mục hiện không được kết nối. Đây là những gì danh mục biết.
+
+Look for changes
+Tìm thay đổi
+
+Looking for changes
+Đang tìm thay đổi
+
+Offline
+Ngoại tuyến
+
+Show all files
+Hiện tất cả tệp
+
+Take out…
+Bỏ ra…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+Danh mục ghi nhớ những gì có trong các thư mục bạn chọn, kèm ảnh nhỏ. Bạn có thể xem, tìm và lọc khi ổ đĩa không được kết nối.
+
+There are other files in its place, as if it were another drive.
+Có tệp khác ở chỗ đó, như thể là một ổ đĩa khác.
+
+They are the right ones
+Đây là các tệp đúng
+
+To add a folder, open it first.
+Để thêm một thư mục, hãy mở nó trước.
+
+Yes, take it out
+Có, bỏ ra
+
+{n} files are offline. Connect their drive first
+{n} tệp đang ngoại tuyến. Hãy kết nối ổ đĩa trước
+
+{folder} is being added to the catalog
+Đang thêm {folder} vào danh mục
+
+{name} is offline. This is what the catalog knows
+{name} đang ngoại tuyến. Đây là những gì danh mục biết
+
+{name}, offline
+{name}, ngoại tuyến
+
+Add “{folder}”
+Thêm “{folder}”
+
+Adding to the catalog: {done} of {all}.
+Đang thêm vào danh mục: {done} trên {all}.
+
+Couldn't change the catalog: {why}
+Không thể thay đổi danh mục: {why}
+
+It is “{folder}” now
+Bây giờ là “{folder}”
+
+Reading {done} of {all}
+Đang đọc {done} trên {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+Bỏ {folder} khỏi danh mục? Các tệp vẫn giữ nguyên.
+
+The catalog couldn't be saved: {why}
+Không thể lưu danh mục: {why}
+
+its name has signs that can't be saved
+tên có ký hiệu không thể lưu
+
+it is in the catalog already, with {folder}
+đã có trong danh mục, cùng với {folder}
+
+{folder} in it is in the catalog already. Take that out first
+{folder} bên trong đã có trong danh mục. Hãy bỏ nó ra trước

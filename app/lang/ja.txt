@@ -2758,3 +2758,96 @@ Similar to {name}
 
 To everyone whose ideas and reports made it better:
 アイデアや報告で改善に協力してくださったみなさんへ:
+
+Add to the catalog
+カタログに追加
+
+Catalog
+カタログ
+
+Catalog…
+カタログ…
+
+Connected
+接続中
+
+For when its drive or folder is in another place now
+ドライブやフォルダの場所が変わったときに使います
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+カタログはこのコンピュータに保存されます。ファイルは元の場所に残り、カタログが変更することはありません。
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+ドライブやフォルダが今は接続されていません。これはカタログにある情報です。
+
+Look for changes
+変更を探す
+
+Looking for changes
+変更を探しています
+
+Offline
+オフライン
+
+Show all files
+すべてのファイルを表示
+
+Take out…
+外す…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+カタログは選んだフォルダの内容を小さな画像と一緒に覚えます。ドライブが接続されていなくても、見たり検索したり絞り込んだりできます。
+
+There are other files in its place, as if it were another drive.
+別のドライブのように、その場所に別のファイルがあります。
+
+They are the right ones
+これで正しい
+
+To add a folder, open it first.
+フォルダを追加するには、先に開いてください。
+
+Yes, take it out
+はい、外します
+
+{n} files are offline. Connect their drive first
+{n} 個のファイルがオフラインです。先にドライブを接続してください
+
+{folder} is being added to the catalog
+{folder} をカタログに追加しています
+
+{name} is offline. This is what the catalog knows
+{name} はオフラインです。これはカタログにある情報です
+
+{name}, offline
+{name}、オフライン
+
+Add “{folder}”
+「{folder}」を追加
+
+Adding to the catalog: {done} of {all}.
+カタログに追加中: {all} 件中 {done} 件。
+
+Couldn't change the catalog: {why}
+カタログを変更できませんでした: {why}
+
+It is “{folder}” now
+今は「{folder}」です
+
+Reading {done} of {all}
+{all} 件中 {done} 件を読み込み中
+
+Take {folder} out of the catalog? Its files stay as they are.
+{folder} をカタログから外しますか? ファイルはそのまま残ります。
+
+The catalog couldn't be saved: {why}
+カタログを保存できませんでした: {why}
+
+its name has signs that can't be saved
+名前に保存できない文字があります
+
+it is in the catalog already, with {folder}
+すでに {folder} としてカタログにあります
+
+{folder} in it is in the catalog already. Take that out first
+中の {folder} がすでにカタログにあります。先にそれを外してください

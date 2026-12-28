@@ -156,6 +156,7 @@ impl Bridge {
             let steps: Vec<Step> = done.moved.iter().map(|(from, to)| Step { from: from.clone(), to: to.clone() }).collect();
             // The order only decides how they are shown.
             order = self.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>()).err();
+            self.catalog.follow(&steps);
             self.change_library(move |l| {
                 l.follow(&steps);
                 for c in l.collections.values_mut() { let mut had = HashSet::new(); c.retain(|p| had.insert(p.clone())) }

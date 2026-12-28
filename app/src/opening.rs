@@ -52,9 +52,12 @@ pub struct OpenPlace {
     pub trouble: Option<String>,
     /// The files of all folders inside the open one are shown too. Going elsewhere ends it.
     pub inside: bool,
+    /// The folder isn't there now, and its files are those that the catalog knows.
+    pub from_catalog: bool,
 }
 
 impl OpenPlace {
+    pub fn now_listed(&mut self, place: Place) { self.listed = Some(place) }
     /// What was about the place before doesn't go along to the next one.
     pub fn leave(&mut self) {
         self.inside = false;
@@ -140,6 +143,7 @@ impl Bridge {
             },
             Place::Collection(n) => n.clone(),
             Place::Computer => computer_name().into(),
+            Place::Catalog => t("Catalog").into(),
         }
     }
 
@@ -174,7 +178,9 @@ impl Bridge {
         self.sidebar.wilt();
         self.open.trouble = None;
         self.open.set_aside();
+        self.open.from_catalog = false;
         if self.at_computer() { return self.show_drives() }
+        if self.at_catalog() { return self.show_catalog() }
         let source = match &self.history.place { Place::Folder(p) if self.open.inside => Source::Deep(p.clone()), place => place.source(&self.library) };
         self.open.opening = Some(match self.open.on_its_way(&source, self.look.hidden_files) {
             Some(o) => o,
@@ -199,6 +205,7 @@ impl Bridge {
         let Some(Opening { source, with_hidden, walk, .. }) = self.open.opening.take() else { return };
         let stopped = walk.is_some_and(|w| w.stopped);
         self.remote.moved_on();
+        if self.show_offline(&answer) { return }
         self.open.listed = Some(self.history.place.clone());
         let (files, cut_off, order) = answer.unwrap_or_else(|why| { self.message.clone_from(&why); self.open.trouble = Some(why); Default::default() });
         self.taking_back.cut_off = cut_off;
@@ -209,6 +216,19 @@ impl Bridge {
         else { self.watcher.watch(source, with_hidden, self.files.entries.clone()) }
         self.tagger.read(self.files.entries.iter().filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect());
         self.pick_dropped();
+    }
+
+    /// A folder that isn't there, or that is empty because its drive isn't, may be in the catalog.
+    fn show_offline(&mut self, answer: &Listed) -> bool {
+        let Place::Folder(p) = &self.history.place else { return false };
+        if answer.as_ref().is_ok_and(|a| !a.0.is_empty()) { return false }
+        let Some(known) = self.catalog.in_folder(p, self.open.inside) else { return false };
+        self.watcher.rest();
+        self.open.from_catalog = true;
+        self.message = tr!("{name} is offline. This is what the catalog knows", name = self.name_of(&self.history.place));
+        self.show_listed(known);
+        self.pick_dropped();
+        true
     }
 
     /// The files found by now, while the rest of the folders is still read. When the same place
@@ -273,7 +293,7 @@ impl Bridge {
             // Hidden folders were switched on or off since. The next frame asks again.
             Some(Ok(_)) if b.asked.as_ref().is_some_and(|a| a.0 != hidden) => { (b.stale, b.asked) = (true, None); self.ctx.request_repaint() }
             Some(Ok(Some(all))) => (b.folders, b.note, b.asked) = (all, "", None),
-            Some(_) => (b.folders, b.note, b.asked) = (vec![], "Can't be opened now", None),
+            Some(_) => (b.folders, b.note, b.asked) = match self.catalog.folders_in(p) { Some(known) => (known, "", None), None => (vec![], "Can't be opened now", None) },
         }
         b
     }

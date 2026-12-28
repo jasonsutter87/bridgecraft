@@ -114,7 +114,7 @@ impl Thumbs {
     }
     /// None for a file that is online only, since asking for it could download the file,
     /// and for a drive, which might not answer.
-    pub fn icon_of(&mut self, e: &Entry) -> Option<egui::TextureId> { if e.online_only || e.drive.is_some() { None } else { self.icon(&e.path, e.kind) } }
+    pub fn icon_of(&mut self, e: &Entry) -> Option<egui::TextureId> { if e.online_only || e.offline || e.drive.is_some() { None } else { self.icon(&e.path, e.kind) } }
 
     fn request(&mut self, key: Key, from: &Path) -> &Pic {
         let clock = self.clock;

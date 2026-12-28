@@ -7,6 +7,7 @@ mod attributes;
 #[cfg(target_arch = "wasm32")]
 use web::attributes;
 pub mod background;
+pub mod catalog;
 pub mod clock;
 pub mod colours;
 pub mod deep;
