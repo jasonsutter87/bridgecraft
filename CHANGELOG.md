@@ -7,6 +7,14 @@ What changes for people who use BridgeCraft, newest first.
 - Linux: another program could cut BridgeCraft off from the screen reader until it was started again (RUSTSEC-2026-0724, in the library zbus).
   It couldn't read or change anything that way
 - "Open in" finds Capture One by itself, on Mac and Windows. Thanks to @evanwitek
+- 16 more RAW formats, among them Canon CRW, Hasselblad 3FR, Minolta MRW, Nikon NRW, Phase One IIQ and Sigma X3F. PPM pictures too. Thanks to @evanwitek
+- Canon CR3 and Olympus ORF photos show the camera's own preview, on Windows and Linux as well, and CR3 can be rotated. A RAW photo with only a small preview shows that one, where the system has no reader for it
+- Filter for all RAW photos at once. Thumbnails of RAW photos say so in a corner, and the details have the size of the camera's preview
+- The filmstrip shows several photos side by side when you select them, with Shift or with Cmd or Ctrl. Click one to see it alone. Thanks to @Babykeks-030
+- The Folders panel says how many photos each folder has, and with its subfolders when you point at it. It has a box to find a folder by name, and can open or close all folders at once. Your favorites are in it too, and say so when their drive isn't connected. Thanks to @evanwitek
+- Search by what's in photos: type "dog on a beach" and see the photos that show one, in many languages. It is off until you turn it on under Tools, which downloads about 400 MB once. All of it happens on your computer, and no photo leaves it. [More about it](docs/PHOTO-SEARCH.md). Thanks to @evanwitek
+- Find similar photos: select one, and see those most like it. It is part of searching by what's in photos. Thanks to @evanwitek
+- Help > About also thanks everyone whose ideas and reports made BridgeCraft better
 
 ## 0.2.0
 

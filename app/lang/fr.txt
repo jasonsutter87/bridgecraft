@@ -2754,3 +2754,6 @@ Chercher des photos semblables
 
 Similar to {name}
 Semblables à {name}
+
+To everyone whose ideas and reports made it better:
+À toutes les personnes dont les idées et les signalements l'ont amélioré :

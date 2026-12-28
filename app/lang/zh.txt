@@ -2755,3 +2755,6 @@ Find similar photos
 
 Similar to {name}
 与 {name} 相似
+
+To everyone whose ideas and reports made it better:
+感谢所有用想法和反馈让它变得更好的人:

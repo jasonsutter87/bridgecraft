@@ -6,11 +6,14 @@ use eframe::egui::{self, Ui};
 use std::path::Path;
 
 pub struct Source;
+#[derive(PartialEq)]
+pub enum Stage { Off }
 impl Source { pub fn real() -> Source { Source } }
 pub struct Sight { pub on: bool, pub words: String }
 impl Sight {
     pub fn new(_: &egui::Context, _: &Path, _: Source) -> Sight { Sight { on: false, words: String::new() } }
     pub fn tagged(&mut self, _: &Path, _: Stamp, _: Stamp) {}
+    pub fn stage(&self) -> Stage { Stage::Off }
     pub fn clear(&mut self) {}
     pub fn hint(&self) -> String { String::new() }
 }

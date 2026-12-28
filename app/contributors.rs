@@ -1,5 +1,6 @@
-// The "Thank you" list in Help > About: everyone who has written a commit, read
-// from git when the app is built (build.rs). Nobody has to keep it by hand.
+// The "Thank you" lists in Help > About, made when the app is built (build.rs): everyone who has
+// written a commit, read from git, and everyone whose idea or report was used, read from
+// CHANGELOG.md. Nobody has to keep them by hand.
 use std::collections::HashMap;
 
 /// The names in `git log --reverse --format=%aN%x09%aE`, in the order people
@@ -17,6 +18,26 @@ pub fn from_log(log: &str) -> Vec<String> {
         let keys = [Some(format!("name {}", name.to_lowercase())), (!email.is_empty()).then(|| format!("email {email}")), login.map(|l| format!("login {l}"))];
         let person = keys.iter().flatten().find_map(|k| known.get(k).copied()).unwrap_or_else(|| { people.push(name); people.len() - 1 });
         for k in keys.into_iter().flatten() { known.insert(k, person); }
+    }
+    people
+}
+
+/// Everyone that CHANGELOG.md thanks, such as "Thanks to u/Name on Reddit, and to @name on GitHub", the first one
+/// first, without those who are thanked for code already.
+pub fn from_changelog(text: &str, code: &[String]) -> Vec<String> {
+    let mut people: Vec<String> = vec![];
+    // The newest is at the top.
+    for entry in text.replace("\r\n", "\n").split("\n- ").collect::<Vec<_>>().into_iter().rev() {
+        let entry = entry.split("\n\n").next().unwrap_or("");
+        let Some((_, thanks)) = entry.split_once("Thanks to") else { continue };
+        for word in thanks.split_whitespace() {
+            let word = word.trim_matches(|c: char| !c.is_alphanumeric() && !matches!(c, '@' | '_' | '-'));
+            let Some(login) = word.strip_prefix('@').or_else(|| word.strip_prefix("u/")) else { continue };
+            // On GitHub it is the login alone, as with code. On Reddit it is what people know there.
+            let name = plain(word.trim_start_matches('@'));
+            let same = |p: &String| p.eq_ignore_ascii_case(&name);
+            if !login.is_empty() && !people.iter().any(same) && !code.iter().any(|p| p.eq_ignore_ascii_case(login)) { people.push(name) }
+        }
     }
     people
 }

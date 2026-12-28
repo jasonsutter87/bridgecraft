@@ -24,6 +24,7 @@ fn help_says_what_this_is_and_who_made_it() {
     assert!(shown("Drawn by Example Graphics 7"));
     for (name, to) in about::links() { assert!(shown(name) && ["https://trybridgecraft.com/", "https://github.com/jasonsutter87/bridgecraft"].iter().any(|ours| to.starts_with(ours)), "{name}") }
     if about::contributors().next().is_some() { assert!(t.iter().any(|t| t.text == "Thank you")) }
+    assert!(about::ideas().any(|n| n == "u/Pendulla") && t.iter().any(|t| t.text.contains("u/Pendulla") && t.clip.contains_rect(t.at)));
     s.click_text(&mut b, "Close");
     assert_eq!(b.forms.dialog, Dialog::None);
 }
@@ -31,7 +32,7 @@ fn help_says_what_this_is_and_who_made_it() {
 #[test]
 fn there_is_always_a_way_out_however_much_is_unfolded() {
     // The smallest window the app allows, and one that is full once the licence is open.
-    for (height, unfold) in [(520.0, false), (660.0, true)] {
+    for (height, unfold) in [(520.0, false), (760.0, true)] {
         let (_d, _home, s, mut b) = at_height(height);
         b.act(Act::Ask(Dialog::About));
         if unfold {
@@ -52,11 +53,11 @@ fn a_long_list_of_people_stays_in_the_window() {
     let names: Vec<String> = (0..500).map(|n| format!("Person {n}")).collect();
     let mut tall = 0.0;
     for _ in 0..3 {
-        let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, names.iter().map(String::as_str)); tall = ui.min_rect().height() });
+        let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, names.iter().map(String::as_str), names.iter().map(String::as_str)); tall = ui.min_rect().height() });
         out.textures_delta.clear();
     }
     assert!(tall > 100.0 && tall < 260.0, "{tall}");
-    let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, std::iter::empty()); tall = ui.min_rect().height() });
+    let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, std::iter::empty(), std::iter::empty()); tall = ui.min_rect().height() });
     out.textures_delta.clear();
     assert!(tall < 1.0, "no empty heading");
 }
@@ -76,4 +77,12 @@ fn everyone_is_thanked_once_and_programs_are_not() {
     assert_eq!(contributors::from_log(log), ["Ann Lee", "Bo", "Zo\u{eb} X"]);
     assert_eq!(contributors::from_log(&format!("{}\ta@example.com", "n".repeat(500)))[0].len(), 60);
     assert!(contributors::from_log("").is_empty());
+}
+
+#[test]
+fn everyone_whose_idea_was_used_is_thanked() {
+    let text = "# Changelog\n\n## Next\n\n- New. Thanks to @Cy, and to @bo\n- Mail me@example.com, or ask @nobody\n\n## 1\n\n- A long one. Thanks to\n  u/An-n_1 on Reddit, and to @Bo on GitHub, who also\n  helped\n- Thanks to @coder\n\nMore about @someone\n";
+    assert_eq!(contributors::from_changelog(text, &["Coder".into()]), ["u/An-n_1", "Bo", "Cy"]);
+    assert_eq!(contributors::from_changelog(&text.replace('\n', "\r\n"), &[]), ["coder", "u/An-n_1", "Bo", "Cy"]);
+    assert!(contributors::from_changelog("", &[]).is_empty());
 }

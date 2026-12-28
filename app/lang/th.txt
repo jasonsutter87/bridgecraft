@@ -2754,3 +2754,6 @@ Find similar photos
 
 Similar to {name}
 คล้ายกับ {name}
+
+To everyone whose ideas and reports made it better:
+ถึงทุกคนที่แนวคิดและการแจ้งปัญหาช่วยให้ดีขึ้น:

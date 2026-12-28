@@ -2754,3 +2754,6 @@ Benzer fotoğrafları bul
 
 Similar to {name}
 {name} ile benzer
+
+To everyone whose ideas and reports made it better:
+Fikirleri ve bildirimleriyle onu daha iyi yapan herkese:
