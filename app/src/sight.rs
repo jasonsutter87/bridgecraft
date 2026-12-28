@@ -26,8 +26,8 @@ use std::{fs, io};
 use work::{Order, Question, Worker};
 
 /// The half of the model that looks at photos, and the one that reads.
-pub trait Eyes: Send { fn look(&self, photo: &RgbaImage) -> io::Result<Vec<f32>>; }
-pub trait Reader: Send { fn read(&self, words: &str) -> io::Result<Vec<f32>>; }
+pub trait Eyes { fn look(&self, photo: &RgbaImage) -> io::Result<Vec<f32>>; }
+pub trait Reader { fn read(&self, words: &str) -> io::Result<Vec<f32>>; }
 impl Eyes for bridgecraft_sight::Eyes { fn look(&self, photo: &RgbaImage) -> io::Result<Vec<f32>> { self.look(photo) } }
 impl Reader for bridgecraft_sight::Reader { fn read(&self, words: &str) -> io::Result<Vec<f32>> { self.read(words) } }
 
@@ -157,8 +157,11 @@ impl Sight {
         if self.orders.is_none() {
             let (send, inbox) = mpsc::channel();
             self.may_save = Arc::new(Mutex::new(true));
-            let worker = Worker { source: self.source.clone(), model: self.model(), store: self.store(), kept: kept.clone(), board: self.board.clone(), consent: self.consent(), may_save: self.may_save.clone(), ctx: self.ctx.clone(), state: Default::default() };
-            if std::thread::Builder::new().name("sight".into()).spawn(move || worker.run(&inbox)).is_ok() { self.orders = Some(send) }
+            let (source, model, store, kept, board) = (self.source.clone(), self.model(), self.store(), kept.clone(), self.board.clone());
+            let (consent, may_save, ctx) = (self.consent(), self.may_save.clone(), self.ctx.clone());
+            // Made on its own thread, because on Windows what it shows files with can't move to another.
+            let work = move || Worker { source, model, store, kept, board, consent, may_save, ctx, state: Default::default() }.run(&inbox);
+            if std::thread::Builder::new().name("sight".into()).spawn(work).is_ok() { self.orders = Some(send) }
         }
         if let Some(s) = &self.orders { let _ = s.send(o); }
     }

@@ -6,7 +6,7 @@ use crate::text::size_words;
 use bridgecraft_core::{files, fsutil};
 use bridgecraft_sight::ModelFile;
 use std::fs::{self, File, OpenOptions};
-use std::io::Write;
+use std::io::{Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Arc;
@@ -49,10 +49,12 @@ pub fn fetch(folder: &Path, all: &[ModelFile], fetch: &Fetch, stop: &AtomicBool,
 
 fn one(folder: &Path, f: &ModelFile, fetch: &Fetch, stop: &AtomicBool, told: &dyn Fn(u64)) -> Result<bool, String> {
     let at = part(folder, f);
-    let mut file = OpenOptions::new().create(true).append(true).open(&at).map_err(|e| e.to_string())?;
+    // Not only for appending, because Windows then doesn't let us make it shorter.
+    let mut file = OpenOptions::new().create(true).truncate(false).read(true).write(true).open(&at).map_err(|e| e.to_string())?;
     if file.try_lock().is_err() { return Err(t("another window is doing that now").into()) }
     let mut have = file.metadata().map_err(|e| e.to_string())?.len();
     if have > f.len { have = 0; file.set_len(0).map_err(|e| e.to_string())? }
+    file.seek(SeekFrom::End(0)).map_err(|e| e.to_string())?;
     let mut tries = 0;
     while have < f.len {
         if stop.load(SeqCst) { return Ok(false) }
@@ -73,16 +75,17 @@ fn one(folder: &Path, f: &ModelFile, fetch: &Fetch, stop: &AtomicBool, told: &dy
             _ => {}
         }
     }
-    finish(&file, &at, &folder.join(f.name), f)?;
+    finish(file, &at, &folder.join(f.name), f)?;
     Ok(true)
 }
 
 /// Gives a file its name once it is known to be the right one.
-fn finish(file: &File, at: &Path, to: &Path, f: &ModelFile) -> Result<(), String> {
-    file.sync_all().map_err(|e| e.to_string())?;
-    if !f.is_at(at).map_err(|e| e.to_string())? { let _ = file.set_len(0); return Err(damaged()) }
-    // Windows doesn't rename a file that is locked.
-    let _ = file.unlock();
+fn finish(mut file: File, at: &Path, to: &Path, f: &ModelFile) -> Result<(), String> {
+    file.sync_all().and_then(|()| file.seek(SeekFrom::Start(0))).map_err(|e| e.to_string())?;
+    // Through the same handle: Windows lets no other one read while it is locked.
+    if !f.is_in(&file).map_err(|e| e.to_string())? { let _ = file.set_len(0); return Err(damaged()) }
+    // Closed first, because Windows may not rename an open file.
+    drop(file);
     fs::rename(at, to).map_err(|e| e.to_string())
 }
 pub fn damaged() -> String { t("the download was damaged. Try again").into() }
