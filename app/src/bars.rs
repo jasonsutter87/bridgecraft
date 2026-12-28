@@ -121,7 +121,7 @@ impl Bridge {
     fn tools_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.row_named(ui, acts, Command::Rename, t("Batch rename…"));
         for c in [Command::Duplicates, Command::Sharing, Command::Colors] { self.row(ui, acts, c) }
-        if !crate::WEB { for c in [Command::Sight, Command::Similar] { self.row(ui, acts, c) } }
+        if !crate::WEB { for c in [Command::Sight, Command::Similar, Command::Catalog] { self.row(ui, acts, c) } }
         self.row(ui, acts, Command::Droplet);
         self.row(ui, acts, Command::ClearKept);
         ui.separator();
@@ -308,6 +308,7 @@ impl Bridge {
                 return;
             }
             Place::Folder(p) => (Icon::Folder, Some(p.as_path())),
+            Place::Catalog => { paint_icon(ui, Icon::Collection); ui.label(t("Catalog")); return }
             Place::Computer => (Icon::Computer, None),
         };
         const MENU: f32 = 34.0;
@@ -390,6 +391,7 @@ impl Bridge {
         if let Some(t) = self.download_text() { text += &format!("{t} ") }
         if let Some(n) = self.open.walked() { text += &format!("{} ", tn("Reading folders: {n} file so far.", "Reading folders: {n} files so far.", n)) }
         if let Some(t) = self.sight_words() { text += &format!("{t} ") }
+        if let Some(t) = self.catalog.words() { text += &format!("{t} ") }
         if let Some(t) = self.moving.text() { text += &format!("{t} ") }
         if !self.said().is_empty() { text += &format!("{}. ", self.message.trim_end_matches('.')) }
         text += &tn("{n} item", "{n} items", f.shown.len());

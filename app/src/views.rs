@@ -8,7 +8,7 @@ use crate::commands::Command;
 use crate::draw::{self, Icon};
 use crate::text::{keyword_line, type_words};
 use crate::theme::{color, label_color};
-use crate::thumbs::Pic;
+use crate::thumbs::{Pic, THUMB};
 use crate::widgets::{small_icon, WHOLE};
 use bridgecraft_core::drives::State;
 use bridgecraft_core::library::Place;
@@ -39,7 +39,7 @@ fn fit(size: Vec2, into: Rect) -> Rect {
 
 /// What a pointer and a screen reader are told about a file.
 pub fn told(e: &Entry) -> String {
-    if e.online_only { tr!("{name}, online only", name = e.name) } else if is_away(e) { format!("{}, {}", e.name, type_midway(&e.type_name)) } else { e.name.clone() }
+    if e.offline { tr!("{name}, offline", name = e.name) } else if e.online_only { tr!("{name}, online only", name = e.name) } else if is_away(e) { format!("{}, {}", e.name, type_midway(&e.type_name)) } else { e.name.clone() }
 }
 
 /// A drive that can't be used now is greyed.
@@ -110,7 +110,7 @@ impl Bridge {
     /// Draws a picture, the system's icon for the file, or a card of our own.
     pub fn picture(&mut self, ui: &Ui, e: &Entry, size: u32, area: Rect) {
         let painter = ui.painter_at(area);
-        if e.online_only { return self.picture_online(&painter, e, area) }
+        if e.online_only { return self.picture_away(&painter, e, area) }
         if e.drive.is_some() {
             let side = area.width().min(area.height()) * 0.4;
             return draw::icon(&painter, Icon::Drive, area.center(), side, if is_away(e) { color::BORDER } else { color::MUTED });
@@ -144,25 +144,28 @@ impl Bridge {
         }
     }
 
-    /// The mark for a file that isn't on this computer, with the picture we had
-    /// before it went away, or else a card.
-    fn picture_online(&mut self, painter: &egui::Painter, e: &Entry, area: Rect) {
+    /// The mark for a file that isn't on this computer or whose drive isn't there, with the picture we had
+    /// before it went away, or the one in the catalog, or else a card.
+    fn picture_away(&mut self, painter: &egui::Painter, e: &Entry, area: Rect) {
         const WORDS: f32 = 96.0;
         const HIGH: f32 = 20.0;
         const SIDE: f32 = 16.0;
         let roomy = area.width() >= WORDS + SIDE && area.height() >= WORDS;
         let (top, row) = if roomy { area.split_top_bottom_at_y(area.max.y - HIGH) } else { (area, area) };
-        if let Some(t) = self.thumbs.had(&e.path) { painter.image(t.id(), fit(t.resolution_vec2(), top), WHOLE, Color32::WHITE); }
+        let (words, icon) = if e.offline { (t("Offline"), Icon::Drive) } else { (t("Online only"), Icon::Cloud) };
+        let known = self.catalog.picture(&e.path).filter(|_| e.offline).cloned();
+        let known = known.and_then(|p| if let Pic::Ready(t) = self.thumbs.get(&p, THUMB) { Some(t.clone()) } else { None });
+        if let Some(t) = known.as_ref().or_else(|| self.thumbs.had(&e.path)) { painter.image(t.id(), fit(t.resolution_vec2(), top), WHOLE, Color32::WHITE); }
         else { draw::card(painter, top, e.kind, &ending(e)) }
         if roomy {
-            let g = painter.layout_no_wrap(t("Online only").into(), FontId::proportional(SMALL), color::MUTED);
+            let g = painter.layout_no_wrap(words.into(), FontId::proportional(SMALL), color::MUTED);
             let left = row.center().x - (SIDE + 5.0 + g.size().x) / 2.0;
-            draw::icon(painter, Icon::Cloud, pos2(left + SIDE / 2.0, row.center().y), SIDE, color::MUTED);
+            draw::icon(painter, icon, pos2(left + SIDE / 2.0, row.center().y), SIDE, color::MUTED);
             painter.galley(pos2(left + SIDE + 5.0, row.center().y - g.size().y / 2.0), g, color::MUTED);
         } else {
             let at = area.right_bottom() - vec2(10.0, 10.0);
             painter.circle(at, 10.0, color::BG, Stroke::new(1.0, color::CONTROL));
-            draw::icon(painter, Icon::Cloud, at, 14.0, color::TEXT);
+            draw::icon(painter, icon, at, 14.0, color::TEXT);
         }
     }
 
@@ -327,7 +330,7 @@ impl Bridge {
         p.galley(pos2(left, y), name, color::TEXT);
         y += high + 2.0;
         let mut facts = vec![type_words(&e.type_name)];
-        if e.online_only { facts.insert(0, t("Online only").into()) }
+        if e.offline { facts.insert(0, t("Offline").into()) } else if e.online_only { facts.insert(0, t("Online only").into()) }
         facts.splice(0..0, self.folder_of(e));
         if e.kind != Kind::Folder { facts.push(size_words(e.size)) }
         facts.extend(e.modified.and_then(day));
@@ -398,13 +401,14 @@ fn list_face(ui: &Ui, e: &Entry, tags: &Tags, icon: Option<egui::TextureId>, r: 
         };
         match column {
             Column::Name => {
-                small_icon(ui, icon, if e.online_only { Icon::Cloud } else if e.drive.is_some() { Icon::Drive } else { kind_icon(e.kind) }, pos2(c.min.x + 9.0, c.center().y), color::MUTED);
+                small_icon(ui, icon, if e.offline { Icon::Drive } else if e.online_only { Icon::Cloud } else if e.drive.is_some() { Icon::Drive } else { kind_icon(e.kind) }, pos2(c.min.x + 9.0, c.center().y), color::MUTED);
                 let left = c.min.x + NAME_INSET;
                 write(left, &e.name, name_tint(e));
                 // The name matters more, so the folder only gets what is left.
                 let end = left + cut(ui, &e.name, NAME, name_tint(e), c.max.x - left, 1).size().x + 12.0;
                 if let Some(f) = folder.filter(|_| end + 24.0 < c.max.x) { write(end, f, color::MUTED) }
             }
+            Column::Type if e.offline => write(c.min.x, &format!("{} · {}", t("Offline"), type_words(&e.type_name)), color::MUTED),
             Column::Type if e.online_only => write(c.min.x, &tr!("Online only · {kind}", kind = type_words(&e.type_name)), color::MUTED),
             Column::Type => write(c.min.x, &type_words(&e.type_name), color::MUTED),
             Column::Size => if e.kind != Kind::Folder { write(c.min.x, &size_words(e.size), color::MUTED) },

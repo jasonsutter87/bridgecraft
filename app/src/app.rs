@@ -38,7 +38,7 @@ pub use bridgecraft_core::library::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, BinFolder, MoveFiles, Taken, Sharing, Colors, Sight, AddApp, Run, Download, Streets, Together, LeaveRoom, Keys, About, Duplicates }
+pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, BinFolder, MoveFiles, Taken, Sharing, Colors, Sight, Catalog, AddApp, Run, Download, Streets, Together, LeaveRoom, Keys, About, Duplicates }
 
 /// What the app is told when it starts. Tests use folders of their own.
 pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, /** Where thumbnails are kept, if they are. */ pub thumbnails: Option<PathBuf>, pub web: Web, pub drives: Arc<dyn drives::Source>, pub updates: Source, pub sight: crate::sight::Source }
@@ -151,6 +151,7 @@ pub struct Bridge {
     pub remote: Remote,
     pub streets: Streets,
     pub sight: crate::sight::Sight,
+    pub catalog: crate::catalog::Catalog,
     pub fetching: Option<Fetching>,
     pub updates: Updates,
     pub together: Together,
@@ -196,7 +197,7 @@ impl Bridge {
             review: false, closeup: Default::default(), film: Default::default(), message, taking_back: Default::default(), library,
             sidebar: Sidebar::new(&home, drives), home, patience: Patience::default(), open: Default::default(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, refilter: Default::default(),
-            tray: Tray::new(ctx, &config), streets: Streets::new(ctx, config.clone(), web), sight: crate::sight::Sight::new(ctx, &config, sight), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), colors, remote_gate: None, focused: None, graphics: None, together: Together::new(),
+            tray: Tray::new(ctx, &config), streets: Streets::new(ctx, config.clone(), web), sight: crate::sight::Sight::new(ctx, &config, sight), catalog: crate::catalog::Catalog::new(ctx, &config), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), colors, remote_gate: None, focused: None, graphics: None, together: Together::new(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         }
@@ -241,7 +242,7 @@ impl Bridge {
                 Err(e) if d.did == Did::Arranged => self.message = tr!("Your order is only here until you leave this folder. It couldn't be saved: {why}", why = e),
                 Ok(t) => {
                     if let Some((before, after)) = d.stamps {
-                        if d.did == Did::Tagged { self.sight.tagged(&d.path, before, after); self.thumbs.tagged(&d.path, before, after) }
+                        if d.did == Did::Tagged { self.sight.tagged(&d.path, before, after); self.thumbs.tagged(&d.path, before, after); self.catalog.tagged(&d.path, &t, after) }
                         // On a network share, nothing else says so soon.
                         self.files.written(&d.path, before, after, d.sidecar);
                         self.watcher.tagged(d.path.clone(), before, after);
@@ -274,6 +275,7 @@ impl Bridge {
         self.collect_drives();
         self.collect_library(Duration::ZERO);
         self.take_opened(Duration::ZERO);
+        self.collect_catalog();
         self.take_put_back(Duration::ZERO);
         self.take_duplicates(Duration::ZERO);
         self.take_moved(Duration::ZERO);

@@ -30,10 +30,10 @@ impl Default for Patience {
     }
 }
 
-/// The files, a rename that was cut off there, and the order made by dragging. Then what is on other computers.
-type Listed = (Result<(Vec<Entry>, Option<CutOff>, Vec<PathBuf>), String>, Mounts);
-/// A folder or collection that is being listed.
-pub struct Opening { source: Source, with_hidden: bool, since: Instant, answer: Receiver<Listed>, walk: Option<Walk> }
+/// The files, a rename that was cut off there, and the order made by dragging.
+type Listed = Result<(Vec<Entry>, Option<CutOff>, Vec<PathBuf>), String>;
+/// A folder or collection that is being listed. The answer also says what is on other computers.
+pub struct Opening { source: Source, with_hidden: bool, since: Instant, answer: Receiver<(Listed, Mounts)>, walk: Option<Walk> }
 /// Going through all folders inside one. It ends when this is dropped.
 struct Walk { stop: Arc<AtomicBool>, so_far: Arc<Mutex<Vec<Entry>>>, stopped: bool }
 impl Drop for Walk { fn drop(&mut self) { self.stop.store(true, SeqCst) } }
@@ -60,6 +60,8 @@ pub struct OpenPlace {
     /// Tests have no other computer.
     #[cfg(test)]
     pub pretend_remote: bool,
+    /// The folder isn't there now, and its files are those that the catalog knows.
+    pub from_catalog: bool,
 }
 
 impl OpenPlace {
@@ -69,6 +71,7 @@ impl OpenPlace {
         if self.pretend_remote { return true }
         self.mounts.is_remote(p)
     }
+    pub fn now_listed(&mut self, place: Place) { self.listed = Some(place) }
     /// What was about the place before doesn't go along to the next one.
     pub fn leave(&mut self) {
         self.inside = false;
@@ -168,6 +171,7 @@ impl Bridge {
             },
             Place::Collection(n) => n.clone(),
             Place::Computer => computer_name().into(),
+            Place::Catalog => t("Catalog").into(),
         }
     }
 
@@ -203,7 +207,11 @@ impl Bridge {
         self.sidebar.wilt();
         self.open.trouble = None;
         self.open.set_aside();
+        self.open.from_catalog = false;
+        // These have no pictures of their own files, or older ones from the catalog.
+        if self.at_computer() || self.at_catalog() { self.thumbs.retain_known(&[]) }
         if self.at_computer() { return self.show_drives() }
+        if self.at_catalog() { return self.show_catalog() }
         let source = match &self.history.place { Place::Folder(p) if self.open.inside => Source::Deep(p.clone()), place => place.source(&self.library) };
         self.open.opening = Some(match self.open.on_its_way(&source, self.look.hidden_files) {
             Some(o) => o,
@@ -228,6 +236,7 @@ impl Bridge {
         let Some(Opening { source, with_hidden, walk, .. }) = self.open.opening.take() else { return };
         let stopped = walk.is_some_and(|w| w.stopped);
         self.remote.moved_on();
+        if self.show_offline(&answer) { return }
         self.open.listed = Some(self.history.place.clone());
         self.open.mounts = mounts;
         self.open.remote = matches!(&self.history.place, Place::Folder(p) if self.open.is_remote(p));
@@ -253,6 +262,20 @@ impl Bridge {
             self.tagger.read(paths);
         }
         self.pick_dropped();
+    }
+
+    /// A folder that isn't there, or that is empty because its drive isn't, may be in the catalog.
+    fn show_offline(&mut self, answer: &Listed) -> bool {
+        let Place::Folder(p) = &self.history.place else { return false };
+        if answer.as_ref().is_ok_and(|a| !a.0.is_empty()) { return false }
+        let Some(known) = self.catalog.in_folder(p, self.open.inside) else { return false };
+        self.watcher.rest();
+        self.thumbs.retain_known(&[]);
+        self.open.from_catalog = true;
+        self.message = tr!("{name} is offline. This is what the catalog knows", name = self.name_of(&self.history.place));
+        self.show_listed(known);
+        self.pick_dropped();
+        true
     }
 
     /// The files found by now, while the rest of the folders is still read. When the same place
@@ -318,7 +341,7 @@ impl Bridge {
             // Hidden folders were switched on or off since. The next frame asks again.
             Some(Ok(_)) if b.asked.as_ref().is_some_and(|a| a.0 != hidden) => { (b.stale, b.asked) = (true, None); self.ctx.request_repaint() }
             Some(Ok(Some(all))) => (b.folders, b.note, b.asked) = (all, "", None),
-            Some(_) => (b.folders, b.note, b.asked) = (vec![], "Can't be opened now", None),
+            Some(_) => (b.folders, b.note, b.asked) = match self.catalog.folders_in(p) { Some(known) => (known, "", None), None => (vec![], "Can't be opened now", None) },
         }
         b
     }

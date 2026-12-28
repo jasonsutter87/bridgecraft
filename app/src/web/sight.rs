@@ -19,6 +19,7 @@ impl Sight {
 }
 
 impl Bridge {
+    pub fn sight_moved(&mut self, _: Vec<bridgecraft_core::catalog::Move>) {}
     pub fn collect_sight(&mut self) {}
     pub fn can_find_similar(&self) -> bool { false }
     pub fn find_similar(&mut self) {}

@@ -127,6 +127,7 @@ impl Bridge {
                 // It would give away where photos were taken.
                 Request::Picture if self.hides_choice() => Err("the window can't be shown now. Photo locations are turned off for assistants".into()),
                 Request::Picture if self.at_computer() => Err("the window shows the drives of this computer, which assistants can't see".into()),
+                Request::Picture if self.at_catalog() => Err("the window shows the person's catalog, which assistants can't see".into()),
                 Request::Picture if self.files.entries.iter().any(|e| e.hidden) => Err("the window can't be shown now, because it shows hidden files".into()),
                 Request::Picture => match self.undisturbed(ctx) {
                     Ok(()) => { self.photograph(ctx, c.answer); continue }
@@ -169,10 +170,11 @@ impl Bridge {
     /// Whether assistants may not know what is selected.
     fn hides_choice(&self) -> bool { self.on_map() && self.remote.locations() == Locations::Private }
 
-    fn state(&self) -> State {
+    pub fn state(&self) -> State {
         let f = &self.files;
-        // Hidden files and the drives stay between the window and the person.
-        let told = |e: &&Entry| !e.hidden && e.drive.is_none();
+        // Hidden files, the drives and the catalog stay between the window and the person.
+        let catalog = self.at_catalog();
+        let told = |e: &&Entry| !catalog && !e.hidden && e.drive.is_none();
         let paths = |all: &mut dyn Iterator<Item = &Entry>| -> Vec<PathBuf> { all.filter(told).map(|e| e.path.clone()).collect() };
         State {
             place: self.history.place.clone(), files: paths(&mut f.entries.iter()), shown: f.shown.iter().map(|&i| &f.entries[i]).filter(told).count(),
@@ -186,7 +188,7 @@ impl Bridge {
 
     pub fn show(&mut self, ctx: &egui::Context, mut s: Show) -> Result<(), String> {
         self.undisturbed(ctx)?;
-        if s.place == Some(Place::Computer) { return Err("give a folder or a collection".into()) }
+        if matches!(s.place, Some(Place::Computer | Place::Catalog)) { return Err("give a folder or a collection".into()) }
         if s.filter.as_ref().is_some_and(|f| !f.is_reasonable()) { return Err("the filter is too long".into()) }
         // Whether review opens depends on what is selected, so nothing at all is done.
         if s.review == Some(true) && s.select.is_none() && self.hides_choice() { return Err("review can't be opened now. Photo locations are turned off for assistants".into()) }

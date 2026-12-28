@@ -2758,3 +2758,96 @@ Similar to {name}
 
 To everyone whose ideas and reports made it better:
 아이디어와 제보로 더 좋게 만들어 주신 모든 분께:
+
+Add to the catalog
+카탈로그에 추가
+
+Catalog
+카탈로그
+
+Catalog…
+카탈로그…
+
+Connected
+연결됨
+
+For when its drive or folder is in another place now
+드라이브나 폴더의 위치가 바뀌었을 때 사용합니다
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+카탈로그는 이 컴퓨터에 남습니다. 파일은 제자리에 있으며 카탈로그는 파일을 바꾸지 않습니다.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+드라이브나 폴더가 지금 연결되어 있지 않습니다. 카탈로그에 있는 정보입니다.
+
+Look for changes
+변경 사항 찾기
+
+Looking for changes
+변경 사항을 찾는 중
+
+Offline
+오프라인
+
+Show all files
+모든 파일 보기
+
+Take out…
+빼기…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+카탈로그는 선택한 폴더의 내용을 작은 그림과 함께 기억합니다. 드라이브가 연결되어 있지 않아도 보고 검색하고 필터링할 수 있습니다.
+
+There are other files in its place, as if it were another drive.
+다른 드라이브처럼 그 자리에 다른 파일이 있습니다.
+
+They are the right ones
+이 파일이 맞습니다
+
+To add a folder, open it first.
+폴더를 추가하려면 먼저 여세요.
+
+Yes, take it out
+예, 뺍니다
+
+{n} files are offline. Connect their drive first
+파일 {n}개가 오프라인입니다. 먼저 드라이브를 연결하세요
+
+{folder} is being added to the catalog
+{folder}을(를) 카탈로그에 추가하는 중
+
+{name} is offline. This is what the catalog knows
+{name}은(는) 오프라인입니다. 카탈로그에 있는 정보입니다
+
+{name}, offline
+{name}, 오프라인
+
+Add “{folder}”
+“{folder}” 추가
+
+Adding to the catalog: {done} of {all}.
+카탈로그에 추가 중: {all}개 중 {done}개.
+
+Couldn't change the catalog: {why}
+카탈로그를 바꿀 수 없습니다: {why}
+
+It is “{folder}” now
+지금은 “{folder}”입니다
+
+Reading {done} of {all}
+{all}개 중 {done}개 읽는 중
+
+Take {folder} out of the catalog? Its files stay as they are.
+{folder}을(를) 카탈로그에서 뺄까요? 파일은 그대로 남습니다.
+
+The catalog couldn't be saved: {why}
+카탈로그를 저장할 수 없습니다: {why}
+
+its name has signs that can't be saved
+이름에 저장할 수 없는 글자가 있습니다
+
+it is in the catalog already, with {folder}
+이미 {folder}와(과) 함께 카탈로그에 있습니다
+
+{folder} in it is in the catalog already. Take that out first
+안에 있는 {folder}이(가) 이미 카탈로그에 있습니다. 먼저 그것을 빼세요

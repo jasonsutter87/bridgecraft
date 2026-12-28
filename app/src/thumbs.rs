@@ -306,7 +306,7 @@ impl Thumbs {
     }
     /// None for a file that is online only, since asking for it could download the file,
     /// and for a drive, which might not answer.
-    pub fn icon_of(&mut self, e: &Entry) -> Option<egui::TextureId> { if e.online_only || e.drive.is_some() { None } else { self.icon(&e.path, e.kind) } }
+    pub fn icon_of(&mut self, e: &Entry) -> Option<egui::TextureId> { if e.online_only || e.offline || e.drive.is_some() { None } else { self.icon(&e.path, e.kind) } }
 
     fn photo(&mut self, path: &Path, known: Option<Known>, side: u32) -> &Pic {
         let key = (path.to_path_buf(), Want::Picture(side));
@@ -438,9 +438,10 @@ impl Thumbs {
         self.shared.wake.notify_all();
     }
 
-    /// Removes failed pictures so the next request tries them again (an explicit Refresh).
+    /// Removes failed pictures so the next request tries them again (an explicit Refresh), and
+    /// those asked for by path alone, since a listing can't tell whether they are still right.
     pub fn retry_failed(&mut self) {
-        self.slots.retain(|_, slot| !matches!(slot.pic, Pic::Failed));
+        self.slots.retain(|k, slot| !matches!(slot.pic, Pic::Failed) && (k.1 == Want::Icon || slot.known.is_some()));
     }
 
     /// Whether any picture work is still waiting or running (icons aside).

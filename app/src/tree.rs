@@ -104,7 +104,10 @@ impl Bridge {
             let home = self.home.clone();
             self.folder(ui, &home, &mut budget, acts);
         });
-        let kept: Vec<PathBuf> = self.library.favorites.iter().filter(|p| **p != self.home && self.sidebar.drives.get(p).is_none()).cloned().collect();
+        self.catalog_row(ui, acts);
+        let mut kept: Vec<PathBuf> = self.library.favorites.iter().filter(|p| **p != self.home && self.sidebar.drives.get(p).is_none()).cloned().collect();
+        // Those of the catalog are here even while their drive isn't.
+        kept.extend(self.catalog.tops().filter(|p| **p != self.home && self.sidebar.drives.get(p).is_none() && !self.library.favorites.iter().any(|f| f == p)).map(Path::to_path_buf));
         if !kept.is_empty() { ui.separator(); }
         ui.push_id("favorites", |ui| for p in kept { self.folder(ui, &p, &mut budget, acts) });
         // The rest follows in the next frames, and it ends when nothing more comes.

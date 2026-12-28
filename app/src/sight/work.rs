@@ -2,15 +2,15 @@
 //! someone types. All of it on one thread of its own. What it saw is saved as numbers, so each
 //! photo is only looked at once. What someone typed is never saved.
 use super::{Board, Source, Stage};
+use crate::catalog::small_picture;
 use bridgecraft_core::embeddings::{cosine, photo_key, quantize, Entry, Store, DIMS};
+use bridgecraft_core::catalog::Move;
 use bridgecraft_core::entry::Stamp;
 use bridgecraft_core::icons::Session;
 use bridgecraft_core::kept::Kept;
-use bridgecraft_core::pictures::{self, Ours};
 use eframe::egui;
 use image::RgbaImage;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
@@ -36,8 +36,6 @@ const SAVE_EVERY: Duration = Duration::from_secs(10);
 const SAVE_SOON: Duration = Duration::from_secs(2);
 /// While photos are still looked at, the answer is brought up to date this often.
 const AGAIN: Duration = Duration::from_millis(800);
-/// The size of the picture that the model gets. It makes it smaller itself.
-const SIDE: u32 = 360;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Question {
@@ -49,12 +47,15 @@ pub enum Question {
 
 pub enum Order {
     /// The photos that are here now. The folder, if they are all of its photos.
-    Photos(Vec<(PathBuf, Stamp)>, Option<PathBuf>),
+    /// Each may have a small picture in the catalog, which is there even when its drive isn't.
+    Photos(Vec<Photo>, Option<PathBuf>),
     /// What someone looks for, and which question it is. `None` when they stop looking.
     Ask(u64, Option<Question>),
     /// Our own change of a file's tags leaves its picture as it was.
     Tagged(PathBuf, Stamp, Stamp),
+    Moved(Vec<Move>),
 }
+pub type Photo = (PathBuf, Stamp, Option<PathBuf>);
 
 /// The sidecar is left out of the key: a star for a RAW photo changes nothing in the picture.
 fn key(path: &Path, (len, when): Stamp) -> Key { photo_key(path, len, when, None) }
@@ -95,6 +96,8 @@ pub struct Worker {
 #[derive(Default)]
 pub struct State {
     photos: Vec<(PathBuf, Key)>,
+    /// Their pictures in the catalog, if they have one.
+    small: HashMap<PathBuf, PathBuf>,
     to_do: VecDeque<usize>,
     seen: HashMap<Key, Vector>,
     /// Those that can't be shown, so there is nothing to look at.
@@ -140,6 +143,7 @@ impl Worker {
         for o in orders {
             match o {
                 Order::Photos(all, whole) => self.take(all, whole),
+                Order::Moved(moves) => self.carry(moves),
                 Order::Ask(id, what) => question = Some((id, what)),
                 Order::Tagged(path, before, after) => if let Some(v) = self.state.seen.get(&key(&path, before)).copied() { self.note(&path, key(&path, after), v) },
             }
@@ -171,8 +175,9 @@ impl Worker {
         Ok(self.state.seen.get(&self.state.photos[i].1).copied())
     }
 
-    fn take(&mut self, all: Vec<(PathBuf, Stamp)>, whole: Option<PathBuf>) {
-        let photos: Vec<(PathBuf, Key)> = all.into_iter().map(|(p, s)| { let k = key(&p, s); (p, k) }).collect();
+    fn take(&mut self, all: Vec<Photo>, whole: Option<PathBuf>) {
+        self.state.small = all.iter().filter_map(|(p, _, small)| Some((p.clone(), small.clone()?))).collect();
+        let photos: Vec<(PathBuf, Key)> = all.into_iter().map(|(p, s, _)| { let k = key(&p, s); (p, k) }).collect();
         let mut folders: HashMap<PathBuf, Vec<Key>> = HashMap::new();
         for (p, k) in &photos { folders.entry(p.parent().unwrap_or(Path::new("")).into()).or_default().push(*k) }
         let st = &mut self.state;
@@ -193,6 +198,17 @@ impl Worker {
         st.seen.retain(|k, _| here.contains(k));
         st.to_do = (0..photos.len()).filter(|&i| !st.seen.contains_key(&photos[i].1) && !st.failed.contains(&photos[i].1)).collect();
         st.photos = photos;
+    }
+
+    /// What was seen in photos goes along when they move.
+    fn carry(&mut self, moves: Vec<Move>) {
+        let mut folders: HashMap<PathBuf, Vec<Move>> = HashMap::new();
+        for m in moves { folders.entry(m.from.parent().unwrap_or(Path::new("")).into()).or_default().push(m) }
+        for (folder, moves) in folders {
+            let found: HashMap<Key, Vector> = self.store.read_folder(&folder).unwrap_or_default().entries.into_iter().map(|e| (e.key, e.vector)).collect();
+            for m in moves { if let Some(v) = found.get(&key(&m.from, m.stamp)) { self.note(&m.to, key(&m.to, m.stamp), *v) } }
+        }
+        self.save();
     }
 
     fn note(&mut self, path: &Path, key: Key, vector: Vector) {
@@ -223,14 +239,9 @@ impl Worker {
 
     /// A small picture of a photo, which is there already if it was seen as a thumbnail.
     fn picture(&mut self, path: &Path) -> Option<RgbaImage> {
-        if let Some(i) = self.kept.as_ref().and_then(|k| k.get(path, SIDE)) { return Some(i) }
-        match catch_unwind(|| pictures::decode_ourselves(path, SIDE)).ok()? {
-            Ours::Done(i) => i,
-            Ours::AskSystem => {
-                let session = self.state.session.get_or_insert_with(Session::start);
-                catch_unwind(AssertUnwindSafe(|| pictures::decode_by_system(session, path, SIDE))).ok()?
-            }
-        }
+        // Those of the catalog are made in the same way, and needn't ask a slow drive.
+        let known = self.state.small.get(path).and_then(|p| small_picture(None, &mut None, p));
+        known.or_else(|| small_picture(self.kept.as_deref(), &mut self.state.session, path))
     }
 
     /// Without room on the disk, they are looked at again next time.
