@@ -2952,3 +2952,24 @@ Danh mục này quá lớn
 
 Couldn't read this catalog: {why}
 Không đọc được danh mục này: {why}
+
+Title
+Tiêu đề
+
+Date and time taken
+Ngày giờ chụp
+
+Number in the current name
+Số trong tên hiện tại
+
+Add more
+Thêm nữa
+
+Still reading the details of these files…
+Vẫn đang đọc chi tiết của các tệp này…
+
+Renaming starts with this name from now on
+Từ giờ, việc đổi tên bắt đầu bằng tên này
+
+Save as default
+Lưu làm mặc định

@@ -46,7 +46,9 @@ pub struct TagFiles {
 pub struct Rename {
     /// Full paths of files, at most 500, in the order they are numbered.
     pub paths: Vec<String>,
-    /// The new name without its ending. {name} is the old name, {n} a number, {n:4} a number like 0001.
+    /// The new name without its ending. {name} is the old name, {n} a number, {n:4} a number like 0001,
+    /// {num} the number at the end of the old name, {folder} its folder, {ext} its ending, {date} the day it was taken, {date:%Y-%m-%d_%H%M%S} that day
+    /// or time in another form, and {camera}, {lens}, {iso}, {rating}, {title} and {creator} what the file says. An empty pattern is refused.
     pub pattern: String,
     /// The first number.
     pub start: Option<usize>,
@@ -147,6 +149,7 @@ impl State {
     pub fn rename_preview(&self, a: Rename) -> Result<Value, String> {
         let mut changes = self.turn();
         check("the pattern", &a.pattern, LONGEST_NAME)?;
+        if a.pattern.trim().is_empty() { return Err("the pattern is empty".into()) }
         let (files, start) = (self.files(&a.paths, MOST_FILES)?, a.start.unwrap_or(1));
         if start > u32::MAX as usize { return Err("the first number is too large".into()) }
         let steps = rename::plan(&files, &a.pattern, start)?;

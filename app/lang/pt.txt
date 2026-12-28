@@ -2952,3 +2952,24 @@ Este catálogo é grande demais
 
 Couldn't read this catalog: {why}
 Não foi possível ler este catálogo: {why}
+
+Title
+Título
+
+Date and time taken
+Data e hora da captura
+
+Number in the current name
+Número no nome atual
+
+Add more
+Adicionar mais
+
+Still reading the details of these files…
+Ainda lendo os detalhes destes arquivos…
+
+Renaming starts with this name from now on
+A partir de agora, a renomeação começa com este nome
+
+Save as default
+Salvar como padrão

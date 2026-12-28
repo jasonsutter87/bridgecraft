@@ -2953,3 +2953,24 @@ This catalog is too large
 
 Couldn't read this catalog: {why}
 このカタログを読み取れませんでした: {why}
+
+Title
+タイトル
+
+Date and time taken
+撮影日時
+
+Number in the current name
+現在の名前の番号
+
+Add more
+さらに追加
+
+Still reading the details of these files…
+これらのファイルの情報を読み込んでいます…
+
+Renaming starts with this name from now on
+今後、名前の変更はこの名前から始まります
+
+Save as default
+デフォルトとして保存

@@ -2952,3 +2952,24 @@ This catalog is too large
 
 Couldn't read this catalog: {why}
 อ่านแค็ตตาล็อกนี้ไม่ได้: {why}
+
+Title
+ชื่อเรื่อง
+
+Date and time taken
+วันที่และเวลาที่ถ่าย
+
+Number in the current name
+หมายเลขในชื่อปัจจุบัน
+
+Add more
+เพิ่มอีก
+
+Still reading the details of these files…
+กำลังอ่านรายละเอียดของไฟล์เหล่านี้…
+
+Renaming starts with this name from now on
+ต่อไปนี้การเปลี่ยนชื่อจะเริ่มด้วยชื่อนี้
+
+Save as default
+บันทึกเป็นค่าเริ่มต้น
