@@ -23,22 +23,17 @@ const STUCK: Duration = Duration::from_secs(1);
 /// How often to retry a file that stays unreadable and doesn't change.
 const TRIES: u8 = 20;
 /// A remote folder is not polled: the watcher sleeps this long (a day) between looks at its
-/// inbox, so a new Watch order (Refresh) wakes it and nothing wakes it on its own.
+/// inbox, so only an order wakes it.
 const QUIET: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// When the watcher looks at a place again after a check that took `took`: local folders keep
 /// the brief check (`BETWEEN`..=longest); remote folders get `None` — no periodic check at all.
-/// A remote folder is listed again only by an explicit Refresh (a new Watch order) or the
-/// window regaining focus.
+/// A remote folder is listed again when someone refreshes it, and looked at when they come back
+/// to the window (`look`).
 pub fn rest_after(remote: bool, took: Duration, deep: bool) -> Option<Duration> {
     if remote { return None }
     let longest = if deep { LONGEST_REST_DEEP } else { LONGEST_REST };
     Some((took * REST).clamp(BETWEEN, longest))
-}
-
-/// Whether a watched place is on a network share: a folder (or a deep folder) that is remote.
-pub fn source_is_remote(source: &Source) -> bool {
-    match source { Source::Folder(p) | Source::Deep(p) => bridgecraft_core::remote::is_remote(p), Source::Files(_) => false }
 }
 
 pub enum News {
@@ -49,8 +44,10 @@ pub enum News {
 }
 
 enum Order {
-    /// Which it is, what to list, whether hidden files count, and how it was.
-    Watch(u64, Source, bool, Vec<Entry>),
+    /// Which it is, what to list, whether hidden files count, whether it is on another computer, and how it was.
+    Watch(u64, Source, bool, bool, Vec<Entry>),
+    /// Look at the place now.
+    Look,
     /// We tagged this file ourselves: how it was before and after.
     Tagged(PathBuf, Stamp, Stamp),
 }
@@ -75,15 +72,17 @@ impl Watcher {
     }
 
     /// Watches a place, given how it was when the window listed it.
-    pub fn watch(&mut self, source: Source, with_hidden: bool, entries: Vec<Entry>) {
+    pub fn watch(&mut self, source: Source, with_hidden: bool, remote: bool, entries: Vec<Entry>) {
         let id = self.latest.fetch_add(1, Ordering::SeqCst) + 1;
         // A drive that stopped answering may never let go of the thread. A new one
         // takes over, and the old one ends when it can.
         if self.busy.lock().unwrap().is_some_and(|t| t.elapsed() > STUCK) { (self.orders, self.busy) = start(&self.ours.0, &self.ours.1, &self.latest) }
-        let _ = self.orders.send(Order::Watch(id, source, with_hidden, entries));
+        let _ = self.orders.send(Order::Watch(id, source, with_hidden, remote, entries));
     }
+    /// Looks once at a place that isn't watched all the time, and reads only what changed there.
+    pub fn look(&self) { let _ = self.orders.send(Order::Look); }
     /// Watches nothing.
-    pub fn rest(&mut self) { self.watch(Source::Files(vec![]), false, vec![]) }
+    pub fn rest(&mut self) { self.watch(Source::Files(vec![]), false, false, vec![]) }
     pub fn is_current(&self, id: u64) -> bool { self.latest.load(Ordering::SeqCst) == id }
     /// Changing tags leaves the picture as it was, so it needn't be decoded again.
     pub fn tagged(&self, path: PathBuf, before: Stamp, after: Stamp) { let _ = self.orders.send(Order::Tagged(path, before, after)); }
@@ -123,14 +122,18 @@ fn watching(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Rep
     let mut watched: Option<Watched> = None;
     // `None` means no periodic check is due: wait for the next order instead.
     let mut next: Option<Instant> = Some(Instant::now() + BETWEEN);
+    let mut looks = 0;
     move || {
         let wait_for = next.map_or(QUIET, |at| at.saturating_duration_since(Instant::now()));
         match background::wait(&inbox, wait_for) {
-            Ok(Order::Watch(id, source, with_hidden, entries)) => {
-                let w = Watched::new(id, source, with_hidden, entries);
+            Ok(Order::Watch(id, source, with_hidden, remote, entries)) => {
+                let w = Watched::new(id, source, with_hidden, remote, entries);
+                looks = 0;
                 next = if w.remote { None } else { Some(Instant::now() + BETWEEN) };
                 watched = Some(w);
             }
+            // Two checks: a file is only new, gone or saved to the end when both say so.
+            Ok(Order::Look) => if watched.as_ref().is_some_and(|w| w.remote) { (looks, next) = (2, Some(Instant::now())) }
             Ok(Order::Tagged(path, before, after)) => {
                 if let Some(k) = watched.as_mut().and_then(|w| w.known.get_mut(&path)) { if k.picture == before { k.picture = after } }
             }
@@ -144,18 +147,18 @@ fn watching(inbox: mpsc::Receiver<Order>, news: mpsc::Sender<News>, reports: Rep
                 *busy.lock().unwrap() = None;
                 let took = start.elapsed();
                 next = watched.as_ref().and_then(|w| rest_after(w.remote, took, matches!(w.source, Source::Deep(_)))).map(|rest| Instant::now() + rest);
+                looks = usize::saturating_sub(looks, 1);
+                if looks > 0 { next = Some(Instant::now() + BETWEEN) }
             }
         }
         Next::Again
     }
 }
 
-struct Watched { id: u64, source: Source, with_hidden: bool, known: HashMap<PathBuf, Known>, new: HashSet<PathBuf>, /// On a network share: never polled, listed again on Refresh.
-    remote: bool }
+struct Watched { id: u64, source: Source, with_hidden: bool, known: HashMap<PathBuf, Known>, new: HashSet<PathBuf>, /** On a network share, which isn't asked again and again. */ remote: bool }
 
 impl Watched {
-    fn new(id: u64, source: Source, with_hidden: bool, entries: Vec<Entry>) -> Self {
-        let remote = source_is_remote(&source);
+    fn new(id: u64, source: Source, with_hidden: bool, remote: bool, entries: Vec<Entry>) -> Self {
         let known = entries.into_iter().map(|e| {
             let now = Some(seen(&e));
             (e.path.clone(), Known { tags: now, facts: now, picture: e.stamp(), was_away: e.online_only, entry: e, tries: 0, gone: false, sidecar_gone: false })

@@ -31,6 +31,8 @@ pub struct Done {
     pub did: Did,
     /// The file before and after a write that worked.
     pub stamps: Option<(Stamp, Stamp)>,
+    /// The file with its tags, after that.
+    pub sidecar: Option<Stamp>,
 }
 
 /// Reads files in the background and sends the window what it finds.
@@ -47,7 +49,7 @@ impl Reports {
         let result = guarded(|| meta::read(path));
         let ok = result.is_ok();
         if ok || last_try {
-            let _ = self.tags.send(Done { path: path.into(), ticket, result, did: Did::Read, stamps: None });
+            let _ = self.tags.send(Done { path: path.into(), ticket, result, did: Did::Read, stamps: None, sidecar: None });
             self.repaint();
         }
         ok
@@ -91,7 +93,8 @@ impl Tagger {
             // Its size, and for a RAW photo which way up it goes.
             if did == Did::Turned && result.is_ok() { out.read_facts(&path) }
             let stamps = if result.is_ok() { before.zip(entry::stamp(&path)) } else { None };
-            let _ = out.tags.send(Done { path, ticket: out.ticket(), result, did, stamps });
+            let sidecar = stamps.and_then(|_| entry::stamp(&meta::sidecar(&path)));
+            let _ = out.tags.send(Done { path, ticket: out.ticket(), result, did, stamps, sidecar });
             out.repaint();
             Next::Again
         });
@@ -119,9 +122,7 @@ impl Tagger {
             Next::Again
         });
     }
-}
 
-impl Tagger {
     /// Reads a remote folder's tags and facts without crowding previews (see `Tagger::read`).
     /// The first screenful is read at once: its tags, then its facts. The rest follows one file
     /// at a time, and only while `idle` says the previews have settled; while it is false the

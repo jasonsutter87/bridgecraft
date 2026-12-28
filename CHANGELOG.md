@@ -14,6 +14,7 @@ What changes for people who use BridgeCraft, newest first.
 - The Folders panel says how many photos each folder has, and with its subfolders when you point at it. It has a box to find a folder by name, and can open or close all folders at once. Your favorites are in it too, and say so when their drive isn't connected. Thanks to @evanwitek
 - Search by what's in photos: type "dog on a beach" and see the photos that show one, in many languages. It is off until you turn it on under Tools, which downloads about 400 MB once. All of it happens on your computer, and no photo leaves it. [More about it](docs/PHOTO-SEARCH.md). Thanks to @evanwitek
 - Find similar photos: select one, and see those most like it. It is part of searching by what's in photos. Thanks to @evanwitek
+- Photos on network drives show sooner: each is read once for all sizes, and large previews are kept for the next time. Leaving a folder stops what is still being read, and an open folder is looked at again when you come back to the window. Thanks to @evanwitek
 - Help > About also thanks everyone whose ideas and reports made BridgeCraft better
 
 ## 0.2.0

@@ -8,7 +8,7 @@
 //! of the budget, so large previews cannot push out the small grid pictures.
 use crate::disk as fs;
 use crate::entry::{stamp, Stamp};
-use crate::{files, fsutil, library, meta, pictures};
+use crate::{files, fsutil, library, meta::turn, pictures};
 use image::{ImageFormat, RgbaImage};
 use std::collections::HashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -29,6 +29,8 @@ const EVERY: u32 = 300;
 const LARGEST: u64 = 4 << 20;
 /// Goes up when pictures are made another way, so that old ones aren't used any more.
 const VERSION: u32 = 3;
+/// What version 0.2.0 kept. Those aren't shown any more, but go when their photo does.
+const BEFORE: u32 = 2;
 /// The share of the budget each size class may take, out of 100: small grid pictures, sharp
 /// tiles, and previews. Preview writing stops at its share before the small ones are touched.
 const SHARES: [u64; 3] = [30, 25, 45];
@@ -37,7 +39,8 @@ pub struct Kept { dir: PathBuf, most: u64, made: AtomicU32 }
 
 fn hash(what: &impl Hash) -> u64 { let mut h = DefaultHasher::new(); what.hash(&mut h); h.finish() }
 /// All those of a photo begin the same, also when it was changed in between.
-fn start(path: &Path) -> String { format!("{:016x}", hash(&(VERSION, path))) }
+fn start(path: &Path) -> String { start_in(VERSION, path) }
+fn start_in(version: u32, path: &Path) -> String { format!("{:016x}", hash(&(version, path))) }
 
 /// Which budget class a kept size belongs to: 0 grid pictures, 1 sharp tiles, 2 previews.
 fn class_of(side: u32) -> usize {
@@ -62,33 +65,33 @@ impl Kept {
 
     /// Where the kept picture of a photo at this size and these stamps lives. Pure arithmetic:
     /// no file, photo or sidecar is looked at.
-    fn file_with(&self, path: &Path, stamp: Stamp, sidecar: Option<Stamp>, side: u32) -> PathBuf {
-        let what = (VERSION, path, stamp, sidecar, side);
+    fn file_with(&self, path: &Path, stamp: Stamp, turn: u8, side: u32) -> PathBuf {
+        let what = (VERSION, path, stamp, turn, side);
         self.dir.join(format!("{}{:016x}-{side:04}.jpg", start(path), hash(&what)))
     }
 
-    /// A kept picture, when the caller already knows the photo's stamp and its sidecar's stamp
-    /// (from its listing `Entry`). Reads only this folder of kept pictures: no call touches the
+    /// A kept picture, when the caller already knows the photo's stamp and how many quarter turns
+    /// its sidecar asks for. Nothing else in a sidecar counts: a star leaves the picture as it was. Reads only this folder of kept pictures: no call touches the
     /// photo or its sidecar, so a cache hit makes zero source requests.
-    pub fn get_with(&self, path: &Path, stamp: Stamp, sidecar: Option<Stamp>, side: u32) -> Option<RgbaImage> {
-        self.read_file(&self.file_with(path, stamp, sidecar, side))
+    pub fn get_with(&self, path: &Path, stamp: Stamp, turn: u8, side: u32) -> Option<RgbaImage> {
+        self.read_file(&self.file_with(path, stamp, turn, side))
     }
 
     /// The smallest kept picture at least `side` large, with the size it was kept at, from the
     /// stamps the caller knows. A cached 1800 preview can serve a 360 or 720 request (shrink it
     /// with `pictures::shrink`); a smaller one never stands in for a larger. No source access.
-    pub fn get_any_with(&self, path: &Path, stamp: Stamp, sidecar: Option<Stamp>, side: u32) -> Option<(u32, RgbaImage)> {
-        if let Some(exact) = self.get_with(path, stamp, sidecar, side) { return Some((side, exact)) }
+    pub fn get_any_with(&self, path: &Path, stamp: Stamp, turn: u8, side: u32) -> Option<(u32, RgbaImage)> {
+        if let Some(exact) = self.get_with(path, stamp, turn, side) { return Some((side, exact)) }
         for tier in TIERS.into_iter().filter(|tier| *tier > side) {
-            if let Some(img) = self.get_with(path, stamp, sidecar, tier) { return Some((tier, img)) }
+            if let Some(img) = self.get_with(path, stamp, turn, tier) { return Some((tier, img)) }
         }
         None
     }
 
     /// Whether a kept picture at `side` (or a larger kept size) is already there, from the
     /// stamps the caller knows. Looks only at names in the kept folder; never touches the photo.
-    pub fn has_any_with(&self, path: &Path, stamp: Stamp, sidecar: Option<Stamp>, side: u32) -> bool {
-        std::iter::once(side).chain(TIERS.into_iter().filter(|tier| *tier > side)).any(|at| fs::is_file(&self.file_with(path, stamp, sidecar, at)))
+    pub fn has_any_with(&self, path: &Path, stamp: Stamp, turn: u8, side: u32) -> bool {
+        std::iter::once(side).chain(TIERS.into_iter().filter(|tier| *tier > side)).any(|at| fs::is_file(&self.file_with(path, stamp, turn, at)))
     }
 
     fn read_file(&self, file: &Path) -> Option<RgbaImage> {
@@ -96,11 +99,17 @@ impl Kept {
         image::load_from_memory_with_format(&b, ImageFormat::Jpeg).ok().map(|i| i.into_rgba8())
     }
 
+    /// We tagged this photo ourselves, which leaves its picture as it was: what was kept stays good.
+    pub fn tagged(&self, path: &Path, before: Stamp, after: Stamp) {
+        if before == after { return }
+        for side in TIERS { let _ = fs::rename(self.file_with(path, before, 0, side), self.file_with(path, after, 0, side)); }
+    }
+
     /// Keeps a picture under the stamps the caller already knows. Nothing is asked of the photo.
-    pub fn put_with(&self, path: &Path, stamp: Stamp, sidecar: Option<Stamp>, side: u32, img: &RgbaImage) {
+    pub fn put_with(&self, path: &Path, stamp: Stamp, turn: u8, side: u32, img: &RgbaImage) {
         // Not one with see-through parts, which a JPEG can't have.
         if img.pixels().any(|p| p.0[3] < 255) { return }
-        let file = self.file_with(path, stamp, sidecar, side);
+        let file = self.file_with(path, stamp, turn, side);
         let Ok(b) = pictures::jpeg(img.clone(), LARGEST as usize) else { return };
         if library::make_home(&file).is_err() { return }
         // Without room on the disk, it is made again next time.
@@ -112,13 +121,13 @@ impl Kept {
     /// Callers with a listing `Entry` should use `get_with`, which does not.
     pub fn get(&self, path: &Path, side: u32) -> Option<RgbaImage> {
         let stamp = stamp(path)?;
-        self.get_with(path, stamp, sidecar_stamp(path), side)
+        self.get_with(path, stamp, turn::beside(path), side)
     }
 
     /// The same as `put_with`, asking the photo for its stamps first.
     pub fn put(&self, path: &Path, side: u32, img: &RgbaImage) {
         let Some(stamp) = stamp(path) else { return };
-        self.put_with(path, stamp, sidecar_stamp(path), side, img);
+        self.put_with(path, stamp, turn::beside(path), side, img);
     }
 
     /// Only files of ours, whatever else is in the folder.
@@ -160,7 +169,7 @@ impl Kept {
     /// Removes all of these photos', which left their place.
     pub fn forget(&self, photos: &[PathBuf]) {
         if photos.is_empty() { return }
-        let gone: HashSet<String> = photos.iter().map(|p| start(p)).collect();
+        let gone: HashSet<String> = photos.iter().flat_map(|p| [start(p), start_in(BEFORE, p)]).collect();
         for f in self.all() { if f.path.file_name().and_then(|n| n.to_str()?.get(..16)).is_some_and(|n| gone.contains(n)) { let _ = fs::remove_file(&f.path); } }
     }
 
@@ -168,17 +177,15 @@ impl Kept {
     pub fn clear(&self) -> u64 { self.all().into_iter().filter(|f| fs::remove_file(&f.path).is_ok()).map(|f| f.len).sum() }
 }
 
-/// The sidecar's stamp, if there is one beside the photo.
-fn sidecar_stamp(path: &Path) -> Option<Stamp> { stamp(&meta::sidecar(path)) }
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::meta;
     use std::time::Duration;
 
     fn photo(p: &Path, shade: u8) -> RgbaImage { let i = RgbaImage::from_pixel(90, 60, image::Rgba([shade, 0, 0, 255])); image::DynamicImage::from(i.clone()).to_rgb8().save(p).unwrap(); i }
 
-    fn known(p: &Path) -> (Stamp, Option<Stamp>) { (stamp(p).unwrap(), sidecar_stamp(p)) }
+    fn known(p: &Path) -> (Stamp, u8) { (stamp(p).unwrap(), turn::beside(p)) }
 
     fn set_mtime(p: &Path, secs: u64) {
         std::fs::File::options().write(true).open(p).unwrap().set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(secs)).unwrap();
@@ -224,20 +231,45 @@ mod tests {
         let k = Kept::new(d.path().join("kept"), MOST);
         let p = d.path().join("a.png");
         let img = photo(&p, 180);
-        let (stamp, _) = known(&p);
-        // The sidecar counts too: its stamp is part of the key, as it is for a rotated RAW.
-        let side = d.path().join("a.png.xmp");
-        std::fs::write(&side, b"<xmp/>").unwrap();
-        let sidecar = crate::entry::stamp(&side);
-        k.put_with(&p, stamp, sidecar, PREVIEW, &img);
-        // Remove every source file and its sidecar: a lookup from the known stamps still answers.
+        let was = stamp(&p).unwrap();
+        k.put_with(&p, was, 1, PREVIEW, &img);
         std::fs::remove_file(&p).unwrap();
-        std::fs::remove_file(&side).unwrap();
-        assert!(k.get(&p, PREVIEW).is_none(), "the fallback without stamps asks the photo, and it is gone");
-        let got = k.get_with(&p, stamp, sidecar, PREVIEW).expect("served from the kept file alone");
+        assert!(k.get(&p, PREVIEW).is_none(), "without the stamp it asks the photo, and that is gone");
+        let got = k.get_with(&p, was, 1, PREVIEW).expect("served from the kept file alone");
         assert!(got.get_pixel(5, 5).0[0].abs_diff(180) < 4);
-        // A different sidecar stamp is a different picture: nothing to show.
-        assert!(k.get_with(&p, stamp, None, PREVIEW).is_none());
+        assert!(k.get_with(&p, was, 0, PREVIEW).is_none(), "turned another way, it is another picture");
+    }
+
+    #[test]
+    fn a_star_leaves_what_was_kept() {
+        let d = tempfile::tempdir().unwrap();
+        let k = Kept::new(d.path().join("kept"), MOST);
+        // Inside the photo, and beside a RAW one.
+        for name in ["a.png", "b.nef"] {
+            let p = d.path().join(name);
+            let img = photo(&d.path().join("a.png"), 180);
+            if name == "b.nef" { std::fs::write(&p, meta::turn::alone(6)).unwrap() }
+            k.put(&p, THUMB, &img);
+            let before = stamp(&p).unwrap();
+            meta::edit(&p, &[meta::Edit::Rating(4)]).unwrap();
+            k.tagged(&p, before, stamp(&p).unwrap());
+            assert!(k.get(&p, THUMB).is_some(), "{name}");
+        }
+        assert_eq!(k.all().len(), 2);
+    }
+
+    #[test]
+    fn those_of_an_earlier_version_go_with_their_photo() {
+        let d = tempfile::tempdir().unwrap();
+        let (dir, p) = (d.path().join("kept"), d.path().join("a.png"));
+        std::fs::create_dir(&dir).unwrap();
+        let old = dir.join(format!("{}{:016x}.jpg", start_in(BEFORE, &p), 7));
+        std::fs::write(&old, b"x").unwrap();
+        let k = Kept::new(dir, MOST);
+        k.forget(&[d.path().join("b.png")]);
+        assert!(old.exists());
+        k.forget(&[p]);
+        assert!(!old.exists());
     }
 
     #[test]
@@ -247,23 +279,23 @@ mod tests {
         let p = d.path().join("a.png");
         photo(&p, 1);
         let big = RgbaImage::from_pixel(1800, 1200, image::Rgba([60, 120, 90, 255]));
-        let (stamp, sidecar) = known(&p);
-        k.put_with(&p, stamp, sidecar, PREVIEW, &big);
+        let (stamp, turn) = known(&p);
+        k.put_with(&p, stamp, turn, PREVIEW, &big);
         // A 360 request is served by the kept 1800 preview; the caller shrinks it.
-        let (from, img) = k.get_any_with(&p, stamp, sidecar, THUMB).expect("preview serves the smaller size");
+        let (from, img) = k.get_any_with(&p, stamp, turn, THUMB).expect("preview serves the smaller size");
         assert_eq!((from, img.width(), img.height()), (PREVIEW, 1800, 1200));
         assert_eq!(pictures::shrink(&img, THUMB).width(), THUMB);
         // With a thumbnail kept too, the exact one is preferred.
         let small = pictures::shrink(&big, THUMB);
-        k.put_with(&p, stamp, sidecar, THUMB, &small);
-        assert_eq!(k.get_any_with(&p, stamp, sidecar, THUMB).unwrap().0, THUMB);
+        k.put_with(&p, stamp, turn, THUMB, &small);
+        assert_eq!(k.get_any_with(&p, stamp, turn, THUMB).unwrap().0, THUMB);
         // A 1800 request is not answered by a kept 360.
         let q = d.path().join("b.png");
         photo(&q, 30);
         let tiny = RgbaImage::from_pixel(360, 240, image::Rgba([1, 2, 3, 255]));
-        let (stamp_q, sidecar_q) = known(&q);
-        k.put_with(&q, stamp_q, sidecar_q, THUMB, &tiny);
-        assert!(k.get_any_with(&q, stamp_q, sidecar_q, PREVIEW).is_none());
+        let (stamp_q, turn_q) = known(&q);
+        k.put_with(&q, stamp_q, turn_q, THUMB, &tiny);
+        assert!(k.get_any_with(&q, stamp_q, turn_q, PREVIEW).is_none());
     }
 
     #[test]

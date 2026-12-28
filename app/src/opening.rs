@@ -10,9 +10,10 @@ use bridgecraft_core::clock::Instant;
 use bridgecraft_core::drives::{self, Drives};
 use bridgecraft_core::entry::{self, Entry, Kind};
 use bridgecraft_core::library::{Place, Source};
+use bridgecraft_core::remote::Mounts;
 use bridgecraft_core::rename::CutOff;
 use eframe::egui;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
@@ -29,8 +30,8 @@ impl Default for Patience {
     }
 }
 
-/// The files, a rename that was cut off there, and the order made by dragging.
-type Listed = Result<(Vec<Entry>, Option<CutOff>, Vec<PathBuf>), String>;
+/// The files, a rename that was cut off there, and the order made by dragging. Then what is on other computers.
+type Listed = (Result<(Vec<Entry>, Option<CutOff>, Vec<PathBuf>), String>, Mounts);
 /// A folder or collection that is being listed.
 pub struct Opening { source: Source, with_hidden: bool, since: Instant, answer: Receiver<Listed>, walk: Option<Walk> }
 /// Going through all folders inside one. It ends when this is dropped.
@@ -52,9 +53,22 @@ pub struct OpenPlace {
     pub trouble: Option<String>,
     /// The files of all folders inside the open one are shown too. Going elsewhere ends it.
     pub inside: bool,
+    /// The open folder is on another computer.
+    pub remote: bool,
+    /// What else is, for a collection, which can have files from anywhere.
+    pub mounts: Mounts,
+    /// Tests have no other computer.
+    #[cfg(test)]
+    pub pretend_remote: bool,
 }
 
 impl OpenPlace {
+    /// Whether this file is on another computer. Asks nobody, so it can be used in each frame.
+    pub fn is_remote(&self, p: &Path) -> bool {
+        #[cfg(test)]
+        if self.pretend_remote { return true }
+        self.mounts.is_remote(p)
+    }
     /// What was about the place before doesn't go along to the next one.
     pub fn leave(&mut self) {
         self.inside = false;
@@ -132,22 +146,16 @@ pub const FIRST_SCREEN: usize = 24;
 /// Splits a remote folder's files into those read at once (the first `first` shown, plus the
 /// chosen ones) and the rest, which wait until previews have settled. Order follows `paths`.
 pub fn split_remote(paths: &[PathBuf], shown: &[PathBuf], selected: &[PathBuf], first: usize) -> (Vec<PathBuf>, Vec<PathBuf>) {
-    let mut ready: Vec<&PathBuf> = shown.iter().take(first).collect();
-    for path in selected { if !ready.contains(&path) { ready.push(path) } }
+    let ready: HashSet<&PathBuf> = shown.iter().take(first).chain(selected).collect();
     let (mut eager, mut later) = (Vec::new(), Vec::new());
     for path in paths {
-        if ready.contains(&path) { eager.push(path.clone()) } else { later.push(path.clone()) }
+        if ready.contains(path) { eager.push(path.clone()) } else { later.push(path.clone()) }
     }
     (eager, later)
 }
 
 impl Bridge {
     pub fn at_computer(&self) -> bool { self.history.place == Place::Computer }
-
-    /// Whether the open place is on a network share (SMB, NFS and the like).
-    pub fn place_is_remote(&self) -> bool {
-        match &self.history.place { Place::Folder(p) => bridgecraft_core::remote::is_remote(p), _ => false }
-    }
 
     /// What to call a place on its own.
     pub fn name_of(&self, place: &Place) -> String {
@@ -172,7 +180,7 @@ impl Bridge {
         let config = self.config.clone();
         let walk = matches!(source, Source::Deep(_)).then(|| Walk { stop: Arc::default(), so_far: Arc::default(), stopped: false });
         let tell = walk.as_ref().map(|w| (w.stop.clone(), w.so_far.clone()));
-        let answer = away(&self.ctx, move || {
+        let list = move || {
             let away = |r: &PathBuf| not_ready(&drives, r);
             if root == place && root.as_ref().is_some_and(away) { return Err(not_ready_text(&name)) }
             let order = match &what { Source::Folder(p) => arranged::read(p).unwrap_or_default(), Source::Files(all) => all.clone(), Source::Deep(_) => vec![] };
@@ -182,7 +190,8 @@ impl Bridge {
             };
             if let (Source::Folder(p), Ok(_)) = (&what, &all) { bridgecraft_core::fsutil::sweep(p) }
             all.map(|(files, cut_off)| (files, cut_off, order)).map_err(|e| if root.as_ref().is_some_and(away) { not_ready_text(&name) } else { tr!("Can't open {name}: {why}", name = short(&place.unwrap_or_default().to_string_lossy()), why = e) })
-        });
+        };
+        let answer = away(&self.ctx, move || (list(), Mounts::now()));
         Opening { source, with_hidden, since: Instant::now(), answer, walk }
     }
 
@@ -211,15 +220,17 @@ impl Bridge {
         /// So that the text on screen keeps up with how long it takes.
         const AGAIN: Duration = Duration::from_millis(500);
         let Some(o) = &self.open.opening else { return };
-        let answer = match background::wait(&o.answer, wait) {
+        let (answer, mounts) = match background::wait(&o.answer, wait) {
             Ok(a) => a,
             Err(RecvTimeoutError::Timeout) => { self.show_so_far(); return self.ctx.request_repaint_after(AGAIN) }
-            Err(RecvTimeoutError::Disconnected) => Err(tr!("Can't open {name}", name = place_name(&self.history.place))),
+            Err(RecvTimeoutError::Disconnected) => (Err(tr!("Can't open {name}", name = place_name(&self.history.place))), Mounts::default()),
         };
         let Some(Opening { source, with_hidden, walk, .. }) = self.open.opening.take() else { return };
         let stopped = walk.is_some_and(|w| w.stopped);
         self.remote.moved_on();
         self.open.listed = Some(self.history.place.clone());
+        self.open.mounts = mounts;
+        self.open.remote = matches!(&self.history.place, Place::Folder(p) if self.open.is_remote(p));
         let (files, cut_off, order) = answer.unwrap_or_else(|why| { self.message.clone_from(&why); self.open.trouble = Some(why); Default::default() });
         self.taking_back.cut_off = cut_off;
         self.files.order = order;
@@ -227,9 +238,9 @@ impl Bridge {
         self.thumbs.retain_known(&self.files.entries);
         // Watching would bring the rest after all.
         if stopped { self.watcher.rest(); self.message = t("Stopped. Refresh reads all folders").into() }
-        else { self.watcher.watch(source, with_hidden, self.files.entries.clone()) }
+        else { self.watcher.watch(source, with_hidden, self.open.remote, self.files.entries.clone()) }
         let paths: Vec<PathBuf> = self.files.entries.iter().filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect();
-        if self.place_is_remote() {
+        if self.open.remote {
             // A network share: read the first screenful's tags and facts now; the rest waits
             // until the previews have settled, so the first pictures are not crowded out.
             let shown: Vec<PathBuf> = self.files.shown.iter().filter_map(|&i| self.files.entries.get(i)).filter(|e| e.kind != Kind::Folder && !e.online_only).map(|e| e.path.clone()).collect();

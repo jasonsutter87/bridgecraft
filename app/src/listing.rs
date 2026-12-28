@@ -2,7 +2,7 @@
 //! selected. Nothing here draws or touches a file.
 use crate::filters::MOST_ROWS;
 use crate::tagger::Ticket;
-use bridgecraft_core::entry::{self, Entry, Kind, SortBy};
+use bridgecraft_core::entry::{self, Entry, Kind, SortBy, Stamp};
 use bridgecraft_core::facts::Facts;
 use bridgecraft_core::filter::{Counts, Filter};
 use bridgecraft_core::rename::Step;
@@ -201,6 +201,12 @@ impl Listing {
         self.version += 1;
         self.listed += 1;
         self.show(at);
+    }
+    /// We wrote to this file ourselves, and nobody else did in between.
+    pub fn written(&mut self, path: &Path, before: Stamp, after: Stamp, sidecar: Option<Stamp>) {
+        let Some(e) = self.entries.iter_mut().find(|e| e.path == path && e.stamp() == before) else { return };
+        (e.size, e.modified) = after;
+        if sidecar.is_some() { e.sidecar = sidecar }
     }
     /// Renamed files keep what is known about them.
     pub fn follow(&mut self, steps: &[Step]) {

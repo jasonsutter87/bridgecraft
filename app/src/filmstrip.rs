@@ -82,7 +82,7 @@ impl Bridge {
     pub fn ready_neighbours(&mut self) {
         for at in [self.files.cursor.wrapping_sub(1), self.files.cursor + 1] {
             let Some(e) = self.files.at(at).filter(|e| can_show(e.kind) && !e.online_only).cloned() else { continue };
-            if bridgecraft_core::remote::is_remote(&e.path) {
+            if self.open.is_remote(&e.path) {
                 if self.thumbs.has_cached(&e, PREVIEW) { self.thumbs.get_entry(&e, PREVIEW); }
                 else { self.thumbs.get_entry(&e, self.look.thumb); }
             } else {

@@ -240,7 +240,12 @@ impl Bridge {
                 Ok(_) if d.did == Did::Arranged => {}
                 Err(e) if d.did == Did::Arranged => self.message = tr!("Your order is only here until you leave this folder. It couldn't be saved: {why}", why = e),
                 Ok(t) => {
-                    if let Some((before, after)) = d.stamps { if d.did == Did::Tagged { self.sight.tagged(&d.path, before, after) } self.watcher.tagged(d.path.clone(), before, after) }
+                    if let Some((before, after)) = d.stamps {
+                        if d.did == Did::Tagged { self.sight.tagged(&d.path, before, after); self.thumbs.tagged(&d.path, before, after) }
+                        // On a network share, nothing else says so soon.
+                        self.files.written(&d.path, before, after, d.sidecar);
+                        self.watcher.tagged(d.path.clone(), before, after);
+                    }
                     // For a RAW photo, what is asked for beside it says so below, whoever wrote that.
                     if d.did == Did::Turned && !bridgecraft_core::entry::is_raw(&bridgecraft_core::entry::ext_of(&d.path)) { self.thumbs.refresh(&d.path) }
                     changed |= self.files.take_tags(d.path, d.ticket, t);
@@ -383,9 +388,9 @@ impl eframe::App for Bridge {
         self.mind_closing(ctx);
         self.answer_assistants(ctx);
         self.report_start();
-        // A network folder is not polled: when the window comes back to the front, list it again.
+        // A network folder isn't looked at all the time, but it is when the window comes back to the front.
         let focused = ctx.input(|i| i.viewport().focused);
-        if self.focused == Some(false) && focused == Some(true) && self.place_is_remote() { self.refresh() }
+        if self.focused == Some(false) && focused == Some(true) && self.open.remote { self.watcher.look() }
         self.focused = focused;
     }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
@@ -407,7 +412,6 @@ impl Bridge {
         self.thumbs.update(&ctx);
         self.collect_news();
         self.collect_tags();
-        if let Some(gate) = &self.remote_gate { gate.store(self.thumbs.previews_settled(), std::sync::atomic::Ordering::SeqCst); }
         self.collect_downloads();
         self.collect_updates();
         self.collect_sight();
@@ -424,6 +428,8 @@ impl Bridge {
         if !self.in_room() { self.drops(&ctx, &mut acts) }
         self.dialogs(&ctx, &mut acts);
         self.guard_pictures(&ctx);
+        // By now, all pictures that are in sight were asked for.
+        if let Some(gate) = &self.remote_gate { gate.store(self.thumbs.previews_settled(), std::sync::atomic::Ordering::SeqCst) }
         for a in acts { self.act(a) }
     }
 }

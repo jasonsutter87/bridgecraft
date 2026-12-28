@@ -6,6 +6,8 @@ use crate::opening::{split_remote, FIRST_SCREEN};
 use crate::tagger::Tagger;
 use crate::thumbs::{Pic, Thumbs, PREVIEW, SHARP, THUMB};
 use crate::watch::rest_after;
+use crate::act::Act;
+use bridgecraft_core::meta::Edit;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -68,14 +70,14 @@ fn a_remote_folders_remaining_tags_wait_until_previews_have_settled() {
 }
 
 #[test]
-fn previews_are_settled_only_after_they_were_asked_for_and_finished() {
+fn previews_are_settled_when_none_is_waited_for() {
     let d = scratch();
     let p = d.join("a.png");
     picture(&p);
     let e = bridgecraft_core::entry::load(&p).unwrap();
     let ctx = egui::Context::default();
     let mut t = Thumbs::for_tests(&ctx, None);
-    assert!(!t.previews_settled(), "nothing asked for yet: the first pictures must be requested before tags follow");
+    assert!(t.previews_settled(), "a folder without pictures has none to wait for");
     let _ = t.get_entry(&e, THUMB);
     assert!(!t.previews_settled(), "a preview is still waiting");
     while t.test_step() {}
@@ -135,5 +137,77 @@ fn two_size_requests_for_a_listed_photo_share_one_decode_and_one_kept_set() {
     assert_eq!(t.test_decodes(), 1, "one read and one decode for both sizes");
     let kept = Kept::new(kept_dir, MOST);
     let known = crate::thumbs::Known::of(&e);
-    for side in [THUMB, SHARP, PREVIEW] { assert!(kept.get_with(&p, known.stamp, known.sidecar, side).is_some(), "kept preview set has {side}"); }
+    for side in [THUMB, SHARP, PREVIEW] { assert!(kept.get_with(&p, known.stamp, 0, side).is_some(), "kept preview set has {side}"); }
+}
+
+/// A window on a folder that is taken for one on another computer.
+fn on_a_share(d: &Path) -> (Screen, Bridge) {
+    let s = Screen::new(egui::vec2(1200.0, 800.0));
+    let mut b = open(&s.ctx, d, d);
+    b.open.pretend_remote = true;
+    b.act(Act::Refresh);
+    assert!(b.open.remote);
+    (s, b)
+}
+/// Frames, until this is so.
+fn frames(s: &Screen, b: &mut Bridge, what: &str, mut ok: impl FnMut(&mut Bridge) -> bool) {
+    let start = Instant::now();
+    loop {
+        s.frame(b, vec![]);
+        if ok(b) { return }
+        assert!(start.elapsed() < WAIT, "never happened: {what}");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn in_a_remote_folder_without_pictures_all_tags_are_read() {
+    let home = scratch();
+    let d = home.join("notes");
+    fs::create_dir(&d).unwrap();
+    for n in 0..FIRST_SCREEN + 9 { fs::write(d.join(format!("{n:03}.txt")), b"x").unwrap() }
+    let (s, mut b) = on_a_share(&d);
+    frames(&s, &mut b, "all tags", |b| b.files.tags.len() == FIRST_SCREEN + 9 && b.files.facts.len() == FIRST_SCREEN + 9);
+}
+
+#[test]
+fn a_star_doesnt_make_a_photo_to_be_read_again() {
+    let home = scratch();
+    let d = home.join("photos");
+    fs::create_dir(&d).unwrap();
+    let (raw, png) = (d.join("a.nef"), d.join("b.png"));
+    image::RgbImage::from_pixel(1000, 700, image::Rgb([90; 3])).save_with_format(&raw, image::ImageFormat::Jpeg).unwrap();
+    picture(&png);
+    let (s, mut b) = on_a_share(&d);
+    let ready = |b: &mut Bridge| [&raw, &png].iter().all(|p| b.thumbs.had(p).is_some()) && b.thumbs.previews_settled() && b.files.facts.len() == 2;
+    frames(&s, &mut b, "pictures", ready);
+    let made = b.thumbs.test_decodes();
+    for (n, p) in [&raw, &png, &raw, &png].into_iter().enumerate() {
+        b.tagger.edit(p.clone(), Edit::Rating(n as i8 + 1));
+        frames(&s, &mut b, "the star", |b| b.tagger.pending == 0);
+    }
+    assert_eq!([&raw, &png].map(|p| b.files.tags_of(p).rating), [3, 4]);
+    // What the folder says of them now is no news either.
+    b.act(Act::Refresh);
+    for _ in 0..20 { s.frame(&mut b, vec![]); std::thread::sleep(Duration::from_millis(10)) }
+    frames(&s, &mut b, "all read", ready);
+    assert_eq!(b.thumbs.test_decodes(), made);
+}
+
+/// Coming back to the window.
+#[test]
+fn a_look_at_a_share_finds_what_is_new_and_reads_only_that() {
+    let home = scratch();
+    let d = home.join("photos");
+    fs::create_dir(&d).unwrap();
+    for n in ["a.png", "b.png", "c.png"] { picture(&d.join(n)) }
+    let (s, mut b) = on_a_share(&d);
+    frames(&s, &mut b, "all read", |b| b.files.tags.len() == 3 && b.files.facts.len() == 3 && b.thumbs.previews_settled());
+    // Nothing reads the old ones again: a file that would say something else doesn't get to.
+    b.files.tags.get_mut(&d.join("a.png")).unwrap().rating = 5;
+    picture(&d.join("d.png"));
+    fs::remove_file(d.join("b.png")).unwrap();
+    b.watcher.look();
+    frames(&s, &mut b, "the new one, without the one that is gone", |b| names(b) == ["a.png", "c.png", "d.png"] && b.files.tags.contains_key(&d.join("d.png")) && b.files.facts.contains_key(&d.join("d.png")));
+    assert_eq!(b.files.tags_of(&d.join("a.png")).rating, 5);
 }
