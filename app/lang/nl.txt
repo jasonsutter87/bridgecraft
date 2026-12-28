@@ -2754,3 +2754,6 @@ Vergelijkbare foto's zoeken
 
 Similar to {name}
 Lijkt op {name}
+
+To everyone whose ideas and reports made it better:
+Aan iedereen die het met ideeën en meldingen beter heeft gemaakt:

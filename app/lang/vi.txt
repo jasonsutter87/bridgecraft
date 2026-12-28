@@ -2754,3 +2754,6 @@ Tìm ảnh tương tự
 
 Similar to {name}
 Tương tự {name}
+
+To everyone whose ideas and reports made it better:
+Gửi tới mọi người có ý tưởng và báo cáo giúp nó tốt hơn:

@@ -59,6 +59,8 @@ impl Bridge {
     /// Review and the dialogs that were asked for.
     fn shot_opens(&mut self) {
         if set("REVIEW") { self.review = true }
+        // Turns on searching by what's in photos, which downloads the model.
+        if set("SIGHT_ON") && self.sight.stage() == crate::sight::Stage::Off { self.act(Act::Sight(true)) }
         // Searches by what's in photos, if that is turned on.
         if let Some(words) = var("SIGHT") { self.sight.on = true; self.sight.words = words }
         // And by a photo like the selected one, once that is there.

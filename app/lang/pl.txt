@@ -2754,3 +2754,6 @@ Znajdź podobne zdjęcia
 
 Similar to {name}
 Podobne do {name}
+
+To everyone whose ideas and reports made it better:
+Wszystkim, których pomysły i zgłoszenia go ulepszyły:
