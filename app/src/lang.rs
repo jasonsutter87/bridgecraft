@@ -22,7 +22,7 @@ macro_rules! languages { ($($code:literal $name:literal $english:literal),* $(,)
 languages! {
     "de" "Deutsch" "German", "es" "Español" "Spanish", "fr" "Français" "French", "id" "Bahasa Indonesia" "Indonesian", "it" "Italiano" "Italian",
     "ja" "日本語" "Japanese", "ko" "한국어" "Korean", "lo" "ລາວ" "Lao", "nl" "Nederlands" "Dutch", "pl" "Polski" "Polish", "pt" "Português" "Portuguese",
-    "th" "ไทย" "Thai", "tr" "Türkçe" "Turkish", "vi" "Tiếng Việt" "Vietnamese", "zh" "中文" "Chinese",
+    "th" "ไทย" "Thai", "tr" "Türkçe" "Turkish", "vi" "Tiếng Việt" "Vietnamese", "zh-tw" "繁體中文" "Chinese (Traditional)", "zh" "简体中文" "Chinese (Simplified)",
 }
 
 /// Tests run side by side, so each has its own. In the app all threads share one.
@@ -73,7 +73,7 @@ pub fn tn(one: &'static str, many: &'static str, n: usize) -> String {
 /// Which form a number takes, after the plural rules of the Unicode CLDR.
 fn form(code: &str, n: usize) -> usize {
     match code {
-        "id" | "ja" | "ko" | "lo" | "th" | "vi" | "zh" => 0,
+        "id" | "ja" | "ko" | "lo" | "th" | "vi" | "zh" | "zh-tw" => 0,
         "fr" | "pt" => usize::from(n > 1),
         "pl" => match (n, n % 10, n % 100) { (1, ..) => 0, (_, 2..=4, t) if !(12..=14).contains(&t) => 1, _ => 2 },
         _ => usize::from(n != 1),
@@ -83,11 +83,17 @@ fn form(code: &str, n: usize) -> usize {
 fn forms(code: &str) -> usize { (0..200).map(|n| form(code, n)).max().unwrap_or(0) + 1 }
 
 /// Whether 1.5 is written 1,5.
-pub fn has_comma() -> bool { !matches!(now().code, "en" | "ja" | "ko" | "th" | "zh") }
+pub fn has_comma() -> bool { !matches!(now().code, "en" | "ja" | "ko" | "th" | "zh" | "zh-tw") }
 
-/// The first of these that we have. "pt-BR" is Portuguese to us.
+/// The first of these that we have. "pt-BR" is Portuguese to us, and "zh-TW" is 繁體中文 to us.
 fn known(wanted: impl IntoIterator<Item = String>) -> &'static Language {
-    wanted.into_iter().find_map(|w| { let code = w.split(['-', '_', '.']).next()?.to_lowercase(); ALL.iter().find(|l| l.code == code) }).unwrap_or(&ALL[0])
+    wanted.into_iter().find_map(|w| {
+        let full = w.to_lowercase().replace(['_', '.'], "-");
+        ALL.iter().find(|l| l.code == full).or_else(|| {
+            let code = w.split(['-', '_', '.']).next()?.to_lowercase();
+            ALL.iter().find(|l| l.code == code)
+        })
+    }).unwrap_or(&ALL[0])
 }
 fn file(config: &Path) -> PathBuf { config.join("language") }
 /// What someone chose, if they did.
@@ -198,14 +204,14 @@ mod tests {
     fn is_of(code: &str, c: char) -> bool {
         let own = match code {
             "ja" => matches!(c, '\u{3001}'..='\u{30ff}' | '\u{4e00}'..='\u{9fff}'),
-            "zh" => matches!(c, '\u{3001}'..='\u{301f}' | '\u{4e00}'..='\u{9fff}'),
+            "zh" | "zh-tw" => matches!(c, '\u{3001}'..='\u{301f}' | '\u{4e00}'..='\u{9fff}'),
             "ko" => matches!(c, '\u{ac00}'..='\u{d7a3}'),
             "th" => matches!(c, '\u{e01}'..='\u{e5b}'),
             "lo" => matches!(c, '\u{e81}'..='\u{edf}'),
             _ => false,
         };
         // Signs of double width, but not its letters.
-        let wide = matches!(code, "ja" | "zh") && matches!(c, '\u{ff01}'..='\u{ff0f}' | '\u{ff1a}'..='\u{ff1f}');
+        let wide = matches!(code, "ja" | "zh" | "zh-tw") && matches!(c, '\u{ff01}'..='\u{ff0f}' | '\u{ff1a}'..='\u{ff1f}');
         own || wide || matches!(c, ' '..='~' | '\u{a0}'..='\u{24f}' | '\u{1e00}'..='\u{1eff}' | '\u{2010}'..='\u{2027}' | '→') && !is_hidden(c)
     }
 
@@ -267,7 +273,7 @@ mod tests {
     #[test]
     fn the_computers_language_or_the_one_that_was_chosen() {
         let of = |all: &[&str]| known(all.iter().map(|s| s.to_string())).code;
-        assert_eq!((of(&["pt-BR"]), of(&["zh_CN.UTF-8"]), of(&["sv", "DE-at"]), of(&["sv"]), of(&[])), ("pt", "zh", "de", "en", "en"));
+        assert_eq!((of(&["pt-BR"]), of(&["zh_CN.UTF-8"]), of(&["zh-TW"]), of(&["zh_TW"]), of(&["sv", "DE-at"]), of(&["sv"]), of(&[])), ("pt", "zh", "zh-tw", "zh-tw", "de", "en", "en"));
         let d = tempfile::tempdir().unwrap();
         assert!(chosen(d.path()).is_none());
         choose(d.path(), ALL.iter().find(|l| l.code == "ja")).unwrap();

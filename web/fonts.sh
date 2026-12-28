@@ -15,6 +15,7 @@ for code in "$@"; do
     ja) from=$cjk/SubsetOTF/JP/NotoSansJP-Regular.otf more=3000-30FF ;;
     ko) from=$cjk/SubsetOTF/KR/NotoSansKR-Regular.otf ;;
     zh) from=$cjk/SubsetOTF/SC/NotoSansSC-Regular.otf ;;
+    zh-tw) from=$cjk/SubsetOTF/TC/NotoSansTC-Regular.otf ;;
     th) from=$noto/NotoSansThai/hinted/ttf/NotoSansThai-Regular.ttf more=0E01-0E5B ;;
     lo) from=$noto/NotoSansLao/hinted/ttf/NotoSansLao-Regular.ttf more=0E81-0EDF ;;
     *) echo "No font is needed for $code" >&2; exit 1 ;;

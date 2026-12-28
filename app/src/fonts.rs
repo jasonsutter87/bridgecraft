@@ -22,6 +22,8 @@ fn script(code: &str) -> Option<Script> {
         "zh" => Script { letter: '们', fonts: &[
             ("/System/Library/Fonts/Hiragino Sans GB.ttc", 0), ("/System/Library/Fonts/STHeiti Light.ttc", 0),
             ("msyh.ttc", 0), ("simsun.ttc", 0), ("NotoSansCJK-Regular.ttc", 2), ("NotoSansCJKsc-Regular.otf", 0), ("NotoSansSC-Regular.otf", 0), ("wqy-microhei.ttc", 0), ("wqy-zenhei.ttc", 0), ("DroidSansFallbackFull.ttf", 0)] },
+        "zh-tw" => Script { letter: '臺', fonts: &[
+            ("NotoSansCJK-Regular.ttc", 3), ("NotoSansCJKtc-Regular.otf", 0), ("NotoSansCJK-Regular.ttc", 4), ("wqy-microhei.ttc", 0), ("DroidSansFallbackFull.ttf", 0)] },
         "th" => Script { letter: 'ก', fonts: &[
             ("/System/Library/Fonts/Supplemental/Thonburi.ttc", 0), ("/System/Library/Fonts/ThonburiUI.ttc", 0),
             ("LeelawUI.ttf", 0), ("tahoma.ttf", 0), ("NotoSansThai-Regular.ttf", 0), ("NotoSansThai-Regular.otf", 0), ("Garuda.ttf", 0), ("Loma.ttf", 0)] },
@@ -66,6 +68,7 @@ fn brought(code: &str) -> Option<&'static [u8]> {
         "ja" => include_bytes!("../assets/web/ja.font"),
         "ko" => include_bytes!("../assets/web/ko.font"),
         "zh" => include_bytes!("../assets/web/zh.font"),
+        "zh-tw" => include_bytes!("../assets/web/zh-tw.font"),
         "th" => include_bytes!("../assets/web/th.font"),
         "lo" => include_bytes!("../assets/web/lo.font"),
         _ => return None,
