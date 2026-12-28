@@ -121,7 +121,7 @@ impl Bridge {
     fn tools_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.row_named(ui, acts, Command::Rename, t("Batch rename…"));
         for c in [Command::Duplicates, Command::Sharing, Command::Colors] { self.row(ui, acts, c) }
-        if !crate::WEB { for c in [Command::Sight, Command::Similar, Command::Catalog] { self.row(ui, acts, c) } }
+        if !crate::WEB { for c in [Command::Sight, Command::Similar, Command::Catalog, Command::Import] { self.row(ui, acts, c) } }
         self.row(ui, acts, Command::Droplet);
         self.row(ui, acts, Command::ClearKept);
         ui.separator();

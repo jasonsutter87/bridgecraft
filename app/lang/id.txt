@@ -2850,3 +2850,105 @@ sudah ada di katalog, bersama {folder}
 
 {folder} in it is in the catalog already. Take that out first
 {folder} di dalamnya sudah ada di katalog. Keluarkan itu dulu
+
+Import from another app…
+Impor dari aplikasi lain…
+
+Import from another app
+Impor dari aplikasi lain
+
+Stopped importing. What is imported already stays
+Impor dihentikan. Yang sudah diimpor tetap ada
+
+There is no such folder
+Folder itu tidak ada
+
+Import to {n} photos
+Impor ke {n} foto
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+Bawa bintang, label, dan kata kunci Anda dari digiKam atau darktable. Katalognya hanya dibaca. Tutup dulu aplikasi itu.
+
+The catalog, or the folder it is in
+Katalog, atau folder tempatnya
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam menyimpan digikam4.db bersama foto Anda. darktable menyimpan library.db bersama pengaturannya.
+
+{n} photos aren't where the catalog says:
+{n} foto tidak ada di tempat yang disebut katalog:
+
+The folder they are in now
+Folder tempatnya sekarang
+
+Look again
+Cari lagi
+
+When a photo already has stars, a label or keywords:
+Jika foto sudah punya bintang, label, atau kata kunci:
+
+Only add what it doesn't have
+Hanya tambahkan yang belum ada
+
+Leave that photo as it is
+Biarkan foto itu apa adanya
+
+Use the stars and label from {app}
+Gunakan bintang dan label dari {app}
+
+{n} photos have other stars or another label than the catalog.
+{n} foto punya bintang atau label yang berbeda dari katalog.
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+Kata kunci ditambahkan, dan tidak pernah dihapus. Semuanya disimpan di dalam foto atau di sampingnya, seperti saat Anda melakukannya sendiri di sini.
+
+Reading the catalog…
+Membaca katalog…
+
+Importing: {done} of {n} photos
+Mengimpor: {done} dari {n} foto
+
+Imported to {n} photos.
+Diimpor ke {n} foto.
+
+{n} photos stayed as they were:
+{n} foto tetap seperti semula:
+
+{app} has something for {n} photos.
+{app} punya sesuatu untuk {n} foto.
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+Ditemukan di sini: {stars} dengan bintang, {labels} dengan label, {keywords} dengan kata kunci.
+
+Your photos have all of that already.
+Foto Anda sudah punya semua itu.
+
+{n} photos can't be read, and stay as they are.
+{n} foto tidak dapat dibaca, dan tetap apa adanya.
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+Tanpa kata kunci: darktable menyimpannya di data.db, dan itu tidak ada di samping katalognya.
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+Label ini tidak ikut: {list}. BridgeCraft tidak memilikinya, atau foto itu punya label lain juga.
+
+{n} more versions of photos stay behind. The first one counts.
+{n} versi lain dari foto tidak ikut. Yang pertama dipakai.
+
+There is no catalog here
+Tidak ada katalog di sini
+
+This isn't a catalog of digiKam or darktable
+Ini bukan katalog digiKam atau darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+Aplikasi itu masih membuka katalog ini, atau tidak menutupnya dengan baik. Tutup aplikasinya lalu cari lagi
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft belum mengenal versi katalog {app} ini: {number}
+
+This catalog is too large
+Katalog ini terlalu besar
+
+Couldn't read this catalog: {why}
+Tidak dapat membaca katalog ini: {why}

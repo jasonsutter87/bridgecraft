@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "app", "mcp", "room", "sight"]
+members = ["core", "app", "mcp", "room", "sight", "catalogs"]
 exclude = ["vendor"]
 
 [workspace.package]

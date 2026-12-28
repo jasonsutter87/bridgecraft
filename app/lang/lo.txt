@@ -2850,3 +2850,105 @@ it is in the catalog already, with {folder}
 
 {folder} in it is in the catalog already. Take that out first
 {folder} ທີ່ຢູ່ໃນນັ້ນຢູ່ໃນລາຍການແລ້ວ. ເອົາອັນນັ້ນອອກກ່ອນ
+
+Import from another app…
+ນຳເຂົ້າຈາກແອັບອື່ນ…
+
+Import from another app
+ນຳເຂົ້າຈາກແອັບອື່ນ
+
+Stopped importing. What is imported already stays
+ຢຸດນຳເຂົ້າແລ້ວ ສິ່ງທີ່ນຳເຂົ້າແລ້ວຍັງຢູ່
+
+There is no such folder
+ບໍ່ມີໂຟນເດີນັ້ນ
+
+Import to {n} photos
+ນຳເຂົ້າໃສ່ {n} ຮູບ
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+ເອົາດາວ ປ້າຍສີ ແລະ ຄຳສຳຄັນຂອງທ່ານມາຈາກ digiKam ຫຼື darktable ລາຍການຂອງມັນຖືກອ່ານເທົ່ານັ້ນ ປິດແອັບນັ້ນກ່ອນ
+
+The catalog, or the folder it is in
+ໄຟລລາຍການ ຫຼື ໂຟນເດີທີ່ມັນຢູ່
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam ເກັບ digikam4.db ໄວ້ກັບຮູບຂອງທ່ານ darktable ເກັບ library.db ໄວ້ກັບການຕັ້ງຄ່າຂອງມັນ
+
+{n} photos aren't where the catalog says:
+{n} ຮູບບໍ່ຢູ່ບ່ອນທີ່ລາຍການບອກ:
+
+The folder they are in now
+ໂຟນເດີທີ່ພວກມັນຢູ່ດຽວນີ້
+
+Look again
+ຊອກຫາອີກຄັ້ງ
+
+When a photo already has stars, a label or keywords:
+ເມື່ອຮູບມີດາວ ປ້າຍສີ ຫຼື ຄຳສຳຄັນຢູ່ແລ້ວ:
+
+Only add what it doesn't have
+ເພີ່ມສະເພາະສິ່ງທີ່ຍັງບໍ່ມີ
+
+Leave that photo as it is
+ປະຮູບນັ້ນໄວ້ຄືເກົ່າ
+
+Use the stars and label from {app}
+ໃຊ້ດາວ ແລະ ປ້າຍສີຈາກ {app}
+
+{n} photos have other stars or another label than the catalog.
+{n} ຮູບມີດາວ ຫຼື ປ້າຍສີບໍ່ຄືກັບລາຍການ
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+ຄຳສຳຄັນຈະຖືກເພີ່ມ ແລະ ບໍ່ຖືກເອົາອອກ ທັງໝົດບັນທຶກໃນຮູບ ຫຼື ຂ້າງຮູບ ຄືກັບເວລາທີ່ທ່ານເຮັດເອງຢູ່ນີ້
+
+Reading the catalog…
+ກຳລັງອ່ານລາຍການ…
+
+Importing: {done} of {n} photos
+ກຳລັງນຳເຂົ້າ: {done} ຈາກ {n} ຮູບ
+
+Imported to {n} photos.
+ນຳເຂົ້າໃສ່ {n} ຮູບແລ້ວ
+
+{n} photos stayed as they were:
+{n} ຮູບຍັງຄືເກົ່າ:
+
+{app} has something for {n} photos.
+{app} ມີຂໍ້ມູນຂອງ {n} ຮູບ
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+ພົບຢູ່ນີ້: {stars} ມີດາວ, {labels} ມີປ້າຍສີ, {keywords} ມີຄຳສຳຄັນ
+
+Your photos have all of that already.
+ຮູບຂອງທ່ານມີທັງໝົດນັ້ນແລ້ວ
+
+{n} photos can't be read, and stay as they are.
+{n} ຮູບອ່ານບໍ່ໄດ້ ແລະ ຍັງຄືເກົ່າ
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+ບໍ່ມີຄຳສຳຄັນ: darktable ເກັບໄວ້ໃນ data.db ແລະ ມັນບໍ່ຢູ່ຂ້າງລາຍການ
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+ປ້າຍສີເຫຼົ່ານີ້ບໍ່ໄດ້ມານຳ: {list} BridgeCraft ບໍ່ມີ ຫຼື ຮູບມີປ້າຍອື່ນອີກ
+
+{n} more versions of photos stay behind. The first one counts.
+{n} ເວີຊັນອື່ນຂອງຮູບບໍ່ໄດ້ມານຳ ໃຊ້ອັນທຳອິດ
+
+There is no catalog here
+ບໍ່ມີລາຍການຢູ່ນີ້
+
+This isn't a catalog of digiKam or darktable
+ນີ້ບໍ່ແມ່ນລາຍການຂອງ digiKam ຫຼື darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+ແອັບຍັງເປີດລາຍການນີ້ຢູ່ ຫຼື ປິດບໍ່ຮຽບຮ້ອຍ ປິດແອັບແລ້ວຊອກຫາອີກຄັ້ງ
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft ຍັງບໍ່ຮູ້ຈັກເວີຊັນນີ້ຂອງລາຍການ {app}: {number}
+
+This catalog is too large
+ລາຍການນີ້ໃຫຍ່ເກີນໄປ
+
+Couldn't read this catalog: {why}
+ອ່ານລາຍການນີ້ບໍ່ໄດ້: {why}

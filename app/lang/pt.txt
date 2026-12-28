@@ -2850,3 +2850,105 @@ já está no catálogo, com {folder}
 
 {folder} in it is in the catalog already. Take that out first
 {folder}, dentro dela, já está no catálogo. Retire-a primeiro
+
+Import from another app…
+Importar de outro app…
+
+Import from another app
+Importar de outro app
+
+Stopped importing. What is imported already stays
+A importação parou. O que já foi importado fica
+
+There is no such folder
+Essa pasta não existe
+
+Import to {n} photos
+Importar para {n} foto | Importar para {n} fotos
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+Traga suas estrelas, rótulos e palavras-chave do digiKam ou do darktable. O catálogo é apenas lido. Feche esse app antes.
+
+The catalog, or the folder it is in
+O catálogo, ou a pasta em que ele está
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+O digiKam guarda digikam4.db com suas fotos. O darktable guarda library.db com as configurações dele.
+
+{n} photos aren't where the catalog says:
+{n} foto não está onde o catálogo diz: | {n} fotos não estão onde o catálogo diz:
+
+The folder they are in now
+A pasta em que elas estão agora
+
+Look again
+Procurar de novo
+
+When a photo already has stars, a label or keywords:
+Quando uma foto já tem estrelas, um rótulo ou palavras-chave:
+
+Only add what it doesn't have
+Só adicionar o que ela não tem
+
+Leave that photo as it is
+Deixar essa foto como está
+
+Use the stars and label from {app}
+Usar as estrelas e o rótulo do {app}
+
+{n} photos have other stars or another label than the catalog.
+{n} foto tem outras estrelas ou outro rótulo que o catálogo. | {n} fotos têm outras estrelas ou outro rótulo que o catálogo.
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+Palavras-chave são adicionadas, nunca removidas. Tudo é salvo nas fotos ou ao lado delas, como quando você mesmo faz isso aqui.
+
+Reading the catalog…
+Lendo o catálogo…
+
+Importing: {done} of {n} photos
+Importando: {done} de {n} foto | Importando: {done} de {n} fotos
+
+Imported to {n} photos.
+Importado para {n} foto. | Importado para {n} fotos.
+
+{n} photos stayed as they were:
+{n} foto ficou como estava: | {n} fotos ficaram como estavam:
+
+{app} has something for {n} photos.
+O {app} tem algo para {n} foto. | O {app} tem algo para {n} fotos.
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+Encontradas aqui: {stars} com estrelas, {labels} com rótulo, {keywords} com palavras-chave.
+
+Your photos have all of that already.
+Suas fotos já têm tudo isso.
+
+{n} photos can't be read, and stay as they are.
+{n} foto não pode ser lida e fica como está. | {n} fotos não podem ser lidas e ficam como estão.
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+Sem palavras-chave: o darktable as guarda em data.db, que não está ao lado do catálogo.
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+Estes rótulos não vêm junto: {list}. O BridgeCraft não os tem, ou a foto também tem outro.
+
+{n} more versions of photos stay behind. The first one counts.
+{n} outra versão de uma foto não vem junto. Vale a primeira. | {n} outras versões de fotos não vêm junto. Vale a primeira.
+
+There is no catalog here
+Não há catálogo aqui
+
+This isn't a catalog of digiKam or darktable
+Isto não é um catálogo do digiKam nem do darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+O app ainda está com este catálogo aberto, ou não o fechou direito. Feche o app e procure de novo
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+O BridgeCraft ainda não conhece esta versão de um catálogo do {app}: {number}
+
+This catalog is too large
+Este catálogo é grande demais
+
+Couldn't read this catalog: {why}
+Não foi possível ler este catálogo: {why}

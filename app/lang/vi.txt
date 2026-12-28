@@ -2850,3 +2850,105 @@ it is in the catalog already, with {folder}
 
 {folder} in it is in the catalog already. Take that out first
 {folder} bên trong đã có trong danh mục. Hãy bỏ nó ra trước
+
+Import from another app…
+Nhập từ ứng dụng khác…
+
+Import from another app
+Nhập từ ứng dụng khác
+
+Stopped importing. What is imported already stays
+Đã dừng nhập. Những gì đã nhập vẫn còn
+
+There is no such folder
+Không có thư mục đó
+
+Import to {n} photos
+Nhập vào {n} ảnh
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+Mang theo sao, nhãn và từ khóa của bạn từ digiKam hoặc darktable. Danh mục của nó chỉ được đọc. Hãy đóng ứng dụng đó trước.
+
+The catalog, or the folder it is in
+Danh mục, hoặc thư mục chứa nó
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam giữ digikam4.db cùng với ảnh của bạn. darktable giữ library.db cùng với cài đặt của nó.
+
+{n} photos aren't where the catalog says:
+{n} ảnh không ở nơi danh mục ghi:
+
+The folder they are in now
+Thư mục hiện đang chứa chúng
+
+Look again
+Tìm lại
+
+When a photo already has stars, a label or keywords:
+Khi ảnh đã có sao, nhãn hoặc từ khóa:
+
+Only add what it doesn't have
+Chỉ thêm những gì chưa có
+
+Leave that photo as it is
+Giữ nguyên ảnh đó
+
+Use the stars and label from {app}
+Dùng sao và nhãn từ {app}
+
+{n} photos have other stars or another label than the catalog.
+{n} ảnh có sao hoặc nhãn khác với danh mục.
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+Từ khóa được thêm vào và không bao giờ bị xóa. Tất cả được lưu trong ảnh hoặc bên cạnh ảnh, như khi bạn tự làm ở đây.
+
+Reading the catalog…
+Đang đọc danh mục…
+
+Importing: {done} of {n} photos
+Đang nhập: {done} trên {n} ảnh
+
+Imported to {n} photos.
+Đã nhập vào {n} ảnh.
+
+{n} photos stayed as they were:
+{n} ảnh vẫn như cũ:
+
+{app} has something for {n} photos.
+{app} có thông tin cho {n} ảnh.
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+Tìm thấy ở đây: {stars} có sao, {labels} có nhãn, {keywords} có từ khóa.
+
+Your photos have all of that already.
+Ảnh của bạn đã có tất cả những thứ đó.
+
+{n} photos can't be read, and stay as they are.
+{n} ảnh không đọc được và được giữ nguyên.
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+Không có từ khóa: darktable giữ chúng trong data.db, và tệp đó không nằm cạnh danh mục.
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+Các nhãn này không đi theo: {list}. BridgeCraft không có chúng, hoặc ảnh còn có nhãn khác.
+
+{n} more versions of photos stay behind. The first one counts.
+{n} phiên bản khác của ảnh không đi theo. Bản đầu tiên được dùng.
+
+There is no catalog here
+Không có danh mục nào ở đây
+
+This isn't a catalog of digiKam or darktable
+Đây không phải là danh mục của digiKam hay darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+Ứng dụng vẫn đang mở danh mục này, hoặc chưa đóng nó đúng cách. Hãy đóng ứng dụng rồi tìm lại
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft chưa biết phiên bản danh mục {app} này: {number}
+
+This catalog is too large
+Danh mục này quá lớn
+
+Couldn't read this catalog: {why}
+Không đọc được danh mục này: {why}

@@ -2850,3 +2850,105 @@ hij staat al in de catalogus, met {folder}
 
 {folder} in it is in the catalog already. Take that out first
 {folder} erin staat al in de catalogus. Haal die er eerst uit
+
+Import from another app…
+Importeren uit een andere app…
+
+Import from another app
+Importeren uit een andere app
+
+Stopped importing. What is imported already stays
+Gestopt met importeren. Wat al geïmporteerd is, blijft
+
+There is no such folder
+Die map bestaat niet
+
+Import to {n} photos
+Importeren naar {n} foto | Importeren naar {n} foto's
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+Neem je sterren, labels en trefwoorden mee uit digiKam of darktable. De catalogus wordt alleen gelezen. Sluit die app eerst.
+
+The catalog, or the folder it is in
+De catalogus, of de map waar die in staat
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam bewaart digikam4.db bij je foto's. darktable bewaart library.db bij zijn instellingen.
+
+{n} photos aren't where the catalog says:
+{n} foto staat niet waar de catalogus zegt: | {n} foto's staan niet waar de catalogus zegt:
+
+The folder they are in now
+De map waar ze nu in staan
+
+Look again
+Opnieuw zoeken
+
+When a photo already has stars, a label or keywords:
+Als een foto al sterren, een label of trefwoorden heeft:
+
+Only add what it doesn't have
+Alleen toevoegen wat ontbreekt
+
+Leave that photo as it is
+Die foto laten zoals hij is
+
+Use the stars and label from {app}
+De sterren en het label uit {app} gebruiken
+
+{n} photos have other stars or another label than the catalog.
+{n} foto heeft andere sterren of een ander label dan de catalogus. | {n} foto's hebben andere sterren of een ander label dan de catalogus.
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+Trefwoorden worden toegevoegd en nooit weggehaald. Alles wordt in de foto's of ernaast opgeslagen, net als wanneer je het hier zelf doet.
+
+Reading the catalog…
+Catalogus lezen…
+
+Importing: {done} of {n} photos
+Importeren: {done} van {n} foto | Importeren: {done} van {n} foto's
+
+Imported to {n} photos.
+Geïmporteerd naar {n} foto. | Geïmporteerd naar {n} foto's.
+
+{n} photos stayed as they were:
+{n} foto bleef zoals hij was: | {n} foto's bleven zoals ze waren:
+
+{app} has something for {n} photos.
+{app} heeft iets voor {n} foto. | {app} heeft iets voor {n} foto's.
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+Hier gevonden: {stars} met sterren, {labels} met een label, {keywords} met trefwoorden.
+
+Your photos have all of that already.
+Je foto's hebben dat allemaal al.
+
+{n} photos can't be read, and stay as they are.
+{n} foto kan niet worden gelezen en blijft zoals hij is. | {n} foto's kunnen niet worden gelezen en blijven zoals ze zijn.
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+Zonder trefwoorden: darktable bewaart ze in data.db, en dat staat niet naast de catalogus.
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+Deze labels gaan niet mee: {list}. BridgeCraft heeft ze niet, of de foto heeft er nog een.
+
+{n} more versions of photos stay behind. The first one counts.
+{n} andere versie van een foto gaat niet mee. De eerste telt. | {n} andere versies van foto's gaan niet mee. De eerste telt.
+
+There is no catalog here
+Hier is geen catalogus
+
+This isn't a catalog of digiKam or darktable
+Dit is geen catalogus van digiKam of darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+De app heeft deze catalogus nog open, of heeft hem niet goed gesloten. Sluit de app en zoek opnieuw
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft kent deze versie van een catalogus van {app} nog niet: {number}
+
+This catalog is too large
+Deze catalogus is te groot
+
+Couldn't read this catalog: {why}
+Deze catalogus kon niet worden gelezen: {why}

@@ -1,0 +1,224 @@
+//! Reads small databases with the tables and columns that the apps have, where BridgeCraft looks at them.
+use crate::places::{find, Found};
+use crate::plan::{edits, Choice, Outlook};
+use crate::*;
+use bridgecraft_core::meta::Edit;
+use bridgecraft_core::xmp::Tags;
+use rusqlite::Connection;
+use std::fs;
+
+const DIGIKAM: &str = "
+CREATE TABLE Settings (keyword TEXT NOT NULL UNIQUE, value TEXT);
+CREATE TABLE AlbumRoots (id INTEGER PRIMARY KEY, label TEXT, status INTEGER, type INTEGER, identifier TEXT, specificPath TEXT);
+CREATE TABLE Albums (id INTEGER PRIMARY KEY, albumRoot INTEGER, relativePath TEXT);
+CREATE TABLE Images (id INTEGER PRIMARY KEY, album INTEGER, name TEXT, status INTEGER);
+CREATE TABLE ImageInformation (imageid INTEGER PRIMARY KEY, rating INTEGER);
+CREATE TABLE Tags (id INTEGER PRIMARY KEY, pid INTEGER, name TEXT);
+CREATE TABLE TagProperties (tagid INTEGER, property TEXT, value TEXT);
+CREATE TABLE ImageTags (imageid INTEGER, tagid INTEGER);
+INSERT INTO Settings VALUES ('DBVersion', '17');
+INSERT INTO Albums VALUES (1, 1, '/'), (2, 1, '/rome');
+INSERT INTO Images VALUES (1, 1, 'a.jpg', 1), (2, 2, 'b.jpg', 1), (3, 2, 'c.jpg', 1), (4, NULL, 'gone.jpg', 3), (5, 2, 'bin.jpg', 3);
+INSERT INTO ImageInformation VALUES (1, 4), (2, -1), (3, 5);
+INSERT INTO Tags VALUES (1, 0, '_Digikam_Internal_Tags_'), (2, 1, 'Color Label Green'), (3, 1, 'Color Label Orange'), (4, 1, 'Pick Label Rejected'),
+  (5, 0, 'Places'), (6, 5, 'Rome'), (7, 0, 'People'), (8, 7, 'Unknown'), (9, 7, 'Ana'), (10, 11, 'round'), (11, 10, 'and round'), (12, 1, 'Color Label None'), (13, 0, 'Color Label Red');
+INSERT INTO TagProperties VALUES (8, 'unknownPerson', NULL), (9, 'person', 'Ana');
+INSERT INTO ImageTags VALUES (1, 2), (1, 6), (1, 9), (2, 3), (2, 8), (2, 10), (2, 13), (3, 4), (3, 12), (99, 6);";
+
+const DARKTABLE: &str = "
+CREATE TABLE db_info (key VARCHAR PRIMARY KEY, value VARCHAR);
+CREATE TABLE film_rolls (id INTEGER PRIMARY KEY, folder VARCHAR(1024) NOT NULL);
+CREATE TABLE images (id INTEGER PRIMARY KEY, film_id INTEGER, filename VARCHAR, flags INTEGER, version INTEGER);
+CREATE TABLE color_labels (imgid INTEGER, color INTEGER);
+CREATE TABLE tagged_images (imgid INTEGER, tagid INTEGER);
+INSERT INTO db_info VALUES ('version', '57');
+INSERT INTO images VALUES (1, 1, 'a.nef', 1027, 1), (2, 1, 'a.nef', 5, 0), (3, 1, 'b.nef', 11, 0), (4, 1, 'c.nef', NULL, 0);
+INSERT INTO color_labels VALUES (2, 4), (2, 1), (1, 0), (3, 9);
+INSERT INTO tagged_images VALUES (2, 1), (2, 2), (2, 3), (3, 4), (1, 5);";
+const DARKTABLE_WORDS: &str = "
+CREATE TABLE db_info (key VARCHAR PRIMARY KEY, value VARCHAR);
+CREATE TABLE tags (id INTEGER PRIMARY KEY, name VARCHAR, synonyms VARCHAR, flags INTEGER);
+INSERT INTO db_info VALUES ('version', '13');
+INSERT INTO tags VALUES (1, 'places|rome', NULL, 0), (2, 'darktable|format|nef', NULL, 0), (3, 'cities|rome', NULL, NULL), (4, 'secret', NULL, 2), (5, 'other', NULL, 0), (6, 'unused', NULL, 0);";
+
+fn make(file: &Path, sql: &str) { Connection::open(file).unwrap().execute_batch(sql).unwrap() }
+fn go() -> Arc<AtomicBool> { Default::default() }
+fn words(all: &Catalog, i: usize) -> Vec<&str> { all.photos[i].keywords.iter().map(|&w| all.words[w as usize].as_str()).collect() }
+fn digikam(d: &Path, photos: &Path) -> PathBuf {
+    let file = d.join("digikam4.db");
+    make(&file, DIGIKAM);
+    let at = photos.to_str().unwrap().replace('\\', "/").replace(' ', "%20");
+    Connection::open(&file).unwrap().execute("INSERT INTO AlbumRoots VALUES (1, 'x', 0, 1, ?1, '/')", [format!("volumeid:?path={at}")]).unwrap();
+    file
+}
+fn darktable(d: &Path, photos: &str) -> PathBuf {
+    let file = d.join("library.db");
+    make(&file, DARKTABLE);
+    make(&d.join("data.db"), DARKTABLE_WORDS);
+    Connection::open(&file).unwrap().execute("INSERT INTO film_rolls VALUES (1, ?1)", [photos]).unwrap();
+    file
+}
+/// Real folders on a Mac are behind links, which would look like another place.
+fn scratch() -> (tempfile::TempDir, PathBuf) { let d = tempfile::tempdir().unwrap(); let p = d.path().canonicalize().unwrap(); (d, if cfg!(windows) { p.to_str().unwrap().trim_start_matches(r"\\?\").into() } else { p }) }
+
+#[test]
+fn digikam_gives_stars_labels_and_keywords() {
+    let (_keep, d) = scratch();
+    let file = digikam(&d, &d.join("my photos"));
+    let was = fs::read(&file).unwrap();
+    let all = read(&d, &go()).unwrap();
+    assert_eq!((all.app, all.photos.len(), all.photos[0].name.as_str()), (App::Digikam, 3, "a.jpg"), "not what is in its trash");
+    assert_eq!(all.photos.iter().map(|p| (p.rating, p.label)).collect::<Vec<_>>(), [(4, Some("Green")), (0, None), (-1, None)]);
+    assert_eq!((words(&all, 0), words(&all, 1)), (vec!["Rome", "Ana"], vec!["round", "Color Label Red"]), "nothing of its own, and no unnamed face");
+    assert_eq!(all.other_labels, [("Orange".to_owned(), 1)]);
+    assert_eq!(all.folders.iter().map(|f| f.path.clone()).collect::<Vec<_>>(), [d.join("my photos"), d.join("my photos").join("rome")]);
+    assert_eq!((fs::read(&file).unwrap() == was, fs::read_dir(&d).unwrap().count()), (true, 1), "nothing written, not even beside it");
+}
+
+#[test]
+fn darktable_gives_one_photo_for_all_its_edits() {
+    let (_keep, d) = scratch();
+    let file = darktable(&d, "/photos/2020");
+    let all = read(&file, &go()).unwrap();
+    assert_eq!(all.photos.iter().map(|p| (p.name.as_str(), p.rating, p.label)).collect::<Vec<_>>(), [("a.nef", 5, Some("Yellow")), ("b.nef", -1, None)]);
+    assert_eq!((words(&all, 0), words(&all, 1).len(), all.versions), (vec!["rome"], 0, 1), "once each, and nothing private");
+    assert_eq!(all.other_labels, [("Purple".to_owned(), 1), ("9".to_owned(), 1)]);
+    fs::remove_file(d.join("data.db")).unwrap();
+    let all = read(&file, &go()).unwrap();
+    assert!(all.no_words && all.words.is_empty() && all.photos[0].rating == 5);
+}
+
+#[test]
+fn what_nobody_checked_is_refused() {
+    let (_keep, d) = scratch();
+    let no = |at: &Path| read(at, &go()).unwrap_err();
+    assert_eq!(no(&d), Refused::Missing);
+    let file = digikam(&d, &d);
+    make(&file, "UPDATE Settings SET value = '18'");
+    assert_eq!(no(&file), Refused::Version(App::Digikam, 18));
+    make(&file, "UPDATE Settings SET value = 'x'");
+    assert_eq!(no(&file), Refused::Version(App::Digikam, 0));
+    let other = d.join("other.db");
+    make(&other, "CREATE TABLE a (b)");
+    assert_eq!(no(&other), Refused::Unknown);
+    fs::write(&other, "this is a letter to someone, and long enough to look like a file with a header in it, as a database has. ".repeat(20)).unwrap();
+    assert_eq!(no(&other), Refused::Unknown);
+    fs::write(&other, "").unwrap();
+    assert_eq!(no(&other), Refused::Unknown);
+    darktable(&d, "/x");
+    make(&d.join("data.db"), "UPDATE db_info SET value = 14");
+    assert_eq!(no(&d.join("library.db")), Refused::Version(App::Darktable, 14));
+}
+
+#[test]
+fn an_app_that_has_it_open_is_closed_first() {
+    let (_keep, d) = scratch();
+    let file = digikam(&d, &d);
+    for end in ["-wal", "-journal"] {
+        let side = d.join(format!("digikam4.db{end}"));
+        fs::write(&side, "").unwrap();
+        assert!(read(&file, &go()).is_ok());
+        fs::write(&side, "not saved yet").unwrap();
+        assert_eq!(read(&file, &go()), Err(Refused::InUse), "{end}");
+        fs::remove_file(side).unwrap();
+    }
+}
+
+#[test]
+fn a_damaged_catalog_is_an_error_and_no_more() {
+    let (_keep, d) = scratch();
+    let whole = fs::read(digikam(&d, &d)).unwrap();
+    let broken = d.join("broken.db");
+    for n in 0..300 {
+        let mut b = whole.clone();
+        // Spread over the file, by a fixed rule, so that each run tries the same.
+        for k in 0..8 { let at = (n * 7919 + k * 104_729) % b.len(); b[at] ^= 0x5a ^ n as u8 }
+        if n % 5 == 0 { b.truncate(whole.len() * (n % 97) / 97) }
+        fs::write(&broken, &b).unwrap();
+        if let Ok(all) = read(&broken, &go()) { assert!(all.photos.iter().all(|p| (p.folder as usize) < all.folders.len() && p.keywords.iter().all(|&w| (w as usize) < all.words.len()))) }
+    }
+}
+
+#[test]
+fn a_view_in_place_of_a_table_is_not_run_and_stopping_ends_it() {
+    let (_keep, d) = scratch();
+    let file = digikam(&d, &d);
+    make(&file, "DROP TABLE Images; CREATE VIEW Images AS WITH RECURSIVE n(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM n) SELECT id, 1 AS album, 'a' AS name, 1 AS status FROM n;");
+    assert_eq!(read(&file, &go()), Err(Refused::Unknown));
+    let file = darktable(&d, "/x");
+    assert_eq!(read(&file, &Arc::new(AtomicBool::new(true))), Err(Refused::Stopped));
+}
+
+fn catalog(folders: &[(&str, bool)], photos: &[(u32, &str)]) -> Catalog {
+    let mut all = Catalog::new(App::Darktable);
+    all.folders = folders.iter().map(|f| Folder { path: f.0.into(), on_some_drive: f.1 }).collect();
+    all.photos = photos.iter().map(|p| Photo { folder: p.0, name: p.1.into(), ..Default::default() }).collect();
+    all
+}
+fn put(p: PathBuf) -> PathBuf { fs::create_dir_all(p.parent().unwrap()).unwrap(); fs::write(&p, "photo").unwrap(); p }
+fn at(all: &Found) -> Vec<(usize, PathBuf)> { all.files.clone() }
+
+#[test]
+fn photos_are_where_the_catalog_says_or_where_they_are_now() {
+    let (_keep, d) = scratch();
+    let (a, b, c) = (put(d.join("here/a.jpg")), put(d.join("new/2019/b.jpg")), put(d.join("new/2020/c.jpg")));
+    // Another photo of that name, in a folder that the catalog doesn't mean.
+    put(d.join("new/b.jpg"));
+    let here = d.join("here");
+    let all = catalog(&[(here.to_str().unwrap(), false), ("/old disk/2019", false), (r"/old disk/2020", false)], &[(0, "a.jpg"), (1, "b.jpg"), (2, "c.jpg"), (2, "gone.jpg"), (0, "../new/b.jpg"), (0, "")]);
+    let found = find(&all, &[], None, &go());
+    assert_eq!((at(&found), found.missing.len()), (vec![(0, a.clone())], 5));
+    let found = find(&all, &[], Some(&d.join("new")), &go());
+    assert_eq!((at(&found), found.missing.len()), (vec![(0, a), (1, b), (2, c)], 3), "never outside the folder");
+    // Only some of the old path is left.
+    let deep = put(d.join("copy/photos/x/d.jpg"));
+    let all = catalog(&[(r"D:\stuff\photos\x", false)], &[(0, "d.jpg")]);
+    assert_eq!(at(&find(&all, &[], Some(&d.join("copy")), &go())), [(0, deep)]);
+    // Without their own folders, two photos of one name can't be told apart.
+    let all = catalog(&[("/old disk/rome", false), ("/old disk/oslo", false)], &[(0, "a.jpg"), (1, "a.jpg")]);
+    assert!(find(&all, &[], Some(&d.join("here")), &go()).files.is_empty());
+}
+
+#[test]
+fn a_folder_that_could_be_on_two_drives_is_not_guessed() {
+    let (_keep, d) = scratch();
+    let (one, two) = (d.join("one"), d.join("two"));
+    let a = put(one.join("photos/a.jpg"));
+    fs::create_dir(&two).unwrap();
+    let all = catalog(&[("photos", true), ("../one/photos", true)], &[(0, "a.jpg"), (1, "a.jpg")]);
+    let drives = [one, two.clone()];
+    assert_eq!(at(&find(&all, &drives, None, &go())), [(0, a)]);
+    put(two.join("photos/a.jpg"));
+    assert!(find(&all, &drives, None, &go()).files.is_empty());
+}
+
+#[test]
+fn a_photo_keeps_gets_or_changes_as_chosen_and_a_second_time_does_nothing() {
+    let mut all = catalog(&[], &[]);
+    all.words = vec!["rome".into(), "sea".into()];
+    let photo = Photo { rating: 4, label: Some("Red"), keywords: vec![0, 1], ..Default::default() };
+    let has = |rating, label: &str, words: &[&str]| Tags { rating, label: label.into(), keywords: words.iter().map(|w| w.to_string()).collect() };
+    let word = |w: &str| Edit::AddKeyword(w.into());
+    let (none, some) = (Tags::default(), has(2, "", &["sea"]));
+    let (stars, label) = (Edit::Rating(4), Edit::Label("Red".into()));
+    for c in crate::plan::CHOICES { assert_eq!(edits(&all, &photo, &none, c), [stars.clone(), label.clone(), word("rome"), word("sea")], "{c:?}") }
+    assert_eq!(edits(&all, &photo, &some, Choice::Fill), [label.clone(), word("rome")]);
+    assert_eq!(edits(&all, &photo, &some, Choice::Leave), []);
+    assert_eq!(edits(&all, &photo, &some, Choice::Replace), [stars, label, word("rome")]);
+    for c in crate::plan::CHOICES { assert_eq!(edits(&all, &photo, &has(4, "Red", &["sea", "rome", "own"]), c), []) }
+    // The catalog says nothing, so nothing is taken away.
+    assert_eq!(edits(&all, &Photo::default(), &some, Choice::Replace), []);
+    let mut o = Outlook::default();
+    for h in [Some(&none), Some(&some), None] { o.add(&all, &photo, h) }
+    assert_eq!(o, Outlook { stars: 3, labels: 3, keywords: 3, differ: 1, change: [2, 1, 2], unread: 1 });
+    assert_eq!((o.changes(Choice::Fill), o.changes(Choice::Leave)), (2, 1));
+}
+
+/// For a catalog that an app made: BRIDGECRAFT_CATALOG=file cargo test -p bridgecraft-catalogs real -- --ignored --nocapture
+#[test]
+#[ignore = "needs a catalog"]
+fn a_real_one_says_what_is_in_it() {
+    let all = read(Path::new(&std::env::var_os("BRIDGECRAFT_CATALOG").unwrap()), &go()).unwrap();
+    println!("{:?}: {} photos, {} further edits, labels left out {:?}, keywords in a missing file: {}", all.app, all.photos.len(), all.versions, all.other_labels, all.no_words);
+    for (i, p) in all.photos.iter().enumerate().take(40) { println!("{:?} {} {:?} {:?} {:?}", all.folders[p.folder as usize], p.name, p.rating, p.label, words(&all, i)) }
+}

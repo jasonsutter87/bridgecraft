@@ -2850,3 +2850,105 @@ zaten katalogda, {folder} ile birlikte
 
 {folder} in it is in the catalog already. Take that out first
 içindeki {folder} zaten katalogda. Önce onu çıkarın
+
+Import from another app…
+Başka bir uygulamadan içe aktar…
+
+Import from another app
+Başka bir uygulamadan içe aktar
+
+Stopped importing. What is imported already stays
+İçe aktarma durduruldu. Aktarılmış olanlar kalır
+
+There is no such folder
+Böyle bir klasör yok
+
+Import to {n} photos
+{n} fotoğrafa aktar | {n} fotoğrafa aktar
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+Yıldızlarınızı, etiketlerinizi ve anahtar sözcüklerinizi digiKam veya darktable'dan getirin. Kataloğu yalnızca okunur. Önce o uygulamayı kapatın.
+
+The catalog, or the folder it is in
+Katalog veya bulunduğu klasör
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam, digikam4.db dosyasını fotoğraflarınızla tutar. darktable, library.db dosyasını ayarlarıyla tutar.
+
+{n} photos aren't where the catalog says:
+{n} fotoğraf kataloğun söylediği yerde değil: | {n} fotoğraf kataloğun söylediği yerde değil:
+
+The folder they are in now
+Şimdi bulundukları klasör
+
+Look again
+Yeniden ara
+
+When a photo already has stars, a label or keywords:
+Bir fotoğrafta zaten yıldız, etiket veya anahtar sözcük varsa:
+
+Only add what it doesn't have
+Yalnızca olmayanı ekle
+
+Leave that photo as it is
+O fotoğrafı olduğu gibi bırak
+
+Use the stars and label from {app}
+{app} yıldızlarını ve etiketini kullan
+
+{n} photos have other stars or another label than the catalog.
+{n} fotoğrafın yıldızları veya etiketi katalogdakinden farklı. | {n} fotoğrafın yıldızları veya etiketi katalogdakinden farklı.
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+Anahtar sözcükler eklenir, hiçbir zaman silinmez. Hepsi, burada kendiniz yaptığınızda olduğu gibi fotoğrafların içine veya yanına kaydedilir.
+
+Reading the catalog…
+Katalog okunuyor…
+
+Importing: {done} of {n} photos
+İçe aktarılıyor: {done} / {n} fotoğraf | İçe aktarılıyor: {done} / {n} fotoğraf
+
+Imported to {n} photos.
+{n} fotoğrafa aktarıldı. | {n} fotoğrafa aktarıldı.
+
+{n} photos stayed as they were:
+{n} fotoğraf olduğu gibi kaldı: | {n} fotoğraf olduğu gibi kaldı:
+
+{app} has something for {n} photos.
+{app} içinde {n} fotoğraf için bilgi var. | {app} içinde {n} fotoğraf için bilgi var.
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+Burada bulunanlar: {stars} yıldızlı, {labels} etiketli, {keywords} anahtar sözcüklü.
+
+Your photos have all of that already.
+Fotoğraflarınızda bunların hepsi zaten var.
+
+{n} photos can't be read, and stay as they are.
+{n} fotoğraf okunamıyor ve olduğu gibi kalıyor. | {n} fotoğraf okunamıyor ve olduğu gibi kalıyor.
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+Anahtar sözcükler yok: darktable bunları data.db içinde tutar ve bu dosya kataloğun yanında değil.
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+Bu etiketler gelmiyor: {list}. BridgeCraft'ta yoklar veya fotoğrafın başka bir etiketi daha var.
+
+{n} more versions of photos stay behind. The first one counts.
+Fotoğrafların {n} sürümü daha gelmiyor. İlki geçerli. | Fotoğrafların {n} sürümü daha gelmiyor. İlki geçerli.
+
+There is no catalog here
+Burada katalog yok
+
+This isn't a catalog of digiKam or darktable
+Bu, digiKam veya darktable kataloğu değil
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+Uygulama bu kataloğu hâlâ açık tutuyor veya düzgün kapatmadı. Uygulamayı kapatıp yeniden arayın
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft bu {app} kataloğu sürümünü henüz tanımıyor: {number}
+
+This catalog is too large
+Bu katalog çok büyük
+
+Couldn't read this catalog: {why}
+Bu katalog okunamadı: {why}

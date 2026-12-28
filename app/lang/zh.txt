@@ -2851,3 +2851,105 @@ it is in the catalog already, with {folder}
 
 {folder} in it is in the catalog already. Take that out first
 其中的 {folder} 已在目录库中。请先将其移出
+
+Import from another app…
+从其他应用导入…
+
+Import from another app
+从其他应用导入
+
+Stopped importing. What is imported already stays
+已停止导入。已经导入的会保留
+
+There is no such folder
+没有这个文件夹
+
+Import to {n} photos
+导入到 {n} 张照片
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+从 digiKam 或 darktable 带来你的星级、标签和关键字。目录只会被读取。请先关闭那个应用。
+
+The catalog, or the folder it is in
+目录文件，或它所在的文件夹
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam 把 digikam4.db 和照片放在一起。darktable 把 library.db 和它的设置放在一起。
+
+{n} photos aren't where the catalog says:
+{n} 张照片不在目录所说的位置：
+
+The folder they are in now
+它们现在所在的文件夹
+
+Look again
+再次查找
+
+When a photo already has stars, a label or keywords:
+当照片已有星级、标签或关键字时：
+
+Only add what it doesn't have
+只添加它没有的
+
+Leave that photo as it is
+保持那张照片不变
+
+Use the stars and label from {app}
+使用 {app} 的星级和标签
+
+{n} photos have other stars or another label than the catalog.
+{n} 张照片的星级或标签与目录不同。
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+关键字只会添加，从不删除。全部保存在照片里或照片旁边，和你自己在这里操作时一样。
+
+Reading the catalog…
+正在读取目录…
+
+Importing: {done} of {n} photos
+正在导入：{done}/{n} 张照片
+
+Imported to {n} photos.
+已导入到 {n} 张照片。
+
+{n} photos stayed as they were:
+{n} 张照片保持原样：
+
+{app} has something for {n} photos.
+{app} 有 {n} 张照片的信息。
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+在这里找到：{stars} 张有星级，{labels} 张有标签，{keywords} 张有关键字。
+
+Your photos have all of that already.
+你的照片已经有这些了。
+
+{n} photos can't be read, and stay as they are.
+{n} 张照片无法读取，保持原样。
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+没有关键字：darktable 把它们保存在 data.db 中，而它不在目录旁边。
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+这些标签不会带过来：{list}。BridgeCraft 没有它们，或者照片还有另一个标签。
+
+{n} more versions of photos stay behind. The first one counts.
+照片的另外 {n} 个版本不会带过来。以第一个为准。
+
+There is no catalog here
+这里没有目录
+
+This isn't a catalog of digiKam or darktable
+这不是 digiKam 或 darktable 的目录
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+那个应用仍然开着这个目录，或者没有正常关闭它。请关闭应用后再次查找
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft 还不认识这个版本的 {app} 目录：{number}
+
+This catalog is too large
+这个目录太大了
+
+Couldn't read this catalog: {why}
+无法读取这个目录：{why}

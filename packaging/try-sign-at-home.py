@@ -290,7 +290,7 @@ def all_is_shown():
     for sample in ("use std::process::{self, Command as C};", "std::process\n    ::Command", "use std::{fs, process};", "ctx.open_url(x)", "OpenUrl::new_tab(x)", "ui.hyperlink_to(a, b)", "TcpListener::bind(x)",
                    "UnixStream::connect(x)", "libc::system(x)", "CreateProcessW(x)", 'extern "C" {', "libc::execvp(x)", "ureq::get(x)", "use std::net as n;"):
         if not REACHES_OUT.search(sample): sys.exit(f"not so: {sample} is noticed")
-    for file in (f for part in ("app", "core", "mcp", "room", "sight") for f in (release.ROOT / part / "src").rglob("*.rs")):
+    for file in (f for part in ("app", "core", "mcp", "room", "sight", "catalogs") for f in (release.ROOT / part / "src").rglob("*.rs")):
         name = file.relative_to(release.ROOT).as_posix()
         if "/tests" not in name and REACHES_OUT.search(file.read_text("utf-8")): used.add(name)
     missing = {f for f in used if (release.ROOT / f).exists()} - shown

@@ -2851,3 +2851,105 @@ it is in the catalog already, with {folder}
 
 {folder} in it is in the catalog already. Take that out first
 中の {folder} がすでにカタログにあります。先にそれを外してください
+
+Import from another app…
+ほかのアプリから読み込む…
+
+Import from another app
+ほかのアプリから読み込む
+
+Stopped importing. What is imported already stays
+読み込みを停止しました。読み込み済みの内容は残ります
+
+There is no such folder
+そのフォルダはありません
+
+Import to {n} photos
+{n} 枚の写真に読み込む
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+digiKam または darktable から、星、ラベル、キーワードを引き継ぎます。カタログは読み取るだけです。先にそのアプリを閉じてください。
+
+The catalog, or the folder it is in
+カタログ、またはカタログのあるフォルダ
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam の digikam4.db は写真と同じ場所に、darktable の library.db は設定と同じ場所にあります。
+
+{n} photos aren't where the catalog says:
+{n} 枚の写真がカタログの示す場所にありません:
+
+The folder they are in now
+今あるフォルダ
+
+Look again
+もう一度検索
+
+When a photo already has stars, a label or keywords:
+写真にすでに星、ラベル、キーワードがある場合:
+
+Only add what it doesn't have
+ないものだけを追加する
+
+Leave that photo as it is
+その写真はそのままにする
+
+Use the stars and label from {app}
+{app} の星とラベルを使う
+
+{n} photos have other stars or another label than the catalog.
+{n} 枚の写真の星またはラベルがカタログと異なります。
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+キーワードは追加されるだけで、消えることはありません。すべて、ここで自分で付けたときと同じように、写真の中または横に保存されます。
+
+Reading the catalog…
+カタログを読み取り中…
+
+Importing: {done} of {n} photos
+読み込み中: {n} 枚のうち {done} 枚
+
+Imported to {n} photos.
+{n} 枚の写真に読み込みました。
+
+{n} photos stayed as they were:
+{n} 枚の写真は元のままです:
+
+{app} has something for {n} photos.
+{app} には {n} 枚の写真の情報があります。
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+ここで見つかったもの: 星 {stars} 枚、ラベル {labels} 枚、キーワード {keywords} 枚。
+
+Your photos have all of that already.
+写真にはすでにすべて付いています。
+
+{n} photos can't be read, and stay as they are.
+{n} 枚の写真は読み取れないため、そのままになります。
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+キーワードなし: darktable はキーワードを data.db に保存しますが、カタログの横にありません。
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+次のラベルは引き継がれません: {list}。BridgeCraft にないか、写真に別のラベルもあります。
+
+{n} more versions of photos stay behind. The first one counts.
+写真の別バージョン {n} 件は引き継がれません。最初のものが使われます。
+
+There is no catalog here
+ここにカタログはありません
+
+This isn't a catalog of digiKam or darktable
+これは digiKam や darktable のカタログではありません
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+アプリがまだこのカタログを開いているか、正しく閉じていません。アプリを閉じて、もう一度検索してください
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+このバージョンの {app} カタログには BridgeCraft はまだ対応していません: {number}
+
+This catalog is too large
+このカタログは大きすぎます
+
+Couldn't read this catalog: {why}
+このカタログを読み取れませんでした: {why}

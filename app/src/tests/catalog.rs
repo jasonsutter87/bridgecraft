@@ -22,7 +22,7 @@ impl Desk {
     fn says(&mut self, what: &str) -> bool { self.s.rest(&mut self.b).iter().any(|t| t.text.contains(what)) }
 }
 
-fn until_catalog(b: &mut Bridge, done: impl Fn(&mut Bridge) -> bool) {
+pub fn until_catalog(b: &mut Bridge, done: impl Fn(&mut Bridge) -> bool) {
     let start = Instant::now();
     loop {
         b.collect_catalog();
