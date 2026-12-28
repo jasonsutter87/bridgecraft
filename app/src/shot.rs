@@ -59,6 +59,8 @@ impl Bridge {
     /// Review and the dialogs that were asked for.
     fn shot_opens(&mut self) {
         if set("REVIEW") { self.review = true }
+        // Searches by what's in photos, if that is turned on.
+        if let Some(words) = var("SIGHT") { self.sight.on = true; self.sight.words = words }
         // The Folders panel with this folder and all inside it open.
         if let (Some(p), true) = (var("FOLDERS"), self.look.left_top == 0) { self.look.left_top = 1; self.unfold(Path::new(&p)) }
         if set("CLOSE") && self.closeup.says.is_empty() { self.closeup.asked = Some(crate::closeup::Zoom::Swap) }
@@ -66,10 +68,10 @@ impl Bridge {
             self.act(Act::Ask(Dialog::Duplicates));
             self.act(Act::FindDuplicates);
         }
-        // "share" checks all files, "colors" compares color settings, and "move" asks where to.
+        // "share" checks all files, "colors" compares color settings, "sight" is about searching by photos, and "move" asks where to.
         if let (Some(what), Dialog::None) = (var("DIALOG"), self.forms.dialog) {
             self.act(Act::SelectAll);
-            self.act(Act::Ask(match what.as_str() { "share" => Dialog::Sharing, "colors" => Dialog::Colors, _ => Dialog::MoveFiles }));
+            self.act(Act::Ask(match what.as_str() { "share" => Dialog::Sharing, "colors" => Dialog::Colors, "sight" => Dialog::Sight, _ => Dialog::MoveFiles }));
         }
         if set("ABOUT") && self.forms.dialog == Dialog::None {
             #[cfg(target_os = "macos")]

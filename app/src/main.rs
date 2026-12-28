@@ -43,6 +43,8 @@ mod panels;
 mod remote;
 mod renaming;
 mod review;
+#[cfg_attr(target_arch = "wasm32", path = "web/sight.rs")]
+mod sight;
 #[cfg(debug_assertions)]
 mod shot;
 mod side_by_side;

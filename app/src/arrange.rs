@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 impl Bridge {
     /// Where the files can be put in one's own order. That belongs to one folder or collection.
-    pub fn can_arrange(&self) -> bool { self.can_drag() && !self.open.inside }
+    pub fn can_arrange(&self) -> bool { self.can_drag() && !self.open.inside && !self.files.is_best_first() }
 
     /// Not on the map or the timeline, which have an order of their own.
     pub fn can_drag(&self) -> bool { !self.review && !self.at_computer() && self.open.opening.is_none() && !matches!(self.look.view, View::Map | View::Timeline) }

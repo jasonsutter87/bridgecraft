@@ -38,6 +38,16 @@ impl ModelFile {
         if hex(digest::digest(&digest::SHA256, &bytes).as_ref()) != self.sha256 { return Err(bad(format!("{} isn't the right file", self.name))) }
         Ok(bytes)
     }
+    /// Whether this is what is in a file, without holding all of it in memory.
+    pub fn is_in(&self, file: impl Read) -> io::Result<bool> {
+        let (mut file, mut sum, mut piece) = (file.take(self.len + 1), digest::Context::new(&digest::SHA256), vec![0; 1 << 20]);
+        loop {
+            match file.read(&mut piece)? { 0 => break, n => sum.update(&piece[..n]) }
+        }
+        Ok(hex(sum.finish().as_ref()) == self.sha256)
+    }
+    /// The SHA-256 as bytes.
+    pub fn sum(&self) -> [u8; 32] { std::array::from_fn(|i| u8::from_str_radix(self.sha256.get(i * 2..i * 2 + 2).unwrap_or("0"), 16).unwrap_or(0)) }
 }
 
 fn hex(bytes: &[u8]) -> String { bytes.iter().map(|b| format!("{b:02x}")).collect() }
@@ -67,8 +77,13 @@ mod tests {
         assert_eq!(f.read(d.path()).unwrap_err().kind(), io::ErrorKind::NotFound);
         for (what, right) in [("abc", true), ("abd", false), ("ab", false), ("abcd", false), ("", false)] {
             std::fs::write(d.path().join("f"), what).unwrap();
-            assert_eq!(f.read(d.path()).is_ok(), right, "{what}");
+            assert_eq!((f.read(d.path()).is_ok(), f.is_in(what.as_bytes()).unwrap()), (right, right), "{what}");
         }
+    }
+
+    #[test]
+    fn the_sum_is_the_same_in_bytes() {
+        for f in [VISION, TEXT, TOKENS] { assert_eq!(hex(&f.sum()), f.sha256) }
     }
 
     #[test]

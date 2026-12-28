@@ -2691,3 +2691,60 @@ Mit allen Ordnern darin öffnen
 
 Only the first {n} folders are shown
 Nur der erste ({n}) wird gezeigt | Nur die ersten {n} werden gezeigt
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+{done} von {all} geladen. Sie können dieses Fenster solange schließen.
+
+Downloading what searching by photos needs: {done} of {all}.
+Was die Suche nach Bildinhalten braucht, wird geladen: {done} von {all}.
+
+Go on with the download
+Weiter herunterladen
+
+It happens on this computer. No photo leaves it, and nothing you type.
+Alles geschieht auf diesem Computer. Kein Foto verlässt ihn, und nichts, was Sie eingeben.
+
+It is on. Click the eye in front of the search box to search this way.
+Es ist eingeschaltet. Klicken Sie auf das Auge vor dem Suchfeld, um so zu suchen.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+Es braucht einmal einen Download von {size} von GitHub. Danach sieht sich BridgeCraft die Fotos in jedem Ordner an, den Sie öffnen. Das dauert beim ersten Mal eine Weile.
+
+Looking at the photos: {n} of {all}
+Fotos werden angesehen: {n} von {all}
+
+No photo here seems to show that
+Kein Foto hier scheint das zu zeigen
+
+Search by what's in photos
+Nach Bildinhalten suchen
+
+Search by what's in photos…
+Nach Bildinhalten suchen…
+
+Searches by name and keywords. Click to search by what's in photos
+Sucht nach Namen und Stichwörtern. Klicken, um nach Bildinhalten zu suchen
+
+Searches by what's in photos. Click to search by name and keywords
+Sucht nach Bildinhalten. Klicken, um nach Namen und Stichwörtern zu suchen
+
+The download isn't finished
+Der Download ist nicht fertig
+
+Turn off and delete the download
+Ausschalten und den Download löschen
+
+Turn on and download
+Einschalten und herunterladen
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+Geben Sie ein, woran Sie sich erinnern, etwa „Hund am Strand“, und sehen Sie die Fotos, die es zeigen. Es versteht viele Sprachen.
+
+What's in the photo?
+Was ist auf dem Foto?
+
+the download was damaged. Try again
+der Download war beschädigt. Versuchen Sie es noch einmal
+
+there isn't enough room. It needs {size}
+es ist nicht genug Platz. Es braucht {size}

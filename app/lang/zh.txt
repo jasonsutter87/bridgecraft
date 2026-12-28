@@ -2692,3 +2692,60 @@ Open with all folders inside
 
 Only the first {n} folders are shown
 仅显示前 {n} 个
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+已下载 {done},共 {all}。您可以先关闭此窗口。
+
+Downloading what searching by photos needs: {done} of {all}.
+正在下载按照片内容搜索所需的文件: {done} / {all}。
+
+Go on with the download
+继续下载
+
+It happens on this computer. No photo leaves it, and nothing you type.
+一切都在这台电脑上进行。照片和您输入的内容都不会离开它。
+
+It is on. Click the eye in front of the search box to search this way.
+已开启。点击搜索框前的眼睛即可这样搜索。
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+需要从 GitHub 下载一次 {size}。之后 BridgeCraft 会查看您打开的每个文件夹中的照片,第一次需要一些时间。
+
+Looking at the photos: {n} of {all}
+正在查看照片: {n} / {all}
+
+No photo here seems to show that
+这里似乎没有这样的照片
+
+Search by what's in photos
+按照片内容搜索
+
+Search by what's in photos…
+按照片内容搜索…
+
+Searches by name and keywords. Click to search by what's in photos
+按名称和关键字搜索。点击可按照片内容搜索
+
+Searches by what's in photos. Click to search by name and keywords
+按照片内容搜索。点击可按名称和关键字搜索
+
+The download isn't finished
+下载尚未完成
+
+Turn off and delete the download
+关闭并删除下载的文件
+
+Turn on and download
+开启并下载
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+输入您记得的内容,例如“沙滩上的狗”,即可看到相应的照片。支持多种语言。
+
+What's in the photo?
+照片里有什么?
+
+the download was damaged. Try again
+下载的文件已损坏。请重试
+
+there isn't enough room. It needs {size}
+空间不足。需要 {size}

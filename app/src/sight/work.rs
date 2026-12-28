@@ -1,0 +1,225 @@
+//! Looks at the photos of the open place, one after the other, and compares them with what
+//! someone types. All of it on one thread of its own. What it saw is saved as numbers, so each
+//! photo is only looked at once. What someone typed is never saved.
+use super::{Board, Source, Stage};
+use bridgecraft_core::embeddings::{cosine, photo_key, quantize, Entry, Store, DIMS};
+use bridgecraft_core::entry::Stamp;
+use bridgecraft_core::icons::Session;
+use bridgecraft_core::kept::Kept;
+use bridgecraft_core::pictures::{self, Ours};
+use eframe::egui;
+use image::RgbaImage;
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+type Vector = [i8; DIMS];
+type Key = [u8; 32];
+
+/// Measured with 198 photos and 37 searches in several languages: those that fit are at 0.09 or more, and
+/// a search for what isn't there stays below 0.075, most of the time.
+const LEAST: f32 = 0.07;
+const LEAST_FOR_THE_BEST: f32 = 0.075;
+/// How close to the best one the others must be.
+const SHARE: f32 = 0.6;
+/// The two halves of the model take a lot of memory, so they go when nobody needed them for this long.
+const IDLE: Duration = Duration::from_secs(45);
+/// What was seen is saved after so many photos, or after this long.
+const SAVE_AFTER: usize = 64;
+const SAVE_EVERY: Duration = Duration::from_secs(10);
+/// With nothing left to look at, such as after a star, this soon.
+const SAVE_SOON: Duration = Duration::from_secs(2);
+/// While photos are still looked at, the answer is brought up to date this often.
+const AGAIN: Duration = Duration::from_millis(800);
+/// The size of the picture that the model gets. It makes it smaller itself.
+const SIDE: u32 = 360;
+
+pub enum Order {
+    /// The photos that are here now. The folder, if they are all of its photos.
+    Photos(Vec<(PathBuf, Stamp)>, Option<PathBuf>),
+    /// What someone looks for, and which question it is.
+    Ask(u64, String),
+    /// Our own change of a file's tags leaves its picture as it was.
+    Tagged(PathBuf, Stamp, Stamp),
+}
+
+/// The sidecar is left out of the key: a star for a RAW photo changes nothing in the picture.
+fn key(path: &Path, (len, when): Stamp) -> Key { photo_key(path, len, when, None) }
+
+/// Those that fit, the best first.
+pub fn fitting(mut all: Vec<(usize, f32)>) -> Vec<usize> {
+    all.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    let best = all.first().map_or(0.0, |a| a.1);
+    if best < LEAST_FOR_THE_BEST { return vec![] }
+    all.into_iter().take_while(|a| a.1 >= LEAST.max(best * SHARE)).map(|a| a.0).collect()
+}
+
+pub struct Worker {
+    pub source: Source,
+    pub model: PathBuf,
+    pub store: Store,
+    pub kept: Option<Arc<Kept>>,
+    pub board: Arc<Mutex<Board>>,
+    /// Another window may have turned this off, which deletes this file.
+    pub consent: PathBuf,
+    pub may_save: Arc<Mutex<bool>>,
+    pub ctx: egui::Context,
+    pub state: State,
+}
+
+#[derive(Default)]
+pub struct State {
+    photos: Vec<(PathBuf, Key)>,
+    to_do: VecDeque<usize>,
+    seen: HashMap<Key, Vector>,
+    /// Those that can't be shown, so there is nothing to look at.
+    failed: HashSet<Key>,
+    /// The folders whose saved numbers were read.
+    read: HashSet<PathBuf>,
+    unsaved: HashMap<PathBuf, Vec<Entry>>,
+    saved: Option<Instant>,
+    asked: Option<(u64, Vector)>,
+    answered: Option<Instant>,
+    eyes: Option<Box<dyn super::Eyes>>,
+    reader: Option<Box<dyn super::Reader>>,
+    session: Option<Session>,
+}
+
+impl Worker {
+    /// Until BridgeCraft closes or this is turned off.
+    pub fn run(mut self, orders: &Receiver<Order>) {
+        loop {
+            let saved = self.state.unsaved.is_empty();
+            let first = if self.state.to_do.is_empty() { orders.recv_timeout(if saved { IDLE } else { SAVE_SOON }) } else { orders.try_recv().map_err(|e| if e == std::sync::mpsc::TryRecvError::Empty { RecvTimeoutError::Timeout } else { RecvTimeoutError::Disconnected }) };
+            let went = match first {
+                Err(RecvTimeoutError::Disconnected) => return self.save(),
+                Err(RecvTimeoutError::Timeout) if self.state.to_do.is_empty() && !saved => { self.save(); Ok(()) }
+                Err(RecvTimeoutError::Timeout) if self.state.to_do.is_empty() => { (self.state.eyes, self.state.reader) = (None, None); Ok(()) }
+                Err(RecvTimeoutError::Timeout) => self.look_at_next(),
+                Ok(first) => self.heed(std::iter::once(first).chain(orders.try_iter())),
+            };
+            if let Err(e) = went {
+                self.save();
+                // The files aren't the right ones any more. They are fetched again if the person says so.
+                if e.kind() == std::io::ErrorKind::InvalidData { super::model::remove(&self.model, &self.source.files) }
+                return self.tell(|b| b.stage = Stage::Stopped(super::model::damaged()));
+            }
+        }
+    }
+
+    fn tell(&self, change: impl FnOnce(&mut Board)) { change(&mut self.board.lock().unwrap()); self.ctx.request_repaint(); }
+
+    /// Of several questions only the last counts, as when someone is typing.
+    fn heed(&mut self, orders: impl Iterator<Item = Order>) -> std::io::Result<()> {
+        let mut question = None;
+        for o in orders {
+            match o {
+                Order::Photos(all, whole) => self.take(all, whole),
+                Order::Ask(id, words) => question = Some((id, words)),
+                Order::Tagged(path, before, after) => if let Some(v) = self.state.seen.get(&key(&path, before)).copied() { self.note(&path, key(&path, after), v) },
+            }
+        }
+        if let Some((id, words)) = question {
+            if words.is_empty() { self.state.asked = None }
+            else {
+                if self.state.reader.is_none() { self.state.reader = Some((self.source.reader)(&self.model)?) }
+                let numbers = self.state.reader.as_ref().map(|r| r.read(&words)).transpose()?;
+                self.state.asked = numbers.and_then(|n| Some((id, quantize(&n)?)));
+            }
+        }
+        self.answer();
+        Ok(())
+    }
+
+    fn take(&mut self, all: Vec<(PathBuf, Stamp)>, whole: Option<PathBuf>) {
+        let photos: Vec<(PathBuf, Key)> = all.into_iter().map(|(p, s)| { let k = key(&p, s); (p, k) }).collect();
+        let mut folders: HashMap<PathBuf, Vec<Key>> = HashMap::new();
+        for (p, k) in &photos { folders.entry(p.parent().unwrap_or(Path::new("")).into()).or_default().push(*k) }
+        let st = &mut self.state;
+        st.read.retain(|f| folders.contains_key(f));
+        for (folder, keys) in folders {
+            if !st.read.insert(folder.clone()) { continue }
+            let found = self.store.read_folder(&folder).unwrap_or_default();
+            let wanted: HashSet<&Key> = keys.iter().collect();
+            let (now, old): (Vec<Entry>, Vec<Entry>) = found.entries.into_iter().partition(|e| wanted.contains(&e.key));
+            // Those of photos that changed or left would pile up.
+            if whole.as_ref() == Some(&folder) && old.len() > now.len() + SAVE_AFTER {
+                let may = self.may_save.lock().unwrap();
+                if *may && self.consent.is_file() { let _ = self.store.rewrite(&folder, &now); }
+            }
+            st.seen.extend(now.into_iter().map(|e| (e.key, e.vector)));
+        }
+        let here: HashSet<&Key> = photos.iter().map(|p| &p.1).collect();
+        st.seen.retain(|k, _| here.contains(k));
+        st.to_do = (0..photos.len()).filter(|&i| !st.seen.contains_key(&photos[i].1) && !st.failed.contains(&photos[i].1)).collect();
+        st.photos = photos;
+    }
+
+    fn note(&mut self, path: &Path, key: Key, vector: Vector) {
+        self.state.seen.insert(key, vector);
+        self.state.unsaved.entry(path.parent().unwrap_or(Path::new("")).into()).or_default().push(Entry { key, vector });
+        self.state.saved.get_or_insert_with(Instant::now);
+    }
+
+    fn look_at_next(&mut self) -> std::io::Result<()> {
+        let Some(i) = self.state.to_do.pop_front() else { return Ok(()) };
+        let (path, key) = self.state.photos[i].clone();
+        if self.state.eyes.is_none() { self.state.eyes = Some((self.source.eyes)(&self.model)?) }
+        let picture = self.picture(&path);
+        // A strange photo costs only its own place among the answers.
+        let vector = match (&self.state.eyes, picture) { (Some(e), Some(p)) => e.look(&p).ok().and_then(|v| quantize(&v)), _ => None };
+        match vector { Some(v) => self.note(&path, key, v), None => { self.state.failed.insert(key); } }
+        let done = self.state.to_do.is_empty();
+        let many = self.state.unsaved.values().map(Vec::len).sum::<usize>() >= SAVE_AFTER;
+        if done || many || self.state.saved.is_some_and(|s| s.elapsed() > SAVE_EVERY) { self.save() }
+        if done || self.state.answered.is_none_or(|a| a.elapsed() > AGAIN) { self.answer() }
+        Ok(())
+    }
+
+    /// A small picture of a photo, which is there already if it was seen as a thumbnail.
+    fn picture(&mut self, path: &Path) -> Option<RgbaImage> {
+        if let Some(i) = self.kept.as_ref().and_then(|k| k.get(path, SIDE)) { return Some(i) }
+        match catch_unwind(|| pictures::decode_ourselves(path, SIDE)).ok()? {
+            Ours::Done(i) => i,
+            Ours::AskSystem => {
+                let session = self.state.session.get_or_insert_with(Session::start);
+                catch_unwind(AssertUnwindSafe(|| pictures::decode_by_system(session, path, SIDE))).ok()?
+            }
+        }
+    }
+
+    /// Without room on the disk, they are looked at again next time.
+    fn save(&mut self) {
+        let may = self.may_save.lock().unwrap();
+        let all = std::mem::take(&mut self.state.unsaved);
+        if *may && self.consent.is_file() { for (folder, all) in all { let _ = self.store.append(&folder, &all); } }
+        self.state.saved = None;
+    }
+
+    fn answer(&mut self) {
+        let st = &mut self.state;
+        st.answered = Some(Instant::now());
+        let found = st.asked.as_ref().map(|(id, words)| {
+            let all = st.photos.iter().enumerate().filter_map(|(i, p)| Some((i, cosine(words, st.seen.get(&p.1)?)))).collect();
+            (*id, fitting(all).into_iter().map(|i| st.photos[i].0.clone()).collect::<Vec<_>>())
+        });
+        let looked = (st.photos.len() - st.to_do.len(), st.photos.len());
+        self.tell(|b| { b.looked = looked; if found.is_some() { b.found = found } });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_what_fits_is_an_answer() {
+        let of = |s: &[f32]| fitting(s.iter().copied().enumerate().collect());
+        assert_eq!(of(&[0.02, 0.130, 0.075, 0.090, 0.079]), [1, 3, 4], "close enough to the best");
+        assert_eq!(of(&[0.112, 0.069, 0.071]), [0, 2]);
+        assert!(of(&[0.074, 0.071, 0.01]).is_empty() && of(&[]).is_empty(), "nothing that fits");
+        assert!(of(&[f32::NAN, 0.01]).len() <= 1);
+    }
+}

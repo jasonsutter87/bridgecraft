@@ -2691,3 +2691,60 @@ Buka dengan semua folder di dalamnya
 
 Only the first {n} folders are shown
 Hanya {n} pertama yang ditampilkan
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+Terunduh {done} dari {all}. Sementara itu Anda boleh menutup jendela ini.
+
+Downloading what searching by photos needs: {done} of {all}.
+Mengunduh yang diperlukan untuk mencari isi foto: {done} dari {all}.
+
+Go on with the download
+Lanjutkan unduhan
+
+It happens on this computer. No photo leaves it, and nothing you type.
+Semuanya terjadi di komputer ini. Tidak ada foto yang keluar, begitu juga yang Anda ketik.
+
+It is on. Click the eye in front of the search box to search this way.
+Sudah aktif. Klik mata di depan kotak pencarian untuk mencari dengan cara ini.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+Perlu unduhan sebesar {size} dari GitHub, sekali saja. Setelah itu, BridgeCraft melihat foto di setiap folder yang Anda buka, dan itu agak lama pada kali pertama.
+
+Looking at the photos: {n} of {all}
+Melihat foto: {n} dari {all}
+
+No photo here seems to show that
+Sepertinya tidak ada foto di sini yang menampilkan itu
+
+Search by what's in photos
+Cari menurut isi foto
+
+Search by what's in photos…
+Cari menurut isi foto…
+
+Searches by name and keywords. Click to search by what's in photos
+Mencari menurut nama dan kata kunci. Klik untuk mencari menurut isi foto
+
+Searches by what's in photos. Click to search by name and keywords
+Mencari menurut isi foto. Klik untuk mencari menurut nama dan kata kunci
+
+The download isn't finished
+Unduhan belum selesai
+
+Turn off and delete the download
+Matikan dan hapus unduhan
+
+Turn on and download
+Aktifkan dan unduh
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+Ketik apa yang Anda ingat, misalnya "anjing di pantai", dan lihat foto yang menampilkannya. Banyak bahasa dipahami.
+
+What's in the photo?
+Apa isi fotonya?
+
+the download was damaged. Try again
+unduhan rusak. Coba lagi
+
+there isn't enough room. It needs {size}
+ruang tidak cukup. Perlu {size}

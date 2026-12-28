@@ -2691,3 +2691,60 @@ Openen met alle mappen erin
 
 Only the first {n} folders are shown
 Alleen de eerste ({n}) wordt getoond | Alleen de eerste {n} worden getoond
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+{done} van {all} gedownload. U kunt dit venster intussen sluiten.
+
+Downloading what searching by photos needs: {done} of {all}.
+Downloaden wat zoeken op beeldinhoud nodig heeft: {done} van {all}.
+
+Go on with the download
+Verder downloaden
+
+It happens on this computer. No photo leaves it, and nothing you type.
+Het gebeurt op deze computer. Geen foto verlaat hem, en niets van wat u typt.
+
+It is on. Click the eye in front of the search box to search this way.
+Het staat aan. Klik op het oog voor het zoekvak om zo te zoeken.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+Er is eenmalig een download van {size} van GitHub nodig. Daarna bekijkt BridgeCraft de foto's in elke map die u opent, wat de eerste keer even duurt.
+
+Looking at the photos: {n} of {all}
+Foto's bekijken: {n} van {all}
+
+No photo here seems to show that
+Geen foto hier lijkt dat te tonen
+
+Search by what's in photos
+Zoeken op wat er op foto's staat
+
+Search by what's in photos…
+Zoeken op wat er op foto's staat…
+
+Searches by name and keywords. Click to search by what's in photos
+Zoekt op naam en trefwoorden. Klik om te zoeken op wat er op foto's staat
+
+Searches by what's in photos. Click to search by name and keywords
+Zoekt op wat er op foto's staat. Klik om te zoeken op naam en trefwoorden
+
+The download isn't finished
+De download is niet klaar
+
+Turn off and delete the download
+Uitzetten en de download verwijderen
+
+Turn on and download
+Aanzetten en downloaden
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+Typ wat u zich herinnert, zoals "hond op een strand", en zie de foto's die dat tonen. Het begrijpt veel talen.
+
+What's in the photo?
+Wat staat er op de foto?
+
+the download was damaged. Try again
+de download was beschadigd. Probeer het opnieuw
+
+there isn't enough room. It needs {size}
+er is niet genoeg ruimte. Er is {size} nodig

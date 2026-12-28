@@ -19,6 +19,8 @@ if not sys.flags.isolated: os.execv(sys.executable, [sys.executable, "-I", *sys.
 import argparse, difflib, hashlib, pathlib, re, shlex, shutil, subprocess, tempfile, types
 
 REPO = "jasonsutter87/bridgecraft"
+# Not a version of BridgeCraft, but what searching by photos downloads: app/src/sight/model.rs.
+MODEL = "photo-search-1"
 GITHUB = f"https://github.com/{REPO}.git"
 WORKFLOW = f"{REPO}/.github/workflows/release.yml"
 HERE = pathlib.Path(__file__).resolve().parent
@@ -30,7 +32,7 @@ ADDED = {"update.json", "update.json.minisig", "SHA256SUMS", "SHA256SUMS.minisig
 SENSITIVE = [".github", "packaging", "core/keys", ":(glob)**/Cargo.toml", "Cargo.lock", ":(glob)**/.cargo/**", ":(glob)**/build.rs", "app/contributors.rs", ":(glob)**/.gitattributes",
              ":(glob)rust-toolchain*", "core/src/update*", "app/src/updates.rs",
              # All that goes online, and what assistants can do.
-             "app/src/net.rs", "app/src/streets.rs", "app/src/together", "app/src/remote.rs", "room", "mcp", "deny.toml", "vendor",
+             "app/src/net.rs", "app/src/streets.rs", "app/src/together", "app/src/remote.rs", "app/src/sight*", "sight", "room", "mcp", "deny.toml", "vendor",
              # What the updater uses. try-sign-at-home.py fails if one is missing.
              "core/src/attributes.rs", "core/src/background.rs", "core/src/disk*", "core/src/entry.rs", "core/src/files.rs", "core/src/fsutil.rs", "core/src/lib.rs", "core/src/library.rs", "core/src/registry.rs", "core/src/words.rs",
              # What starts programs, or makes BridgeCraft start.
@@ -136,7 +138,7 @@ def releases():
 
 def last_release(tag):
     """Its tag, or None before the first one. This computer's tags must know of no later one."""
-    out = [t for kind, t, *_ in releases() if kind == "out"]
+    out = [t for kind, t, *_ in releases() if kind == "out" and t != MODEL]
     if any(not is_version(t) for t in out): stop(f"A release has an odd name: {', '.join(out)}")
     here = [t for t in ask(["git", "tag", "--list", "v*"], "This isn't the project's folder.").splitlines() if is_version(t) and t != tag]
     last, mine = (max(tags, key=numbers, default=None) for tags in (out, here))

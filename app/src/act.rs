@@ -33,7 +33,7 @@ pub enum Act {
     ColorFolder(bool), BringColors, PutColorsBack,
     /// Adds an app to "Open in", or takes it out.
     SwitchApp(PathBuf),
-    Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), /** Files of the folders inside too. */ Inside(bool), StopReading, Assistants(bool), /** Hide in the tray of Windows instead of closing. */ StayInTray(bool), StartAtLogin(bool), /** `None` for the computer's own. */ Language(Option<&'static Language>), Quit, Locations(Locations), Streets(bool),
+    Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), /** Files of the folders inside too. */ Inside(bool), StopReading, Assistants(bool), /** Hide in the tray of Windows instead of closing. */ StayInTray(bool), StartAtLogin(bool), /** `None` for the computer's own. */ Language(Option<&'static Language>), Quit, Locations(Locations), Streets(bool), /** Searching by what's in photos: on, which fetches the model, or off, which deletes it. */ Sight(bool), PauseSight,
     StartRoom, JoinRoom,
     /// Whether stars that aren't saved may be lost.
     LeaveRoom(bool), SaveRoomStars,
@@ -110,6 +110,8 @@ impl Bridge {
             Act::AutoUpdates(on) => self.update_by_itself(on),
             Act::Locations(l) => self.share_locations(l),
             Act::Streets(on) => self.turn_streets(on),
+            Act::Sight(on) => self.turn_sight(on),
+            Act::PauseSight => self.pause_sight(),
             Act::NewFolder(name) => self.new_folder(&name),
             Act::Bin => self.discard(),
             Act::AskBinFolder(p) => self.ask_bin_folder(p),
