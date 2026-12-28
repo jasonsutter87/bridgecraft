@@ -13,6 +13,7 @@ use crate::entry::ext_of;
 use crate::meta::turn;
 use crate::{disk as fs, files, fsutil, xmp};
 mod profile;
+use crate::facts::held;
 use exif::{Context, Exif, In, Tag};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -83,8 +84,8 @@ pub fn check(path: &Path) -> Result<Report, String> {
                 // Whatever its name says.
                 if b.starts_with(&[0xFF, 0xD8]) { let _ = in_jpeg(&b, &mut found); b.clear() } else if b.starts_with(crate::meta::PNG_START) { let _ = in_png(&b, &mut found); b.clear() }
                 // Most of them are a kind of TIFF, and the others keep one inside.
-                let e = exif::Reader::new().continue_on_error(true).read_from_container(&mut std::io::Cursor::new(if is_tiff && !turn::is_modest(&b) { vec![] } else { b }));
-                if let Ok(e) = e.or_else(|e| e.distill_partial_result(|_| {})) { from_exif(&e, &mut found) }
+                let e = if is_tiff { Some(b) } else { held::exif(&mut std::io::Cursor::new(b)) };
+                if let Some(e) = e.and_then(|b| read_exif(&b)) { from_exif(&e, &mut found) }
             }
         }
     }
@@ -395,8 +396,7 @@ fn packed(b: &[u8]) -> Vec<u8> {
 
 /// None if it is damaged, or made to fill the memory.
 fn read_exif(b: &[u8]) -> Option<Exif> {
-    if !turn::is_modest(b) { return None }
-    exif::Reader::new().continue_on_error(true).read_raw(b.to_vec()).or_else(|e| e.distill_partial_result(|_| {})).ok()
+    crate::facts::raw_exif(b.to_vec())
 }
 
 /// Which way up it goes, unless that is as it is.

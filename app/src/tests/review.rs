@@ -172,8 +172,9 @@ fn review_zooms_the_photo_and_not_the_window() {
     let says = |b: &mut Bridge, what: &str| s.rest(b).iter().any(|t| t.text == what);
     let middle = pos2(500.0, 330.0);
     s.click(&mut b, middle);
-    for _ in 0..2000 { if says(&mut b, "100%") { break } std::thread::sleep(Duration::from_millis(5)) }
-    assert!(says(&mut b, "100%"));
+    // A photo of this size takes a while, and longer when all tests run at once.
+    let start = Instant::now();
+    while !says(&mut b, "100%") { assert!(start.elapsed() < Duration::from_secs(90), "it never came"); std::thread::sleep(Duration::from_millis(20)) }
     let all = drawn(&mut b);
     assert!(all.iter().any(|r| r.width() == 2048.0), "its own pixels, in pieces: {all:?}");
     // Dragging moves it, and a drag is no click.

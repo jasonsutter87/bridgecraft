@@ -20,6 +20,10 @@ const MOST_WORDS: usize = 500_000;
 const MOST_LINKS: usize = 20_000_000;
 /// For one photo.
 const MOST_KEYWORDS: usize = 1000;
+/// In letters. Each keyword is written to every photo that has it, so a long one would fill the disk.
+const LONGEST_WORD: usize = 200;
+/// More different labels aren't counted.
+const MOST_LABELS: usize = 100;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum App { Digikam, Darktable }
@@ -48,7 +52,7 @@ impl From<rusqlite::Error> for Refused {
         match e.sqlite_error_code() {
             Some(rusqlite::ErrorCode::OperationInterrupted) => Refused::Stopped,
             Some(rusqlite::ErrorCode::NotADatabase) => Refused::Unknown,
-            Some(rusqlite::ErrorCode::TooBig) => Refused::TooLarge,
+            Some(rusqlite::ErrorCode::TooBig | rusqlite::ErrorCode::OutOfMemory) => Refused::TooLarge,
             _ => Refused::Damaged(e.to_string()),
         }
     }
@@ -78,6 +82,8 @@ impl Photo {
     fn give(&mut self, word: u32) { if self.keywords.len() < MOST_KEYWORDS && !self.keywords.contains(&word) { self.keywords.push(word) } }
 }
 
+fn is_word(text: &str) -> bool { !text.is_empty() && text.chars().nth(LONGEST_WORD).is_none() }
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Catalog {
     pub app: App,
@@ -95,7 +101,8 @@ pub struct Catalog {
 impl Catalog {
     fn new(app: App) -> Catalog { Catalog { app, folders: vec![], words: vec![], photos: vec![], other_labels: vec![], versions: 0, no_words: false } }
     fn count_other(&mut self, label: &str) {
-        match self.other_labels.iter_mut().find(|l| l.0 == label) { Some(l) => l.1 += 1, None => self.other_labels.push((label.into(), 1)) }
+        let full = self.other_labels.len() >= MOST_LABELS;
+        match self.other_labels.iter_mut().find(|l| l.0 == label) { Some(l) => l.1 += 1, None if !full => self.other_labels.push((label.into(), 1)), None => {} }
     }
 }
 

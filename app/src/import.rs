@@ -17,6 +17,7 @@ use bridgecraft_core::entry::{stamp, Stamp};
 use bridgecraft_core::xmp::Tags;
 use bridgecraft_core::{background, files, meta};
 use eframe::egui::{self, RichText, ScrollArea, Ui};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -24,7 +25,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 /// A catalog beside the photos as they are now.
-pub struct Looked { all: Arc<Catalog>, found: Arc<Found>, pub outlook: Outlook }
+pub struct Looked { all: Arc<Catalog>, found: Arc<Found>, /** Where those are that were found, since a catalog can name any folder. */ folders: Vec<PathBuf>, pub outlook: Outlook }
 type Changed = (PathBuf, Option<Stamp>, Option<Stamp>);
 #[derive(Default)]
 pub struct Done { changed: Vec<Changed>, problems: Vec<String> }
@@ -207,7 +208,10 @@ fn done_box(ui: &mut Ui, acts: &mut Vec<Act>, d: &Done) {
 fn catalog_words(ui: &mut Ui, l: &Looked) {
     let (all, o) = (&l.all, &l.outlook);
     ui.label(fill(&tn("{app} has something for {n} photo.", "{app} has something for {n} photos.", all.photos.len()), &[("app", all.app.name())]));
-    if !l.found.files.is_empty() { ui.label(tr!("Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.", stars = o.stars, labels = o.labels, keywords = o.keywords)); }
+    if !l.found.files.is_empty() {
+        ui.label(tr!("Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.", stars = o.stars, labels = o.labels, keywords = o.keywords));
+        first_few(ui, l.folders.iter().map(|f| RichText::new(f.display().to_string()).weak()));
+    }
     if !l.found.files.is_empty() && o.change == [0; 3] && o.unread == 0 { ui.label(t("Your photos have all of that already.")); }
     if o.unread > 0 { ui.colored_label(color::GOLD, tn("{n} photo can't be read, and stays as it is.", "{n} photos can't be read, and stay as they are.", o.unread)); }
     if all.no_words { ui.colored_label(color::GOLD, t("Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.")); }
@@ -243,7 +247,9 @@ fn look(known: Option<Arc<Catalog>>, from: &Path, drives: &[PathBuf], now_in: Op
         outlook.add(&all, &all.photos[*i], tags_of(p).ok().as_ref());
         n.done.fetch_add(1, SeqCst);
     }
-    Ok(Looked { all, found: Arc::new(found), outlook })
+    let folders: BTreeSet<&Path> = found.files.iter().filter_map(|(_, p)| p.parent()).collect();
+    let folders = folders.into_iter().map(Path::to_path_buf).collect();
+    Ok(Looked { all, found: Arc::new(found), folders, outlook })
 }
 
 fn save(all: &Catalog, found: &Found, choice: Choice, n: &Count, stop: &AtomicBool) -> Done {

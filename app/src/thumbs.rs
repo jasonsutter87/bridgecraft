@@ -5,7 +5,8 @@
 //! size asked for, smaller sizes are shrunk from that image, and a set of kept previews
 //! (360, 720 and 1800) is written to disk from that one decode. A kept preview answers
 //! every size it covers without reading the photo at all. Files on a network share
-//! (`remote::is_remote`) are read once in chunks by a bounded pool (the two workers) and a
+//! (`remote::is_remote`) are read once in chunks by two workers of their own, so that a share
+//! that doesn't answer never holds up the pictures on this computer. A
 //! read stops between chunks as soon as nobody wants its photo any more, writing nothing.
 use bridgecraft_core::clock::Instant;
 use bridgecraft_core::entry::{self, ext_of, Entry, Kind, Stamp};
@@ -35,11 +36,9 @@ const KEEP_ICONS: usize = 200;
 /// How many bytes a read from a network share takes at a time. The job's token is checked
 /// between pieces, so a folder change or a scrolled-away photo stops the transfer quickly.
 pub const REMOTE_CHUNK: usize = 1 << 20;
-/// How many network reads can be in flight at once: the two workers below. (A dedicated
-/// pool of four streams is the next step once measured on a real SMB share.)
-pub const REMOTE_STREAMS: usize = 2;
-/// Both workers; at most one large file is decoded at a time per worker, keeping memory bounded.
-const WORKERS: usize = 2;
+/// Two for this computer, and two for shares, which take turns decoding what they have read.
+#[cfg(not(target_arch = "wasm32"))]
+const WORKERS: [Worker; 4] = [Worker::Quick, Worker::AsksSystem, Worker::Share, Worker::Share];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Want {
@@ -74,10 +73,10 @@ impl Known {
 }
 
 /// Two decoders keep memory in check: one large photo can need over 100 MB. Only one of
-/// them asks the system for pictures; our own decoders go on in the other. Network reads
-/// run on these same two workers, which bounds concurrent remote streams to two.
+/// them asks the system for pictures; our own decoders go on in the other. A file on a share is
+/// left to the workers for shares, since nobody knows when a share answers.
 #[derive(Clone, Copy, PartialEq)]
-enum Worker { Quick, AsksSystem }
+enum Worker { Quick, AsksSystem, Share }
 
 #[derive(Clone, Debug, PartialEq)]
 struct Ask { side: u32, request: u64 }
@@ -92,6 +91,8 @@ struct PhotoJob {
     token: u64,
     /// Our decoders could not draw it; the system worker should.
     system_only: bool,
+    /// It is on a share, so a worker for those should read it.
+    on_share: bool,
     /// Picked up by a worker (kept in the list so new sizes can join it).
     running: bool,
     /// The newest request number among its sizes, for newest-first ordering with icons.
@@ -114,6 +115,8 @@ struct State {
     tokens: HashMap<PathBuf, u64>,
     jobs: Vec<PhotoJob>,
     icons: VecDeque<IconJob>,
+    /// Those of files on shares.
+    share_icons: VecDeque<IconJob>,
 }
 
 impl State {
@@ -149,6 +152,8 @@ struct Shared {
     kept: Option<Arc<Kept>>,
     /// The rotations of RAW photos read so far, so that each is read once.
     turns: Mutex<HashMap<PathBuf, Turn>>,
+    /// Held while something from a share is decoded.
+    decoding: Mutex<()>,
     #[cfg(test)]
     hooks: Mutex<Hooks>,
 }
@@ -255,7 +260,7 @@ impl Thumbs {
         let kept = kept.map(Arc::new);
         let (results_out, results) = mpsc::channel();
         let shared = Arc::new(Shared {
-            state: Mutex::new(State::default()), wake: Condvar::new(), results: results_out, ctx: ctx.clone(), kept: kept.clone(), turns: Default::default(),
+            state: Mutex::new(State::default()), wake: Condvar::new(), results: results_out, ctx: ctx.clone(), kept: kept.clone(), turns: Default::default(), decoding: Default::default(),
             #[cfg(test)]
             hooks: Mutex::new(Hooks::default()),
         });
@@ -359,7 +364,7 @@ impl Thumbs {
         state.tokens.insert(path.to_path_buf(), token);
         state.next_job += 1;
         let id = state.next_job;
-        state.jobs.push(PhotoJob { id, path: path.to_path_buf(), known, asks: vec![Ask { side, request }], token, system_only: false, running: false, newest: request });
+        state.jobs.push(PhotoJob { id, path: path.to_path_buf(), known, asks: vec![Ask { side, request }], token, system_only: false, on_share: false, running: false, newest: request });
         drop(state);
         self.shared.wake.notify_all();
     }
@@ -524,6 +529,7 @@ impl Thumbs {
         state.tokens.clear();
         state.jobs.clear();
         state.icons.clear();
+        state.share_icons.clear();
         drop(state);
         self.shared.wake.notify_all();
         self.slots.retain(|k, s| k.1 == Want::Icon && !matches!(s.pic, Pic::Loading));
@@ -533,19 +539,22 @@ impl Thumbs {
 
 /// Picks the next job for a worker from the shared state without waiting. Pictures and icons
 /// share one newest-first order (what was on screen last matters most). The system worker takes
-/// what only it can draw before anything else; otherwise it helps with the same queue.
+/// what only it can draw before anything else; otherwise it helps with the same queue. What is on a
+/// share stays with the workers for shares, who ask the system themselves.
 fn pick_work(worker: Worker, state: &mut State) -> Option<Taken> {
     if worker == Worker::AsksSystem {
-        if let Some(at) = state.jobs.iter().rposition(|job| !job.running && job.system_only) {
+        if let Some(at) = state.jobs.iter().rposition(|job| !job.running && job.system_only && !job.on_share) {
             state.jobs[at].running = true;
             return Some(Taken::Photo(state.jobs[at].clone()));
         }
     }
-    let photo = state.jobs.iter().rposition(|job| !job.running && !job.system_only);
+    let on_share = worker == Worker::Share;
+    let photo = state.jobs.iter().rposition(|job| !job.running && job.on_share == on_share && (on_share || !job.system_only));
     let newest_photo = photo.map_or(0, |at| state.jobs[at].newest);
-    let newest_icon = state.icons.back().map_or(0, |icon| icon.request);
+    let icons = if on_share { &mut state.share_icons } else { &mut state.icons };
+    let newest_icon = icons.back().map_or(0, |icon| icon.request);
     if newest_icon > newest_photo {
-        if let Some(icon) = state.icons.pop_back() { return Some(Taken::Icon(icon)) }
+        if let Some(icon) = icons.pop_back() { return Some(Taken::Icon(icon)) }
     }
     let at = photo?;
     state.jobs[at].running = true;
@@ -571,21 +580,23 @@ fn take(worker: Worker, shared: &Arc<Shared>) -> Option<Taken> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn start_workers(shared: &Arc<Shared>) {
-    debug_assert_eq!([Worker::Quick, Worker::AsksSystem].len(), WORKERS);
-    debug_assert_eq!(WORKERS, REMOTE_STREAMS);
-    for worker in [Worker::Quick, Worker::AsksSystem] {
+    for worker in WORKERS {
         let shared = shared.clone();
         std::thread::spawn(move || {
             let mut session: Option<Session> = None;
             loop {
-                if let Some(taken) = take(worker, &shared, true) { handle(&shared, taken, &mut session) }
+                if let Some(taken) = take(worker, &shared, true) { handle(&shared, worker, taken, &mut session) }
             }
         });
     }
 }
 
-fn handle(shared: &Arc<Shared>, taken: Taken, session: &mut Option<Session>) {
+fn handle(shared: &Arc<Shared>, worker: Worker, taken: Taken, session: &mut Option<Session>) {
     match taken {
+        Taken::Icon(job) if worker != Worker::Share && shared.remote(&job.path) => {
+            shared.state.lock().unwrap().share_icons.push_back(job);
+            shared.wake.notify_all();
+        }
         Taken::Icon(job) => {
             let session = session.get_or_insert_with(Session::start);
             // A strange file can make a decoder panic. That costs only its own picture.
@@ -593,7 +604,7 @@ fn handle(shared: &Arc<Shared>, taken: Taken, session: &mut Option<Session>) {
             let img = icon.map(|i| ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i.as_raw()));
             shared.send((job.key, job.request, img.map(|i| cut(i, Want::Icon))));
         }
-        Taken::Photo(job) => run_photo(shared, job, session),
+        Taken::Photo(job) => run_photo(shared, worker, job, session),
     }
 }
 
@@ -611,7 +622,7 @@ fn read_remote(shared: &Shared, path: &Path, online_only: Option<bool>, token: u
         _ => files::open(path),
     };
     let Ok(file) = file.as_mut() else { return Remote::Failed };
-    if file.metadata().is_ok_and(|m| m.len() > pictures::MOST_BYTES) { return Remote::Failed }
+    if file.metadata().is_ok_and(|m| m.len() > files::LARGEST) { return Remote::Failed }
     let mut bytes: Vec<u8> = Vec::new();
     let mut chunk = vec![0u8; REMOTE_CHUNK];
     loop {
@@ -619,8 +630,8 @@ fn read_remote(shared: &Shared, path: &Path, online_only: Option<bool>, token: u
         match std::io::Read::read(file, &mut chunk) {
             Ok(0) => break,
             Ok(read) => {
+                if (bytes.len() + read) as u64 > files::LARGEST || bytes.try_reserve(read).is_err() { return Remote::Failed }
                 bytes.extend_from_slice(&chunk[..read]);
-                if bytes.len() as u64 > pictures::MOST_BYTES { return Remote::Failed }
                 shared.on_chunk(read);
             }
             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
@@ -636,13 +647,17 @@ fn finish_stale(shared: &Shared, id: u64) {
     shared.wake.notify_all();
 }
 
-fn run_photo(shared: &Arc<Shared>, job: PhotoJob, session: &mut Option<Session>) {
+fn run_photo(shared: &Arc<Shared>, worker: Worker, job: PhotoJob, session: &mut Option<Session>) {
     /// What is made faster than this isn't worth keeping (a slow read or decode is).
     const SLOW: Duration = Duration::from_millis(40);
     let started = Instant::now();
     let PhotoJob { id, path, known, asks, token, system_only, .. } = job;
     let generation = shared.state.lock().unwrap().generation;
     let is_current = || shared.is_current(&path, token, generation);
+    // Whoever asks a share may wait for long, so only its own workers do.
+    let is_elsewhere = || worker != Worker::Share && !system_only && shared.remote(&path);
+    let knows_all = known.is_some_and(|k| shared.known_turn(&path, k.stamp, k.sidecar).is_some());
+    if !knows_all && is_elsewhere() { return hand_to_share(shared, id, &[]) }
     // The stamps the listing already gave us; for a path-only request they are looked up here
     // once, in the worker, never on the window's thread.
     let (stamp, sidecar) = match known {
@@ -664,6 +679,7 @@ fn run_photo(shared: &Arc<Shared>, job: PhotoJob, session: &mut Option<Session>)
     }
     if left.is_empty() { return finish(shared, id, token, generation, Came::Nothing, sent) }
     if !is_current() { return finish_stale(shared, id) }
+    if is_elsewhere() { return hand_to_share(shared, id, &sent) }
 
     let largest = left.iter().map(|ask| ask.side).max().unwrap_or(0);
     let done = if system_only {
@@ -680,7 +696,7 @@ fn run_photo(shared: &Arc<Shared>, job: PhotoJob, session: &mut Option<Session>)
             match read_remote(shared, &path, before.online_only, token, generation) {
                 Remote::Cancelled => return finish_stale(shared, id),
                 Remote::Failed => Ours::Done(None),
-                Remote::Bytes(bytes) => { shared.count_decode(); catch_decode(|| pictures::decode_from_bytes(&bytes, largest)) }
+                Remote::Bytes(bytes) => { let _turn = shared.decoding.lock().unwrap(); shared.count_decode(); catch_decode(|| pictures::decode_from_bytes(&bytes, largest)) }
             }
         } else {
             // 3) A local file (or a RAW photo's finished picture): one open, one decode, every size from it.
@@ -729,6 +745,17 @@ fn hand_to_system(shared: &Shared, id: u64) {
     shared.wake.notify_all();
 }
 
+/// Leaves a photo to the workers for shares, without the sizes that were `sent` already.
+fn hand_to_share(shared: &Shared, id: u64, sent: &[Ask]) {
+    let mut state = shared.state.lock().unwrap();
+    if let Some(job) = state.jobs.iter_mut().find(|job| job.id == id) {
+        job.asks.retain(|a| !sent.contains(a));
+        (job.on_share, job.running) = (true, false);
+    }
+    drop(state);
+    shared.wake.notify_all();
+}
+
 /// What a job came to: nothing had to be read, or it can't be shown, or a picture of this size.
 enum Came { Nothing, Failure, Picture(image::RgbaImage, u32) }
 
@@ -761,7 +788,6 @@ fn finish(shared: &Shared, id: u64, token: u64, generation: u64, came: Came, mut
 #[cfg(target_arch = "wasm32")]
 fn start_workers(shared: &Arc<Shared>) {
     use bridgecraft_core::background::Next;
-    let _ = (WORKERS, REMOTE_STREAMS);
     let shared = shared.clone();
     background::keep(move || {
         if !crate::web::decoder::is_free() { return Next::Rest }
@@ -796,12 +822,12 @@ impl Thumbs {
     pub fn test_decodes(&self) -> usize { self.shared.hooks.lock().unwrap().decodes }
     pub fn test_chunks(&self) -> usize { self.shared.hooks.lock().unwrap().chunks }
     pub fn test_bytes_read(&self) -> u64 { self.shared.hooks.lock().unwrap().bytes_read }
-    /// Runs one waiting job (if any) on this thread, as a worker would.
-    pub fn test_step(&self) -> bool { self.test_step_as(Worker::Quick) }
+    /// Runs one waiting job (if any) on this thread, as a worker would, and the one for shares if it is left to that.
+    pub fn test_step(&self) -> bool { let did = self.test_step_as(Worker::Quick); self.test_step_as(Worker::Share) || did }
     fn test_step_as(&self, worker: Worker) -> bool {
         let Some(taken) = take(worker, &self.shared, false) else { return false };
         let mut session = None;
-        handle(&self.shared, taken, &mut session);
+        handle(&self.shared, worker, taken, &mut session);
         true
     }
 }
@@ -888,11 +914,12 @@ mod tests {
         // A long rest after each chunk, so the cancel below lands in the middle of the read.
         t.test_set_remote(Some(true), Duration::from_millis(500));
         let _ = t.get_entry(&e, THUMB);
-        let taken = take(Worker::Quick, &t.shared, false).expect("a job");
+        assert!(t.test_step_as(Worker::Quick) && t.test_chunks() == 0, "left to the worker for shares");
+        let taken = take(Worker::Share, &t.shared, false).expect("a job");
         let shared = t.shared.clone();
         let reading = std::thread::spawn(move || {
             let mut session = None;
-            handle(&shared, taken, &mut session);
+            handle(&shared, Worker::Share, taken, &mut session);
         });
         while t.test_chunks() == 0 && !reading.is_finished() { std::thread::sleep(Duration::from_millis(1)) }
         // The folder changes (or the photo changes): all work is cancelled.
@@ -935,6 +962,52 @@ mod tests {
         assert_eq!(t.test_decodes(), 3, "one more read for the larger size");
     }
 
+    /// As when a server was switched off: whoever reads from it waits, and the others go on.
+    #[test]
+    fn a_share_that_doesnt_answer_holds_up_nothing_else() {
+        let d = tempfile::tempdir().unwrap();
+        let ctx = egui::Context::default();
+        let mut t = Thumbs::for_tests(&ctx, None);
+        t.test_set_remote(Some(true), Duration::ZERO);
+        let all: Vec<Entry> = (0..4).map(|n| { let p = d.path().join(format!("{n}.png")); photo(&p); entry(&p) }).collect();
+        for e in &all[..3] { let _ = t.get_entry(e, THUMB); }
+        let _ = t.icon(d.path(), Kind::Folder);
+        while t.test_step_as(Worker::Quick) || t.test_step_as(Worker::AsksSystem) {}
+        assert_eq!((t.test_decodes(), t.test_chunks()), (0, 0), "neither of them asked the share");
+        let waiting = |t: &Thumbs| { let s = t.shared.state.lock().unwrap(); (s.jobs.iter().filter(|j| j.on_share && !j.running).count(), s.share_icons.len()) };
+        assert_eq!(waiting(&t), (3, 1));
+        // Two of them hang now. A photo on this computer still comes.
+        let _hanging = [take(Worker::Share, &t.shared, false), take(Worker::Share, &t.shared, false)];
+        t.test_set_remote(Some(false), Duration::ZERO);
+        let _ = t.get_entry(&all[3], THUMB);
+        while t.test_step_as(Worker::Quick) {}
+        t.update(&ctx);
+        assert!(matches!(t.get_entry(&all[3], THUMB), Pic::Ready(_)));
+    }
+
+    /// What is kept here is shown before anyone asks the share, and only the rest is left to its workers.
+    #[test]
+    fn what_is_kept_of_a_share_needs_no_share() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("a.png");
+        photo(&p);
+        let e = entry(&p);
+        let ctx = egui::Context::default();
+        let mut t = Thumbs::for_tests(&ctx, Some(Kept::new(d.path().join("kept"), MOST)));
+        t.test_set_remote(Some(true), Duration::ZERO);
+        let _ = t.get_entry(&e, THUMB);
+        while t.test_step() {}
+        t.slots.clear();
+        for side in [THUMB, SHARP] { let _ = t.get_entry(&e, side); }
+        assert!(t.test_step_as(Worker::Quick));
+        t.update(&ctx);
+        assert!(matches!(t.get_entry(&e, THUMB), Pic::Ready(_)) && matches!(t.get_entry(&e, SHARP), Pic::Loading));
+        assert_eq!(t.shared.state.lock().unwrap().jobs[0].asks.iter().map(|a| a.side).collect::<Vec<_>>(), [SHARP]);
+        assert!(t.test_step_as(Worker::Share));
+        t.update(&ctx);
+        assert!(matches!(t.get_entry(&e, SHARP), Pic::Ready(_)) && !t.busy());
+    }
+
     #[test]
     fn a_larger_size_asked_while_decoding_is_derived_from_the_same_decode() {
         let d = tempfile::tempdir().unwrap();
@@ -949,7 +1022,7 @@ mod tests {
         // ...and while it runs, a larger size is asked: it joins the job.
         let _ = t.photo(&p, Some(Known::of(&e)), SHARP);
         let mut session = None;
-        handle(&t.shared, taken, &mut session);
+        handle(&t.shared, Worker::Quick, taken, &mut session);
         // The new size is larger than what was decoded, so the job stays queued for one upgrade read.
         assert!(t.busy(), "the upgrade read is queued");
         assert_eq!(t.test_decodes(), 1);
@@ -969,10 +1042,11 @@ mod tests {
             let e = entry(&p);
             let _ = t.get_entry(&e, THUMB);
             let (read, tried) = (t.test_chunks(), t.test_decodes());
-            assert!(t.test_step() && !t.test_step(), "{name}");
+            assert!(t.test_step_as(Worker::Quick) && t.test_step_as(Worker::Share), "{name}");
             assert_eq!(t.test_chunks() - read, chunks, "{name}");
             assert!(t.shared.state.lock().unwrap().jobs[0].system_only, "{name} waits for the system");
-            assert!(t.test_step_as(Worker::AsksSystem));
+            assert!(!t.test_step_as(Worker::AsksSystem) && !t.test_step_as(Worker::Quick), "the system may wait for the share as well");
+            assert!(t.test_step_as(Worker::Share));
             assert_eq!((t.test_decodes() - tried, t.test_chunks() - read, t.busy()), (2, chunks, false), "{name}: the system was asked, once");
         }
         #[cfg(target_os = "macos")]

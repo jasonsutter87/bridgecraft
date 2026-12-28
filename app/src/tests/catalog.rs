@@ -81,6 +81,10 @@ fn nothing_can_be_done_to_files_that_are_away() {
     k.b.message.clear();
     k.b.open();
     assert!(k.b.message.contains("offline"));
+    // As when they are dragged to a folder.
+    k.b.message.clear();
+    k.b.act(Act::MoveFiles(k.d.join("other"), false));
+    assert!(k.b.message.contains("offline") && !k.b.moving.is_busy());
     assert!(k.b.absent().is_empty(), "there is nothing to download");
 }
 

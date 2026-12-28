@@ -16,7 +16,7 @@ use image::RgbaImage;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 pub use check::{Check, Move, Progress, Went};
 pub use record::{offline_folder, Record};
@@ -156,7 +156,19 @@ fn remove_all(folder: &Path) -> io::Result<()> { std::fs::remove_dir_all(folder)
 #[cfg(target_arch = "wasm32")]
 fn remove_all(_: &Path) -> io::Result<()> { Ok(()) }
 
-fn read_shelf(file: &Path) -> Option<Shelf> { serde_json::from_slice::<Shelf>(&files::read(file, LARGEST).ok()?).ok().filter(|s| s.version == VERSION) }
+/// What a shelf says is only used if it stays in the picked folder, whoever wrote it.
+fn read_shelf(file: &Path) -> Option<Shelf> {
+    let mut s = serde_json::from_slice::<Shelf>(&files::read(file, LARGEST).ok()?).ok()?;
+    let is_its = file.file_stem().is_some_and(|n| n.to_str() == Some(&short_hash(&s.folder)));
+    if s.version != VERSION || !is_its || !(s.folder.is_empty() || s.folder.split('/').all(is_name)) { return None }
+    s.files.retain(|r| is_name(&r.name));
+    Some(s)
+}
+/// Whether it names one thing in a folder, and not a way to somewhere else.
+fn is_name(name: &str) -> bool {
+    let mut parts = Path::new(name).components();
+    matches!((parts.next(), parts.next()), (Some(Component::Normal(n)), None) if n == name)
+}
 
 /// Whether a folder can be one of the picked ones, besides the one that is `but`.
 fn fits(all: &[Top], path: &Path, but: &str) -> Result<(), String> {

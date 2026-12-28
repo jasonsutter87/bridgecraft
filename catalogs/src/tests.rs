@@ -222,3 +222,40 @@ fn a_real_one_says_what_is_in_it() {
     println!("{:?}: {} photos, {} further edits, labels left out {:?}, keywords in a missing file: {}", all.app, all.photos.len(), all.versions, all.other_labels, all.no_words);
     for (i, p) in all.photos.iter().enumerate().take(40) { println!("{:?} {} {:?} {:?} {:?}", all.folders[p.folder as usize], p.name, p.rating, p.label, words(&all, i)) }
 }
+
+/// A column can be worked out while it is read, so that a small file has endless text in it.
+#[test]
+fn text_out_of_nothing_is_refused() {
+    for (letters, rows, fits) in [(50, 2000, true), (100_000, 1, false), (20_000, 300, false)] {
+        let (_keep, d) = scratch();
+        let sql = DIGIKAM.replace("album INTEGER, name TEXT,", &format!("album INTEGER, name TEXT AS (hex(zeroblob({}))) VIRTUAL,", letters / 2));
+        let sql: String = sql.split_inclusive('\n').filter(|l| !l.starts_with("INSERT INTO Images ")).collect();
+        make(&d.join("digikam4.db"), &format!("{sql} INSERT INTO AlbumRoots VALUES (1, 'x', 0, 1, 'volumeid:?path=/x', '/');
+            WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {rows}) INSERT INTO Images(id, album, status) SELECT i, 1, 1 FROM n;"));
+        assert_eq!(read(&d, &go()).err(), (!fits).then_some(Refused::TooLarge), "{letters} letters in {rows} photos");
+    }
+}
+
+/// Photos are put in order before the first one is handed over, so that has a limit of its own.
+#[test]
+fn text_out_of_nothing_is_refused_while_it_is_sorted_too() {
+    let (_keep, d) = scratch();
+    let sql = DARKTABLE.replace("filename VARCHAR,", "filename VARCHAR AS (hex(zeroblob(30000))) VIRTUAL,");
+    let sql: String = sql.split_inclusive('\n').filter(|l| !l.starts_with("INSERT INTO images ")).collect();
+    make(&d.join("library.db"), &format!("{sql} INSERT INTO film_rolls VALUES (1, '/x');
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5000) INSERT INTO images(id, film_id, flags, version) SELECT i, 1, 0, 0 FROM n;"));
+    assert_eq!(read(&d, &go()), Err(Refused::TooLarge));
+}
+
+#[test]
+fn a_keyword_of_a_whole_page_stays_behind() {
+    let (_keep, d) = scratch();
+    let file = digikam(&d, &d);
+    for (id, long) in [(20, 200), (21, 201)] {
+        Connection::open(&file).unwrap().execute("INSERT INTO Tags VALUES (?1, 0, ?2)", (id, "ü".repeat(long))).unwrap();
+        Connection::open(&file).unwrap().execute("INSERT INTO ImageTags VALUES (3, ?1)", [id]).unwrap();
+    }
+    let all = read(&file, &go()).unwrap();
+    let at = all.photos.iter().position(|p| p.name == "c.jpg").unwrap();
+    assert_eq!(words(&all, at), ["ü".repeat(200)]);
+}

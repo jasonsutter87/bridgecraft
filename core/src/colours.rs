@@ -77,7 +77,7 @@ pub fn from_ink(cmyk: &[u8], profile: &[u8]) -> Option<Vec<u8>> {
 
 /// What Exif says about colours when there is no profile. Cameras set to Adobe RGB write "R03" (DCF 2.0).
 pub fn said_in_exif(tiff: Option<Vec<u8>>) -> Space {
-    let is_adobe = tiff.and_then(|b| exif::Reader::new().continue_on_error(true).read_raw(b).or_else(|e| e.distill_partial_result(|_| {})).ok())
+    let is_adobe = tiff.and_then(crate::facts::raw_exif)
         .and_then(|e| match &e.get_field(exif::Tag::InteroperabilityIndex, exif::In::PRIMARY)?.value { exif::Value::Ascii(t) => Some(t.first()?.starts_with(b"R03")), _ => None });
     if is_adobe == Some(true) { Space::AdobeRgb } else { Space::Srgb }
 }

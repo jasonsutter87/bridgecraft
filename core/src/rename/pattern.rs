@@ -22,11 +22,24 @@ impl Details {
 }
 
 /// Photos come from anyone, and what they say can hold anything. Signs that a name can't have, or that
-/// would make it look like another one, become "_". A dot too, so that nothing gets an ending this way.
+/// would make it look like another one because they can't be seen, become "_". A dot too, so that nothing gets an ending this way.
 fn tame(said: &str) -> String {
     const LONGEST: usize = 60;
-    let ok = |c: char| !(c.is_control() || matches!(c, '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{e0000}'..='\u{e0fff}' | '/' | '\\' | ':' | '<' | '>' | '"' | '|' | '?' | '*' | '.'));
-    said.trim().chars().take(LONGEST).map(|c| if ok(c) { c } else { '_' }).collect::<String>().trim_end().into()
+    let ok = |c: char| !(c.is_control() || matches!(c, '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}' | '\u{1160}' | '\u{180b}'..='\u{180f}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{2800}' | '\u{3164}' | '\u{fe00}'..='\u{fe0f}' | '\u{feff}' | '\u{ffa0}' | '\u{fff0}'..='\u{fffb}' | '\u{e0000}'..='\u{e0fff}' | '/' | '\\' | ':' | '<' | '>' | '"' | '|' | '?' | '*' | '.'));
+    let all: Vec<char> = said.trim().chars().take(LONGEST).collect();
+    let near = |i: usize, by: isize| i.checked_add_signed(by).and_then(|i| all.get(i)).copied();
+    all.iter().enumerate().map(|(i, &c)| if c.is_whitespace() && !c.is_control() { ' ' } else if ok(c) || belongs(near(i, -1), c, near(i, 1)) { c } else { '_' }).collect::<String>().trim_end().into()
+}
+
+/// Whether a sign that can't be seen is part of how its neighbors look: in emoji, and between letters of Arabic and Indic scripts.
+fn belongs(before: Option<char>, c: char, after: Option<char>) -> bool {
+    let emoji = |c: Option<char>| c.is_some_and(|c| matches!(c, '\u{203c}'..='\u{3299}' | '\u{fe0f}' | '\u{1f000}'..='\u{1faff}') && !c.is_alphabetic() && c != '\u{2800}' && !c.is_whitespace());
+    let joins = |c: Option<char>| c.is_some_and(|c| matches!(c, '\u{600}'..='\u{dff}') && !c.is_control());
+    match c {
+        '\u{fe0f}' => before != Some(c) && emoji(before),
+        '\u{200c}' | '\u{200d}' => c == '\u{200d}' && emoji(before) && emoji(after) || joins(before) && joins(after),
+        _ => false,
+    }
 }
 
 /// Year, month, day, hour, minute and second.
@@ -131,7 +144,7 @@ mod tests {
 
     #[test]
     fn what_a_photo_says_cant_break_out_of_the_name() {
-        for (title, wanted) in [("../../etc/passwd", "______etc_passwd"), ("a:b*c?", "a_b_c_"), ("run.command", "run_command"), ("gpj\u{202e}exe", "gpj_exe"), ("a\nb\0", "a_b_"), (" x ", "x")] {
+        for (title, wanted) in [("../../etc/passwd", "______etc_passwd"), ("a:b*c?", "a_b_c_"), ("run.command", "run_command"), ("gpj\u{202e}exe", "gpj_exe"), ("a\nb\0", "a_b_"), ("a\u{2003}b\u{3000}c", "a b c"), ("Invoice\u{3164}", "Invoice_"), ("\u{2800}", "_"), ("\u{2764}\u{fe0f}", "\u{2764}\u{fe0f}"), ("\u{2764}\u{fe0f}\u{fe0f}", "\u{2764}\u{fe0f}_"), ("A\u{fe0f}\u{200d}", "A__"), ("\u{645}\u{6cc}\u{200c}\u{62e}", "\u{645}\u{6cc}\u{200c}\u{62e}"), ("\u{645}\u{200c}", "\u{645}_"), ("\u{1f469}\u{200d}\u{1f467}", "\u{1f469}\u{200d}\u{1f467}"), (" x ", "x")] {
             assert_eq!(name("{title}", &about("", title)), wanted, "{title:?}");
         }
         assert_eq!(name("{title}", &about("", &"x".repeat(500))).len(), 60);

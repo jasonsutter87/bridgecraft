@@ -54,6 +54,8 @@ pub struct Tree {
     wanted: Option<PathBuf>,
     /// The folder under the pointer, with all inside it.
     inside: Option<(PathBuf, Task<Option<usize>>, Option<usize>)>,
+    /// The pointer was there in the last frame.
+    pointed: bool,
     /// Goes up when all folders are closed, so that each starts anew.
     round: u32,
     unfolding: Option<Unfolding>,
@@ -71,6 +73,8 @@ impl Tree {
         if self.counts.contains_key(p) { self.old.insert(p.into()); }
         if let Some(c) = self.counting.as_mut().filter(|c| c.folder == p) { c.outdated = true }
     }
+    #[cfg(test)]
+    pub fn counts_inside(&self) -> bool { self.inside.is_some() }
     pub fn count(&self, p: &Path) -> Option<Count> { self.counts.get(p).copied() }
     pub fn close_all(&mut self) { (self.round, self.unfolding) = (self.round + 1, None) }
     pub fn is_unfolding(&self) -> bool { self.unfolding.is_some() }
@@ -196,6 +200,8 @@ impl Bridge {
         let (hidden, version) = (self.look.hidden_files, self.sidebar.drives.version());
         let tree = &mut self.sidebar.shown;
         if tree.drives != version { tree.drives = version; tree.wilt() }
+        // Nobody waits for it any more.
+        if !std::mem::take(&mut tree.pointed) && tree.inside.as_ref().is_some_and(|i| i.2.is_none()) { tree.inside = None }
         if let Some(c) = tree.counting.take() {
             match c.task.answer.try_recv() {
                 Err(TryRecvError::Empty) => tree.counting = Some(c),
@@ -230,6 +236,7 @@ impl Bridge {
         // All of a drive, or of the person's own folder, would take long.
         if p == self.home || self.sidebar.drives.get(p).is_some() { return }
         let hidden = self.look.hidden_files;
+        self.sidebar.shown.pointed = true;
         if self.sidebar.shown.inside.as_ref().is_none_or(|i| i.0 != p) {
             let at = p.to_path_buf();
             self.sidebar.shown.inside = Some((p.into(), Task::new(&self.ctx, move |stop| folders::photos_inside(&at, hidden, stop)), None));
