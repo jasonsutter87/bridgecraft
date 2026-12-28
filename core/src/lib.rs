@@ -41,6 +41,7 @@ pub mod pictures;
 pub mod places;
 #[cfg(windows)]
 mod registry;
+pub mod remote;
 pub mod rename;
 pub mod shared_colors;
 pub mod sharing;

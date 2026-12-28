@@ -28,11 +28,15 @@ type All = (Vec<Found>, Option<u8>);
 impl Found { fn pixels(&self) -> u64 { self.size[0] as u64 * self.size[1] as u64 } }
 
 /// The smallest picture inside that is at least this large, the right way up.
-pub fn preview(path: &Path, side: u32) -> Option<Opened> {
-    shown(path, |all| all.into_iter().filter(|f| f.size[0].max(f.size[1]) >= side).min_by_key(Found::pixels))
+pub fn preview(path: &Path, side: u32) -> Option<Opened> { preview_with(path, side, None) }
+
+/// The same, for a photo whose folder listing already says whether it is online only, so the
+/// file is opened once without a metadata request before it.
+pub fn preview_with(path: &Path, side: u32, online_only: Option<bool>) -> Option<Opened> {
+    shown(path, online_only, |all| all.into_iter().filter(|f| f.size[0].max(f.size[1]) >= side).min_by_key(Found::pixels))
 }
 /// The largest picture inside, for when nothing makes a larger one.
-pub fn largest(path: &Path) -> Option<Opened> { shown(path, |all| all.into_iter().max_by_key(Found::pixels)) }
+pub fn largest(path: &Path) -> Option<Opened> { shown(path, None, |all| all.into_iter().max_by_key(Found::pixels)) }
 
 /// Which way up it was taken, as EXIF says it.
 pub fn way_up(path: &Path) -> Option<u8> { pictures(&mut BufReader::new(files::open(path).ok()?))?.1 }
@@ -42,8 +46,9 @@ pub fn largest_size(path: &Path) -> Option<[u32; 2]> {
     pictures(&mut BufReader::new(files::open(path).ok()?))?.0.iter().max_by_key(|f| f.pixels()).map(|f| f.size)
 }
 
-fn shown(path: &Path, which: impl Fn(Vec<Found>) -> Option<Found>) -> Option<Opened> {
-    let mut r = BufReader::new(files::open(path).ok()?);
+fn shown(path: &Path, online_only: Option<bool>, which: impl Fn(Vec<Found>) -> Option<Found>) -> Option<Opened> {
+    let file = match online_only { Some(online) => files::open_known(path, online), None => files::open(path) };
+    let mut r = BufReader::new(file.ok()?);
     let (all, up) = pictures(&mut r)?;
     let best = which(all)?;
     r.seek(SeekFrom::Start(best.at)).ok()?;

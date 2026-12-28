@@ -160,6 +160,10 @@ pub struct Bridge {
     pub sharing: crate::share::Sharing,
     pub adding: crate::adding::Adding,
     pub colors: crate::shared_colors::Colors,
+    /// Remote places: set once previews have settled so the rest of the tags may be read.
+    pub remote_gate: Option<Arc<std::sync::atomic::AtomicBool>>,
+    /// Whether the window had focus last frame (for refreshing a remote folder on regaining it).
+    pub focused: Option<bool>,
     /// What draws the window, if it says so.
     pub graphics: Option<String>,
     pub tray: Tray,
@@ -193,7 +197,7 @@ impl Bridge {
             review: false, closeup: Default::default(), film: Default::default(), message, taking_back: Default::default(), library,
             sidebar: Sidebar::new(&home, drives), home, patience: Patience::default(), open: Default::default(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, refilter: Default::default(),
-            tray: Tray::new(ctx, &config), streets: Streets::new(ctx, config.clone(), web), sight: crate::sight::Sight::new(ctx, &config, sight), catalog: crate::catalog::Catalog::new(ctx, &config), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), colors, graphics: None, together: Together::new(),
+            tray: Tray::new(ctx, &config), streets: Streets::new(ctx, config.clone(), web), sight: crate::sight::Sight::new(ctx, &config, sight), catalog: crate::catalog::Catalog::new(ctx, &config), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), colors, remote_gate: None, focused: None, graphics: None, together: Together::new(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         }
@@ -237,7 +241,12 @@ impl Bridge {
                 Ok(_) if d.did == Did::Arranged => {}
                 Err(e) if d.did == Did::Arranged => self.message = tr!("Your order is only here until you leave this folder. It couldn't be saved: {why}", why = e),
                 Ok(t) => {
-                    if let Some((before, after)) = d.stamps { if d.did == Did::Tagged { self.sight.tagged(&d.path, before, after); self.catalog.tagged(&d.path, &t, after) } self.watcher.tagged(d.path.clone(), before, after) }
+                    if let Some((before, after)) = d.stamps {
+                        if d.did == Did::Tagged { self.sight.tagged(&d.path, before, after); self.thumbs.tagged(&d.path, before, after); self.catalog.tagged(&d.path, &t, after) }
+                        // On a network share, nothing else says so soon.
+                        self.files.written(&d.path, before, after, d.sidecar);
+                        self.watcher.tagged(d.path.clone(), before, after);
+                    }
                     // For a RAW photo, what is asked for beside it says so below, whoever wrote that.
                     if d.did == Did::Turned && !bridgecraft_core::entry::is_raw(&bridgecraft_core::entry::ext_of(&d.path)) { self.thumbs.refresh(&d.path) }
                     changed |= self.files.take_tags(d.path, d.ticket, t);
@@ -381,6 +390,10 @@ impl eframe::App for Bridge {
         self.mind_closing(ctx);
         self.answer_assistants(ctx);
         self.report_start();
+        // A network folder isn't looked at all the time, but it is when the window comes back to the front.
+        let focused = ctx.input(|i| i.viewport().focused);
+        if self.focused == Some(false) && focused == Some(true) && self.open.remote { self.watcher.look() }
+        self.focused = focused;
     }
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) { self.frame(ui) }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { self.say_goodbye(); self.leave_moving(); bridgecraft_core::pictures::stop_converting() }
@@ -417,6 +430,8 @@ impl Bridge {
         if !self.in_room() { self.drops(&ctx, &mut acts) }
         self.dialogs(&ctx, &mut acts);
         self.guard_pictures(&ctx);
+        // By now, all pictures that are in sight were asked for.
+        if let Some(gate) = &self.remote_gate { gate.store(self.thumbs.previews_settled(), std::sync::atomic::Ordering::SeqCst) }
         for a in acts { self.act(a) }
     }
 }
