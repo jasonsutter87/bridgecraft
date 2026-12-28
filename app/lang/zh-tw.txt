@@ -103,7 +103,7 @@ Size
 大小
 
 Type
-型別
+類型
 
 Thumbnails
 縮圖
@@ -781,7 +781,7 @@ Ratings
 評級
 
 File type
-檔案型別
+檔案類型
 
 Keywords
 關鍵字
@@ -1162,7 +1162,7 @@ Filter
 篩選
 
 Metadata
-後設資料
+中繼資料
 
 Review
 評選
@@ -1390,7 +1390,7 @@ This page
 此頁面
 
 Computer
-計算機
+電腦
 
 Recycle Bin
 回收站
@@ -2574,10 +2574,10 @@ this file is too large to rotate
 此檔案太大，無法旋轉
 
 this photo's metadata block is full
-此照片的後設資料塊已滿
+此照片的中繼資料塊已滿
 
 this picture's metadata block is full
-此圖片的後設資料塊已滿
+此圖片的中繼資料塊已滿
 
 turned off
 已關閉
