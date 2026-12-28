@@ -105,14 +105,15 @@ fn a_very_large_tree_doesnt_hold_up_the_window() {
     b.act(Act::Refresh);
     b.unfold(&home.join("trips"));
     let start = Instant::now();
-    let (mut frames, mut slowest) = (0, Duration::ZERO);
+    let (mut frames, mut before) = (0, 0);
     while b.sidebar.shown.is_unfolding() {
-        let one = Instant::now();
         s.frame(&mut b, vec![]);
-        (frames, slowest) = (frames + 1, slowest.max(one.elapsed()));
+        // Counted, because how long a frame takes depends on what else the computer does.
+        let now = b.sidebar.shown.opened();
+        assert!(now <= before + crate::tree::EACH_FRAME, "{before} and then {now}");
+        (frames, before) = (frames + 1, now);
         assert!(start.elapsed() < WAIT, "it goes on for ever");
         std::thread::sleep(Duration::from_millis(1));
     }
     assert!(frames > 30, "some in each frame, {frames}");
-    assert!(slowest < Duration::from_millis(1500), "{slowest:?}");
 }
