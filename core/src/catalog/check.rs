@@ -87,7 +87,8 @@ impl Check<'_> {
             let Some(name) = inside(&self.top.path, &dir) else { continue };
             match entry::list(&dir, false) {
                 Err(e) if name.is_empty() => return Err(e),
-                Err(e) => { if e.kind() != io::ErrorKind::NotFound { out.closed.insert(name); } }
+                // Even if it says that it isn't there: it was a moment ago, so the drive may have just been unplugged.
+                Err(_) => { out.closed.insert(name); }
                 Ok(all) => {
                     let (folders, files): (Vec<_>, Vec<_>) = all.into_iter().partition(|e| e.kind == Kind::Folder);
                     next.extend(folders.into_iter().map(|e| e.path).filter(|p| !fs::is_symlink(p) && !PACKAGES.contains(&ext_of(p).as_str())));
@@ -190,16 +191,18 @@ impl Check<'_> {
     fn read(&self, folder: &str, ToRead { entry: e, was }: &ToRead, draw: Draw) -> io::Result<Option<Record>> {
         let Some(mut r) = Record::new(e) else { return Ok(None) };
         // One that went to the cloud keeps what was known. Reading it would download it.
-        if e.online_only { return Ok(Some(match was.as_ref().filter(|w| w.is_same_file(e)) { Some(w) => r.like(w), None => r })) }
+        if e.online_only || e.sidecar_online_only && was.is_some() { return Ok(Some(match was.as_ref().filter(|w| w.is_same_file(e)) { Some(w) => r.like(w), None => r })) }
         // One strange file must not cost the rest theirs.
         let known = catch_unwind(|| (meta::read(&e.path).unwrap_or_default(), facts::read(&e.path))).unwrap_or_default();
         r.know(known.0, &known.1);
-        if !pictures::has_thumbnail(&e.path, e.kind) { return Ok(Some(r)) }
+        let shows = pictures::has_thumbnail(&e.path, e.kind);
         r.picture = match was.as_ref().filter(|w| w.is_same_file(e) && w.turn() == r.turn()) {
+            _ if !shows => None,
             Some(w) if w.picture.is_some() => w.picture.clone(),
             _ => self.draw(folder, &r, &e.path, draw)?,
         };
-        Ok(Some(r))
+        // If its drive was unplugged meanwhile, or it changed, what was read of it means nothing. The next check reads it.
+        Ok(entry::load(&e.path).is_some_and(|now| now.stamp() == e.stamp()).then_some(r))
     }
 
     fn draw(&self, folder: &str, r: &Record, path: &Path, draw: Draw) -> io::Result<Option<String>> {
@@ -343,6 +346,25 @@ mod tests {
         // Root can read everything.
         if std::fs::read_dir(&deep).is_err() { assert_eq!((d.check(), d.names().len(), d.pictures()), (Went::Checked(vec![]), 10, 10)) }
         std::fs::set_permissions(&deep, std::fs::Permissions::from_mode(0o700)).unwrap();
+    }
+
+    #[test]
+    fn a_drive_that_is_unplugged_meanwhile_loses_nothing() {
+        let d = desk();
+        for (known, left) in [(0, 2), (10, 10)] {
+            let away = d.photos.with_file_name("elsewhere");
+            // Those that are known already have to be read again.
+            if known > 0 { for n in 0..5 { photo(&d.photos.join(format!("a/{n}.png")), 50 + n) } }
+            let stop = AtomicBool::new(false);
+            let check = Check { catalog: &d.catalog, top: &d.top, stop: &stop, sure: false };
+            let mut n = 0;
+            let went = check.run(&mut |p| { n += 1; let img = image::open(p).ok().map(|i| i.into_rgba8()); if n == 3 { std::fs::rename(&d.photos, &away).unwrap() } img }, &mut |_| {}).unwrap();
+            assert_eq!((went, d.names().len()), (Went::Checked(vec![]), left));
+            assert!(d.catalog.shelves(&d.top.id).values().flatten().all(|r| r.picture.is_some() && r.facts().size.is_some()));
+            std::fs::rename(&away, &d.photos).unwrap();
+            d.check();
+            assert_eq!(d.names().len(), 10, "the rest is read when it is back");
+        }
     }
 
     #[test]

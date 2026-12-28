@@ -118,6 +118,8 @@ impl Catalog {
 
     /// Saves what our own change made of one file. If the folder is being compared, that finds it out itself.
     pub fn keep(&self, id: &str, folder: &str, r: &Record) {
+        // It may have been taken out just now.
+        if !fs::is_dir(&self.home(id)) { return }
         let Ok(_turn) = library::turn(&self.home(id).join("check.json"), library::PATIENCE) else { return };
         let Some(mut all) = self.files_in(id, folder) else { return };
         let Some(was) = all.iter_mut().find(|w| w.name == r.name) else { return };

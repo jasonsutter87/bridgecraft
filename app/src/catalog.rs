@@ -32,6 +32,8 @@ use std::time::Duration;
 const SIDE: u32 = 360;
 /// How often to look whether a drive came or went.
 const LOOK_EVERY: Duration = Duration::from_secs(4);
+/// How long to wait when another window compares the same folder.
+const ASK_AGAIN: Duration = Duration::from_secs(60);
 /// While files are read, what is known by then is shown this often.
 const SHOW_EVERY: Duration = Duration::from_secs(3);
 
@@ -48,7 +50,7 @@ pub enum Do {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Here { /** Not looked yet. */ Unknown, Yes, Away, /** Other files are in its place. */ Strange }
 
-struct Shown { top: Top, shelves: Arc<Shelves>, here: Here, /** Someone is looking whether it is there. */ asked: bool }
+struct Shown { top: Top, shelves: Arc<Shelves>, here: Here, /** Someone is looking whether it is there. */ asked: bool, /** When another window was found comparing it. */ busy: Option<Instant> }
 
 impl Shown {
     fn is_offline(&self) -> bool { self.here != Here::Yes }
@@ -126,7 +128,7 @@ impl Catalog {
         let store = core::Catalog::new(config.join("catalog"));
         let (send, news) = mpsc::channel();
         let (tops, problem) = store.tops().map_or_else(|e| (vec![], e), |all| (all, String::new()));
-        let all = tops.into_iter().map(|top| Shown { top, shelves: Arc::default(), here: Here::Unknown, asked: false }).collect();
+        let all = tops.into_iter().map(|top| Shown { top, shelves: Arc::default(), here: Here::Unknown, asked: false, busy: None }).collect();
         let c = Catalog { ctx: ctx.clone(), store, all, send, news, looked: None, checking: None, waiting: VecDeque::new(), pictures: HashMap::new(), version: 0, shown: 0, showed: None, sure: None, problem };
         for s in &c.all { c.read(&s.top.id) }
         c
@@ -157,6 +159,8 @@ impl Catalog {
         self.ctx.request_repaint_after(LOOK_EVERY);
         if self.looked.is_some_and(|l| l.elapsed() < LOOK_EVERY) { return }
         self.looked = Some(Instant::now());
+        let again: Vec<String> = self.all.iter_mut().filter(|s| s.busy.is_some_and(|b| b.elapsed() > ASK_AGAIN)).map(|s| { s.busy = None; s.top.id.clone() }).collect();
+        for id in again { self.queue(&id, false) }
         for s in self.all.iter_mut().filter(|s| !s.asked) {
             s.asked = true;
             let (id, top, some, send, ctx) = (s.top.id.clone(), s.top.path.clone(), s.samples(), self.send.clone(), self.ctx.clone());
@@ -204,8 +208,8 @@ impl Catalog {
                 ctx.request_repaint_after(Duration::from_millis(100));
                 if p.saved > told.1 && told.0.elapsed() > SHOW_EVERY { told = (Instant::now(), p.saved); let _ = send.send(News::Shelves(top.id.clone(), store.shelves(&top.id))); }
             });
-            let _ = send.send(News::Went(top.id.clone(), went.map_err(|e| e.to_string())));
             let _ = send.send(News::Shelves(top.id.clone(), store.shelves(&top.id)));
+            let _ = send.send(News::Went(top.id.clone(), went.map_err(|e| e.to_string())));
             ctx.request_repaint();
         });
         if !started { self.checking = None }
@@ -214,6 +218,9 @@ impl Catalog {
     /// Takes in how a comparison went, and says which files moved.
     fn take_went(&mut self, id: &str, went: Result<Went, String>) -> Vec<Move> {
         if self.checking.as_ref().is_some_and(|c| c.id == id) { self.checking = None }
+        // It was taken out while it was being read, which may have saved something after that.
+        if self.all.iter().all(|s| s.top.id != id) { let _ = self.store.remove(id); return vec![] }
+        if let (Some(s), Ok(Went::Busy)) = (self.all.iter_mut().find(|s| s.top.id == id), &went) { s.busy = Some(Instant::now()) }
         let here = match &went { Ok(Went::Away) => Some(Here::Away), Ok(Went::Strange) => Some(Here::Strange), Ok(Went::Checked(_)) => Some(Here::Yes), _ => None };
         if let (Some(s), Some(here)) = (self.all.iter_mut().find(|s| s.top.id == id), here) { if s.here != here { s.here = here; self.version += 1 } }
         match went {
@@ -297,20 +304,23 @@ impl Catalog {
     fn add(&mut self, p: &Path) -> Result<(), String> {
         let top = self.store.add(p)?;
         self.queue(&top.id, false);
-        self.all.push(Shown { top, shelves: Arc::default(), here: Here::Yes, asked: false });
+        self.all.push(Shown { top, shelves: Arc::default(), here: Here::Yes, asked: false, busy: None });
         self.version += 1;
         Ok(())
     }
     fn remove(&mut self, id: &str) -> Result<(), String> {
-        if self.checking.as_ref().is_some_and(|c| c.id == id) { self.checking = None }
+        self.halt(id);
         self.waiting.retain(|w| w.0 != id);
         self.store.remove(id)?;
         self.all.retain(|s| s.top.id != id);
         self.version += 1;
         Ok(())
     }
+    /// Lets the comparison of one folder end soon. The next begins after that.
+    fn halt(&self, id: &str) { if let Some(c) = self.checking.as_ref().filter(|c| c.id == id) { c.stop.store(true, SeqCst) } }
     /// Says from where to where each file went.
     fn relink(&mut self, id: &str, to: &Path) -> Result<Vec<Move>, String> {
+        self.halt(id);
         self.store.relink(id, to)?;
         let Some(s) = self.all.iter_mut().find(|s| s.top.id == id) else { return Ok(vec![]) };
         let from = std::mem::replace(&mut s.top.path, to.into());
