@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex};
 const MOST_FOUND: usize = 200;
 /// How many folders are opened at once, and how many of them in one frame.
 const MOST_OPENED: usize = 300;
-const EACH_FRAME: usize = 10;
+pub const EACH_FRAME: usize = 10;
 
 /// Work that ends when nobody wants it any more.
 struct Task<T> { stop: Arc<AtomicBool>, answer: Receiver<T> }
@@ -74,6 +74,8 @@ impl Tree {
     pub fn count(&self, p: &Path) -> Option<Count> { self.counts.get(p).copied() }
     pub fn close_all(&mut self) { (self.round, self.unfolding) = (self.round + 1, None) }
     pub fn is_unfolding(&self) -> bool { self.unfolding.is_some() }
+    #[cfg(test)]
+    pub fn opened(&self) -> usize { self.unfolding.as_ref().map_or(0, |u| u.opened.len()) }
     fn is_looking(&self) -> bool { self.words.trim().chars().count() > 1 }
 }
 
