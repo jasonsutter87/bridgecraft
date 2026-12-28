@@ -140,12 +140,13 @@ fn two_size_requests_for_a_listed_photo_share_one_decode_and_one_kept_set() {
     for side in [THUMB, SHARP, PREVIEW] { assert!(kept.get_with(&p, known.stamp, 0, side).is_some(), "kept preview set has {side}"); }
 }
 
-/// A window on a folder that is taken for one on another computer.
-fn on_a_share(d: &Path) -> (Screen, Bridge) {
+/// A window on a folder that is taken for one on another computer. It is only read once, as such.
+fn on_a_share(d: &Path, home: &Path) -> (Screen, Bridge) {
     let s = Screen::new(egui::vec2(1200.0, 800.0));
-    let mut b = open(&s.ctx, d, d);
+    let mut b = open(&s.ctx, home, home);
     b.open.pretend_remote = true;
-    b.act(Act::Refresh);
+    b.act(Act::Go(bridgecraft_core::library::Place::Folder(d.into())));
+    until(&mut b, "the folder", |b| b.open.opening.is_none());
     assert!(b.open.remote);
     (s, b)
 }
@@ -166,7 +167,7 @@ fn in_a_remote_folder_without_pictures_all_tags_are_read() {
     let d = home.join("notes");
     fs::create_dir(&d).unwrap();
     for n in 0..FIRST_SCREEN + 9 { fs::write(d.join(format!("{n:03}.txt")), b"x").unwrap() }
-    let (s, mut b) = on_a_share(&d);
+    let (s, mut b) = on_a_share(&d, &home);
     frames(&s, &mut b, "all tags", |b| b.files.tags.len() == FIRST_SCREEN + 9 && b.files.facts.len() == FIRST_SCREEN + 9);
 }
 
@@ -178,7 +179,7 @@ fn a_star_doesnt_make_a_photo_to_be_read_again() {
     let (raw, png) = (d.join("a.nef"), d.join("b.png"));
     image::RgbImage::from_pixel(1000, 700, image::Rgb([90; 3])).save_with_format(&raw, image::ImageFormat::Jpeg).unwrap();
     picture(&png);
-    let (s, mut b) = on_a_share(&d);
+    let (s, mut b) = on_a_share(&d, &home);
     let ready = |b: &mut Bridge| [&raw, &png].iter().all(|p| b.thumbs.had(p).is_some()) && b.thumbs.previews_settled() && b.files.facts.len() == 2;
     frames(&s, &mut b, "pictures", ready);
     let made = b.thumbs.test_decodes();
@@ -201,7 +202,7 @@ fn a_look_at_a_share_finds_what_is_new_and_reads_only_that() {
     let d = home.join("photos");
     fs::create_dir(&d).unwrap();
     for n in ["a.png", "b.png", "c.png"] { picture(&d.join(n)) }
-    let (s, mut b) = on_a_share(&d);
+    let (s, mut b) = on_a_share(&d, &home);
     frames(&s, &mut b, "all read", |b| b.files.tags.len() == 3 && b.files.facts.len() == 3 && b.thumbs.previews_settled());
     // Nothing reads the old ones again: a file that would say something else doesn't get to.
     b.files.tags.get_mut(&d.join("a.png")).unwrap().rating = 5;
