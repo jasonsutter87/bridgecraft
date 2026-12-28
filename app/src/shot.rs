@@ -47,6 +47,7 @@ impl Bridge {
     /// Where it is, and a photo selected there, so that there is something to show.
     fn shot_selects(&mut self) {
         if wants_drives() && !self.at_computer() { self.act(Act::Go(Place::Computer)); self.look.left_top = set("TREE") as usize }
+        if set("CATALOG") && !self.at_catalog() { self.act(Act::Go(Place::Catalog)) }
         if self.files.selected.is_empty() && !self.files.shown.is_empty() {
             let first = self.files.shown.iter().position(|&i| pictures::can_show(self.files.entries[i].kind)).unwrap_or(0);
             self.files.selected.insert(self.files.entries[self.files.shown[first]].path.clone());

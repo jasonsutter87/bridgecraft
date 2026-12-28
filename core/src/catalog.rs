@@ -14,7 +14,7 @@ use crate::tr;
 use crate::words::t;
 use image::RgbaImage;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -118,15 +118,15 @@ impl Catalog {
         fsutil::replace_private(&file, &serde_json::to_vec(&Shelf { version: VERSION, folder: folder.into(), files })?)
     }
 
-    /// Saves what our own change made of one file. If the folder is being compared, that finds it out itself.
-    pub fn keep(&self, id: &str, folder: &str, r: &Record) {
+    /// Saves what our own changes made of some files of a folder. If the folder is being compared, that finds it out itself.
+    pub fn keep(&self, id: &str, folder: &str, new: &[Record]) {
         // It may have been taken out just now.
         if !fs::is_dir(&self.home(id)) { return }
         let Ok(_turn) = library::turn(&self.home(id).join("check.json"), library::PATIENCE) else { return };
         let Some(mut all) = self.files_in(id, folder) else { return };
-        let Some(was) = all.iter_mut().find(|w| w.name == r.name) else { return };
-        *was = r.clone();
-        // Without room on the disk, the file is read again next time.
+        let new: HashMap<&str, &Record> = new.iter().map(|r| (r.name.as_str(), r)).collect();
+        for was in &mut all { if let Some(r) = new.get(was.name.as_str()) { *was = (*r).clone() } }
+        // Without room on the disk, the files are read again next time.
         let _ = self.save(id, folder, &all);
     }
     fn files_in(&self, id: &str, folder: &str) -> Option<Vec<Record>> { read_shelf(&self.shelf(id, folder)).map(|s| s.files) }

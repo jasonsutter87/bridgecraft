@@ -101,6 +101,9 @@ pub struct Catalog {
     /// Which picked folder waits for a yes before it is taken out.
     sure: Option<String>,
     problem: String,
+    /// Our own changes of tags, by picked folder and the folder in it, and whether some are being saved.
+    unsaved: HashMap<(String, String), Vec<Record>>,
+    saving: Arc<AtomicBool>,
 }
 
 /// Whether a picked folder is there, going by a few of the things that should be in it. A drive that isn't
@@ -129,7 +132,7 @@ impl Catalog {
         let (send, news) = mpsc::channel();
         let (tops, problem) = store.tops().map_or_else(|e| (vec![], e), |all| (all, String::new()));
         let all = tops.into_iter().map(|top| Shown { top, shelves: Arc::default(), here: Here::Unknown, asked: false, busy: None }).collect();
-        let c = Catalog { ctx: ctx.clone(), store, all, send, news, looked: None, checking: None, waiting: VecDeque::new(), pictures: HashMap::new(), version: 0, shown: 0, showed: None, sure: None, problem };
+        let c = Catalog { ctx: ctx.clone(), store, all, send, news, looked: None, checking: None, waiting: VecDeque::new(), pictures: HashMap::new(), version: 0, shown: 0, showed: None, sure: None, problem, unsaved: HashMap::new(), saving: Arc::default() };
         for s in &c.all { c.read(&s.top.id) }
         c
     }
@@ -142,7 +145,7 @@ impl Catalog {
     #[cfg(test)]
     pub fn here(&self, p: &Path) -> Option<Here> { self.all.iter().find(|s| s.top.path == p).map(|s| s.here) }
     #[cfg(test)]
-    pub fn is_busy(&self) -> bool { self.checking.is_some() || !self.waiting.is_empty() || self.all.iter().any(|s| s.here == Here::Unknown) }
+    pub fn is_busy(&self) -> bool { self.checking.is_some() || !self.waiting.is_empty() || !self.unsaved.is_empty() || self.saving.load(SeqCst) || self.all.iter().any(|s| s.here == Here::Unknown) }
     /// Looks for drives now, and not in a few seconds.
     pub fn look_now(&mut self) { self.looked = None }
     pub fn picture(&self, p: &Path) -> Option<&PathBuf> { self.pictures.get(p) }
@@ -276,9 +279,20 @@ impl Catalog {
             let id = s.top.id.clone();
             let Some(r) = s.find(p) else { continue };
             r.retag(tags, Some(now));
-            let (store, r, folder) = (self.store.clone(), r.clone(), p.parent().and_then(|d| inside(&s.top.path, d)));
-            if let Some(folder) = folder { background::once("catalog", move || store.keep(&id, &folder, &r)); }
+            let r = r.clone();
+            if let Some(folder) = p.parent().and_then(|d| inside(&s.top.path, d)) { self.unsaved.entry((id, folder)).or_default().push(r) }
         }
+    }
+    /// Saves the changes that came in since the last time, all in one go.
+    fn save_changes(&mut self) {
+        if self.unsaved.is_empty() || self.saving.swap(true, SeqCst) { return }
+        let (all, store, saving, ctx) = (std::mem::take(&mut self.unsaved), self.store.clone(), self.saving.clone(), self.ctx.clone());
+        let started = background::once("catalog", move || {
+            for ((id, folder), files) in all { store.keep(&id, &folder, &files) }
+            saving.store(false, SeqCst);
+            ctx.request_repaint();
+        });
+        if !started { self.saving.store(false, SeqCst) }
     }
     /// Files went elsewhere or to the trash. The disk says where, but until then they aren't shown where they were.
     pub fn gone(&mut self, files: &[PathBuf]) {
@@ -363,6 +377,7 @@ impl Bridge {
                 News::Went(id, went) => { let moves = self.catalog.take_went(&id, went); self.sight_moved(moves) }
             }
         }
+        self.catalog.save_changes();
         self.catalog.look();
         self.catalog.check_next(&self.thumbs.kept);
         // With many files, showing them takes a moment, so it leaves the window some time in between.

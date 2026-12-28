@@ -13,9 +13,11 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::time::Duration;
 
+/// Saving a change of tags takes no longer. Whoever has its turn after that is comparing the folder.
+const A_MOMENT: Duration = Duration::from_secs(3);
 /// What was read is saved after so many files.
 const SAVE_AFTER: usize = 100;
-/// With fewer files than this, other files in their place are taken for the same ones after an edit.
+/// With fewer files than this, other files of the same names are taken for the same ones after an edit.
 const FEW: usize = 8;
 
 /// How many files were read, of those that have to be.
@@ -62,7 +64,7 @@ struct Compared { shelves: Shelves, moves: Vec<(String, Record, PathBuf)>, to_re
 impl Check<'_> {
     pub fn run(&self, draw: Draw, told: &mut dyn FnMut(Progress)) -> io::Result<Went> {
         // Held until the end, and by one window only.
-        let turn = library::turn(&self.catalog.home(&self.top.id).join("check.json"), Duration::ZERO);
+        let turn = library::turn(&self.catalog.home(&self.top.id).join("check.json"), A_MOMENT);
         let Ok(_turn) = turn else { return Ok(Went::Busy) };
         let Ok(there) = self.look_around() else { return Ok(Went::Away) };
         if self.stop.load(SeqCst) { return Ok(Went::Stopped) }
@@ -70,7 +72,8 @@ impl Check<'_> {
         let had = before.values().map(Vec::len).sum::<usize>();
         if had > 0 && there.folders.values().all(Vec::is_empty) && there.closed.is_empty() { return Ok(Went::Away) }
         let mut now = self.compare(&before, there);
-        if had >= FEW && now.known == 0 && !self.sure { return Ok(Went::Strange) }
+        let edited = had < FEW && now.to_read.iter().any(|(_, r)| r.was.is_some());
+        if had > 0 && now.known == 0 && !edited && !self.sure { return Ok(Went::Strange) }
         self.save_changes(&before, &now.shelves)?;
         let moves = now.moves.iter().map(|(from, r, to)| Move { from: super::place(&self.top.path, from).join(&r.name), to: to.clone(), stamp: r.stamp() }).collect();
         if !self.read_new(&mut now, draw, told)? { return Ok(Went::Stopped) }
@@ -293,6 +296,20 @@ mod tests {
         d.catalog.relink(&d.top.id, &d.photos).unwrap();
         assert!(matches!(d.check_as(true, usize::MAX), Went::Checked(_)));
         assert_eq!((d.names().len(), d.pictures()), (12, 12));
+    }
+
+    #[test]
+    fn a_wrong_folder_costs_nothing_however_few_files_there_are() {
+        let d = desk();
+        for n in 1..10 { std::fs::remove_file(d.photos.join(if n < 5 { format!("a/{n}.png") } else { format!("a/deep/{n}.png") })).unwrap() }
+        d.check();
+        photo(&d.photos.with_file_name("wrong").join("x.png"), 99);
+        d.catalog.relink(&d.top.id, &d.photos.with_file_name("wrong")).unwrap();
+        assert_eq!((d.check(), d.names()), (Went::Strange, vec!["a/0.png".to_string()]));
+        // The only file was edited, which is nothing strange.
+        d.catalog.relink(&d.top.id, &d.photos).unwrap();
+        photo(&d.photos.join("a/0.png"), 9);
+        assert_eq!((d.check(), d.record("a", "0.png").facts().size), (Went::Checked(vec![]), Some([39, 20])));
     }
 
     #[test]
