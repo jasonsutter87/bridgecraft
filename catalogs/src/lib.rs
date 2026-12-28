@@ -52,7 +52,7 @@ impl From<rusqlite::Error> for Refused {
         match e.sqlite_error_code() {
             Some(rusqlite::ErrorCode::OperationInterrupted) => Refused::Stopped,
             Some(rusqlite::ErrorCode::NotADatabase) => Refused::Unknown,
-            Some(rusqlite::ErrorCode::TooBig) => Refused::TooLarge,
+            Some(rusqlite::ErrorCode::TooBig | rusqlite::ErrorCode::OutOfMemory) => Refused::TooLarge,
             _ => Refused::Damaged(e.to_string()),
         }
     }

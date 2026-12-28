@@ -539,16 +539,17 @@ impl Thumbs {
 
 /// Picks the next job for a worker from the shared state without waiting. Pictures and icons
 /// share one newest-first order (what was on screen last matters most). The system worker takes
-/// what only it can draw before anything else; otherwise it helps with the same queue.
+/// what only it can draw before anything else; otherwise it helps with the same queue. What is on a
+/// share stays with the workers for shares, who ask the system themselves.
 fn pick_work(worker: Worker, state: &mut State) -> Option<Taken> {
     if worker == Worker::AsksSystem {
-        if let Some(at) = state.jobs.iter().rposition(|job| !job.running && job.system_only) {
+        if let Some(at) = state.jobs.iter().rposition(|job| !job.running && job.system_only && !job.on_share) {
             state.jobs[at].running = true;
             return Some(Taken::Photo(state.jobs[at].clone()));
         }
     }
     let on_share = worker == Worker::Share;
-    let photo = state.jobs.iter().rposition(|job| !job.running && !job.system_only && job.on_share == on_share);
+    let photo = state.jobs.iter().rposition(|job| !job.running && job.on_share == on_share && (on_share || !job.system_only));
     let newest_photo = photo.map_or(0, |at| state.jobs[at].newest);
     let icons = if on_share { &mut state.share_icons } else { &mut state.icons };
     let newest_icon = icons.back().map_or(0, |icon| icon.request);
@@ -1041,10 +1042,11 @@ mod tests {
             let e = entry(&p);
             let _ = t.get_entry(&e, THUMB);
             let (read, tried) = (t.test_chunks(), t.test_decodes());
-            assert!(t.test_step() && !t.test_step(), "{name}");
+            assert!(t.test_step_as(Worker::Quick) && t.test_step_as(Worker::Share), "{name}");
             assert_eq!(t.test_chunks() - read, chunks, "{name}");
             assert!(t.shared.state.lock().unwrap().jobs[0].system_only, "{name} waits for the system");
-            assert!(t.test_step_as(Worker::AsksSystem));
+            assert!(!t.test_step_as(Worker::AsksSystem) && !t.test_step_as(Worker::Quick), "the system may wait for the share as well");
+            assert!(t.test_step_as(Worker::Share));
             assert_eq!((t.test_decodes() - tried, t.test_chunks() - read, t.busy()), (2, chunks, false), "{name}: the system was asked, once");
         }
         #[cfg(target_os = "macos")]

@@ -5,6 +5,7 @@
 //! Those that aren't are in `embedded/boxes.rs` (Canon, Sigma and Minolta).
 //! Where a picture is comes from the file, so nothing here is believed before it is checked.
 mod boxes;
+pub(crate) use boxes::parts;
 
 use crate::files;
 use crate::colours::Space;
@@ -17,8 +18,8 @@ use std::path::Path;
 /// The files have fewer than ten directories. A damaged one could lead around for ever.
 const MOST_DIRECTORIES: usize = 32;
 const MOST_ENTRIES: usize = 1000;
-/// Of what a JPEG has before the picture itself.
-const MOST_BLOCKS: usize = 1000;
+/// How often one file is looked into, all in all. Real ones need some hundred times.
+const MOST_LOOKS: usize = 10_000;
 const MOST_BYTES: u32 = 64 << 20;
 const MOST_PIXELS: u64 = 200_000_000;
 
@@ -72,8 +73,19 @@ fn shown(path: &Path, online_only: Option<bool>, which: impl Fn(Vec<Found>) -> O
     Some(Opened { img, space })
 }
 
+/// A file that nobody can look into for ever: going to another place in it fails after so many times.
+struct Patient<R> { r: R, left: usize }
+impl<R: Read> Read for Patient<R> { fn read(&mut self, b: &mut [u8]) -> std::io::Result<usize> { self.r.read(b) } }
+impl<R: Seek> Seek for Patient<R> {
+    fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> {
+        self.left = self.left.checked_sub(1).ok_or_else(|| std::io::Error::other("too much to look at"))?;
+        self.r.seek(to)
+    }
+}
+
 /// All pictures that a camera would show, and which way up they go if the file says so.
 fn pictures(r: &mut (impl Read + Seek)) -> Option<All> {
+    let r = &mut Patient { r, left: MOST_LOOKS };
     let head: [u8; 8] = bytes(r, 0)?;
     match &head {
         [0xFF, 0xD8, ..] => {
@@ -128,9 +140,7 @@ fn looked_at(r: &mut (impl Read + Seek), start: u64, len: u32) -> Option<Found> 
 fn measured(r: &mut (impl Read + Seek), start: u64, len: u32) -> Option<Found> {
     if !(64..=MOST_BYTES).contains(&len) { return None }
     let mut p = start + 2;
-    // Real ones have some dozens of blocks before the picture. Each costs a read.
-    for _ in 0..MOST_BLOCKS {
-        if p + 9 >= start + len as u64 { break }
+    while p + 9 < start + len as u64 {
         let m: [u8; 9] = bytes(r, p)?;
         if m[0] != 0xFF { return None }
         if m[1] == 0xFF { p += 1; continue }
@@ -308,10 +318,23 @@ mod tests {
         struct Counting(Cursor<Vec<u8>>, usize);
         impl Read for Counting { fn read(&mut self, b: &mut [u8]) -> std::io::Result<usize> { self.0.read(b) } }
         impl Seek for Counting { fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> { self.1 += 1; self.0.seek(to) } }
-        let mut b = vec![0xFF; 1 << 20];
-        b[1] = 0xD8;
-        let mut r = Counting(Cursor::new(b), 0);
-        assert!(pictures(&mut r).is_some_and(|all| all.0.is_empty()));
-        assert!(r.1 < MOST_BLOCKS + 10, "{}", r.1);
+        let mut filler = vec![0xFF; 1 << 20];
+        filler[1] = 0xD8;
+        // Canon's old format: a list in which each line leads to the same filler or to the list again.
+        let mut again = vec![0xFF; 100_000];
+        again[..14].copy_from_slice(b"II\x0e\0\0\0HEAPCCDR");
+        let (list, end) = (2000u32, 100_000u32);
+        again[14..16].copy_from_slice(&[0xFF, 0xD8]);
+        again[list as usize..][..2].copy_from_slice(&200u16.to_le_bytes());
+        for i in 0..200 {
+            let (tag, len, at) = if i % 2 == 0 { (0x2007u16, 1500u32, 0u32) } else { (0x2807, end - 14, 0) };
+            again[list as usize + 2 + i * 10..][..10].copy_from_slice(&[&tag.to_le_bytes()[..], &len.to_le_bytes(), &at.to_le_bytes()].concat());
+        }
+        again[end as usize - 4..].copy_from_slice(&(list - 14).to_le_bytes());
+        for (b, enough) in [(filler, MOST_LOOKS), (again, MOST_LOOKS)] {
+            let mut r = Counting(Cursor::new(b), 0);
+            assert!(pictures(&mut r).is_none_or(|all| all.0.is_empty()));
+            assert_eq!(r.1, enough, "it would go on");
+        }
     }
 }

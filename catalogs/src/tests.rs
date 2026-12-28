@@ -236,6 +236,17 @@ fn text_out_of_nothing_is_refused() {
     }
 }
 
+/// Photos are put in order before the first one is handed over, so that has a limit of its own.
+#[test]
+fn text_out_of_nothing_is_refused_while_it_is_sorted_too() {
+    let (_keep, d) = scratch();
+    let sql = DARKTABLE.replace("filename VARCHAR,", "filename VARCHAR AS (hex(zeroblob(30000))) VIRTUAL,");
+    let sql: String = sql.split_inclusive('\n').filter(|l| !l.starts_with("INSERT INTO images ")).collect();
+    make(&d.join("library.db"), &format!("{sql} INSERT INTO film_rolls VALUES (1, '/x');
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5000) INSERT INTO images(id, film_id, flags, version) SELECT i, 1, 0, 0 FROM n;"));
+    assert_eq!(read(&d, &go()), Err(Refused::TooLarge));
+}
+
 #[test]
 fn a_keyword_of_a_whole_page_stays_behind() {
     let (_keep, d) = scratch();

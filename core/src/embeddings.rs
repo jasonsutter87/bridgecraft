@@ -404,6 +404,8 @@ impl Store {
     pub fn rewrite(&self, folder: &Path, entries: &[Entry]) -> io::Result<()> {
         let mut shards = self.shards()?;
         let old = shards.of(folder).to_vec();
+        // Those go, so there is room for the new ones.
+        shards.all -= old.len();
         self.append_among(&mut shards, folder, entries)?;
         for index in old { fsutil::remove_if_there(&self.dir.join(shard_name(folder, index)))? }
         Ok(())

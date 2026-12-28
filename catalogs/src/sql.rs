@@ -13,6 +13,8 @@ use std::sync::Arc;
 const LONGEST: i32 = 1 << 16;
 /// All text of one catalog together. A small file can make up any amount of it while it is read.
 const MOST_TEXT: usize = if cfg!(test) { 4 << 20 } else { 256 << 20 };
+/// What SQLite may use itself, as to put millions of photos in order.
+const MOST_MEMORY: usize = if cfg!(test) { 64 << 20 } else { 1 << 30 };
 /// How many steps SQLite does before it asks whether to stop.
 const STEPS: i32 = 10_000;
 
@@ -30,6 +32,7 @@ impl Db {
         it.set_db_config(DbConfig::SQLITE_DBCONFIG_ENABLE_VIEW, false)?;
         for (what, most) in [(Limit::SQLITE_LIMIT_LENGTH, LONGEST), (Limit::SQLITE_LIMIT_SQL_LENGTH, LONGEST), (Limit::SQLITE_LIMIT_ATTACHED, 0)] { it.set_limit(what, most)?; }
         it.execute_batch("PRAGMA query_only = 1; PRAGMA cell_size_check = 1; PRAGMA mmap_size = 0; PRAGMA temp_store = 2;")?;
+        it.execute_batch(&format!("PRAGMA hard_heap_limit = {MOST_MEMORY};"))?;
         // One question can take long by itself, too.
         let told = stop.clone();
         it.progress_handler(STEPS, Some(move || told.load(SeqCst)))?;
