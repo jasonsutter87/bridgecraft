@@ -33,6 +33,7 @@ impl Eyes for Colors {
 }
 impl Reader for Colors {
     fn read(&self, words: &str) -> io::Result<Vec<f32>> {
+        if words == "strange" { return Err(io::Error::new(io::ErrorKind::InvalidData, "nothing useful")) }
         let mut v = vec![0.0; 768];
         v[["red", "green", "blue"].iter().position(|c| *c == words).unwrap_or(9)] = 1.0;
         Ok(v)
@@ -220,6 +221,41 @@ fn turning_it_off_deletes_all_of_it() {
     b.act(Act::Ask(Dialog::Sight));
     s.click_text(&mut b, "Turn off and delete the download");
     throughout(&mut b, "it stays away", |b| { b.collect_sight(); !home.join("config/photo-search").exists() && names(b).len() == 4 && b.sight.stage() == Stage::Off });
+}
+
+/// The download is large, so nothing but wrong files is a reason to delete it.
+#[test]
+fn only_wrong_files_are_deleted() {
+    let _turn = turn();
+    let (d, home, s) = (photos(), scratch(), Screen::new(vec2(1300.0, 800.0)));
+    let mut b = start(&s, &d, &home, source(99, SEES).1);
+    ready(&mut b);
+    looked(&mut b, 4);
+    b.sight.on = true;
+    search(&mut b, "strange", &[]);
+    search(&mut b, "blue", &["a.png"]);
+    let model = home.join("config/photo-search/model");
+    assert!(b.sight.is_ready() && model.join("sees").is_file() && model.join("reads").is_file());
+    let files: Vec<_> = FILES.into();
+    assert!(!crate::sight::model::remove_wrong(&model, &files));
+    fs::write(model.join("sees"), "see see see sea ").unwrap();
+    assert!(crate::sight::model::remove_wrong(&model, &files) && !model.join("sees").exists() && model.join("reads").is_file());
+}
+
+#[test]
+fn turning_it_off_during_the_download_leaves_nothing() {
+    static GO_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let (d, home, s) = (photos(), scratch(), Screen::new(vec2(1300.0, 800.0)));
+    let (asked, mut slow) = source(99, SEES);
+    let all = slow.fetch.clone();
+    slow.fetch = Arc::new(move |url, from, each| { all(url, from, each)?; while !GO_ON.load(SeqCst) { std::thread::sleep(std::time::Duration::from_millis(2)) } Ok(()) });
+    let mut b = start(&s, &d, &home, slow);
+    b.act(Act::Sight(true));
+    until(&mut b, "it began", |_| !asked.lock().unwrap().is_empty());
+    b.act(Act::Sight(false));
+    GO_ON.store(true, SeqCst);
+    until(&mut b, "all is gone", |_| !home.join("config/photo-search").exists());
+    throughout(&mut b, "it stays away", |b| !home.join("config/photo-search").exists() && b.sight.stage() == Stage::Off);
 }
 
 #[test]

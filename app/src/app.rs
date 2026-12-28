@@ -243,7 +243,7 @@ impl Bridge {
                 Err(e) if d.did == Did::Arranged => self.message = tr!("Your order is only here until you leave this folder. It couldn't be saved: {why}", why = e),
                 Ok(t) => {
                     if let Some((before, after)) = d.stamps {
-                        if d.did == Did::Tagged { self.sight.tagged(&d.path, before, after); self.thumbs.tagged(&d.path, before, after); self.catalog.tagged(&d.path, &t, after) }
+                        if d.did == Did::Tagged { self.sight.tagged(&d.path, before, after); self.thumbs.tagged(&d.path, before, after); self.catalog.tagged(&d.path, &t, before, after) }
                         // On a network share, nothing else says so soon.
                         self.files.written(&d.path, before, after, d.sidecar);
                         self.watcher.tagged(d.path.clone(), before, after);

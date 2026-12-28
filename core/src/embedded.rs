@@ -17,6 +17,8 @@ use std::path::Path;
 /// The files have fewer than ten directories. A damaged one could lead around for ever.
 const MOST_DIRECTORIES: usize = 32;
 const MOST_ENTRIES: usize = 1000;
+/// Of what a JPEG has before the picture itself.
+const MOST_BLOCKS: usize = 1000;
 const MOST_BYTES: u32 = 64 << 20;
 const MOST_PIXELS: u64 = 200_000_000;
 
@@ -126,7 +128,9 @@ fn looked_at(r: &mut (impl Read + Seek), start: u64, len: u32) -> Option<Found> 
 fn measured(r: &mut (impl Read + Seek), start: u64, len: u32) -> Option<Found> {
     if !(64..=MOST_BYTES).contains(&len) { return None }
     let mut p = start + 2;
-    while p + 9 < start + len as u64 {
+    // Real ones have some dozens of blocks before the picture. Each costs a read.
+    for _ in 0..MOST_BLOCKS {
+        if p + 9 >= start + len as u64 { break }
         let m: [u8; 9] = bytes(r, p)?;
         if m[0] != 0xFF { return None }
         if m[1] == 0xFF { p += 1; continue }
@@ -296,5 +300,18 @@ mod tests {
         // Some of them all the way to a picture.
         for cut in (0..b.len()).step_by(97) { let _ = shown(&b[..cut], 100); }
         for n in (0..b.len().min(400)).step_by(5) { let mut b = b.clone(); b[n] ^= 0xFF; let _ = shown(&b, 100); }
+    }
+
+    #[test]
+    fn a_file_of_filler_is_given_up_soon() {
+        /// Counts how often it is asked to go somewhere.
+        struct Counting(Cursor<Vec<u8>>, usize);
+        impl Read for Counting { fn read(&mut self, b: &mut [u8]) -> std::io::Result<usize> { self.0.read(b) } }
+        impl Seek for Counting { fn seek(&mut self, to: SeekFrom) -> std::io::Result<u64> { self.1 += 1; self.0.seek(to) } }
+        let mut b = vec![0xFF; 1 << 20];
+        b[1] = 0xD8;
+        let mut r = Counting(Cursor::new(b), 0);
+        assert!(pictures(&mut r).is_some_and(|all| all.0.is_empty()));
+        assert!(r.1 < MOST_BLOCKS + 10, "{}", r.1);
     }
 }

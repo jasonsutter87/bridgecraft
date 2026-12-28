@@ -45,7 +45,7 @@ impl Moving {
 impl Bridge {
     pub fn move_files(&mut self, to: PathBuf, copy: bool) {
         let files = self.files.selected_files();
-        if files.is_empty() || self.at_computer() || self.still_saving() { return }
+        if files.is_empty() || self.at_computer() || self.refuse_offline() || self.still_saving() { return }
         self.forms.dialog = Dialog::None;
         self.set_off(to.clone(), files.len(), false, copy, move |count, stop| {
             if !disk::is_dir(&to) { return Answer::Did(Done { problems: vec![tr!("{name}: that folder isn't there", name = name_of(&to))], ..Default::default() }) }

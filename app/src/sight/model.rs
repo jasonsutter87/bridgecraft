@@ -31,6 +31,13 @@ pub fn remove(folder: &Path, all: &[ModelFile]) {
     for f in all { for p in [part(folder, f), folder.join(f.name)] { let _ = fsutil::remove_if_there(&p); } }
 }
 
+/// Deletes those that aren't the very ones we made, and says whether there were any.
+pub fn remove_wrong(folder: &Path, all: &[ModelFile]) -> bool {
+    let wrong: Vec<PathBuf> = all.iter().map(|f| (folder.join(f.name), f)).filter(|(p, f)| File::open(p).is_ok_and(|file| f.is_in(&file).is_ok_and(|is| !is))).map(|w| w.0).collect();
+    for p in &wrong { let _ = fsutil::remove_if_there(p); }
+    !wrong.is_empty()
+}
+
 /// Fetches what isn't here yet. `told` hears how many bytes there are by then. `Ok(false)` if it was stopped.
 pub fn fetch(folder: &Path, all: &[ModelFile], fetch: &Fetch, stop: &AtomicBool, told: &dyn Fn(u64)) -> Result<bool, String> {
     fs::create_dir_all(folder).map_err(|e| e.to_string())?;

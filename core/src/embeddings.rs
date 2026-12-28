@@ -10,7 +10,7 @@
 //! of its path, size, modification time and sidecar modification time.
 
 use crate::{disk as fs, files, fsutil, library, meta};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -19,6 +19,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 pub const DIMS: usize = 768;
 /// How many photos one shard may hold.
 pub const MOST_PHOTOS: usize = 1024;
+/// How many shards there can be for all folders together. Each is a file.
+const MOST_SHARDS: usize = if cfg!(test) { 20 } else { 100_000 };
 
 const MAGIC: &[u8; 8] = b"BCVEC001";
 const VERSION: u32 = 1;
@@ -239,23 +241,13 @@ pub fn folder_hash(folder: &Path) -> u64 {
 /// (`a1b2c3d4e5f60718-0000.bin`). Nothing about a photo is in it.
 pub fn shard_name(folder: &Path, index: u32) -> String { format!("{:016x}-{index:04}.bin", folder_hash(folder)) }
 
-/// Whether a file name has the shape of a shard name: 16 hex digits, a dash,
-/// at least four digits, then `.bin`.
-fn is_shard_name(name: &str) -> bool {
-    let Some((head, rest)) = name.split_once('-') else { return false };
-    if head.len() != 16 || !head.bytes().all(|b| b.is_ascii_hexdigit()) { return false }
-    let Some(digits) = rest.strip_suffix(".bin") else { return false };
-    digits.len() >= 4 && digits.bytes().all(|b| b.is_ascii_digit())
-}
-
-/// The shard number in a file name, if the name is a shard of the folder with
-/// this 16-digit hash.
-fn shard_index(name: &str, hash: &str) -> Option<u32> {
+/// The folder's hash and the number in a shard's name. Nothing if it isn't one: 16 hex digits,
+/// a dash, at least four digits, then `.bin`.
+fn shard_of(name: &str) -> Option<(u64, u32)> {
     let (head, rest) = name.split_once('-')?;
-    if head.len() != 16 || !head.eq_ignore_ascii_case(hash) { return None }
     let digits = rest.strip_suffix(".bin")?;
-    if digits.len() < 4 || !digits.bytes().all(|b| b.is_ascii_digit()) { return None }
-    digits.parse().ok()
+    if head.len() != 16 || !head.bytes().all(|b| b.is_ascii_hexdigit()) || digits.len() < 4 || !digits.bytes().all(|b| b.is_ascii_digit()) { return None }
+    Some((u64::from_str_radix(head, 16).ok()?, digits.parse().ok()?))
 }
 
 /// A shard's bytes: header (magic, version, dimensions, the model's SHA-256,
@@ -311,7 +303,33 @@ fn bytes_word(bytes: &[u8], at: usize) -> u32 {
     u32::from_le_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]])
 }
 
+/// The numbers of the shards that each folder has, by the folder's hash. Listing them takes a moment,
+/// so whoever asks about many folders lists them once.
+#[derive(Default)]
+pub struct Shards { of: HashMap<u64, Vec<u32>>, all: usize }
+impl Shards {
+    /// In the order they were written.
+    fn of(&self, folder: &Path) -> &[u32] { self.of.get(&folder_hash(folder)).map_or(&[], Vec::as_slice) }
+}
+
 impl Store {
+    /// All shards that are there now.
+    pub fn shards(&self) -> io::Result<Shards> {
+        let mut found = Shards::default();
+        let listing = match fs::read_dir(&self.dir) {
+            Ok(listing) => listing,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(found),
+            Err(error) => return Err(error),
+        };
+        for item in listing.flatten() {
+            let Some((hash, index)) = item.file_name().to_str().and_then(shard_of) else { continue };
+            found.of.entry(hash).or_default().push(index);
+            found.all += 1;
+        }
+        for all in found.of.values_mut() { all.sort_unstable() }
+        Ok(found)
+    }
+
     /// Every vector saved for `folder`'s photos under this model, read from the
     /// folder's shards. A shard from another model, a damaged one, one larger
     /// than any real shard, or one that cannot be read is skipped and counted
@@ -324,10 +342,14 @@ impl Store {
     /// rather than an error. At most [`MOST_PHOTOS`] entries are taken from one
     /// shard and no shard larger than [`MOST_BYTES`] is read, so nothing on disk
     /// can ask for much memory.
-    pub fn read_folder(&self, folder: &Path) -> io::Result<Found> {
+    pub fn read_folder(&self, folder: &Path) -> io::Result<Found> { Ok(self.read_among(&self.shards()?, folder)) }
+
+    /// The same, when the shards are listed already.
+    pub fn read_among(&self, shards: &Shards, folder: &Path) -> Found {
         let mut kept: BTreeMap<[u8; 32], [i8; DIMS]> = BTreeMap::new();
         let mut ignored = 0usize;
-        for (_, path) in self.shard_files(folder)? {
+        for &index in shards.of(folder) {
+            let path = self.dir.join(shard_name(folder, index));
             let bytes = match files::read(&path, MOST_BYTES) {
                 Ok(bytes) => bytes,
                 Err(_) => { ignored += 1; continue }
@@ -339,7 +361,7 @@ impl Store {
                 Err(Refused::Damaged) => ignored += 1,
             }
         }
-        Ok(Found { entries: kept.into_iter().map(|(key, vector)| Entry { key, vector }).collect(), ignored })
+        Found { entries: kept.into_iter().map(|(key, vector)| Entry { key, vector }).collect(), ignored }
     }
 
     /// Saves new vectors for `folder`: `entries` are cut into shards of at
@@ -354,17 +376,24 @@ impl Store {
     /// private temporary beside it, synced, and moved without replacing;
     /// nothing about another window's shard is lost. Returns the paths written;
     /// nothing is written for no entries.
-    pub fn append(&self, folder: &Path, entries: &[Entry]) -> io::Result<Vec<PathBuf>> {
+    pub fn append(&self, folder: &Path, entries: &[Entry]) -> io::Result<Vec<PathBuf>> { self.append_among(&mut self.shards()?, folder, entries) }
+
+    /// The same, when the shards are listed already. The new ones are added to the list. With
+    /// [`MOST_SHARDS`] there, nothing more is saved, so that a disk full of tiny folders can't fill this one.
+    pub fn append_among(&self, shards: &mut Shards, folder: &Path, entries: &[Entry]) -> io::Result<Vec<PathBuf>> {
         if entries.is_empty() { return Ok(Vec::new()) }
+        if shards.all >= MOST_SHARDS { return Err(io::Error::other("too many shards")) }
         library::make_home(&self.dir.join("shard")).map_err(io::Error::other)?;
-        let mut next = match self.shard_files(folder)?.last() {
-            Some((last, _)) => last.checked_add(1).ok_or_else(|| io::Error::other("too many shards for one folder"))?,
+        let mut next = match shards.of(folder).last() {
+            Some(last) => last.checked_add(1).ok_or_else(|| io::Error::other("too many shards for one folder"))?,
             None => 0,
         };
         let mut written = Vec::with_capacity(entries.len().div_ceil(MOST_PHOTOS));
         for chunk in entries.chunks(MOST_PHOTOS) {
             let (path, used) = self.write_shard(folder, &encode_shard(chunk, &self.model), next)?;
             written.push(path);
+            shards.of.entry(folder_hash(folder)).or_default().push(used);
+            shards.all += 1;
             next = used.checked_add(1).ok_or_else(|| io::Error::other("too many shards for one folder"))?;
         }
         Ok(written)
@@ -373,9 +402,10 @@ impl Store {
     /// Leaves only these for a folder, for when many saved ones are of photos that changed or left.
     /// The new shards are there before the old ones go, so nothing is lost if this is cut off.
     pub fn rewrite(&self, folder: &Path, entries: &[Entry]) -> io::Result<()> {
-        let old = self.shard_files(folder)?;
-        self.append(folder, entries)?;
-        for (_, path) in old { fsutil::remove_if_there(&path)? }
+        let mut shards = self.shards()?;
+        let old = shards.of(folder).to_vec();
+        self.append_among(&mut shards, folder, entries)?;
+        for index in old { fsutil::remove_if_there(&self.dir.join(shard_name(folder, index)))? }
         Ok(())
     }
 
@@ -389,7 +419,7 @@ impl Store {
         for item in fs::read_dir(&self.dir).into_iter().flatten().flatten() {
             let name = item.file_name();
             let Some(name) = name.to_str() else { continue };
-            if !is_shard_name(name) { continue }
+            if shard_of(name).is_none() { continue }
             let path = item.path();
             let size = fs::metadata(&path).map_or(0, |about| about.len());
             if fs::remove_file(&path).is_ok() { freed += size; }
@@ -413,24 +443,6 @@ impl Store {
                 Err(error) => return Err(error),
             }
         }
-    }
-
-    /// This folder's shard files in `dir`, in shard order.
-    fn shard_files(&self, folder: &Path) -> io::Result<Vec<(u32, PathBuf)>> {
-        let hash = format!("{:016x}", folder_hash(folder));
-        let mut found = Vec::new();
-        let listing = match fs::read_dir(&self.dir) {
-            Ok(listing) => listing,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(found),
-            Err(error) => return Err(error),
-        };
-        for item in listing.flatten() {
-            let name = item.file_name();
-            let Some(name) = name.to_str() else { continue };
-            if let Some(index) = shard_index(name, &hash) { found.push((index, item.path())); }
-        }
-        found.sort_by_key(|(index, _)| *index);
-        Ok(found)
     }
 }
 
@@ -643,6 +655,22 @@ mod tests {
         set_time(&photo, 1_700_000_050);
         assert_ne!(bigger, photo_key_of(&photo).unwrap(), "a changed date changes the key");
         assert!(photo_key_of(&dir.path().join("missing.png")).is_err());
+    }
+
+    #[test]
+    fn many_folders_are_listed_once_and_have_an_end() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path().join("photos"), [7; 32]);
+        let entry = |n: usize| Entry { key: key32(n as u32), vector: vector_of(n as f32) };
+        let folder = |n: usize| PathBuf::from(format!("/drive/{n}"));
+        let mut shards = store.shards().unwrap();
+        for n in 0..MOST_SHARDS { assert_eq!(store.append_among(&mut shards, &folder(n % 7), &[entry(n)]).unwrap().len(), 1) }
+        assert!(store.append_among(&mut shards, &folder(1), &[entry(99)]).is_err() && store.append(&folder(8), &[entry(99)]).is_err(), "no more files than that");
+        assert_eq!(names_in(&dir.path().join("photos")).len(), MOST_SHARDS);
+        // What was added is in the list, and the same is there when it is made again.
+        for shards in [shards, store.shards().unwrap()] {
+            for n in 0..7 { assert_eq!(store.read_among(&shards, &folder(n)).entries.len(), (n..MOST_SHARDS).step_by(7).count()) }
+        }
     }
 
     #[test]
