@@ -3,10 +3,11 @@ mod back;
 mod hidden;
 mod notes;
 mod order;
+mod pattern;
 mod plan_back;
 mod seen;
 
-use crate::words::{t, tn};
+use crate::words::tn;
 use crate::tr;
 use crate::drives::is_drive;
 use crate::entry::ext_of;
@@ -15,6 +16,7 @@ use crate::fsutil::{is_taken, is_temporary, name_of};
 use crate::meta::{all_in, by_sidecar_of, sidecar};
 pub use back::{cut_off, in_the_way, keep, put_back, CutOff};
 pub use hidden::QUIET;
+pub use pattern::{needs_details, Details};
 use notes::{Look, Noted, Notes, Page};
 use order::Part;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -46,15 +48,19 @@ pub fn new_folder(parent: &Path, name: &str) -> Result<PathBuf, String> {
     Ok(p)
 }
 
-/// Pattern tokens: `{name}` is the old name, `{n}` a counter, `{n:4}` a padded one.
-/// The extension is always kept.
-pub fn plan(files: &[PathBuf], pattern: &str, start: usize) -> Result<Vec<Step>, String> { plan_with(files, pattern, start, all_in) }
+/// Pieces of a pattern: `{name}` is the old name, `{n}` or `{seq}` a counter, `{n:4}` a padded one, `{num}` the
+/// number at the end of the old name, `{folder}` and `{ext}`. `{date}`, `{date:%Y-%m-%d}`, `{camera}`, `{lens}`, `{iso}`,
+/// `{rating}`, `{title}` and `{creator}` are read from each file. The extension is always kept.
+pub fn plan(files: &[PathBuf], pattern: &str, start: usize) -> Result<Vec<Step>, String> { plan_with(files, pattern, start, Details::read, all_in) }
+/// The same, for someone who knows what the files say already.
+pub fn plan_knowing(files: &[PathBuf], pattern: &str, start: usize, about: impl Fn(&Path) -> Details) -> Result<Vec<Step>, String> { plan_with(files, pattern, start, about, all_in) }
 
-fn plan_with(files: &[PathBuf], pattern: &str, start: usize, read: impl FnMut(&Path) -> Vec<PathBuf>) -> Result<Vec<Step>, String> {
+fn plan_with(files: &[PathBuf], pattern: &str, start: usize, about: impl Fn(&Path) -> Details, read: impl FnMut(&Path) -> Vec<PathBuf>) -> Result<Vec<Step>, String> {
+    let needs = pattern::needs_details(pattern);
     let mut steps = Vec::new();
     for (i, from) in files.iter().enumerate() {
-        let stem = from.file_stem().and_then(|s| s.to_str()).ok_or(t("a file name is not readable text"))?;
-        let mut name = expand(pattern, stem, start + i)?;
+        let about = if needs { about(from) } else { Details::default() };
+        let mut name = pattern::expand(pattern, from, start + i, &about)?;
         check_name(&name)?;
         if let Some(e) = from.extension() { name = format!("{name}.{}", e.to_string_lossy()) }
         steps.push(Step { from: from.clone(), to: from.with_file_name(name) });
@@ -110,25 +116,6 @@ fn check_sharing(steps: &[Step], moves: &[Move], folders: &Folders) -> Result<()
 
 /// For comparing names without case: most Mac and Windows disks ignore it.
 fn key(p: &Path) -> String { p.to_string_lossy().to_lowercase() }
-
-fn expand(pattern: &str, stem: &str, n: usize) -> Result<String, String> {
-    let (mut out, mut rest) = (String::new(), pattern);
-    while let Some(open) = rest.find('{') {
-        out += &rest[..open];
-        let close = rest[open..].find('}').ok_or(t("an opening brace has no closing one"))? + open;
-        match &rest[open + 1..close] {
-            "name" => out += stem,
-            "n" => out += &n.to_string(),
-            token => {
-                let width = token.strip_prefix("n:").and_then(|w| w.parse::<usize>().ok()).filter(|w| *w <= 12);
-                let width = width.ok_or_else(|| tr!("unknown token {token}", token = format_args!("{{{token}}}")))?;
-                out += &format!("{n:0width$}");
-            }
-        }
-        rest = &rest[close + 1..];
-    }
-    Ok(out + rest)
-}
 
 pub fn undo(steps: &[Step]) -> Vec<Step> { steps.iter().map(|s| Step { from: s.to.clone(), to: s.from.clone() }).collect() }
 
@@ -259,7 +246,7 @@ mod plans {
         let p = Place::new(&names.iter().map(|n| &**n).collect::<Vec<_>>());
         let files: Vec<PathBuf> = (0..40).map(|n| p.dir().join(format!("{n}.cr3"))).collect();
         let mut read = vec![];
-        let steps = plan_with(&files, "new {n}", 1, |d| { read.push(d.to_path_buf()); all_in(d) }).unwrap();
+        let steps = plan_with(&files, "new {n}", 1, |_| panic!("not needed"), |d| { read.push(d.to_path_buf()); all_in(d) }).unwrap();
         assert_eq!((steps.len(), read), (40, vec![p.dir()]));
     }
 

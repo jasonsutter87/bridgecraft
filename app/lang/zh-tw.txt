@@ -2953,3 +2953,24 @@ This catalog is too large
 
 Couldn't read this catalog: {why}
 無法讀取這個目錄：{why}
+
+Title
+標題
+
+Date and time taken
+拍攝日期和時間
+
+Number in the current name
+目前名稱中的編號
+
+Add more
+新增更多
+
+Still reading the details of these files…
+仍在讀取這些檔案的詳細資訊…
+
+Renaming starts with this name from now on
+從現在起，重新命名會以此名稱開始
+
+Save as default
+儲存為預設

@@ -467,3 +467,42 @@ fn a_font_shows_its_letters_and_a_preset_a_card() {
     b.act(Act::Pick(1));
     assert!(!b.can_review());
 }
+
+/// The window has read what photos say in the background, so typing never waits for a file.
+#[test]
+fn a_new_name_can_have_what_the_photo_says() {
+    let (d, home) = (scratch(), scratch());
+    for n in ["a.png", "b.png"] { picture(&d.join(n)) }
+    meta::edit(&d.join("a.png"), &[Edit::Rating(4)]).unwrap();
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    b.act(Act::SelectAll);
+    b.act(Act::Ask(Dialog::Rename));
+    b.forms.rename.pattern = "{name}-{rating}".into();
+    let new = |b: &Bridge| b.rename_plan().map(|all| all.iter().map(|s| s.to.file_name().unwrap().to_string_lossy().into_owned()).collect::<Vec<_>>());
+    assert_eq!(new(&b).unwrap(), ["a-4.png", "b-0.png"]);
+    let facts = b.files.facts.remove(&d.join("b.png")).unwrap();
+    assert!(new(&b).unwrap_err().starts_with("Still reading"));
+    let says = |b: &mut Bridge, what: &str| s.rest(b).iter().any(|t| t.text.contains(what));
+    assert!(says(&mut b, "Still reading") && !says(&mut b, "b-0.png"));
+    b.files.facts.insert(d.join("b.png"), facts);
+    assert!(says(&mut b, "b-0.png"), "it goes on by itself");
+    b.act(Act::Rename);
+    assert!(d.join("a-4.png").exists() && d.join("b-0.png").exists());
+}
+
+#[test]
+fn renaming_starts_with_the_name_that_was_saved() {
+    let (d, home) = (scratch(), scratch());
+    picture(&d.join("a.png"));
+    let s = Screen::new(vec2(1360.0, 860.0));
+    let started = |pattern: &str| {
+        let mut b = open(&s.ctx, &d, &home);
+        let was = std::mem::replace(&mut b.forms.rename.pattern, pattern.into());
+        b.save_pattern();
+        assert!(b.message.starts_with("Renaming starts with this name"), "{}", b.message);
+        was
+    };
+    assert_eq!([started("{date}_{n:3}"), started(""), started("x")], ["{name}_{n:3}", "{date}_{n:3}", "{name}_{n:3}"]);
+}

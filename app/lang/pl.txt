@@ -2952,3 +2952,24 @@ Ten katalog jest za duży
 
 Couldn't read this catalog: {why}
 Nie udało się odczytać tego katalogu: {why}
+
+Title
+Tytuł
+
+Date and time taken
+Data i godzina wykonania
+
+Number in the current name
+Numer w obecnej nazwie
+
+Add more
+Dodaj więcej
+
+Still reading the details of these files…
+Trwa odczyt szczegółów tych plików…
+
+Renaming starts with this name from now on
+Od teraz zmiana nazwy zaczyna się od tej nazwy
+
+Save as default
+Zapisz jako domyślne

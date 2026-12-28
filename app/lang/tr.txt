@@ -2952,3 +2952,24 @@ Bu katalog çok büyük
 
 Couldn't read this catalog: {why}
 Bu katalog okunamadı: {why}
+
+Title
+Başlık
+
+Date and time taken
+Çekim tarihi ve saati
+
+Number in the current name
+Geçerli addaki numara
+
+Add more
+Daha fazla ekle
+
+Still reading the details of these files…
+Bu dosyaların ayrıntıları hâlâ okunuyor…
+
+Renaming starts with this name from now on
+Yeniden adlandırma artık bu adla başlar
+
+Save as default
+Varsayılan olarak kaydet
