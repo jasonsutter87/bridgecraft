@@ -75,7 +75,8 @@ def keys(folder):
 
 
 def workflow():
-    """What another run left in GitHub's cache must not end up in a release. The signing action keeps one unless told."""
+    """What another run left in GitHub's cache must not end up in a release. The signing action keeps one unless told.
+    This is against mistakes. It can't stop someone who changes it as well: what does is reading the changes."""
     text = (ROOT / ".github/workflows/release.yml").read_text("utf-8")
     # Only the plain way of writing a step is read here, so there may be no other: no letters
     # written as numbers, and no keys in quotes or after a question mark.
@@ -95,6 +96,8 @@ def workflow():
     # Nothing that was built or that comes from elsewhere may run beside the key, and only the owner lets it start.
     lines = ["    if: github.ref_type == 'tag' && vars.SIGN_AT_HOME != 'on'", "    environment: release", "    permissions: { contents: read }"]
     if len(key) != 2 or any(k not in signs for k in key) or any(f"{line}\n" not in signs for line in lines): sys.exit("release.yml: the key for updates belongs in the job `sign` and nowhere else, only for a tag, and only after the owner approved")
+    # A refusal, or a signing that failed, may not end in a draft that looks right.
+    if "    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.plan.result == 'success' && needs.check.result == 'success' && needs.try-mac.result == 'success' && needs.try-windows.result == 'success' && needs.try-linux.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped' && vars.SIGN_AT_HOME == 'on') }}\n" not in said: sys.exit("release.yml: the job `draft` has to wait for the signing")
     others = [u for u in re.findall(r"uses: *(\S+)@", signs) if u not in ("actions/checkout", "actions/download-artifact", "actions/upload-artifact")]
     if others: sys.exit(f"release.yml: the job `sign` uses {', '.join(others)}, beside the key")
 
@@ -146,7 +149,11 @@ def changes():
     if last:
         print("\nWhat changed in how releases are built, signed and updated, and in what goes online or starts programs:\n")
         print(plain(git("diff", "--no-color", "--no-ext-diff", "--no-renames", "--stat=120", last, "HEAD", "--", *ast.literal_eval(listed[1]))))
-        print(f"\n[Every line of it](https://github.com/jasonsutter87/bridgecraft/compare/{last}...{this})")
+        # What runs beside the key comes from this very tag, so all of that is shown here.
+        beside = plain(git("diff", "--text", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", last, "HEAD", "--", ".github", "packaging", "core/keys"))
+        if len(beside.encode()) > 700_000: beside = "    It is too long for this page. Read it with the link below."
+        print(f"\nLine by line, what builds and signs this release, and our public keys. **Read this one:** it runs beside the key.\n\n<details><summary>Show it</summary>\n\n{beside}\n\n</details>")
+        print(f"\n[Every line of the rest](https://github.com/jasonsutter87/bridgecraft/compare/{last}...{this})")
     print("\nIf you didn't start this release, or don't know one of these changes, choose **Reject**.")
 
 

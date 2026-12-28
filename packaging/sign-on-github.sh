@@ -14,6 +14,10 @@ held=$(mktemp -d)
 trap 'rm -rf "$held"' EXIT
 printf '%s\n' "$UPDATE_KEY" > "$held/key"
 unset UPDATE_KEY
+# The spare is only worth something while it isn't here.
+printf 'which key is this?\n' > "$held/try"
+printf '%s\n' "$UPDATE_KEY_PASSWORD" | minisign -S -s "$held/key" -m "$held/try" > /dev/null || { echo "UPDATE_KEY_PASSWORD doesn't fit UPDATE_KEY."; exit 1; }
+if minisign -V -q -H -p "$public/spare.pub" -m "$held/try" 2> /dev/null; then echo "UPDATE_KEY is the SPARE key. Take it off GitHub now, and put the main key there. docs/SIGNING.md"; exit 1; fi
 "$here/sign-release.sh" "$files" "$public" "$held/key"
 mkdir "$out"
 mv "$files"/{update.json,SHA256SUMS}{,.minisig} "$out/"

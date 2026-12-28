@@ -17,7 +17,7 @@ Besides GitHub, as part 5 says, nobody needs your private keys or passwords: no 
 
 ## 1. Keep the signing scripts on your Mac
 
-You need this to make keys and to [sign at home](RELEASING.md#signing-at-home), not for a usual release.
+You need this to make keys and to [sign at home](RELEASING.md#signing-at-home), not for a usual release. When GitHub signs, the scripts that run beside the key come from the version that you tagged. So there, reading what changed before you approve is what protects the key.
 
 The script that signs also checks the release, and another one sees the password when you make a key. If they came with each release, someone who changed the release could change them as well. So you keep a copy outside the project.
 
@@ -93,7 +93,7 @@ The first public version must already have both. A copy without them can't updat
 
 These are on, and should stay on. They are on the [settings page](https://github.com/jasonsutter87/bridgecraft/settings):
 
-- **Immutable releases**, under General > Releases. The files and the tag of a published release can't be changed any more. The signing script looks whether this is on.
+- **Immutable releases**, under General > Releases. The files and the tag of a published release can't be changed any more. Signing at home looks whether this is on. Signing on GitHub can't, so look here now and then.
 - **`main`, `staging` and `develop` are protected**, under Rules (`main` also under Branches). Every change comes in through a pull request, also yours, and nobody can overwrite what is there.
 - **Only you make, move or delete tags** that start with `v`, under Rules.
 - **Private vulnerability reporting**, under Advanced Security. People can tell you about a security fault without telling everyone.
@@ -111,8 +111,12 @@ Someone who has your login can change them back. So two things are left for you,
    ```
    gh secret list --env release --repo jasonsutter87/bridgecraft
    ```
-   Never do this with the spare.
-2. **Your own account.** Sign in with two steps, and delete [tokens](https://github.com/settings/tokens) that you don't need. The `gh` command on your Mac has one that can do nearly everything, so lock your Mac.
+   And this must not show them, because every workflow could read those:
+   ```
+   gh secret list --repo jasonsutter87/bridgecraft
+   ```
+   Never do this with the spare. The signing refuses it.
+2. **Your own account.** Sign in with two steps, and delete [tokens](https://github.com/settings/tokens) that you don't need. The `gh` command on your Mac has one that can do nearly everything: also make a tag, approve it and publish, without any password. So whatever runs as you on your Mac could release a version. Lock it, and be careful what you run there.
 
 ## Apple and Microsoft signing (off for 0.1.0)
 
@@ -158,7 +162,7 @@ With the switch on, GitHub asks you during each release, before it signs the app
 
 1. Delete `main.key` and `main.pub` from `~/BridgeCraft-keys`, and make a new one as in step 2.2, with your own copy of the script.
 2. Copy `spare.key` from your backup to `~/BridgeCraft-keys`.
-3. Release a new version with the new `main.pub`, and [sign it at home](RELEASING.md#signing-at-home), with the spare:
+3. Release a new version with the new `main.pub`, and [sign it at home](RELEASING.md#signing-at-home) with the spare. Do all its steps, beginning with the switch. The command is then:
    ```
    ~/BridgeCraft-signing/sign-at-home.py v1.2.3 --key ~/BridgeCraft-keys/spare.key
    ```

@@ -46,13 +46,6 @@ jobs:
           [ "$said" = "$(printf 'true\tfalse')" ] || { echo "The environment release doesn't wait for the owner. docs/SIGNING.md says how to set it."; exit 1; }
           tags=$(gh api "$at/deployment-branch-policies" --jq '.branch_policies[] | "\(.type) \(.name)"')
           [ "$tags" = "tag v*" ] || { echo "The environment release is open to more than the tags of versions: $tags"; exit 1; }
-      - name: What changed, for the owner to read
-        run: python3 packaging/release.py changes > changes.md && cat changes.md >> "$GITHUB_STEP_SUMMARY"
-      - name: The switch for Apple and Microsoft is off, until check.py can compare what they sign
-        env: { SWITCH: "${{ vars.SIGNING }}" }
-        run: |
-          python3 packaging/release.py switch
-          for wrong in on On; do if SWITCH=$wrong python3 packaging/release.py switch; then echo "the switch was taken as $wrong"; exit 1; fi; done
       - if: github.ref_type == 'tag'
         name: The tag is this version, on main, with real keys and something said about it
         run: |
@@ -60,6 +53,13 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "This commit isn't on main"; exit 1; }
           python3 packaging/release.py keys core/keys
           python3 packaging/release.py notes
+      - name: What changed, for the owner to read
+        run: python3 packaging/release.py changes > changes.md && cat changes.md >> "$GITHUB_STEP_SUMMARY"
+      - name: The switch for Apple and Microsoft is off, until check.py can compare what they sign
+        env: { SWITCH: "${{ vars.SIGNING }}" }
+        run: |
+          python3 packaging/release.py switch
+          for wrong in on On; do if SWITCH=$wrong python3 packaging/release.py switch; then echo "the switch was taken as $wrong"; exit 1; fi; done
       - if: github.ref_type != 'tag'
         name: Keys for this trial only
         run: |

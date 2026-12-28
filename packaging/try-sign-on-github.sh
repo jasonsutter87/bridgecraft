@@ -29,14 +29,14 @@ refused() {
   echo "ok: refused, $words"
 }
 
-for key in main spare; do
-  fresh; sign $key; check > /dev/null
-  [ "$(ls "$work/files" | wc -l)" -eq 17 ] || { echo "not so: a signed release has 17 files"; exit 1; }
-  echo "ok: signed with $key"
-done
 # Signing takes a second or more on purpose, so what is only checked starts from one signed copy.
-fresh; sign main; mv "$work/signed" "$work/once"
+fresh; sign main; cp -R "$work/signed" "$work/once"
+check > /dev/null
+[ "$(ls "$work/files" | wc -l)" -eq 17 ] || { echo "not so: a signed release has 17 files"; exit 1; }
+echo "ok: signed with main"
 ready() { fresh; cp -R "$work/once" "$work/signed"; }
+fresh; refused "is the SPARE key" sign spare
+fresh; UPDATE_KEY_PASSWORD=other refused "doesn't fit UPDATE_KEY" sign main
 fresh; refused "UPDATE_KEY isn't in the environment" env UPDATE_KEY= packaging/sign-on-github.sh "$work/files" "$work/keys" "$work/signed"
 fresh; refused "doesn't belong to either public key" sign stranger
 fresh; echo more >> "$work/files/$update"; refused "these aren't the files that were checked" sign main

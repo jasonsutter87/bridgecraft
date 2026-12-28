@@ -17,7 +17,7 @@ Before the first one with your own keys, do [SIGNING.md](SIGNING.md).
    ```
    `Bypassed rule violations` is right here: only you may make such tags.
 5. Wait for the **Release** run on the [Actions page](https://github.com/jasonsutter87/bridgecraft/actions/workflows/release.yml), about half an hour. Then it asks for you.
-6. **Read what changed.** The run's page lists every change since the last release, and which files changed in how releases are built, signed and updated. The link under it shows every line. Whether a change is yours is the one thing that no check can know.
+6. **Read what changed.** The commit on the run's page has to be the one that `git rev-parse HEAD` gives you. Below it is every change since the last release, and which files changed in how releases are built, signed and updated. Open **Show it** and read that: it is what will run beside your key. The link shows every line of the rest. Whether a change is yours is the one thing that no check can know.
 7. **Approve.** On the same page choose **Review deployments**, tick **release**, then **Approve and deploy**. If you didn't start this release, or don't know a change, choose **Reject**.
 8. After some minutes there is a draft on the [releases page](https://github.com/jasonsutter87/bridgecraft/releases). Its title must not say **(not signed yet)**. Download the file for your own computer and [try it](UPDATES.md#the-first-time-you-open-it).
 9. **Publish.** Choose the pencil (**Edit**), keep **Set as the latest release** ticked, and **Publish release**. After this its files can't be changed any more.
@@ -29,7 +29,7 @@ Before the first one with your own keys, do [SIGNING.md](SIGNING.md).
     shasum -a 256 -c SHA256SUMS
     cd path/to/bridgecraft
     ```
-    It has to say `Signature and comment signature verified`, and `OK` for each file. Otherwise do what [When something is wrong](#when-something-is-wrong) says.
+    If you signed with the spare, it is `spare.pub`. It has to say `Signature and comment signature verified`, and `OK` for each file. Otherwise do what [When something is wrong](#when-something-is-wrong) says.
 11. In the website's folder: `node scripts/sync.mjs`. Then try its download buttons.
 
 ## What the signing checks

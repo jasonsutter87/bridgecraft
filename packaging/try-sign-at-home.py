@@ -314,7 +314,7 @@ def only_plain_steps():
                 try: release.workflow()
                 except SystemExit: continue
                 sys.exit(f"not so: release.py refuses {bad}")
-            for held, instead in (("    environment: release\n", ""), ("    environment: release\n", "    environment: other\n"), (" && vars.SIGN_AT_HOME != 'on'\n", " || true\n"), ("  sign:\n", "  other:\n"),
+            for held, instead in (("    environment: release\n", ""), ("    environment: release\n", "    environment: other\n"), (" && vars.SIGN_AT_HOME != 'on'\n", " || true\n"), ("  sign:\n", "  other:\n"), ("(needs.sign.result == 'success' || ", "(needs.sign.result != 'x' || "),
                                   ("    permissions: { contents: read }\n    steps:\n", "    permissions: { contents: write }\n    steps:\n"), ("        run: packaging/sign-on-github.sh", "        uses: evil/action@" + "a" * 40 + "\n        run: packaging/sign-on-github.sh")):
                 if held not in real: sys.exit(f"not so: release.yml has {held}")
                 file.write_text(real.replace(held, instead), "utf-8")
