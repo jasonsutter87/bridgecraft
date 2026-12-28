@@ -38,9 +38,9 @@ impl ModelFile {
         if hex(digest::digest(&digest::SHA256, &bytes).as_ref()) != self.sha256 { return Err(bad(format!("{} isn't the right file", self.name))) }
         Ok(bytes)
     }
-    /// Whether this is the file, wherever it is, without holding all of it in memory.
-    pub fn is_at(&self, file: &Path) -> io::Result<bool> {
-        let (mut file, mut sum, mut piece) = (std::fs::File::open(file)?.take(self.len + 1), digest::Context::new(&digest::SHA256), vec![0; 1 << 20]);
+    /// Whether this is what is in a file, without holding all of it in memory.
+    pub fn is_in(&self, file: impl Read) -> io::Result<bool> {
+        let (mut file, mut sum, mut piece) = (file.take(self.len + 1), digest::Context::new(&digest::SHA256), vec![0; 1 << 20]);
         loop {
             match file.read(&mut piece)? { 0 => break, n => sum.update(&piece[..n]) }
         }
@@ -77,7 +77,7 @@ mod tests {
         assert_eq!(f.read(d.path()).unwrap_err().kind(), io::ErrorKind::NotFound);
         for (what, right) in [("abc", true), ("abd", false), ("ab", false), ("abcd", false), ("", false)] {
             std::fs::write(d.path().join("f"), what).unwrap();
-            assert_eq!((f.read(d.path()).is_ok(), f.is_at(&d.path().join("f")).unwrap()), (right, right), "{what}");
+            assert_eq!((f.read(d.path()).is_ok(), f.is_in(what.as_bytes()).unwrap()), (right, right), "{what}");
         }
     }
 

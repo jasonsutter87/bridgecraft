@@ -184,6 +184,8 @@ fn another_file_than_ours_is_never_used() {
         assert!(!home.join("config/photo-search/model/sees").exists());
         b.act(Act::Ask(Dialog::Sight));
         assert!(s.rest(&mut b).iter().any(|t| t.text == "Go on with the download"));
+        // The wrong bytes don't stay, so that another try can work.
+        assert_eq!(fs::metadata(home.join("config/photo-search/model/sees.part")).unwrap().len(), 0);
     }
 }
 
