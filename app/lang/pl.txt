@@ -2748,3 +2748,9 @@ pobrany plik był uszkodzony. Spróbuj ponownie
 
 there isn't enough room. It needs {size}
 za mało miejsca. Potrzeba {size}
+
+Find similar photos
+Znajdź podobne zdjęcia
+
+Similar to {name}
+Podobne do {name}

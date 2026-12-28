@@ -23,6 +23,8 @@ type Key = [u8; 32];
 /// a search for what isn't there stays below 0.075, most of the time.
 const LEAST: f32 = 0.07;
 const LEAST_FOR_THE_BEST: f32 = 0.075;
+/// Of the same photos, 95 of 100 pairs about different things are below 0.66, and half of those about the same thing above 0.70.
+const ALIKE: f32 = 0.70;
 /// How close to the best one the others must be.
 const SHARE: f32 = 0.6;
 /// The two halves of the model take a lot of memory, so they go when nobody needed them for this long.
@@ -37,11 +39,19 @@ const AGAIN: Duration = Duration::from_millis(800);
 /// The size of the picture that the model gets. It makes it smaller itself.
 const SIDE: u32 = 360;
 
+#[derive(Clone, Debug, PartialEq)]
+pub enum Question {
+    /// Photos that show this.
+    Words(String),
+    /// Photos like this one, which comes first.
+    Like(PathBuf),
+}
+
 pub enum Order {
     /// The photos that are here now. The folder, if they are all of its photos.
     Photos(Vec<(PathBuf, Stamp)>, Option<PathBuf>),
-    /// What someone looks for, and which question it is.
-    Ask(u64, String),
+    /// What someone looks for, and which question it is. `None` when they stop looking.
+    Ask(u64, Option<Question>),
     /// Our own change of a file's tags leaves its picture as it was.
     Tagged(PathBuf, Stamp, Stamp),
 }
@@ -56,6 +66,18 @@ pub fn fitting(mut all: Vec<(usize, f32)>) -> Vec<usize> {
     if best < LEAST_FOR_THE_BEST { return vec![] }
     all.into_iter().take_while(|a| a.1 >= LEAST.max(best * SHARE)).map(|a| a.0).collect()
 }
+
+/// Those that are like a photo, the most alike first. The photo itself is among them.
+pub fn alike(mut all: Vec<(usize, f32)>) -> Vec<usize> {
+    all.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    all.into_iter().take_while(|a| a.1 >= ALIKE).map(|a| a.0).collect()
+}
+
+/// Nothing is like this, so nothing is found.
+const NOTHING: Vector = [0; DIMS];
+
+/// What is looked for, as numbers, and how to choose those that fit.
+struct Asked { id: u64, vector: Vector, choose: fn(Vec<(usize, f32)>) -> Vec<usize> }
 
 pub struct Worker {
     pub source: Source,
@@ -81,7 +103,7 @@ pub struct State {
     read: HashSet<PathBuf>,
     unsaved: HashMap<PathBuf, Vec<Entry>>,
     saved: Option<Instant>,
-    asked: Option<(u64, Vector)>,
+    asked: Option<Asked>,
     answered: Option<Instant>,
     eyes: Option<Box<dyn super::Eyes>>,
     reader: Option<Box<dyn super::Reader>>,
@@ -118,20 +140,35 @@ impl Worker {
         for o in orders {
             match o {
                 Order::Photos(all, whole) => self.take(all, whole),
-                Order::Ask(id, words) => question = Some((id, words)),
+                Order::Ask(id, what) => question = Some((id, what)),
                 Order::Tagged(path, before, after) => if let Some(v) = self.state.seen.get(&key(&path, before)).copied() { self.note(&path, key(&path, after), v) },
             }
         }
-        if let Some((id, words)) = question {
-            if words.is_empty() { self.state.asked = None }
-            else {
-                if self.state.reader.is_none() { self.state.reader = Some((self.source.reader)(&self.model)?) }
-                let numbers = self.state.reader.as_ref().map(|r| r.read(&words)).transpose()?;
-                self.state.asked = numbers.and_then(|n| Some((id, quantize(&n)?)));
-            }
+        if let Some((id, what)) = question {
+            self.state.asked = match what {
+                None => None,
+                Some(Question::Words(words)) => Some(Asked { id, vector: self.read(&words)?.unwrap_or(NOTHING), choose: fitting }),
+                Some(Question::Like(path)) => Some(Asked { id, vector: self.vector_of(&path)?.unwrap_or(NOTHING), choose: alike }),
+            };
         }
         self.answer();
         Ok(())
+    }
+
+    fn read(&mut self, words: &str) -> std::io::Result<Option<Vector>> {
+        if self.state.reader.is_none() { self.state.reader = Some((self.source.reader)(&self.model)?) }
+        let numbers = self.state.reader.as_ref().map(|r| r.read(words)).transpose()?;
+        Ok(numbers.and_then(|n| quantize(&n)))
+    }
+
+    /// Of a photo that is here. If its turn hasn't come yet, it has it now.
+    fn vector_of(&mut self, path: &Path) -> std::io::Result<Option<Vector>> {
+        let Some(i) = self.state.photos.iter().position(|p| p.0 == path) else { return Ok(None) };
+        if self.state.to_do.contains(&i) {
+            self.state.to_do.retain(|n| *n != i);
+            self.look_at(i)?;
+        }
+        Ok(self.state.seen.get(&self.state.photos[i].1).copied())
     }
 
     fn take(&mut self, all: Vec<(PathBuf, Stamp)>, whole: Option<PathBuf>) {
@@ -166,16 +203,21 @@ impl Worker {
 
     fn look_at_next(&mut self) -> std::io::Result<()> {
         let Some(i) = self.state.to_do.pop_front() else { return Ok(()) };
+        self.look_at(i)?;
+        let done = self.state.to_do.is_empty();
+        let many = self.state.unsaved.values().map(Vec::len).sum::<usize>() >= SAVE_AFTER;
+        if done || many || self.state.saved.is_some_and(|s| s.elapsed() > SAVE_EVERY) { self.save() }
+        if done || self.state.answered.is_none_or(|a| a.elapsed() > AGAIN) { self.answer() }
+        Ok(())
+    }
+
+    fn look_at(&mut self, i: usize) -> std::io::Result<()> {
         let (path, key) = self.state.photos[i].clone();
         if self.state.eyes.is_none() { self.state.eyes = Some((self.source.eyes)(&self.model)?) }
         let picture = self.picture(&path);
         // A strange photo costs only its own place among the answers.
         let vector = match (&self.state.eyes, picture) { (Some(e), Some(p)) => e.look(&p).ok().and_then(|v| quantize(&v)), _ => None };
         match vector { Some(v) => self.note(&path, key, v), None => { self.state.failed.insert(key); } }
-        let done = self.state.to_do.is_empty();
-        let many = self.state.unsaved.values().map(Vec::len).sum::<usize>() >= SAVE_AFTER;
-        if done || many || self.state.saved.is_some_and(|s| s.elapsed() > SAVE_EVERY) { self.save() }
-        if done || self.state.answered.is_none_or(|a| a.elapsed() > AGAIN) { self.answer() }
         Ok(())
     }
 
@@ -202,9 +244,9 @@ impl Worker {
     fn answer(&mut self) {
         let st = &mut self.state;
         st.answered = Some(Instant::now());
-        let found = st.asked.as_ref().map(|(id, words)| {
-            let all = st.photos.iter().enumerate().filter_map(|(i, p)| Some((i, cosine(words, st.seen.get(&p.1)?)))).collect();
-            (*id, fitting(all).into_iter().map(|i| st.photos[i].0.clone()).collect::<Vec<_>>())
+        let found = st.asked.as_ref().map(|a| {
+            let all = st.photos.iter().enumerate().filter_map(|(i, p)| Some((i, cosine(&a.vector, st.seen.get(&p.1)?)))).collect();
+            (a.id, (a.choose)(all).into_iter().map(|i| st.photos[i].0.clone()).collect::<Vec<_>>())
         });
         let looked = (st.photos.len() - st.to_do.len(), st.photos.len());
         self.tell(|b| { b.looked = looked; if found.is_some() { b.found = found } });
@@ -221,5 +263,6 @@ mod tests {
         assert_eq!(of(&[0.112, 0.069, 0.071]), [0, 2]);
         assert!(of(&[0.074, 0.071, 0.01]).is_empty() && of(&[]).is_empty(), "nothing that fits");
         assert!(of(&[f32::NAN, 0.01]).len() <= 1);
+        assert_eq!(alike(vec![(0, 0.69), (1, 0.8), (2, 1.0), (3, 0.71)]), [2, 1, 3]);
     }
 }

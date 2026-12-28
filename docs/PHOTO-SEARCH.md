@@ -20,6 +20,11 @@ searching by what's in photos. The photos that fit best come first, and the othe
 - A search is about what is open. With View, "Show files of subfolders" on, that is the folder with all in it.
 - Videos aren't looked at, and neither are photos that are [online only](CLOUD.md), because that would download them.
 
+## Photos like one
+
+Select a photo, then choose **Find similar photos** in its menu or under Tools. The most alike come first. Type something, click the
+eye, or clear the filters to end it. To find the very same file twice, use Tools, then **Find duplicates…**.
+
 ## What to expect
 
 It is good at things, places, light and moods: "foggy forest", "red car", "sunset over water". It is less good

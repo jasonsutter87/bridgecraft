@@ -2749,3 +2749,9 @@ the download was damaged. Try again
 
 there isn't enough room. It needs {size}
 空き容量が足りません。{size} 必要です
+
+Find similar photos
+似た写真を探す
+
+Similar to {name}
+{name} に似た写真

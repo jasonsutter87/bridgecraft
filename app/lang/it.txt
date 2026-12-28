@@ -2748,3 +2748,9 @@ il file scaricato era danneggiato. Riprova
 
 there isn't enough room. It needs {size}
 non c'è abbastanza spazio. Servono {size}
+
+Find similar photos
+Trova foto simili
+
+Similar to {name}
+Simili a {name}

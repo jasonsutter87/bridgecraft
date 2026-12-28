@@ -2748,3 +2748,9 @@ indirilen dosya bozuktu. Yeniden deneyin
 
 there isn't enough room. It needs {size}
 yeterli yer yok. {size} gerekiyor
+
+Find similar photos
+Benzer fotoğrafları bul
+
+Similar to {name}
+{name} ile benzer

@@ -63,7 +63,7 @@ impl Bridge {
         if let Some(v) = flip { self.files.filter.toggle(f, &v); self.files.refilter() }
     }
 
-    pub fn clear_filter(&mut self) { self.files.filter.clear(); self.sight.words.clear(); self.files.refilter() }
+    pub fn clear_filter(&mut self) { self.files.filter.clear(); self.sight.clear(); self.files.refilter() }
 
     pub fn filter_bar(&mut self, ui: &mut Ui) {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

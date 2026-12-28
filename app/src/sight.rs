@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{mpsc, Arc, Mutex};
 use std::{fs, io};
-use work::{Order, Worker};
+use work::{Order, Question, Worker};
 
 /// The half of the model that looks at photos, and the one that reads.
 pub trait Eyes { fn look(&self, photo: &RgbaImage) -> io::Result<Vec<f32>>; }
@@ -82,8 +82,10 @@ pub struct Sight {
     /// The search box is for what's in photos, and not for names.
     pub on: bool,
     pub words: String,
+    /// Photos like this one are looked for, and not what was typed.
+    like: Option<PathBuf>,
     /// What was asked last, and which question that was.
-    asked: String,
+    asked: Option<Question>,
     question: u64,
     answered: bool,
     /// Which list of files the thread knows.
@@ -93,7 +95,7 @@ pub struct Sight {
 impl Sight {
     pub fn new(ctx: &egui::Context, config: &Path, source: Source) -> Sight {
         let folder = config.join("photo-search");
-        let mut s = Sight { ctx: ctx.clone(), folder, source, board: Arc::default(), stop: Arc::default(), orders: None, may_save: Arc::default(), on: false, words: String::new(), asked: String::new(), question: 0, answered: false, listed: None };
+        let mut s = Sight { ctx: ctx.clone(), folder, source, board: Arc::default(), stop: Arc::default(), orders: None, may_save: Arc::default(), on: false, words: String::new(), like: None, asked: None, question: 0, answered: false, listed: None };
         if s.consent().is_file() { s.board.lock().unwrap().stage = if model::is_here(&s.model(), &s.source.files) { Stage::Ready } else { Stage::Stopped(t("The download isn't finished").into()) } }
         s.got_by_now();
         s
@@ -138,8 +140,8 @@ impl Sight {
     fn turn_off(&mut self) -> Result<(), String> {
         self.stop.store(true, SeqCst);
         (self.orders, self.on, self.listed) = (None, false, None);
-        self.words.clear();
-        self.asked.clear();
+        self.clear();
+        self.asked = None;
         *self.board.lock().unwrap() = Board::default();
         // The thread may still be at work. What it says isn't read any more, and it saves nothing more.
         *self.may_save.lock().unwrap() = false;
@@ -167,8 +169,16 @@ impl Sight {
     /// Our own change of its tags leaves a photo as it was.
     pub fn tagged(&mut self, path: &Path, before: Stamp, after: Stamp) { if let Some(s) = &self.orders { let _ = s.send(Order::Tagged(path.into(), before, after)); } }
     /// The place was left, and what was looked for there.
-    pub fn leave(&mut self) { self.words.clear() }
-    pub fn is_asking(&self) -> bool { self.on && !self.words.trim().is_empty() }
+    pub fn clear(&mut self) { self.words.clear(); self.like = None }
+    /// Typing something ends looking for photos like one.
+    fn question(&self) -> Option<Question> {
+        if !self.on { return None }
+        match (self.words.trim(), &self.like) { ("", like) => like.clone().map(Question::Like), (words, _) => Some(Question::Words(words.into())) }
+    }
+    /// What the empty search box says.
+    pub fn hint(&self) -> String {
+        match &self.like { Some(p) => tr!("Similar to {name}", name = crate::text::file_name(p)), None => t("What's in the photo?").into() }
+    }
 }
 
 /// A photo that can be looked at without downloading it.
@@ -184,16 +194,17 @@ impl Bridge {
             let whole = match &self.history.place { Place::Folder(p) if !self.open.inside => Some(p.clone()), _ => None };
             self.sight.order(Order::Photos(photos, whole), &self.thumbs.kept);
         }
-        let words = if self.sight.on { self.sight.words.trim().to_owned() } else { String::new() };
-        if words != self.sight.asked {
-            self.sight.asked.clone_from(&words);
+        if !self.sight.words.is_empty() { self.sight.like = None }
+        let what = self.sight.question();
+        if what != self.sight.asked {
+            self.sight.asked.clone_from(&what);
             self.sight.question += 1;
             self.sight.answered = false;
-            if words.is_empty() { self.files.show_best(None); }
-            self.sight.order(Order::Ask(self.sight.question, words), &self.thumbs.kept);
+            if what.is_none() { self.files.show_best(None); }
+            self.sight.order(Order::Ask(self.sight.question, what), &self.thumbs.kept);
         }
         let found = self.sight.board.lock().unwrap().found.take();
-        if let Some((id, all)) = found.filter(|f| f.0 == self.sight.question && !self.sight.asked.is_empty()) {
+        if let Some((id, all)) = found.filter(|f| f.0 == self.sight.question && self.sight.asked.is_some()) {
             let first = !std::mem::replace(&mut self.sight.answered, true);
             if self.files.show_best(Some(all)) { self.keep_reviewing() }
             // The best one is at the top.
@@ -204,9 +215,18 @@ impl Bridge {
     /// Whether the search box is for what's in photos. What was typed stays.
     fn search_by_look(&mut self, on: bool) {
         if on { self.sight.words = std::mem::take(&mut self.files.filter.text) }
-        else { self.files.filter.text = std::mem::take(&mut self.sight.words); self.files.show_best(None); }
+        else { self.sight.like = None; self.files.filter.text = std::mem::take(&mut self.sight.words); self.files.show_best(None); }
         self.sight.on = on;
         self.files.refilter();
+    }
+
+    pub fn can_find_similar(&self) -> bool { self.sight.is_ready() && !self.at_computer() && self.files.current().is_some_and(can_look) }
+    pub fn find_similar(&mut self) {
+        if !self.can_find_similar() { return }
+        let like = self.files.current().map(|e| e.path.clone());
+        if !self.sight.on { self.search_by_look(true) }
+        self.sight.words.clear();
+        (self.sight.like, self.review) = (like, false);
     }
 
     pub fn turn_sight(&mut self, on: bool) {
@@ -227,7 +247,7 @@ impl Bridge {
 
     /// Why nothing is shown, if this is why.
     pub fn nothing_like_that(&self) -> Option<String> {
-        if !self.sight.is_asking() { return None }
+        self.sight.question()?;
         let (n, all) = self.sight.looked();
         Some(if !self.sight.answered || n < all { tr!("Looking at the photos: {n} of {all}", n, all) } else { t("No photo here seems to show that").into() })
     }

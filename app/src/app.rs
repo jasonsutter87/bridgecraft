@@ -301,7 +301,7 @@ impl Bridge {
     pub fn enter(&mut self) {
         self.open.leave();
         self.files.leave();
-        if !self.files.keep_filter { self.sight.leave() }
+        if !self.files.keep_filter { self.sight.clear() }
         self.map.leave();
         self.timeline.leave();
         self.look.reveal = true;

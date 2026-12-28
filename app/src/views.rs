@@ -350,6 +350,7 @@ impl Bridge {
                 for c in [Command::Rename, Command::MoveFiles] { self.row(ui, acts, c) }
                 ui.menu_button(t("Add to collection"), |ui| self.collection_menu(ui, acts));
             });
+            if self.can_find_similar() { self.row(ui, acts, Command::Similar) }
             if matches!(self.history.place, Place::Collection(_)) { self.row(ui, acts, Command::TakeOut) }
             ui.separator();
             self.row(ui, acts, Command::Bin);

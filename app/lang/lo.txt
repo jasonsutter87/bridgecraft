@@ -2748,3 +2748,9 @@ the download was damaged. Try again
 
 there isn't enough room. It needs {size}
 ບ່ອນຫວ່າງບໍ່ພໍ. ຕ້ອງການ {size}
+
+Find similar photos
+ຊອກຫາຮູບທີ່ຄ້າຍກັນ
+
+Similar to {name}
+ຄ້າຍກັບ {name}

@@ -190,6 +190,25 @@ fn another_file_than_ours_is_never_used() {
 }
 
 #[test]
+fn photos_like_one_are_found() {
+    let _turn = turn();
+    let (d, home, s) = (photos(), scratch(), Screen::new(vec2(1300.0, 800.0)));
+    let mut b = start(&s, &d, &home, source(99, SEES).1);
+    assert!(!Command::Similar.enabled(&b), "not before it is on");
+    ready(&mut b);
+    // Even before its turn has come.
+    let at = names(&b).iter().position(|n| *n == "c.png").unwrap();
+    b.act(Act::Click(at, Default::default()));
+    b.act(Act::Similar);
+    until(&mut b, "those like it", |b| { b.collect_sight(); b.sight.looked() == (4, 4) && names(b).first() == Some(&"c.png") });
+    assert_eq!(names(&b)[1], "b.png", "the most alike first");
+    assert!(s.rest(&mut b).iter().any(|t| t.text == "Similar to c.png"));
+    search(&mut b, "blue", &["a.png"]);
+    b.sight.words.clear();
+    until(&mut b, "all files, because typing ended it", |b| { b.collect_sight(); names(b) == ["a.png", "b.png", "c.png", "d.png"] });
+}
+
+#[test]
 fn turning_it_off_deletes_all_of_it() {
     let _turn = turn();
     let (d, home, s) = (photos(), scratch(), Screen::new(vec2(1300.0, 800.0)));

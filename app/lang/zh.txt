@@ -2749,3 +2749,9 @@ the download was damaged. Try again
 
 there isn't enough room. It needs {size}
 空间不足。需要 {size}
+
+Find similar photos
+查找相似照片
+
+Similar to {name}
+与 {name} 相似
