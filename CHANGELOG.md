@@ -22,6 +22,7 @@ What changes for people who use BridgeCraft, newest first.
 - Batch rename can put more into a name: the date a photo was taken, its camera, lens, ISO, rating, title or creator, the folder, or the number in the current name. "Save as default" keeps yours for the next time. Thanks to @yangtzu520
 - Traditional Chinese (繁體中文) is a language of its own, and what computers in Taiwan, Hong Kong and Macao start with. Thanks to @yangtzu520
 - Help > About also thanks everyone whose ideas and reports made BridgeCraft better
+- Mac: after Window > Minimize, the window no longer comes back frozen
 
 ### Not tried by hand yet
 
