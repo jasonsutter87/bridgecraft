@@ -1,0 +1,2962 @@
+# BridgeCraft in Traditional Chinese (zh-TW). One English line, then ours. Corrections by native speakers are welcome.
+
+Website: trybridgecraft.com
+網站：trybridgecraft.com
+
+Source code on GitHub
+GitHub 上的原始碼
+
+MIT license
+MIT 許可證
+
+Changelog
+更新日誌
+
+Report a problem
+報告問題
+
+Drawn by {card}
+插畫：{card}
+
+Close
+關閉
+
+Version {version}
+版本 {version}
+
+Good file. Fetch.
+好檔案。去叼回來！
+
+A free, open source file browser for creative work.
+一款免費開源、為創意工作而生的檔案瀏覽器。
+
+Thank you
+謝謝
+
+To everyone who has written code for BridgeCraft:
+感謝每一位為 BridgeCraft 編寫過程式碼的人：
+
+Familjen Grotesk font · SIL Open Font License 1.1
+Familjen Grotesk 字型 · SIL Open Font License 1.1
+
+Couldn't save that: {why}
+無法儲存：{why}
+
+This computer has no font for {name}
+這臺電腦沒有 {name} 字型
+
+Assistants can't use this window: {why}
+助手無法使用此視窗：{why}
+
+Couldn't change what assistants see: {why}
+無法更改助手能看到的內容：{why}
+
+{size} of saved thumbnails cleared. Photos you look at are saved again
+已清除 {size} 的已存縮圖。你檢視過的照片會重新儲存
+
+Pick an app. Then "Open in" can give it the files you select.
+選一個應用。然後"開啟方式"就可以把你選中的檔案交給它。
+
+Name, or where the program is
+名稱，或程式所在的位置
+
+Looking for apps…
+正在尋找應用…
+
+No app like that. You can also type where the program is.
+沒有這樣的應用。你也可以輸入程式所在的位置。
+
+BridgeCraft only starts it when you choose it, and an AI assistant can't add or start it.
+BridgeCraft 只會在你選擇時啟動它，AI 助手無法新增或啟動它。
+
+Couldn't save favorites and collections yet: {why}
+暫時無法儲存收藏夾和收藏集：{why}
+
+Your order is only here until you leave this folder. It couldn't be saved: {why}
+你的排序只在離開此資料夾前有效。無法儲存：{why}
+
+Couldn't rotate {name}: {why}
+無法旋轉 {name}：{why}
+
+Couldn't tag {name}: {why}
+無法給 {name} 打標記：{why}
+
+This won't be remembered: {why}
+此設定不會被記住：{why}
+
+Newest first
+最新在前
+
+Oldest first
+最舊在前
+
+Your own order
+自定義順序
+
+Name
+名稱
+
+Date modified
+修改日期
+
+Size
+大小
+
+Type
+類型
+
+Thumbnails
+縮圖
+
+Details
+詳細資訊
+
+List
+列表
+
+Filmstrip
+膠片
+
+Timeline
+時間線
+
+Map
+地圖
+
+File
+檔案
+
+Edit
+編輯
+
+View
+檢視
+
+Label
+標籤
+
+Tools
+工具
+
+Window
+視窗
+
+Help
+幫助
+
+Open in
+開啟方式
+
+Quit
+退出
+
+Grid lines
+網格線
+
+Sharp thumbnails
+清晰縮圖
+
+Show hidden files
+顯示隱藏檔案
+
+Show files of subfolders
+顯示子資料夾中的檔案
+
+Sort by
+排序方式
+
+Street map from the internet
+來自網際網路的街道地圖
+
+Descending
+降序
+
+Reject
+拒絕
+
+No label
+無標籤
+
+Batch rename…
+批次重新命名…
+
+Add to collection
+新增到收藏集
+
+Keep filters when changing folder
+切換資料夾時保留篩選
+
+Left panels
+左側面板
+
+Right panels
+右側面板
+
+Language
+語言
+
+An AI assistant that you set up with bridgecraft-mcp can then see what this window shows and change what it shows
+你用 bridgecraft-mcp 設定的 AI 助手可以檢視此視窗顯示的內容，也可以更改顯示的內容
+
+Let assistants use this window
+允許助手使用此視窗
+
+Minimize
+最小化
+
+Same as the computer
+跟隨電腦
+
+BridgeCraft then opens at once. Its icon beside the clock opens the window again, and has Quit
+BridgeCraft 會立即開啟。時鐘旁的圖示可以再次開啟視窗，其中有"退出"
+
+Stay in the tray when closed
+關閉後留在托盤
+
+Start with Windows, in the tray
+隨 Windows 啟動，在托盤中
+
+Photo locations for assistants
+助手可見的照片位置
+
+Private
+私密
+
+Full
+完整
+
+Clear filters
+清除篩選
+
+Default app
+預設應用
+
+Take {name} out of this menu
+將 {name} 從此選單中移除
+
+{path} isn't there now
+{path} 現在不在了
+
+No Craft or Adobe apps found
+未找到 Craft 或 Adobe 應用
+
+Opens every selected file
+開啟所有選中的檔案
+
+Add an app…
+新增應用…
+
+Create one in the Collections tab
+在"收藏集"標籤頁中建立
+
+Quick thumbnails, for less memory
+快速縮圖，更省記憶體
+
+Recent folders
+最近的資料夾
+
+Click to reverse
+點選可反向
+
+Sort by date taken
+按拍攝日期排序
+
+Descending. Click to reverse
+降序。點選可反向
+
+Ascending. Click to reverse
+升序。點選可反向
+
+Filter by rating or label
+按評級或標籤篩選
+
+Find in this view
+在此檢視中尋找
+
+With subfolders
+包含子資料夾
+
+Files of all folders inside this one are shown. Click to show only its own
+正在顯示此資料夾內所有資料夾的檔案。點選後只顯示它自己的檔案
+
+Thumbnails only
+僅縮圖
+
+Hide names and ratings
+隱藏名稱和評級
+
+Stop downloading
+停止下載
+
+Stop reading folders
+停止讀取資料夾
+
+Stop moving files
+停止移動檔案
+
+Larger
+放大
+
+Thumbnail size: {size}
+縮圖大小：{size}
+
+Smaller
+縮小
+
+Assistants allowed.
+已允許助手。
+
+Reading folders: {n} files so far.
+正在讀取資料夾：目前已有 {n} 個檔案
+
+{n} items
+{n} 項
+
+{n} not on the timeline
+{n} 項不在時間線上
+
+{n} hidden by filters
+{n} 項被篩選隱藏
+
+{n} selected
+已選中 {n} 項
+
+Saving {n} tags…
+正在儲存 {n} 個標記…
+
+Full: assistants you connect can see exactly where your photos were taken, and may send that to the company that runs them.
+完整：你連線的助手可以看到你的照片是在哪裡拍的，並可能把這些資訊傳送給運營它們的公司。
+
+{percent} of a smaller copy. The full picture can't be read
+{percent} 的縮小副本。無法讀取完整圖片
+
+{percent} Reading the full picture…
+{percent} 正在讀取完整圖片…
+
+Open
+開啟
+
+Review full size
+全尺寸檢視
+
+Rename…
+重新命名…
+
+Move to {trash}…
+移到{trash}…
+
+New folder…
+新建資料夾…
+
+Undo rename or move
+撤銷重新命名或移動
+
+Move or copy to folder…
+移動或複製到資料夾…
+
+Select all
+全選
+
+Select none
+全部不選
+
+Up one folder
+上一級資料夾
+
+Back
+後退
+
+Forward
+前進
+
+Refresh
+重新整理
+
+Remove from collection
+從收藏集中移除
+
+Find duplicates…
+尋找重複項…
+
+Check before sharing…
+分享前檢查…
+
+Review with a friend…
+與朋友一起評選…
+
+Move one place earlier
+前移一位
+
+Move one place later
+後移一位
+
+Add to or take out of "Open in"
+新增到"開啟方式"或從中移除
+
+Clear saved thumbnails
+清除已存縮圖
+
+Rotate left
+向左旋轉
+
+Rotate right
+向右旋轉
+
+Show the photo at 100%, or all of it
+以 100% 顯示照片，或顯示全部
+
+Zoom in on the photo
+放大照片
+
+Zoom out of the photo
+縮小照片
+
+Zoom in on the map
+放大地圖
+
+Zoom out of the map
+縮小地圖
+
+Fit all photos on the map
+讓所有照片適應地圖
+
+Keyboard shortcuts
+鍵盤快捷鍵
+
+Download…
+下載…
+
+Check for updates
+檢查更新
+
+About BridgeCraft
+關於 BridgeCraft
+
+Put the old names back
+恢復原來的名稱
+
+Show hidden files again
+再次顯示隱藏檔案
+
+{name}  (a copy of tags, goes away)
+{name}  （標記的副本，稍後消失）
+
+{name}  (hidden now)
+{name}  （現已隱藏）
+
+{from}  to  {to}
+{from}  →  {to}
+
+A rename in this folder was cut off before it was done.
+此資料夾中的一次重新命名在完成前被中斷了。
+
+Some files here are hidden, since a rename was cut off.
+由於重新命名被中斷，這裡有些檔案被隱藏了。
+
+No name can be put back.
+沒有可恢復的名稱。
+
+This changes {n} files, tag files included:
+這將更改 {n} 個檔案，包括標記檔案：
+
+{n} files keep the name now in place, because of a change since, or because BridgeCraft can't tell which is which.
+有 {n} 個檔案保留現在的名稱，因為之後又有了更改，或者 BridgeCraft 無法分辨哪個是哪個。
+
+Not beside their tags: {names}. The tag files stay under another name, unless they were deleted.
+未與標記放在一起：{names}。除非已被刪除，否則標記檔案仍使用另一個名稱。
+
+Not beside their tags: {names} and {n} more. The tag files stay under another name, unless they were deleted.
+未與標記放在一起：{names}，另有 {n} 個。除非已被刪除，否則標記檔案仍使用另一個名稱。
+
+Tags stay with their files, and nothing is replaced.
+標記會跟著檔案走，不會替換任何內容。
+
+Nothing is replaced.
+不會替換任何內容。
+
+If you keep these names, the old ones are forgotten.
+如果保留這些名稱，舊名稱將不再記得。
+
+Put back
+恢復
+
+Show again
+再次顯示
+
+Keep these names
+保留這些名稱
+
+Later
+稍後
+
+The hidden files are here again
+隱藏的檔案又回來了
+
+The old names are back, but not for {n} files
+舊名稱已恢復，但有 {n} 個檔案沒有恢復
+
+The old names are back
+舊名稱已恢復
+
+The names stay as they are
+名稱保持不變
+
+Putting the names back…
+正在恢復名稱…
+
+Couldn't put the names back
+無法恢復名稱
+
+Rename files
+重新命名檔案
+
+New folder
+新建資料夾
+
+Move to {trash}
+移到{trash}
+
+Move folder to {trash}
+將資料夾移到{trash}
+
+Move or copy to folder
+移動或複製到資料夾
+
+Names already taken
+名稱已被佔用
+
+Could run a program
+可能會執行程式
+
+Online only
+僅線上
+
+Download
+下載
+
+Street map
+街道地圖
+
+Review with a friend
+與朋友一起評選
+
+Leave the room
+離開房間
+
+Find duplicates
+尋找重複項
+
+Check before sharing
+分享前檢查
+
+Add an app to "Open in"
+將應用新增到"開啟方式"
+
+Folder name
+資料夾名稱
+
+Create
+建立
+
+Move {n} items to the {trash}?
+要將 {n} 項移到{trash}嗎？
+
+Here that is a folder of this page, next to the samples.
+在這裡，它是此頁面的一個資料夾，就在示例旁邊。
+
+Tags stay with their files. You can restore them from there.
+標記會跟著檔案走。你可以從那裡恢復它們。
+
+Move the folder {name} and everything in it to the {trash}?
+要將資料夾 {name} 及其中所有內容移到{trash}嗎？
+
+You can restore it from there.
+你可以從那裡恢復。
+
+Download {n} files?
+要下載 {n} 個檔案嗎？
+
+BridgeCraft can't check what is in a file before it is here.
+檔案到達這裡之前，BridgeCraft 無法檢查其中的內容。
+
+Only open it if you know where it came from.
+只有在你知道它來自哪裡時才開啟。
+
+Open anyway
+仍然開啟
+
+Download and open
+下載並開啟
+
+Open {n} files? It could run a program instead of showing a document.
+要開啟 {n} 個檔案嗎？它們可能會執行程式，而不是顯示文件。
+
+Open {n} files? That downloads what isn't on this computer yet.
+要開啟 {n} 個檔案嗎？這會下載這臺電腦上還沒有的檔案。
+
+Open {n} files in {app}? It could run a program instead of showing a document.
+要用 {app} 開啟 {n} 個檔案嗎？它們可能會執行程式，而不是顯示文件。
+
+Open {n} files in {app}? That downloads what isn't on this computer yet.
+要用 {app} 開啟 {n} 個檔案嗎？這會下載這臺電腦上還沒有的檔案。
+
+Cancel
+取消
+
+That doesn't fit. BridgeCraft leaves at least {size} free. Select fewer files.
+放不下。BridgeCraft 至少會保留 {size} 的可用空間。請少選一些檔案。
+
+The map provider, OpenStreetMap, can see which area you look at, and never your photos.
+地圖提供方 OpenStreetMap 能看到你檢視的區域，但看不到你的照片。
+
+Turn on
+開啟
+
+Arrow keys
+方向鍵
+
+Move the selection, or the map
+移動選擇，或移動地圖
+
+{first} to {last}
+{first} 至 {last}
+
+Rate 1 to 5 stars
+用 1 到 5 顆星評級
+
+Clear the rating
+清除評級
+
+Red, yellow, green, blue label
+紅、黃、綠、藍標籤
+
+In review and in the filmstrip, the number keys work on their own.
+評選時和在膠片檢視中，數字鍵可單獨使用。
+
+{n} stars
+{n} 顆星
+
+Rejected. Click to undo
+已拒絕。點選可撤銷
+
+What you dropped can't be opened now
+你拖入的內容現在無法開啟
+
+What you dropped is in this folder, but isn't shown now
+你拖入的內容在此資料夾中，但現在沒有顯示
+
+Drop to open
+拖放即可開啟
+
+Couldn't look through this folder
+無法檢視此資料夾
+
+BridgeCraft stopped halfway. Look again to see what is left
+BridgeCraft 中途停止了。請再尋找一次，看看還剩什麼
+
+Moved {n} duplicates to the {trash}
+已將 {n} 個重複項移到{trash}
+
+One stayed: {why}
+有 1 個保留了：{why}
+
+{n} stayed. The first: {why}
+有 {n} 個保留了。第一個：{why}
+
+Moving duplicates to the {trash}…
+正在將重複項移到{trash}…
+
+Looking for photos and videos: {n} so far
+正在尋找照片和影片：目前已有 {n} 個
+
+Comparing {n} of {all} that have the same size as another
+正在比較與其他檔案大小相同的 {all} 個檔案中的 {n} 個
+
+Stop
+停止
+
+Look in “{folder}” for photos and videos that are there more than once.
+在“{folder}”中尋找出現不止一次的照片和影片。
+
+Also in the folders inside it
+也尋找其中的資料夾
+
+Only exact copies count, whatever they are called. One that was resized, edited or saved again is another photo.
+只有完全相同的複製才算，不管它們叫什麼名字。調整過大小、編輯過或重新儲存過的是另一張照片。
+
+Look
+尋找
+
+{n} online only and left out.
+有 {n} 個僅線上，已排除。
+
+{n} couldn't be read.
+有 {n} 個無法讀取。
+
+No exact copies among {n} files.
+在 {n} 個檔案中沒有完全相同的複製。
+
+{n} sets
+{n} 組
+
+{n} files
+{n} 個檔案
+
+{sets} of exact copies, among {files}. Click a photo to keep that one instead.
+在 {files} 中有 {sets}完全相同的複製。點選一張照片，改為保留那一張。
+
+{n} copies, {size} each
+{n} 個複製，每個 {size}
+
+Their stars, labels or keywords differ. Only those of the kept one stay.
+它們的星級、標籤或關鍵字不同。只有保留的那一張的會留下。
+
+Move {n} duplicates to the {trash}? One of each stays.
+要將 {n} 個重複項移到{trash}嗎？每組會保留一個。
+
+Yes, move
+是，移動
+
+No
+否
+
+Move {n} duplicates to the {trash}…
+將 {n} 個重複項移到{trash}…
+
+All
+全部
+
+None
+無
+
+{size} to win back when you empty the {trash}
+清空{trash}後可騰出 {size}
+
+Keep
+保留
+
+Duplicate
+重複
+
+Stays
+留著
+
+{mark}: {name}
+{mark}：{name}
+
+Tags can't be read
+無法讀取標記
+
+{n} keywords
+{n} 個關鍵字
+
+the disk is almost full
+磁碟快滿了
+
+Stopped after {done} of {n} files
+在 {n} 個檔案中完成 {done} 個後停止
+
+Downloading {done} of {all}…
+正在下載 {done} / {all}…
+
+Downloaded {n} files
+已下載 {n} 個檔案
+
+Couldn't download {why}
+無法下載 {why}
+
+There's no telling how much room the disk has.
+無法得知磁碟還有多少空間。
+
+The disk has {size} free.
+磁碟有 {size} 可用空間。
+
+{size} to download.
+需要下載 {size}。
+
+Labels
+標籤
+
+Ratings
+評級
+
+File type
+檔案類型
+
+Keywords
+關鍵字
+
+Copyright
+版權
+
+Date created
+建立日期
+
+Orientation
+方向
+
+Aspect ratio
+長寬比
+
+Color mode
+顏色模式
+
+None here
+此處沒有
+
+{n} in all. Search to find others.
+共 {n} 個。搜尋可找到其他的。
+
+All keywords
+所有關鍵字
+
+Files must have every checked keyword, not just one
+檔案必須包含每一個勾選的關鍵字，而不只是其中一個
+
+Preview
+預覽
+
+Select a file to preview it
+選擇檔案即可預覽
+
+Click to view full size
+點選可檢視全尺寸
+
+Nothing selected
+未選擇任何內容
+
+Its tags can't be read: {why}
+無法讀取它的標記：{why}
+
+This file isn't on this computer. Its picture, tags and details appear once it is downloaded.
+此檔案不在這臺電腦上。下載後才會顯示它的圖片、標記和詳細資訊。
+
+The .xmp file with its tags isn't on this computer. The tags appear once it is downloaded.
+帶有它標記的 .xmp 檔案不在這臺電腦上。下載後才會顯示標記。
+
+Select files to add keywords
+選擇檔案即可新增關鍵字
+
+Add a keyword
+新增關鍵字
+
+Add
+新增
+
+Remove {keyword}
+移除 {keyword}
+
+and {n} more
+另有 {n} 個
+
+{x} ppi
+{x} ppi
+
+{x} × {y} ppi
+{x} × {y} ppi
+
+Width and height in pixels
+寬度和高度（畫素）
+
+File size
+檔案大小
+
+Resolution
+解析度
+
+Color mode and profile
+顏色模式和描述檔案
+
+Auto
+自動
+
+Manual
+手動
+
+File properties
+檔案屬性
+
+Date taken
+拍攝日期
+
+File created
+檔案建立日期
+
+File modified
+檔案修改日期
+
+Dimensions
+尺寸
+
+{w} × {h} pixels
+{w} × {h} 畫素
+
+In inches
+英寸
+
+{w} × {h} in
+{w} × {h} 英寸
+
+In centimeters
+釐米
+
+{w} × {h} cm
+{w} × {h} 釐米
+
+Bit depth
+位深度
+
+{n} bits per channel
+每通道 {n} 位
+
+Color profile
+顏色描述檔案
+
+Folder
+資料夾
+
+Title and credits
+標題和署名
+
+Camera
+相機
+
+{n} photos
+{n} 張照片
+
+near {city}
+在 {city} 附近
+
+{km} km from {city}
+距 {city} {km} 公里
+
+Nearest city: {city}, {km} km
+最近的城市：{city}，{km} 公里
+
+Map. The arrow keys move it, plus and minus zoom, and Tab goes from hotspot to hotspot
+地圖。方向鍵可移動，加號和減號可縮放，Tab 鍵可在熱點之間切換
+
+OpenStreetMap asked us to wait. This is the built-in map
+OpenStreetMap 要求我們稍等。這是內建地圖
+
+The street map can't be reached. This is the built-in map
+無法連線街道地圖。這是內建地圖
+
+Click to see them below. Double-click to zoom in
+點選可在下方檢視。雙擊可放大
+
+Click to select it
+點選可選中
+
+Zoom in
+放大
+
+Zoom out
+縮小
+
+Fit all photos
+顯示所有照片
+
+Street map from the internet. Click to turn it off
+來自網際網路的街道地圖。點選可關閉
+
+Street map from the internet. It is off
+來自網際網路的街道地圖。已關閉
+
+No photos here
+這裡沒有照片
+
+The map shows photos where they were taken. Open a folder that has some.
+地圖會在照片的拍攝地點顯示它們。請開啟有照片的資料夾。
+
+Looking for locations
+正在尋找位置
+
+{n} photos left to read.
+還有 {n} 張照片待讀取。
+
+{n} not downloaded
+{n} 張未下載
+
+Not on this computer
+不在這臺電腦上
+
+This photo is online only, so BridgeCraft can't tell where it was taken. It never downloads files by itself: click "{button}" below to choose some.
+這張照片僅線上，所以 BridgeCraft 無法得知它是在哪裡拍的。它絕不會自行下載檔案：請點選下方的"{button}"來選擇。
+
+These {n} photos are online only, so BridgeCraft can't tell where they were taken. It never downloads files by itself: click "{button}" below to choose some.
+這 {n} 張照片僅線上，所以 BridgeCraft 無法得知它們是在哪裡拍的。它絕不會自行下載檔案：請點選下方的"{button}"來選擇。
+
+Nothing to put on the map
+沒有可放到地圖上的內容
+
+This photo doesn't say where it was taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+這張照片沒有說明是在哪裡拍的。開啟相機的定位功能後，手機和某些相機會新增這些資訊。許多網站和通訊應用會將其移除。
+
+These {n} photos don't say where they were taken. Phones and some cameras add that when location is switched on for the camera. Many websites and messaging apps remove it.
+這 {n} 張照片沒有說明是在哪裡拍的。開啟相機的定位功能後，手機和某些相機會新增這些資訊。許多網站和通訊應用會將其移除。
+
+Close these photos
+關閉這些照片
+
+Download all…
+全部下載…
+
+{n} photos have no location
+{n} 張照片沒有位置資訊
+
+Show them here
+在此顯示
+
+These are online only, so BridgeCraft can't tell where they were taken. Click to show them here
+這些照片僅線上，所以 BridgeCraft 無法得知它們是在哪裡拍的。點選可在此顯示
+
+Reading {n} photos…
+正在讀取 {n} 張照片…
+
+{n} photos with no location
+{n} 張照片沒有位置資訊
+
+{n} photos not downloaded
+{n} 張照片未下載
+
+Click a hotspot to see its photos here
+點選熱點，即可在這裡檢視其中的照片
+
+Stopping after this file…
+處理完這個檔案後停止…
+
+Copying {done} of {all}…
+正在複製 {done} / {all}…
+
+Moving {done} of {all}…
+正在移動 {done} / {all}…
+
+{name}: that folder isn't there
+{name}：沒有這個資料夾
+
+BridgeCraft stopped halfway. Look in both folders to see what is where
+BridgeCraft 中途停止了。請檢視兩個資料夾，看看什麼在哪裡
+
+Copy {n} files to {folder}
+將 {n} 個檔案複製到 {folder}
+
+Move {n} files to {folder}
+將 {n} 個檔案移動到 {folder}
+
+Where should {n} files go?
+{n} 個檔案要放到哪裡？
+
+A folder, such as ~/Pictures/Rome
+一個資料夾，例如 ~/Pictures/Rome
+
+Tags go along. To another disk, files are copied and stay here too.
+標記會一起帶過去。到另一塊磁碟時，檔案會被複製，這裡也會保留。
+
+Move
+移動
+
+Copy
+複製
+
+{n} names are already taken in {folder}:
+{folder} 中有 {n} 個名稱已被佔用：
+
+{from} would become {to}
+{from} 將變成 {to}
+
+Nothing is replaced either way.
+無論哪種方式，都不會替換任何內容。
+
+Keep both
+兩個都保留
+
+Leave that one here
+這個留在這裡
+
+Leave those here
+這些留在這裡
+
+Moved {n} files back
+已將 {n} 個檔案移回
+
+Moved {n} files to {folder}
+已將 {n} 個檔案移動到 {folder}
+
+Copied {n} files to {folder}
+已將 {n} 個檔案複製到 {folder}
+
+Left {n} files here
+有 {n} 個檔案留在這裡
+
+Stopped before the rest
+在處理其餘檔案之前停止了
+
+Couldn't move {why}
+無法移動 {why}
+
+Couldn't move {why}, and {n} more
+無法移動 {why}，另有 {n} 個
+
+These files are in that folder already
+這些檔案已經在那個資料夾裡了
+
+the download was sent to another site
+下載被轉到了另一個網站
+
+GitHub can't be reached now
+現在無法連線 GitHub
+
+the download was cut off or is too large
+下載中斷了，或者檔案太大
+
+GitHub gave an odd answer
+GitHub 給出了奇怪的回應
+
+there is nothing to download yet
+目前還沒有可下載的內容
+
+Opened {n} files
+已開啟 {n} 個檔案
+
+Sent {n} files to {app}
+已將 {n} 個檔案傳送到 {app}
+
+{name} is no longer in "Open in"
+{name} 已不在"開啟方式"中
+
+Added {name}. Select photos, then "Open in" and {name} gives them to it
+已新增 {name}。選擇照片後，透過"開啟方式"選 {name}，就會把照片交給它
+
+{name} isn't ready. Put in its disc or card, or connect it, and try again
+{name} 還沒準備好。請放入它的光碟或儲存卡，或者連線它，然後再試一次
+
+Can't open {name}: {why}
+無法開啟 {name}：{why}
+
+Can't open {name}
+無法開啟 {name}
+
+Stopped. Refresh reads all folders
+已停止。重新整理會讀取所有資料夾
+
+Opening {name}…
+正在開啟 {name}…
+
+{name} isn't answering yet. You can go somewhere else meanwhile
+{name} 暫時沒有響應。你可以先去別處看看
+
+Favorites
+收藏夾
+
+Folders
+資料夾
+
+Left out of screenshots for assistants
+不包含在給助手的截圖中
+
+Collections
+收藏集
+
+Filter
+篩選
+
+Metadata
+中繼資料
+
+Review
+評選
+
+Add this folder
+新增此資料夾
+
+Remove from Favorites
+從收藏夾移除
+
+Add to Favorites
+新增到收藏夾
+
+Move folder to {trash}…
+將資料夾移到{trash}…
+
+Opening…
+正在開啟…
+
+Can't be opened now
+現在無法開啟
+
+Delete collection
+刪除收藏集
+
+Delete it, and leave the files
+刪除它，保留檔案
+
+New collection
+新建收藏集
+
+Starts with the files you have selected.
+從你選中的檔案開始。
+
+Add number
+新增序號
+
+Add current name
+新增當前名稱
+
+Restored {n} files
+已恢復 {n} 個檔案
+
+Renamed {n} files
+已重新命名 {n} 個檔案
+
+Your own order couldn't be saved: {why}
+無法儲存你自定義的順序：{why}
+
+New name
+新名稱
+
+Start at
+起始數字
+
+{name} is the current name, {n} counts up, {n:3} counts 001, 002…
+{name} 是當前名稱，{n} 依次遞增，{n:3} 則是 001、002…
+
+Select some files first.
+請先選擇一些檔案。
+
+Rename {n} files
+重新命名 {n} 個檔案
+
+Click zooms   Arrow keys move   1–5 stars   0 clears   6–9 labels
+點選縮放   方向鍵移動   1–5 顆星   0 清除   6–9 標籤
+
+Some changes to favorites or collections couldn't be saved when BridgeCraft last closed
+上次 BridgeCraft 關閉時，對收藏夾或收藏集的一些更改沒能儲存
+
+Favorites and collections won't be saved: {why}
+收藏夾和收藏集不會被儲存：{why}
+
+Stopped saving clean copies. Those already made are in “{folder}”
+已停止儲存乾淨的複製。已經做好的在“{folder}”中
+
+BridgeCraft stopped halfway. Don't rely on copies it made just now
+BridgeCraft 中途停止了。請不要相信它剛剛做的複製
+
+Saving clean copies: {done} of {n} files
+正在儲存乾淨的複製：{done} / {n} 個檔案
+
+Looking into {done} of {n} files
+正在檢查 {done} / {n} 個檔案
+
+These still tell something. Look before you share them:
+這些仍然透露了資訊。分享前請先看一看：
+
+No copy of {n} files:
+{n} 個檔案沒有複製：
+
+Your own photos are as they were. File names stay the same, so check that they tell nothing either.
+你自己的照片保持原樣。檔名不變，所以請檢查它們是否也沒有透露什麼。
+
+Show the copies
+顯示複製
+
+Save a clean copy
+儲存乾淨的複製
+
+Save {n} clean copies
+儲存 {n} 個乾淨的複製
+
+In a folder “{folder}” beside them
+放在它們旁邊的資料夾“{folder}”中
+
+Besides the picture, this file tells:
+除了圖片，此檔案還透露了：
+
+Besides the pictures, these {n} files tell:
+除了圖片，這 {n} 個檔案還透露了：
+
+in {n} of {all}
+{all} 箇中有 {n} 個
+
+{list}, and {n} more
+{list}，另有 {n} 個
+
+BridgeCraft found nothing besides the picture.
+除了圖片，BridgeCraft 沒有發現其他內容。
+
+BridgeCraft can clean only JPEG and PNG so far. This one can carry more than it found, and gets no copy:
+BridgeCraft 目前只能清理 JPEG 和 PNG。這個檔案可能帶有比發現的更多的內容，所以不會生成複製：
+
+BridgeCraft can clean only JPEG and PNG so far. Each of these can carry more than it found, and gets no copy:
+BridgeCraft 目前只能清理 JPEG 和 PNG。這些檔案各自可能帶有比發現的更多的內容，所以不會生成複製：
+
+Couldn't look into:
+無法檢查：
+
+BridgeCraft can't tell what the picture itself shows, such as a street sign or a face, or whether a message is hidden in its pixels.
+BridgeCraft 無法得知圖片本身顯示了什麼（例如路牌或人臉），也無法得知畫素中是否藏有資訊。
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving, and nothing was left in it.
+已將 {n} 個乾淨的複製儲存到“{folder}”。儲存後每個都重新讀取過，其中沒有留下任何內容。
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving, and nothing was left in it.
+已將 {n} 個乾淨的複製儲存到“{folder}”。儲存後每個都重新讀取過，其中沒有留下任何內容。
+
+Saved {n} clean copy in “{folder}”. Each was read again after saving.
+已將 {n} 個乾淨的複製儲存到“{folder}”。儲存後每個都重新讀取過。
+
+Saved {n} clean copies in “{folder}”. Each was read again after saving.
+已將 {n} 個乾淨的複製儲存到“{folder}”。儲存後每個都重新讀取過。
+
+Where it was taken
+拍攝地點
+
+Serial numbers
+序列號
+
+Names
+名稱
+
+A small preview
+小預覽圖
+
+Something behind the picture
+圖片背後的內容
+
+Dates
+日期
+
+Camera and software
+相機和軟體
+
+Title, keywords and rating
+標題、關鍵字和評級
+
+Other details
+其他詳細資訊
+
+They tell that photos came from the same camera
+它們能說明照片來自同一臺相機
+
+It can show the picture as it was before it was cropped or changed
+它可以顯示圖片裁剪或更改之前的樣子
+
+Such as the short film that some phones add
+例如一些手機新增的短片
+
+BridgeCraft can't tell what all of it says
+BridgeCraft 無法得知這些內容全部說了什麼
+
+© OpenStreetMap contributors
+© OpenStreetMap contributors
+
+Report a map issue
+報告地圖問題
+
+Couldn't turn the street map on: {why}
+無法開啟街道地圖：{why}
+
+The street map is off in this window only. That couldn't be saved, so it is still on in others and after the next start: {why}
+街道地圖只在此視窗中關閉。沒能儲存，所以它在其他視窗中和下次啟動後仍是開啟的：{why}
+
+The street map is off, but some of its pictures couldn't be deleted: {why}
+街道地圖已關閉，但它的一些圖片無法刪除：{why}
+
+BridgeCraft couldn't make sense of this file
+BridgeCraft 無法理解此檔案
+
+{n} files left as they were. Only JPEG, PNG, TIFF and RAW photos can be rotated
+只有 JPEG、PNG、TIFF 和 RAW 照片可以旋轉。有 {n} 個檔案保持原樣
+
+{n} files are online only and can't be rotated. Download them first
+有 {n} 個檔案僅線上，無法旋轉。請先下載
+
+{n} files are online only and can't be tagged. Download them first
+有 {n} 個檔案僅線上，無法打標記。請先下載
+
+The old names are still being put back. Try again in a moment.
+舊名稱仍在恢復中。請稍後再試。
+
+Files are still being moved. Try again in a moment.
+檔案仍在移動中。請稍後再試。
+
+Still saving tags. Try again in a moment.
+標記仍在儲存中。請稍後再試。
+
+This PC
+此電腦
+
+This page
+此頁面
+
+Computer
+電腦
+
+Recycle Bin
+回收站
+
+Trash
+廢紙簍
+
+Red
+紅色
+
+Yellow
+黃色
+
+Green
+綠色
+
+Blue
+藍色
+
+Purple
+紫色
+
+Application
+應用程式
+
+JPEG image
+JPEG 影象
+
+TIFF image
+TIFF 影象
+
+Icon
+圖示
+
+Photoshop document
+Photoshop 文件
+
+Illustrator document
+Illustrator 文件
+
+InDesign document
+InDesign 文件
+
+After Effects project
+After Effects 專案
+
+Premiere Pro project
+Premiere Pro 專案
+
+PhotoCraft document
+PhotoCraft 文件
+
+EffectCraft project
+EffectCraft 專案
+
+FilmCraft project
+FilmCraft 專案
+
+Word document
+Word 文件
+
+Excel spreadsheet
+Excel 電子表格
+
+PowerPoint presentation
+PowerPoint 簡報
+
+Text file
+文字檔案
+
+Markdown file
+Markdown 檔案
+
+Web page
+網頁
+
+AIFF audio
+AIFF 音訊
+
+QuickTime video
+QuickTime 影片
+
+Shortcut
+快捷方式
+
+Web shortcut
+網頁快捷方式
+
+Windows program
+Windows 程式
+
+ZIP archive
+ZIP 壓縮檔案
+
+Font
+字型
+
+Font collection
+字型集
+
+Web font
+網路字型
+
+LightCraft preset
+LightCraft 預設
+
+Lightroom preset
+Lightroom 預設
+
+Color lookup table
+顏色查詢表
+
+Photoshop brushes
+Photoshop 畫筆
+
+Photoshop patterns
+Photoshop 圖案
+
+Photoshop styles
+Photoshop 樣式
+
+Photoshop gradients
+Photoshop 漸變
+
+Photoshop actions
+Photoshop 動作
+
+After Effects preset
+After Effects 預設
+
+Premiere Pro preset
+Premiere Pro 預設
+
+Motion graphics template
+動態圖形模板
+
+Drive
+驅動器
+
+Removable drive
+可移動驅動器
+
+Network drive
+網路驅動器
+
+Disc drive
+光碟驅動器
+
+Not ready
+未就緒
+
+Not answering
+無響應
+
+{ext} image
+{ext} 影象
+
+{ext} RAW photo
+{ext} RAW 照片
+
+{ext} video
+{ext} 影片
+
+{ext} audio
+{ext} 音訊
+
+{ext} document
+{ext} 文件
+
+{ext} file
+{ext} 檔案
+
+System disk
+系統磁碟
+
+Memory
+記憶體
+
+Bitmap
+點陣圖
+
+Grayscale
+灰度
+
+Indexed
+索引顏色
+
+Multichannel
+多通道
+
+Duotone
+雙色調
+
+Creator
+建立者
+
+Lens
+鏡頭
+
+Aperture
+光圈
+
+Shutter
+快門
+
+Exposure bias
+曝光補償
+
+Focal length
+焦距
+
+On 35 mm film
+35 毫米等效
+
+Program
+程式
+
+Metering
+測光
+
+White balance
+白平衡
+
+Flash
+閃光燈
+
+Rejected
+已拒絕
+
+No rating
+無評級
+
+Not known
+未知
+
+Portrait
+豎構圖
+
+Square
+方形
+
+Landscape
+橫構圖
+
+Other
+其他
+
+Today, {time}
+今天 {time}
+
+KB
+KB
+
+MB
+MB
+
+GB
+GB
+
+{n} bytes
+{n} 位元組
+
+Today
+今天
+
+Yesterday
+昨天
+
+Monday
+星期一
+
+Tuesday
+星期二
+
+Wednesday
+星期三
+
+Thursday
+星期四
+
+Friday
+星期五
+
+Saturday
+星期六
+
+Sunday
+星期日
+
+{weekday}, {day} {month} {year}
+{year}年{month}{day}日{weekday}
+
+{month} {year}
+{year}年{month}
+
+January
+1月
+
+February
+2月
+
+March
+3月
+
+April
+4月
+
+May
+5月
+
+June
+6月
+
+July
+7月
+
+August
+8月
+
+September
+9月
+
+October
+10月
+
+November
+11月
+
+December
+12月
+
+Select {day}
+選擇 {day}
+
+Click to select this day. Hold Shift, or Ctrl (Cmd on a Mac), to add it
+點選可選中這一天。按住 Shift 鍵，或 Ctrl 鍵（Mac 上是 Cmd 鍵），可以追加選擇
+
+{day}, the file's own date. It doesn't say when it was taken
+{day}，是檔案自己的日期。它並不說明拍攝時間
+
+Jump to a date
+跳轉到日期
+
+No photos or videos here. {n} items in the other views
+這裡沒有照片或影片。其他檢視中有 {n} 項
+
+Moved {n} items to the {trash}
+已將 {n} 項移到{trash}
+
+Moved {name} to the {trash}
+已將 {name} 移到{trash}
+
+Open BridgeCraft
+開啟 BridgeCraft
+
+Windows didn't take that. Its settings may be managed by someone else
+Windows 沒有接受。它的設定可能由其他人管理
+
+another window is doing that now
+另一個視窗正在進行
+
+BridgeCraft {version} is the newest version
+BridgeCraft {version} 已是最新版本
+
+BridgeCraft {version} is out
+BridgeCraft {version} 已釋出
+
+BridgeCraft {version} is ready to install
+BridgeCraft {version} 已可以安裝
+
+Couldn't look for updates: {why}
+無法檢查更新：{why}
+
+it can't be kept: {why}
+無法保留：{why}
+
+it was turned off
+它已被關閉
+
+Couldn't update: {why}
+無法更新：{why}
+
+Download the new version and install it like the first time
+下載新版本，然後像第一次那樣安裝
+
+This copy came as a package for your system, so get the new .deb or .rpm and install it the same way
+此副本是為你的系統打包提供的，所以請獲取新的 .deb 或 .rpm，並以同樣的方式安裝
+
+Get the new AppImage and put it in place of this one
+獲取新的 AppImage，並用它替換這一個
+
+Move BridgeCraft to your Applications folder first, and open it there
+請先把 BridgeCraft 移到"應用程式"資料夾，然後在那裡開啟
+
+You can't change the folder BridgeCraft is in. Download the new version and install it like the first time
+你無法更改 BridgeCraft 所在的資料夾。下載新版本，然後像第一次那樣安裝
+
+BridgeCraft can't replace itself on this kind of disk. Download the new version and install it like the first time, or move it to your Mac's own disk
+BridgeCraft 無法在這種磁碟上替換自己。下載新版本並像第一次那樣安裝，或者把它移到你 Mac 自己的磁碟上
+
+This copy of BridgeCraft wasn't built to update itself
+此 BridgeCraft 副本不是為自行更新而構建的
+
+Couldn't change that: {why}
+無法更改：{why}
+
+Something is still being saved or downloaded. Try again in a moment
+仍有內容正在儲存或下載。請稍後再試
+
+Once a day, BridgeCraft asks GitHub for its newest version. Nothing about you or your files is sent, and nothing is installed until you say so. Off means that it never asks by itself
+BridgeCraft 每天會向 GitHub 詢問一次最新版本。不會傳送任何關於你或你的檔案的資訊，在你同意之前也不會安裝任何東西。關閉則表示它絕不會自行詢問
+
+Check once a day
+每天檢查一次
+
+Restart to update
+重新啟動以更新
+
+BridgeCraft {version} is ready. It opens in this folder, and this window closes once it runs
+BridgeCraft {version} 已準備好。它會在此資料夾中開啟，執行後此視窗會關閉
+
+Checking for updates…
+正在檢查更新…
+
+Downloading BridgeCraft {version}…
+正在下載 BridgeCraft {version}…
+
+Starting BridgeCraft {version}…
+正在啟動 BridgeCraft {version}…
+
+{name}, online only
+{name}，僅線上
+
+FILE
+檔案
+
+Rating
+評級
+
+Nothing here yet
+這裡還沒有內容
+
+No files match your filters
+沒有符合篩選條件的檔案
+
+Sort by {name}
+按{name}排序
+
+in {folder}
+在 {folder} 中
+
+Online only · {kind}
+僅線上 · {kind}
+
+Changes apply to all {n} selected.
+更改會應用到所有 {n} 個選中項。
+
+Your friend
+你的朋友
+
+{name} left. The room is still open
+{name} 離開了。房間仍然開著
+
+Saved your stars in {n} files
+已將你的星級儲存到 {n} 個檔案中
+
+Your name
+你的名字
+
+What your friend sees
+朋友能看到的內容
+
+Share your photos
+分享你的照片
+
+There are no photos here to share.
+這裡沒有可分享的照片。
+
+Share {n} photos from this view, and pick the best together.
+分享此檢視中的 {n} 張照片，一起選出最好的。
+
+Your friend gets small copies and the file names. The photos themselves, their folders and where they were taken stay here.
+你的朋友會得到小尺寸的複製和檔名。照片本身、它們所在的資料夾以及拍攝地點都會留在這裡。
+
+Start a room
+建立房間
+
+Join a friend
+加入朋友的房間
+
+Room code
+房間碼
+
+Join
+加入
+
+Pictures, names and chat are locked with the room code before they leave this computer. BridgeCraft's relay passes them on and can't open them, but it can see your internet address. Give the code only to your friend.
+照片、名稱和聊天內容在離開這臺電腦之前，就已用房間碼加密。BridgeCraft 的中繼伺服器負責轉交，但無法開啟它們，不過它能看到你的網際網路地址。房間碼只告訴你的朋友。
+
+Your stars for {n} photos aren't saved in the files yet.
+你給 {n} 張照片打的星級還沒有儲存到檔案中。
+
+Save and leave
+儲存並離開
+
+Leave without saving
+不儲存並離開
+
+The room is closed
+房間已關閉
+
+Reviewing with {name}
+正在與 {name} 一起評選
+
+Waiting for your friend
+正在等待朋友
+
+Joining…
+正在加入…
+
+The room code. Give it to your friend
+這是房間碼。把它給你的朋友
+
+Copy code
+複製房間碼
+
+Leave
+離開
+
+Save my stars ({n})
+儲存我的星級 （{n}）
+
+Save my stars
+儲存我的星級
+
+Puts your own stars in the files. Your friend's stay here
+把你自己的星級寫入檔案。朋友的星級留在這裡
+
+Both picked
+都選中了
+
+Only photos that you both gave enough stars
+只顯示你們都給了足夠星級的照片
+
+Arrow keys move   1–5 stars   0 clears   Space full size
+方向鍵移動   1–5 顆星   0 清除   空格鍵檢視全尺寸
+
+Nothing yet that you both gave {n} stars or more
+還沒有你們都打了 {n} 顆星或以上的照片
+
+Nothing yet that you both gave {n} stars
+還沒有你們都打了 {n} 顆星的照片
+
+The photos appear here when your friend lets you in
+朋友讓你進入後，照片就會出現在這裡
+
+No preview
+無預覽
+
+You
+你
+
+Chat
+聊天
+
+Say something
+說點什麼
+
+Send
+傳送
+
+Only the two of you can read this.
+只有你們兩人能讀到這裡的內容。
+
+You can chat once your friend is here.
+朋友到了之後，你們就可以聊天。
+
+Your friend's connection broke. Waiting for them to come back…
+朋友的連線斷了。正在等待他們回來…
+
+{name}'s connection broke. Waiting for them to come back…
+{name} 的連線斷了。正在等待他們回來…
+
+Someone else is in this room. If that was you a moment ago, this can take a minute or two…
+房間裡還有其他人。如果剛才那是你，這可能需要一兩分鐘…
+
+Nobody has answered yet. Is the code right, and is the room still open?
+還沒有人回應。房間碼對嗎？房間還開著嗎？
+
+Something went wrong in this room. Please start a new one
+這個房間出了問題。請新建一個
+
+That isn't a room code
+這不是房間碼
+
+The connection broke. Trying again…
+連線斷了。正在重試…
+
+The connection broke and didn't come back
+連線斷了，而且沒有恢復
+
+Someone else is in this room already
+房間裡已經有其他人了
+
+Your friend closed the room
+你的朋友關閉了房間
+
+{name} closed the room
+{name} 關閉了房間
+
+Now at {name}: {tags}
+現在在 {name}：{tags}
+
+A menu is open
+有選單開啟著
+
+Download a copy
+下載一份複製
+
+The desktop app opens {n} files in PhotoCraft, Photoshop and the other Craft and Adobe apps you have.
+桌面應用會用 PhotoCraft、Photoshop 以及你裝有的其他 Craft 和 Adobe 應用開啟 {n} 個檔案。
+
+Get the free desktop app
+獲取免費的桌面應用
+
+The street map is only in the desktop app
+街道地圖只在桌面應用中提供
+
+Shared color settings
+共享顏色設定
+
+Shared color settings…
+共享顏色設定…
+
+BridgeCraft couldn't finish that
+BridgeCraft 未能完成
+
+The shared color settings are different from this computer's. See Tools > Shared color settings
+共享的顏色設定與這臺電腦的不同。請檢視 工具 > 共享顏色設定
+
+Shared folder: “{folder}”
+共享資料夾：“{folder}”
+
+Comparing…
+正在比較…
+
+Use another folder
+使用其他資料夾
+
+For computers that should all use the same Adobe color settings. Put the settings files (.csf) and profiles (.icc) in a folder that all of them can open. Then open that folder in BridgeCraft and choose it here.
+適用於需要使用相同 Adobe 顏色設定的多臺電腦。請把設定檔案 (.csf) 和配置檔案 (.icc) 放在所有電腦都能開啟的資料夾中，然後在 BridgeCraft 中開啟該資料夾，並在這裡選擇它。
+
+Use “{folder}”
+使用“{folder}”
+
+Open that folder first.
+請先開啟該資料夾。
+
+That folder can't be read: {why}
+無法讀取該資料夾：{why}
+
+There are no color settings or profiles in it.
+其中沒有顏色設定或配置檔案。
+
+Not on this computer yet:
+這臺電腦上還沒有：
+
+Different on this computer:
+與這臺電腦上的不同：
+
+Can't be used:
+無法使用：
+
+The same on this computer:
+與這臺電腦上的相同：
+
+Copied {n} files.
+已複製 {n} 個檔案。
+
+An Adobe app uses settings only after you choose them in it once, under Edit > Color Settings.
+在 Adobe 應用的“編輯 > 顏色設定”中選擇一次之後，該應用才會使用這些設定。
+
+Couldn't copy:
+無法複製：
+
+Everything is as it was before.
+一切都已恢復原樣。
+
+Left alone, because they changed since then or the old ones are gone:
+未作改動，因為它們之後被更改過，或舊檔案已不存在：
+
+Copy {n} files to this computer
+將 {n} 個檔案複製到這臺電腦
+
+Put the old ones back
+恢復舊檔案
+
+Nothing is copied until you click. What is replaced is kept, so you can put it back.
+在你點選之前不會複製任何內容。被替換的檔案會保留，因此你可以恢復它們。
+
+"{name}" already exists
+“{name}”已存在
+
+"{name}" can't be used as a name
+“{name}”不能用作名稱
+
+(and {n} more)
+（另外還有 {n} 個）
+
+A page can't open files in other apps. The desktop app does
+網頁無法用其他應用開啟檔案。桌面應用可以
+
+Add pictures…
+新增照片…
+
+Adding {name}…
+正在新增 {name}…
+
+BridgeCraft can't clean this kind of file yet
+BridgeCraft 暫時還不能清理這種檔案
+
+BridgeCraft can't tell which way up this RAW photo was taken
+BridgeCraft 無法判斷這張 RAW 照片拍攝時的方向
+
+BridgeCraft couldn't start: {why}. Loading the page again may help.
+BridgeCraft 無法啟動：{why}。重新載入頁面可能會有幫助。
+
+BridgeCraft is made for a computer, with a mouse and keys. On a phone it works a little, but it is a tight fit.
+BridgeCraft 是為使用滑鼠和鍵盤的電腦設計的。在手機上也能稍微用一下，但會很侷促。
+
+BridgeCraft needs {what}, which this browser doesn't have or has turned off. A current Chrome, Edge, Firefox or Safari will do.
+BridgeCraft 需要 {what}，但此瀏覽器不支援或已將其關閉。使用較新的 Chrome、Edge、Firefox 或 Safari 即可。
+
+BridgeCraft stopped because of a mistake of ours, sorry. "Start over" opens it again.
+BridgeCraft 因我們的失誤而停止執行，抱歉。點選“重新開始”即可重新開啟。
+
+BridgeCraft, in your browser
+在瀏覽器中使用 BridgeCraft
+
+BridgeCraft. It is drawn as one picture, which screen readers can't read yet.
+BridgeCraft。它被繪製成一幅圖片，螢幕閱讀器暫時還無法讀取。
+
+Drop pictures to add them. They stay in this page.
+拖放照片即可新增。照片只保留在此頁面中。
+
+Fetching BridgeCraft…
+正在獲取 BridgeCraft…
+
+Get the desktop app
+獲取桌面應用
+
+It is free and open source, for Mac, Windows and Linux.
+免費且開源，支援 Mac、Windows 和 Linux。
+
+Not added: {why}
+未新增：{why}
+
+Not all names are back yet: {why}. Open this folder again to see what is left
+還沒有全部恢復名稱：{why}。請重新開啟此資料夾，檢視還剩哪些
+
+Nothing was done: {why}
+未執行任何操作：{why}
+
+Nothing was renamed: {why}
+沒有重新命名任何檔案：{why}
+
+Pictures added: {n}
+已新增的照片：{n}
+
+Sample photos, kept in this page only. Nothing is uploaded, and closing or reloading the page starts over.
+示例照片只儲存在此頁面中。不會上傳任何內容，關閉或重新載入頁面後會重新開始。
+
+Something went wrong: {why}
+出了問題：{why}
+
+Start over
+重新開始
+
+Starting…
+正在啟動…
+
+The folder changed meanwhile, so nothing was done. Look at the list again
+資料夾在此期間發生了變化，因此未執行任何操作。請重新檢視列表
+
+The new version couldn't be put in place: {why}
+無法放置新版本：{why}
+
+The relay can't be reached: {why}
+無法連線到中繼伺服器：{why}
+
+The rename stopped halfway: {why}. Some files may have a new name. Once the folder can be opened again, BridgeCraft offers to put the old names back
+重新命名中途停止了：{why}。部分檔案可能已有新名稱。待資料夾可以再次開啟後，BridgeCraft 會提供恢復原來名稱的選項
+
+The rename stopped halfway: {why}. {files}. Open this folder again to see what can be put back
+重新命名中途停止了：{why}。{files}。請重新開啟此資料夾，檢視可以恢復的內容
+
+The room is full
+房間已滿
+
+There isn't enough room on this disk
+此磁碟空間不足
+
+This page is for trying BridgeCraft out. The app on your computer is the same, and it also:
+此頁面用於試用 BridgeCraft。電腦上的應用與此相同，並且還能：
+
+Trial.
+試用版。
+
+Try it anyway
+仍然試用
+
+Version {version} didn't start, and the one before it couldn't be put back from {folder}: {why}
+版本 {version} 無法啟動，之前的版本也無法從 {folder} 恢復：{why}
+
+Version {version} didn't start, so the one you have stays
+版本 {version} 無法啟動，因此繼續使用你現有的版本
+
+What the desktop app adds
+桌面應用的額外功能
+
+Windows couldn't open it
+Windows 無法開啟它
+
+XMP is not UTF-8
+XMP 不是 UTF-8
+
+a color profile
+色彩配置檔案
+
+a file has an odd name
+有檔案的名稱異常
+
+a file name is not readable text
+檔名不是可讀的文字
+
+a file with that name just appeared there
+剛剛那裡出現了同名檔案
+
+a file's name is wrong
+檔名不正確
+
+a number is wrong
+數字有誤
+
+a program is missing
+缺少程式
+
+a rating is -1 to 5
+評級應在 -1 到 5 之間
+
+action program
+動作程式
+
+always on
+始終開啟
+
+an earlier rename in this folder was cut off. Open the folder in BridgeCraft and choose "Put the old names back" first
+此資料夾中之前的重新命名被中斷了。請先在 BridgeCraft 中開啟該資料夾，選擇“恢復原來的名稱”
+
+an opening brace has no closing one
+左大括號沒有對應的右大括號
+
+another app just changed this file
+另一個應用剛剛更改了此檔案
+
+another copy of BridgeCraft is doing that now
+另一個 BridgeCraft 視窗正在進行該操作
+
+another copy of BridgeCraft is using the library
+另一個 BridgeCraft 視窗正在使用資料庫
+
+another rename is still going on in this folder
+此資料夾中另一個重新命名操作仍在進行
+
+another user of this computer began to update BridgeCraft. When they open it once more, that is finished
+此電腦的另一位使用者已開始更新 BridgeCraft。待其再次開啟後，更新即可完成
+
+another version was put in its place since this window opened. Close it and open BridgeCraft again
+此視窗開啟後，已有另一個版本替換了它。請關閉此視窗，再重新開啟 BridgeCraft
+
+aperture priority
+光圈優先
+
+automatic
+自動
+
+average
+平均
+
+can't tell if its light came back
+無法判斷是否檢測到回閃光
+
+center-weighted average
+中央重點平均
+
+close other windows of BridgeCraft first ({why})
+請先關閉其他 BridgeCraft 視窗（{why}）
+
+color profile “{name}”
+色彩配置檔案“{name}”
+
+couldn't note the old names first: {why}
+無法先記下原來的名稱：{why}
+
+creative program
+創意程式
+
+damaged JPEG header
+JPEG 頭部已損壞
+
+damaged PNG file
+PNG 檔案已損壞
+
+damaged XMP in this PNG
+此 PNG 中的 XMP 已損壞
+
+fired
+已閃光
+
+has a street map, if you turn it on
+有街道地圖（需要開啟）
+
+it can't be read
+無法讀取
+
+it can't be read, or isn't what its name says
+無法讀取，或與其名稱不符
+
+it can't be read. Folders can't be added here
+無法讀取。此處不能新增資料夾
+
+it changed while it was copied
+複製時它發生了變化
+
+it ends too soon
+它結束得太早
+
+it has a file that doesn't belong there
+其中有不該出現的檔案
+
+it has a link or something else that isn't a file
+其中有連結或其他不是檔案的內容
+
+it has an odd version
+版本異常
+
+it has no name
+它沒有名稱
+
+it has too many files
+其中的檔案太多
+
+it hung up
+連線已斷開
+
+it hung up ({why})
+連線已斷開（{why}）
+
+it is a damaged JPEG
+這是損壞的 JPEG
+
+it is a damaged PNG
+這是損壞的 PNG
+
+it is a link, and what it leads to isn't there
+它是連結，但連結指向的內容不存在
+
+it is an unusual JPEG, and BridgeCraft can't tell what is in it
+這是一個特殊的 JPEG，BridgeCraft 無法判斷其中的內容
+
+it is an unusual PNG, and BridgeCraft can't tell what is in it
+這是一個特殊的 PNG，BridgeCraft 無法判斷其中的內容
+
+it is for another app
+它是給另一個應用用的
+
+it is neither color settings nor a profile
+它既不是色彩設定，也不是配置檔案
+
+it is not an ordinary file
+它不是普通檔案
+
+it is not readable text
+它不是可讀的文字
+
+it is older than one that was here before
+它比之前在這裡的版本還舊
+
+it is online only, so it has to be downloaded first
+它僅線上，需要先下載
+
+it is too large to read safely
+它太大，無法安全讀取
+
+it is too large to try here
+它太大，無法在這裡試用
+
+it isn't a JPEG, whatever its name says
+它不是 JPEG，不管名稱怎麼寫
+
+it isn't a PNG, whatever its name says
+它不是 PNG，不管名稱怎麼寫
+
+it isn't signed by the makers of BridgeCraft
+它沒有 BridgeCraft 開發者的簽名
+
+it stopped answering
+它不再響應
+
+its .BridgeSort is a link
+它的 .BridgeSort 是連結
+
+its .xmp file can't be used: {why}
+無法使用它的 .xmp 檔案：{why}
+
+its .xmp file is online only, so it has to be downloaded first
+它的 .xmp 檔案僅線上，需要先下載
+
+its XMP has too many bytes to read safely
+它的 XMP 位元組數太多，無法安全讀取
+
+its XMP is too large or too complicated to read safely
+它的 XMP 太大或太複雜，無法安全讀取
+
+its color profile is too large
+它的色彩配置檔案太大
+
+its details are damaged, so it can't be rotated safely
+它的詳細資訊已損壞，無法安全旋轉
+
+its light came back
+已檢測到回閃光
+
+its light didn't come back
+未檢測到回閃光
+
+its order can't be read
+無法讀取它的順序
+
+its package has an odd size
+它的安裝包大小異常
+
+its package has the wrong name
+它的安裝包名稱不對
+
+landscape mode
+風景模式
+
+lets an AI assistant help, if you allow it
+允許後可讓 AI 助手幫忙
+
+malformed description
+描述格式有誤
+
+manual
+手動
+
+maybe in the camera's own notes
+也許在相機自己的備註裡
+
+moves files to your real Trash or Recycle Bin
+把檔案移到真正的廢紙簍或回收站
+
+multi-spot
+多點測光
+
+no address
+沒有地址
+
+no flash
+無閃光燈
+
+normal program
+普通程式
+
+not a JPEG file
+不是 JPEG 檔案
+
+not a PNG file
+不是 PNG 檔案
+
+not defined
+未定義
+
+not fired
+未閃光
+
+only JPEG, PNG, TIFF and RAW photos can be rotated
+只有 JPEG、PNG、TIFF 和 RAW 照片可以旋轉
+
+only files can be tagged
+只能給檔案打標記
+
+only {n} files can be added at once
+一次最多隻能新增 {n} 個檔案
+
+opening it took too long or went wrong
+開啟它花了太長時間，或出了問題
+
+opens files in PhotoCraft, LightCraft, EffectCraft, FilmCraft and Adobe's apps
+用 PhotoCraft、LightCraft、EffectCraft、FilmCraft 和 Adobe 的應用開啟檔案
+
+other
+其他
+
+partial
+區域性
+
+portrait mode
+人像模式
+
+red-eye reduction
+紅眼消除
+
+saved in the picture, but {name} still has the old tags: {why}
+已儲存在照片中，但 {name} 仍是舊標記：{why}
+
+shows RAW, Photoshop and HEIC files, with the readers your computer has
+用你電腦上的讀取工具顯示 RAW、Photoshop 和 HEIC 檔案
+
+shows your own folders and drives, and saves stars, labels and keywords in the files themselves
+顯示你自己的資料夾和驅動器，並把星級、標籤和關鍵字儲存在檔案本身中
+
+shutter priority
+快門優先
+
+something went wrong ({why})
+出了問題（{why}）
+
+spot
+點測
+
+that isn't a file name
+這不是檔名
+
+the change would break its XMP: {why}
+此更改會破壞它的 XMP：{why}
+
+the download has the wrong size
+下載內容的大小不對
+
+the download isn't signed by the makers of BridgeCraft
+下載內容沒有 BridgeCraft 開發者的簽名
+
+the file is locked
+檔案已鎖定
+
+the package is damaged: {why}
+安裝包已損壞：{why}
+
+the part of BridgeCraft that opens files didn't start. "Start over" tries again
+BridgeCraft 中負責開啟檔案的部分沒有啟動。點選“重新開始”可再試一次
+
+the picture can't be made small enough
+無法把照片縮到足夠小
+
+the server said {status}
+伺服器返回了 {status}
+
+the whole picture
+整個畫面
+
+there are too many files in it
+其中的檔案太多
+
+this PNG has two XMP blocks
+此 PNG 有兩個 XMP 塊
+
+this PNG's XMP is compressed, which its specification doesn't allow
+此 PNG 的 XMP 被壓縮了，而其規範不允許這樣
+
+this XMP has no description block
+此 XMP 沒有描述塊
+
+this app isn't there any more
+此應用已不存在
+
+this file is too large to rotate
+此檔案太大，無法旋轉
+
+this photo's metadata block is full
+此照片的中繼資料塊已滿
+
+this picture's metadata block is full
+此圖片的中繼資料塊已滿
+
+turned off
+已關閉
+
+two files would be named {name}
+兩個檔案會同名為 {name}
+
+unknown
+未知
+
+unknown token {token}
+未知的標記 {token}
+
+{app} is open already, and only takes files when it starts. Close {app} and try again, or drag the files into it
+{app} 已經開啟，而且只在啟動時接收檔案。請關閉 {app} 後重試，或把檔案直接拖到其中
+
+{name} already exists
+{name} 已存在
+
+{name} already exists with other tags
+已有帶有其他標記的 {name}
+
+{name} is a drive and can't be renamed here
+{name} 是驅動器，無法在此重新命名
+
+{name} is damaged: {why}
+{name} 已損壞：{why}
+
+{name} isn't there any more
+{name} 已不存在
+
+{name} would share its tags with {other}: RAW photos with the same name use one tag file
+{name} 會與 {other} 共用標記：同名的 RAW 照片使用同一個標記檔案
+
+{name}: it changed since
+{name}：之後它發生了變化
+
+{name}: it is a drive
+{name}：它是驅動器
+
+{name}: it is a link
+{name}：它是連結
+
+{name}: it isn't there any more
+{name}：它已不存在
+
+{name}: its tags are in {other}, which is a link
+{name}：它的標記在 {other} 中，那是個連結
+
+{name}: there is a drive in this folder. Eject it first
+{name}：此資料夾中有驅動器。請先推出它
+
+{name}: {other} is there and has other tags
+{name}：{other} 已存在，且帶有其他標記
+
+{n} files have another name than before
+有 {n} 個檔案的名稱與之前不同
+
+{n} frames that move. Some apps show only the first
+{n} 幀動畫。有些應用只顯示第一幀
+
+{other} already exists and would give {name} its tags
+{other} 已存在，會讓 {name} 帶上它的標記
+
+{name} stays: your computer, your cloud or BridgeCraft needs this folder
+{name} 保留不動：你的電腦、雲盤或 BridgeCraft 需要這個資料夾
+
+This folder belongs to an app. Taking files out of it would break it
+這個資料夾屬於某個應用。從中取出檔案會損壞它
+
+Only the first {n} are shown
+只顯示前 {n} 張
+
+Click to see only this one
+點選只看這一張
+
+All RAW photos
+所有 RAW 照片
+
+Camera's preview
+相機預覽
+
+Find a folder
+尋找資料夾
+
+Show all folders again
+重新顯示所有資料夾
+
+Close all folders
+關閉所有資料夾
+
+Looking for folders…
+正在尋找資料夾…
+
+No folder has this in its name
+沒有名稱中包含此內容的資料夾
+
+{n} photos in this folder
+此資料夾中有 {n} 張照片
+
+This folder isn't there now. Its drive may not be connected
+此資料夾現在不在。它的磁碟可能未連線
+
+{n} photos with its subfolders
+含子資料夾共 {n} 張照片
+
+Counting those in subfolders…
+正在統計子資料夾…
+
+Open with all folders inside
+連同裡面的所有資料夾一起開啟
+
+Only the first {n} folders are shown
+僅顯示前 {n} 個
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+已下載 {done}，共 {all}。你可以先關閉此視窗。
+
+Downloading what searching by photos needs: {done} of {all}.
+正在下載按照片內容搜尋所需的檔案：{done} / {all}。
+
+Go on with the download
+繼續下載
+
+It happens on this computer. No photo leaves it, and nothing you type.
+一切都在這臺電腦上進行。照片和你輸入的內容都不會離開它。
+
+It is on. Click the eye in front of the search box to search this way.
+已開啟。點選搜尋框前的眼睛即可這樣搜尋。
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+需要從 GitHub 下載一次 {size}。之後 BridgeCraft 會檢視你開啟的每個資料夾中的照片，第一次需要一些時間。
+
+Looking at the photos: {n} of {all}
+正在檢視照片：{n} / {all}
+
+No photo here seems to show that
+這裡似乎沒有這樣的照片
+
+Search by what's in photos
+按照片內容搜尋
+
+Search by what's in photos…
+按照片內容搜尋…
+
+Searches by name and keywords. Click to search by what's in photos
+按名稱和關鍵字搜尋。點選可按照片內容搜尋
+
+Searches by what's in photos. Click to search by name and keywords
+按照片內容搜尋。點選可按名稱和關鍵字搜尋
+
+The download isn't finished
+下載尚未完成
+
+Turn off and delete the download
+關閉並刪除下載的檔案
+
+Turn on and download
+開啟並下載
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+輸入你記得的內容，例如「沙灘上的狗」，即可看到相應的照片。支援多種語言。
+
+What's in the photo?
+照片裡有什麼？
+
+the download was damaged. Try again
+下載的檔案已損壞。請重試
+
+there isn't enough room. It needs {size}
+空間不足。需要 {size}
+
+Find similar photos
+尋找相似照片
+
+Similar to {name}
+與 {name} 相似
+
+To everyone whose ideas and reports made it better:
+感謝所有用想法和反饋讓它變得更好的人：
+
+Add to the catalog
+新增到目錄庫
+
+Catalog
+目錄庫
+
+Catalog…
+目錄庫…
+
+Connected
+已連線
+
+For when its drive or folder is in another place now
+用於其磁碟或資料夾現在位於別處的情況
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+它儲存在這臺電腦上。你的檔案留在原處，目錄庫不會更改它們。
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+其磁碟或資料夾現在未連線。這是目錄庫中的資訊。
+
+Look for changes
+尋找更改
+
+Looking for changes
+正在尋找更改
+
+Offline
+離線
+
+Show all files
+顯示所有檔案
+
+Take out…
+移出…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+目錄庫會記住你所選資料夾中的內容，並附上小圖片。磁碟未連線時，你也可以瀏覽、搜尋和篩選。
+
+There are other files in its place, as if it were another drive.
+那裡是其他檔案，好像是另一個磁碟。
+
+They are the right ones
+這些檔案是對的
+
+To add a folder, open it first.
+要新增資料夾，請先開啟它。
+
+Yes, take it out
+是，移出
+
+{n} files are offline. Connect their drive first
+{n} 個檔案處於離線狀態。請先連線其磁碟
+
+{folder} is being added to the catalog
+正在將 {folder} 新增到目錄庫
+
+{name} is offline. This is what the catalog knows
+{name} 處於離線狀態。這是目錄庫中的資訊
+
+{name}, offline
+{name}，離線
+
+Add “{folder}”
+新增「{folder}」
+
+Adding to the catalog: {done} of {all}.
+正在新增到目錄庫：{done} / {all}。
+
+Couldn't change the catalog: {why}
+無法更改目錄庫：{why}
+
+It is “{folder}” now
+現在是「{folder}」
+
+Reading {done} of {all}
+正在讀取 {done} / {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+將 {folder} 移出目錄庫？其檔案保持不變。
+
+The catalog couldn't be saved: {why}
+無法儲存目錄庫：{why}
+
+its name has signs that can't be saved
+其名稱包含無法儲存的字元
+
+it is in the catalog already, with {folder}
+它已在目錄庫中，屬於 {folder}
+
+{folder} in it is in the catalog already. Take that out first
+其中的 {folder} 已在目錄庫中。請先將其移出
+
+Import from another app…
+從其他應用匯入…
+
+Import from another app
+從其他應用匯入
+
+Stopped importing. What is imported already stays
+已停止匯入。已經匯入的會保留
+
+There is no such folder
+沒有這個資料夾
+
+Import to {n} photos
+匯入到 {n} 張照片
+
+The catalog, or the folder it is in
+目錄檔案，或它所在的資料夾
+
+{n} photos aren't where the catalog says:
+{n} 張照片不在目錄所說的位置：
+
+The folder they are in now
+它們現在所在的資料夾
+
+Look again
+再次尋找
+
+When a photo already has stars, a label or keywords:
+當照片已有星級、標籤或關鍵字時：
+
+Only add what it doesn't have
+只新增它沒有的
+
+Leave that photo as it is
+保持那張照片不變
+
+Use the stars and label from {app}
+使用 {app} 的星級和標籤
+
+{n} photos have other stars or another label than the catalog.
+{n} 張照片的星級或標籤與目錄不同。
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+關鍵字只會新增，從不刪除。全部儲存在照片裡或照片旁邊，和你自己在這裡操作時一樣。
+
+Reading the catalog…
+正在讀取目錄…
+
+Importing: {done} of {n} photos
+正在匯入：{done}/{n} 張照片
+
+Imported to {n} photos.
+已匯入到 {n} 張照片。
+
+{n} photos stayed as they were:
+{n} 張照片保持原樣：
+
+{app} has something for {n} photos.
+{app} 有 {n} 張照片的資訊。
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+在這裡找到：{stars} 張有星級，{labels} 張有標籤，{keywords} 張有關鍵字。
+
+Your photos have all of that already.
+你的照片已經有這些了。
+
+{n} photos can't be read, and stay as they are.
+{n} 張照片無法讀取，保持原樣。
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+沒有關鍵字：darktable 把它們儲存在 data.db 中，而它不在目錄旁邊。
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+這些標籤不會帶過來：{list}。BridgeCraft 沒有它們，或者照片還有另一個標籤。
+
+{n} more versions of photos stay behind. The first one counts.
+照片的另外 {n} 個版本不會帶過來。以第一個為準。
+
+There is no catalog here
+這裡沒有目錄
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+那個應用仍然開著這個目錄，或者沒有正常關閉它。請關閉應用後再次尋找
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft 還不認識這個版本的 {app} 目錄：{number}
+
+This catalog is too large
+這個目錄太大了
+
+Couldn't read this catalog: {why}
+無法讀取這個目錄：{why}
+
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
+從 digiKam 或 darktable 帶來你的星級、標籤和關鍵字，或從 Capture One 帶來你的星級。目錄只會被讀取。請先關閉那個應用。
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings. A catalog of Capture One ends in .cocatalog.
+digiKam 把 digikam4.db 和照片放在一起。darktable 把 library.db 和它的設定放在一起。Capture One 的目錄以 .cocatalog 結尾。
+
+This isn't a catalog of digiKam, darktable or Capture One
+這不是 digiKam、darktable 或 Capture One 的目錄
+
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
+目前只有星級會從 Capture One 帶過來。顏色標籤、關鍵字和相簿不會帶過來。
+
+Sessions of Capture One can't be imported, only its catalogs
+Capture One 的工作階段無法匯入，只能匯入它的目錄
+
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} 張照片在 Capture One 的目錄裡面，所以保持不變。

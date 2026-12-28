@@ -19,6 +19,7 @@ What changes for people who use BridgeCraft, newest first.
   It keeps small pictures, tags and details on your computer, notices moved and renamed photos, and never takes an unplugged drive for deleted files. [More about it](docs/CATALOG.md). Thanks to @evanwitek
 - The Filter tab lists the folders when files of several are shown, so you can see only those of one. Thanks to @evanwitek
 - Photos on network drives show sooner: each is read once for all sizes, and large previews are kept for the next time. Leaving a folder stops what is still being read, and an open folder is looked at again when you come back to the window. Thanks to @evanwitek
+- Traditional Chinese (繁體中文) is a language of its own, and what computers in Taiwan, Hong Kong and Macao start with. Thanks to @yangtzu520
 - Help > About also thanks everyone whose ideas and reports made BridgeCraft better
 
 ## 0.2.0
