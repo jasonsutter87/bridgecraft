@@ -2959,5 +2959,5 @@ Da Capture One per ora arrivano solo le stelle. Etichette di colore, parole chia
 Sessions of Capture One can't be imported, only its catalogs
 Le sessioni di Capture One non si possono importare, solo i suoi cataloghi
 
-{n} photos are kept inside the catalog, so their stars are saved there too.
-{n} foto è dentro il catalogo, quindi anche le sue stelle vengono salvate lì. | {n} foto sono dentro il catalogo, quindi anche le loro stelle vengono salvate lì.
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} foto è dentro un catalogo di Capture One, quindi resta com'è. | {n} foto sono dentro un catalogo di Capture One, quindi restano come sono.

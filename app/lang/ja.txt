@@ -2960,5 +2960,5 @@ Capture One から引き継がれるのは、今は星だけです。カラー�
 Sessions of Capture One can't be imported, only its catalogs
 Capture One のセッションは読み込めません。カタログだけです
 
-{n} photos are kept inside the catalog, so their stars are saved there too.
-写真 {n} 枚はカタログの中にあるので、星もそこに保存されます。
+{n} photos are inside a catalog of Capture One, so they are left alone.
+写真 {n} 枚は Capture One のカタログの中にあるので、変更されません。

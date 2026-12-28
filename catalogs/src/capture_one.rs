@@ -39,7 +39,7 @@ fn read_folders(db: &Db, all: &mut Catalog, home: &Path) -> Result<HashMap<i64, 
     Ok(known)
 }
 
-/// Photos that Capture One keeps itself are in the catalog's own folder, and never outside it. A path that has
+/// Photos that Capture One keeps itself are in the catalog's own folder, and never outside it. They are left alone, see `places`. A path that has
 /// no beginning, as from Windows, leads nowhere: those photos count as missing.
 fn folder(own: bool, root: &str, inside: &str, home: &Path) -> Folder {
     let rest = inside.trim_matches('/');

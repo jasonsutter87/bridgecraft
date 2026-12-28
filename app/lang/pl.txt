@@ -2959,5 +2959,5 @@ Z Capture One na razie przechodzą tylko gwiazdki. Etykiety kolorów, słowa klu
 Sessions of Capture One can't be imported, only its catalogs
 Sesji Capture One nie można zaimportować, tylko katalogi
 
-{n} photos are kept inside the catalog, so their stars are saved there too.
-{n} zdjęcie jest w samym katalogu, więc jego gwiazdki też zostaną tam zapisane. | {n} zdjęcia są w samym katalogu, więc ich gwiazdki też zostaną tam zapisane. | {n} zdjęć jest w samym katalogu, więc ich gwiazdki też zostaną tam zapisane.
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} zdjęcie jest w katalogu Capture One, więc pozostaje bez zmian. | {n} zdjęcia są w katalogu Capture One, więc pozostają bez zmian. | {n} zdjęć jest w katalogu Capture One, więc pozostają bez zmian.

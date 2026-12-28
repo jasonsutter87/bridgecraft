@@ -158,10 +158,12 @@ fn capture_one_brings_stars_and_says_what_stays_behind() {
     b.import.from = own.display().to_string().trim_start_matches(r"\\?\").into();
     look(&mut b);
     let t = words(&s, &mut b);
-    for w in ["Capture One has something for 2 photos.", "Color tags, keywords and albums stay behind.", "1 photo is kept inside the catalog"] { assert!(t.contains(w), "{w}: {t}") }
+    for w in ["Capture One has something for 2 photos.", "Color tags, keywords and albums stay behind.", "1 photo is inside a catalog of Capture One, so it is left alone."] { assert!(t.contains(w), "{w}: {t}") }
+    let own_photo = fs::read(own.join("Originals/in.png")).unwrap();
     if cfg!(windows) { b.import.now_in = photos; look(&mut b) }
     import(&mut b);
-    assert_eq!((tags(d.join("00.png")), tags(own.join("Originals/in.png")).0), ((5, "".into(), vec![]), 3));
+    assert_eq!(tags(d.join("00.png")), (5, "".into(), vec![]));
+    assert!(fs::read(own.join("Originals/in.png")).unwrap() == own_photo && fs::read_dir(own.join("Originals")).unwrap().count() == 1, "nor anything beside it");
     assert!(fs::read(own.join("Work.cocatalogdb")).unwrap() == was);
     fs::write(home.join("a.cosessiondb"), "").unwrap();
     b.act(Act::Ask(Dialog::Import));

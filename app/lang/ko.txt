@@ -2960,5 +2960,5 @@ Capture One에서는 아직 별만 가져와요. 색상 레이블, 키워드, �
 Sessions of Capture One can't be imported, only its catalogs
 Capture One의 세션은 가져올 수 없고, 카탈로그만 가져올 수 있어요
 
-{n} photos are kept inside the catalog, so their stars are saved there too.
-사진 {n}장은 카탈로그 안에 있어서 별도 그곳에 저장돼요.
+{n} photos are inside a catalog of Capture One, so they are left alone.
+사진 {n}장은 Capture One의 카탈로그 안에 있어서 그대로 둬요.

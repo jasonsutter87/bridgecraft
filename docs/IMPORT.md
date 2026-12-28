@@ -36,8 +36,8 @@ you import, and tell us if something is off.
 - A photo can have several variants, each with its own stars. They are all one file, so the variant that was added first
   counts, even when it has no stars and a later one does.
 - What is in Capture One's trash is left out.
-- Capture One can keep photos inside the catalog's folder. Their stars are then saved there, in the photo or beside it,
-  and the window says so before. The catalog's own list of photos is never changed.
+- Capture One can keep photos inside the catalog's folder. Those are left alone, since saving stars would change the
+  catalog. The window says how many there are. This is so for any folder that ends in `.cocatalog`, whichever way leads there.
 - In a catalog that was made on Windows, photos may count as moved. Then type the folder they are in.
 - Sessions can't be imported.
 
@@ -62,8 +62,7 @@ Windows signs in to any computer that is looked for.
 
 ## Your files
 
-- The catalog is only read. BridgeCraft writes nothing to its database or beside it. Only photos that Capture One
-  keeps inside its catalog get their stars there.
+- The catalog is only read. BridgeCraft writes nothing to it or beside it, nor to photos that are kept inside it.
 - Stars, labels and keywords are saved like those you give in BridgeCraft: in JPEG and PNG files, and in an
   `.xmp` file beside all others.
 - Photos that are online only are left alone, since reading them would download them.

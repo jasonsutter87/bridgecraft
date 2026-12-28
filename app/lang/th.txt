@@ -2959,5 +2959,5 @@ Only stars come along from Capture One yet. Color tags, keywords and albums stay
 Sessions of Capture One can't be imported, only its catalogs
 นำเข้าเซสชันของ Capture One ไม่ได้ ได้เฉพาะแค็ตตาล็อก
 
-{n} photos are kept inside the catalog, so their stars are saved there too.
-รูป {n} รูปอยู่ในแค็ตตาล็อก ดาวจึงถูกบันทึกไว้ที่นั่นด้วย
+{n} photos are inside a catalog of Capture One, so they are left alone.
+รูป {n} รูปอยู่ในแค็ตตาล็อกของ Capture One จึงไม่ถูกเปลี่ยน

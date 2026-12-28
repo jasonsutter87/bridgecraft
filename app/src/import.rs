@@ -216,8 +216,7 @@ fn catalog_words(ui: &mut Ui, l: &Looked) {
         ui.weak(tr!("These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.", list));
     }
     if all.app == App::CaptureOne { ui.weak(t("Only stars come along from Capture One yet. Color tags, keywords and albums stay behind.")); }
-    let inside = l.found.files.iter().filter(|(i, p)| { let f = &all.folders[all.photos[*i].folder as usize]; f.in_catalog && p.starts_with(&f.path) }).count();
-    if inside > 0 { ui.colored_label(color::GOLD, tn("{n} photo is kept inside the catalog, so its stars are saved there too.", "{n} photos are kept inside the catalog, so their stars are saved there too.", inside)); }
+    if l.found.inside > 0 { ui.colored_label(color::GOLD, tn("{n} photo is inside a catalog of Capture One, so it is left alone.", "{n} photos are inside a catalog of Capture One, so they are left alone.", l.found.inside)); }
     if all.versions > 0 { ui.weak(tn("{n} more version of a photo stays behind. The first one counts.", "{n} more versions of photos stay behind. The first one counts.", all.versions)); }
 }
 

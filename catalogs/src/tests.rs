@@ -226,7 +226,7 @@ fn a_real_one_says_what_is_in_it() {
     let inside = all.photos.iter().filter(|p| all.folders[p.folder as usize].in_catalog).count();
     let found = find(&all, &if cfg!(windows) { vec![] } else { vec!["/".into()] }, None, &go());
     println!("{:?}: {} photos have something, {} of them inside the catalog, in {} folders. {} further edits, labels left out {:?}, keywords in a missing file: {}", all.app, all.photos.len(), inside, all.folders.len(), all.versions, all.other_labels, all.no_words);
-    println!("Rejected and 1 to 5 stars: {:?}. Files found where the catalog says: {}, not found: {}", [-1, 1, 2, 3, 4, 5].map(with), found.files.len(), found.missing.len());
+    println!("Rejected and 1 to 5 stars: {:?}. Files found where the catalog says: {}, not found: {}, left alone inside a catalog: {}", [-1, 1, 2, 3, 4, 5].map(with), found.files.len(), found.missing.len(), found.inside);
     if std::env::var_os("BRIDGECRAFT_CATALOG_NAMES").is_none() { return }
     for (i, p) in all.photos.iter().enumerate().take(40) { println!("{:?} {} {:?} {:?} {:?}", all.folders[p.folder as usize], p.name, p.rating, p.label, words(&all, i)) }
 }
@@ -270,12 +270,42 @@ fn capture_one_gives_the_stars_of_the_first_variant() {
         assert_eq!(seen, [("a.nef", 4, false), ("b.jpg", 5, false), ("c.jpg", 3, true), ("out.jpg", 2, true), ("win.jpg", 2, false)], "{version}: not what is in its trash");
         assert_eq!((all.app, all.versions, all.words.len(), all.other_labels.len()), (App::CaptureOne, 2, 0, 0), "another variant, and the same file once more");
         assert!(all.photos.iter().all(|p| p.label.is_none()), "nobody knows yet which color is which");
-        let c = put(home.join("Originals/2020/1/c.jpg"));
+        put(home.join("Originals/2020/1/c.jpg"));
         put(d.join("out/out.jpg"));
-        let found = find(&all, &["/".into()], None, &go());
-        assert_eq!((at(&found), found.missing.len()), (vec![(2, c)], 4), "never outside the catalog");
+        for now_in in [None, Some(home), Some(&*d)] {
+            let found = find(&all, &["/".into()], now_in, &go());
+            assert_eq!((at(&found), found.missing.len(), found.inside), (vec![], 3, 2), "{now_in:?}: nothing in the catalog, nor outside it");
+        }
         assert!(fs::read(&file).unwrap() == was && !home.join("My.cocatalogdb-journal").exists());
     }
+}
+
+/// Nothing may be written there, whichever way leads to it.
+#[test]
+fn photos_inside_a_catalog_are_left_alone() {
+    let (_keep, d) = scratch();
+    let kept = put(d.join("My.CoCatalog/Originals/rome/a.jpg"));
+    let (inside, outside) = (kept.parent().unwrap().to_owned(), put(d.join("now/rome/a.jpg")));
+    // The path of the catalog itself, one that is gone, and the same folder under another name.
+    let direct = catalog(&[(inside.to_str().unwrap(), false)], &[(0, "a.jpg")]);
+    let gone = catalog(&[("/old disk/rome", false)], &[(0, "a.jpg")]);
+    let left = |all: &Catalog, now_in: Option<&Path>| { let f = find(all, &[], now_in, &go()); (f.files.len(), f.missing.len(), f.inside) };
+    assert_eq!(left(&direct, None), (0, 0, 1));
+    assert_eq!(left(&gone, Some(&d.join("My.CoCatalog"))), (0, 1, 0), "it isn't found so high up");
+    for top in [d.join("My.CoCatalog/Originals"), inside.clone()] { assert_eq!(left(&gone, Some(&top)), (0, 0, 1), "{top:?}") }
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(d.join("My.CoCatalog/Originals"), d.join("link")).unwrap();
+        assert_eq!(left(&gone, Some(&d.join("link"))), (0, 0, 1), "through a link");
+        std::os::unix::fs::symlink(&kept, d.join("a.jpg")).unwrap();
+        assert_eq!(left(&gone, Some(&d)), (0, 0, 1), "the photo itself is a link");
+    }
+    assert_eq!(at(&find(&gone, &[], Some(&d.join("now")), &go())), [(0, outside)]);
+    // Someone gave the catalog's folder another name, so only the catalog knows that it is its own.
+    let plain = put(d.join("Backup/Originals/rome/a.jpg"));
+    let mut own = catalog(&[(plain.parent().unwrap().to_str().unwrap(), false), ("/old disk/rome", false)], &[(0, "a.jpg"), (1, "a.jpg")]);
+    own.folders[0].in_catalog = true;
+    assert_eq!(left(&own, Some(&d.join("Backup/Originals"))), (0, 0, 2));
 }
 
 #[test]

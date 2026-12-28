@@ -2959,5 +2959,5 @@ Dari Capture One baru bintang yang ikut. Label warna, kata kunci, dan album tida
 Sessions of Capture One can't be imported, only its catalogs
 Sesi Capture One tidak bisa diimpor, hanya katalognya
 
-{n} photos are kept inside the catalog, so their stars are saved there too.
-{n} foto ada di dalam katalog, jadi bintangnya juga disimpan di sana.
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} foto ada di dalam katalog Capture One, jadi tidak diubah.

@@ -2959,5 +2959,5 @@ Only stars come along from Capture One yet. Color tags, keywords and albums stay
 Sessions of Capture One can't be imported, only its catalogs
 ເຊສຊັນຂອງ Capture One ນຳເຂົ້າບໍ່ໄດ້ ມີແຕ່ລາຍການຂອງມັນເທົ່ານັ້ນ
 
-{n} photos are kept inside the catalog, so their stars are saved there too.
-ຮູບ {n} ຮູບຢູ່ໃນລາຍການ ດາວຂອງມັນຈຶ່ງຖືກບັນທຶກໄວ້ບ່ອນນັ້ນນຳ
+{n} photos are inside a catalog of Capture One, so they are left alone.
+ຮູບ {n} ຮູບຢູ່ໃນລາຍການຂອງ Capture One ຈຶ່ງບໍ່ຖືກປ່ຽນ

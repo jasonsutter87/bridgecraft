@@ -2959,5 +2959,5 @@ Uit Capture One gaan nu alleen sterren mee. Kleurlabels, trefwoorden en albums b
 Sessions of Capture One can't be imported, only its catalogs
 Sessies van Capture One kunnen niet worden geïmporteerd, alleen catalogi
 
-{n} photos are kept inside the catalog, so their stars are saved there too.
-{n} foto zit in de catalogus zelf, dus worden de sterren ook daar bewaard. | {n} foto's zitten in de catalogus zelf, dus worden hun sterren ook daar bewaard.
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} foto zit in een catalogus van Capture One en blijft dus zoals die is. | {n} foto's zitten in een catalogus van Capture One en blijven dus zoals ze zijn.

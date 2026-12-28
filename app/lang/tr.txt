@@ -2959,5 +2959,5 @@ Capture One'dan şimdilik yalnızca yıldızlar gelir. Renk etiketleri, anahtar 
 Sessions of Capture One can't be imported, only its catalogs
 Capture One oturumları içe aktarılamaz, yalnızca katalogları aktarılır
 
-{n} photos are kept inside the catalog, so their stars are saved there too.
-{n} fotoğraf kataloğun içinde, bu yüzden yıldızları da orada kaydedilir. | {n} fotoğraf kataloğun içinde, bu yüzden yıldızları da orada kaydedilir.
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} fotoğraf bir Capture One kataloğunun içinde, bu yüzden olduğu gibi kalıyor. | {n} fotoğraf bir Capture One kataloğunun içinde, bu yüzden oldukları gibi kalıyor.

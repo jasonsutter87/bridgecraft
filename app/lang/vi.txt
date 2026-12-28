@@ -2959,5 +2959,5 @@ Từ Capture One hiện chỉ có sao đi theo. Nhãn màu, từ khóa và album
 Sessions of Capture One can't be imported, only its catalogs
 Không thể nhập phiên làm việc của Capture One, chỉ nhập được danh mục
 
-{n} photos are kept inside the catalog, so their stars are saved there too.
-{n} ảnh nằm ngay trong danh mục, nên sao của ảnh cũng được lưu ở đó.
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} ảnh nằm trong danh mục của Capture One, nên được giữ nguyên.

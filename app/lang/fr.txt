@@ -2959,5 +2959,5 @@ De Capture One, seules les étoiles suivent pour l'instant. Les étiquettes de c
 Sessions of Capture One can't be imported, only its catalogs
 Les sessions de Capture One ne peuvent pas être importées, seulement ses catalogues
 
-{n} photos are kept inside the catalog, so their stars are saved there too.
-{n} photo est dans le catalogue même, ses étoiles y sont donc aussi enregistrées. | {n} photos sont dans le catalogue même, leurs étoiles y sont donc aussi enregistrées.
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} photo est dans un catalogue de Capture One, elle reste donc telle quelle. | {n} photos sont dans un catalogue de Capture One, elles restent donc telles quelles.

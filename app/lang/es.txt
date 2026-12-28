@@ -2959,5 +2959,5 @@ De Capture One solo vienen las estrellas por ahora. Las etiquetas de color, las 
 Sessions of Capture One can't be imported, only its catalogs
 Las sesiones de Capture One no se pueden importar, solo sus catálogos
 
-{n} photos are kept inside the catalog, so their stars are saved there too.
-{n} foto está dentro del catálogo, así que sus estrellas también se guardan allí. | {n} fotos están dentro del catálogo, así que sus estrellas también se guardan allí.
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} foto está dentro de un catálogo de Capture One, así que se queda como está. | {n} fotos están dentro de un catálogo de Capture One, así que se quedan como están.

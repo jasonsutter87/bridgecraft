@@ -2960,5 +2960,5 @@ Only stars come along from Capture One yet. Color tags, keywords and albums stay
 Sessions of Capture One can't be imported, only its catalogs
 Capture One 的会话无法导入，只能导入它的目录
 
-{n} photos are kept inside the catalog, so their stars are saved there too.
-{n} 张照片在目录里面，所以它们的星级也会保存在那里。
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} 张照片在 Capture One 的目录里面，所以保持不变。

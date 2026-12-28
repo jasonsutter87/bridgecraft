@@ -9,9 +9,14 @@ const TRIED: usize = 500;
 /// How many parts can come off. A path with more is a strange one.
 const DEEPEST: usize = 40;
 
-/// Each photo of the catalog that has a file, and how many don't.
+/// Each photo of the catalog that has a file, and those that don't.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Found { pub files: Vec<(usize, PathBuf)>, pub missing: Vec<PathBuf> }
+pub struct Found {
+    pub files: Vec<(usize, PathBuf)>,
+    pub missing: Vec<PathBuf>,
+    /// How many are in the folder of a catalog itself. Nothing may be written there, so they are left alone.
+    pub inside: usize,
+}
 
 /// `drives` are the tops of this computer's drives. Nothing is read, only looked for.
 pub fn find(all: &Catalog, drives: &[PathBuf], now_in: Option<&Path>, stop: &AtomicBool) -> Found {
@@ -19,9 +24,15 @@ pub fn find(all: &Catalog, drives: &[PathBuf], now_in: Option<&Path>, stop: &Ato
     let (mut found, mut lost) = (Found::default(), vec![]);
     for (i, p) in all.photos.iter().enumerate() {
         if stop.load(SeqCst) { return found }
+        if all.folders[p.folder as usize].in_catalog { found.inside += 1; continue }
         match file_in(places[p.folder as usize].as_deref(), &p.name) { Some(f) => found.files.push((i, f)), None => lost.push(i) }
     }
     if let Some(top) = now_in { lost = find_moved(all, top, lost, &mut found, stop) }
+    // Also when an old path, a link or what the person typed leads there.
+    let own: Vec<PathBuf> = all.folders.iter().filter(|f| f.in_catalog && f.path.is_absolute()).map(|f| real(&f.path)).collect();
+    let before = found.files.len();
+    found.files.retain(|(_, f)| !in_a_catalog(f, &own));
+    found.inside += before - found.files.len();
     found.files.sort();
     found.missing = lost.into_iter().map(|i| all.folders[all.photos[i].folder as usize].path.join(&all.photos[i].name)).collect();
     found
@@ -35,6 +46,16 @@ fn place(f: &Folder, drives: &[PathBuf]) -> Option<PathBuf> {
     there.sort();
     there.dedup();
     if there.len() == 1 { there.pop() } else { None }
+}
+
+/// Where a file or folder is without any links, if the system says so.
+fn real(p: &Path) -> PathBuf { p.canonicalize().unwrap_or_else(|_| p.into()) }
+/// Whether a file belongs to a catalog: one of Capture One, known by its name, or in a folder that this catalog calls its `own`.
+fn in_a_catalog(file: &Path, own: &[PathBuf]) -> bool {
+    const END: &str = ".cocatalog";
+    let named = |p: &Path| p.components().any(|c| c.as_os_str().to_string_lossy().to_lowercase().ends_with(END));
+    let there = real(file);
+    named(file) || named(&there) || own.iter().any(|o| there.starts_with(o))
 }
 
 /// No way up, so that what is shown is what is meant.
