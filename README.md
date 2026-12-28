@@ -62,6 +62,7 @@ You see the new names first, and you can undo it.
 ![The rename window, listing each old name beside its new one](docs/images/rename.webp)
 
 **Look at one, with the rest in sight.** The filmstrip shows a photo large, with all of them in a row below it.
+Select a few, and they are side by side, to find the best one.
 
 **Go back in time.** The timeline shows your photos by the day they were taken, with the years beside them
 to jump to. [More about the timeline](docs/TIMELINE.md)
@@ -75,7 +76,7 @@ one view.
 **Check before you share.** See what your photos tell besides the picture, such as where they were taken or your
 camera's serial number, and save clean copies of JPEG and PNG files.
 
-**Open them where you work.** Send files to Photoshop, Lightroom, After Effects or Premiere Pro, or to
+**Open them where you work.** Send files to Photoshop, Lightroom, After Effects, Premiere Pro or Capture One, or to
 PhotoCraft, LightCraft, EffectCraft or FilmCraft.
 
 ## Coming from Adobe Bridge?
@@ -96,11 +97,14 @@ a star in Bridge and it shows up in BridgeCraft by itself, and the other way rou
   downloads it, and installs it when you say so.
   GitHub sees your internet address, as any website does, and nothing about you or your files. To turn it off, untick
   Help, then "Check once a day". [More about updates](docs/UPDATES.md)
-- **Those three are all that goes online:** updates, the street map and reviewing with a friend. You can read the code:
-  [updates](app/src/updates.rs), [the map](app/src/streets.rs), [the way out for both](app/src/net.rs) and
+- **Searching by what's in photos is off until you turn it on.** It then downloads what it needs from GitHub, once.
+  The looking happens on your computer: no photo leaves it, and nothing you type. [More about it](docs/PHOTO-SEARCH.md)
+- **Those four are all that goes online:** updates, the street map, that one download and reviewing with a friend. You can
+  read the code: [updates](app/src/updates.rs), [the map](app/src/streets.rs), [the download](app/src/sight/model.rs),
+  [the way out for these three](app/src/net.rs) and
   [reviewing together](room/src/line.rs).
 - **Check it yourself.** Turn off your internet, then look through your photos, rate and rename them: all of it works.
-  Or untick "Check once a day", leave the street map off, and watch BridgeCraft in a firewall or a network monitor. It
+  Or untick "Check once a day", leave the street map off, download nothing, and watch BridgeCraft in a firewall or a network monitor. It
   should connect to nothing, unless you open folders on a network drive or share color settings from one.
   We do both with every version, on Mac, Windows and Linux: [rating and renaming cut off from the internet](packaging/test-offline.sh),
   and [watching where it connects](packaging/try-offline.sh).
@@ -165,4 +169,4 @@ you name. Photo locations stay private unless you share them. [How to set it up]
 
 [MIT](LICENSE). BridgeCraft is built clean-room, from public documentation and published specifications.
 It is independent, and not affiliated with or endorsed by Adobe or ArtCraft. Adobe, Bridge, Photoshop, Lightroom, After Effects and
-Premiere Pro are trademarks of Adobe. The photos in the pictures above are free to use (CC0), from Wikimedia Commons.
+Premiere Pro are trademarks of Adobe, and Capture One is one of Capture One A/S. The photos in the pictures above are free to use (CC0), from Wikimedia Commons.

@@ -93,8 +93,9 @@ mod system {
     use objc2_foundation::{NSDictionary, NSPoint, NSRect, NSSize, NSString};
     use std::sync::Mutex;
 
-    pub struct Session;
-    impl Session { pub fn start() -> Self { Session } }
+    /// It stays on its thread, as on Windows, so that a mistake shows here too.
+    pub struct Session(std::marker::PhantomData<*const ()>);
+    impl Session { pub fn start() -> Self { Session(std::marker::PhantomData) } }
 
     /// Apple allows NSImage on any thread, one thread at a time.
     static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
@@ -209,8 +210,9 @@ mod system {
 #[cfg(not(any(windows, target_os = "macos")))]
 mod system {
     use super::*;
-    pub struct Session;
-    impl Session { pub fn start() -> Self { Session } }
+    /// It stays on its thread, as on Windows, so that a mistake shows here too.
+    pub struct Session(std::marker::PhantomData<*const ()>);
+    impl Session { pub fn start() -> Self { Session(std::marker::PhantomData) } }
     pub fn icon(_: &Session, _: &Path, _: u32) -> Option<RgbaImage> { None }
     pub fn thumbnail(_: &Session, _: &Path, _: u32) -> Option<RgbaImage> { None }
 }

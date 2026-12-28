@@ -2646,3 +2646,114 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 โฟลเดอร์นี้เป็นของแอป การนำไฟล์ออกจะทำให้เสียหาย
+
+Only the first {n} are shown
+แสดงเฉพาะ {n} ภาพแรก
+
+Click to see only this one
+คลิกเพื่อดูเฉพาะภาพนี้
+
+All RAW photos
+ภาพ RAW ทั้งหมด
+
+Camera's preview
+ตัวอย่างจากกล้อง
+
+Find a folder
+ค้นหาโฟลเดอร์
+
+Show all folders again
+แสดงโฟลเดอร์ทั้งหมดอีกครั้ง
+
+Close all folders
+ปิดโฟลเดอร์ทั้งหมด
+
+Looking for folders…
+กำลังค้นหาโฟลเดอร์…
+
+No folder has this in its name
+ไม่มีโฟลเดอร์ที่มีชื่อนี้
+
+{n} photos in this folder
+{n} ภาพในโฟลเดอร์นี้
+
+This folder isn't there now. Its drive may not be connected
+โฟลเดอร์นี้ไม่อยู่ในขณะนี้ ไดรฟ์อาจไม่ได้เชื่อมต่อ
+
+{n} photos with its subfolders
+{n} ภาพรวมโฟลเดอร์ย่อย
+
+Counting those in subfolders…
+กำลังนับในโฟลเดอร์ย่อย…
+
+Open with all folders inside
+เปิดพร้อมโฟลเดอร์ทั้งหมดข้างใน
+
+Only the first {n} folders are shown
+แสดงเฉพาะ {n} รายการแรก
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+ดาวน์โหลดแล้ว {done} จาก {all} ระหว่างนี้ปิดหน้าต่างนี้ได้
+
+Downloading what searching by photos needs: {done} of {all}.
+กำลังดาวน์โหลดสิ่งที่ต้องใช้ในการค้นหาจากเนื้อหาภาพ: {done} จาก {all}
+
+Go on with the download
+ดาวน์โหลดต่อ
+
+It happens on this computer. No photo leaves it, and nothing you type.
+ทั้งหมดเกิดขึ้นในคอมพิวเตอร์เครื่องนี้ ไม่มีภาพใดออกไป รวมถึงสิ่งที่คุณพิมพ์
+
+It is on. Click the eye in front of the search box to search this way.
+เปิดอยู่ คลิกรูปตาหน้าช่องค้นหาเพื่อค้นหาด้วยวิธีนี้
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+ต้องดาวน์โหลด {size} จาก GitHub หนึ่งครั้ง หลังจากนั้น BridgeCraft จะดูภาพในแต่ละโฟลเดอร์ที่คุณเปิด ซึ่งครั้งแรกใช้เวลาสักพัก
+
+Looking at the photos: {n} of {all}
+กำลังดูภาพ: {n} จาก {all}
+
+No photo here seems to show that
+ดูเหมือนไม่มีภาพใดที่นี่แสดงสิ่งนั้น
+
+Search by what's in photos
+ค้นหาจากสิ่งที่อยู่ในภาพ
+
+Search by what's in photos…
+ค้นหาจากสิ่งที่อยู่ในภาพ…
+
+Searches by name and keywords. Click to search by what's in photos
+ค้นหาจากชื่อและคำสำคัญ คลิกเพื่อค้นหาจากสิ่งที่อยู่ในภาพ
+
+Searches by what's in photos. Click to search by name and keywords
+ค้นหาจากสิ่งที่อยู่ในภาพ คลิกเพื่อค้นหาจากชื่อและคำสำคัญ
+
+The download isn't finished
+การดาวน์โหลดยังไม่เสร็จ
+
+Turn off and delete the download
+ปิดและลบสิ่งที่ดาวน์โหลด
+
+Turn on and download
+เปิดและดาวน์โหลด
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+พิมพ์สิ่งที่คุณจำได้ เช่น "สุนัขบนชายหาด" แล้วดูภาพที่แสดงสิ่งนั้น เข้าใจหลายภาษา
+
+What's in the photo?
+มีอะไรอยู่ในภาพ
+
+the download was damaged. Try again
+ไฟล์ที่ดาวน์โหลดเสียหาย ลองอีกครั้ง
+
+there isn't enough room. It needs {size}
+พื้นที่ไม่พอ ต้องใช้ {size}
+
+Find similar photos
+ค้นหาภาพที่คล้ายกัน
+
+Similar to {name}
+คล้ายกับ {name}
+
+To everyone whose ideas and reports made it better:
+ถึงทุกคนที่แนวคิดและการแจ้งปัญหาช่วยให้ดีขึ้น:

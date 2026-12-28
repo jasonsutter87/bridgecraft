@@ -93,16 +93,18 @@ pub struct Sidebar {
     /// The folders inside each folder that was opened in the tree.
     pub tree: HashMap<PathBuf, Branch>,
     pub drives: Drives,
+    /// How the tree is shown.
+    pub shown: crate::tree::Tree,
     /// Which list of drives is shown, when they are.
     shown_drives: u64,
 }
 
 impl Sidebar {
-    pub fn new(home: &Path, drives: Drives) -> Sidebar { Sidebar { standard: standard_folders(home), tree: HashMap::new(), drives, shown_drives: 0 } }
+    pub fn new(home: &Path, drives: Drives) -> Sidebar { Sidebar { standard: standard_folders(home), tree: HashMap::new(), drives, shown: Default::default(), shown_drives: 0 } }
     /// The tree is read again, bit by bit as it is drawn. Until then it stays as it was.
-    pub fn wilt(&mut self) { for b in self.tree.values_mut() { b.stale = true } }
+    pub fn wilt(&mut self) { for b in self.tree.values_mut() { b.stale = true } self.shown.wilt() }
     /// The tree starts again, but doesn't ask a second time where an answer is still to come.
-    pub fn replant(&mut self) { for b in self.tree.values_mut() { (b.stale, b.folders, b.note) = (true, vec![], "Opening…") } }
+    pub fn replant(&mut self) { for b in self.tree.values_mut() { (b.stale, b.folders, b.note) = (true, vec![], "Opening…") } self.shown.wilt() }
 }
 
 /// The folders most people have, where they exist.
@@ -298,7 +300,7 @@ impl Bridge {
             let (at, source, is_root) = (p.to_path_buf(), drives.source.clone(), drives.get(p).is_some());
             let answer = away(&self.ctx, move || if is_root && not_ready(&source, &at) { None } else { entry::folders(&at, hidden).ok() });
             b.asked = Some((hidden, answer));
-            (b.stale, wait) = (false, self.patience.branch);
+            (b.stale, wait) = (false, if self.sidebar.shown.is_unfolding() { Duration::ZERO } else { self.patience.branch });
         }
         match b.asked.as_ref().map(|(_, a)| background::wait(a, wait)) {
             None | Some(Err(RecvTimeoutError::Timeout)) => {}

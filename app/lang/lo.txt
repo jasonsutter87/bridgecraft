@@ -2646,3 +2646,114 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 ໂຟນເດີນີ້ເປັນຂອງແອັບ. ການເອົາໄຟລ໌ອອກຈະເຮັດໃຫ້ມັນເສຍຫາຍ
+
+Only the first {n} are shown
+ສະແດງພຽງ {n} ຮູບທຳອິດ
+
+Click to see only this one
+ຄລິກເພື່ອເບິ່ງພຽງຮູບນີ້
+
+All RAW photos
+ຮູບ RAW ທັງໝົດ
+
+Camera's preview
+ຕົວຢ່າງຈາກກ້ອງ
+
+Find a folder
+ຊອກຫາໂຟນເດີ
+
+Show all folders again
+ສະແດງໂຟນເດີທັງໝົດອີກຄັ້ງ
+
+Close all folders
+ປິດໂຟນເດີທັງໝົດ
+
+Looking for folders…
+ກຳລັງຊອກຫາໂຟນເດີ…
+
+No folder has this in its name
+ບໍ່ມີໂຟນເດີທີ່ມີຊື່ນີ້
+
+{n} photos in this folder
+{n} ຮູບໃນໂຟນເດີນີ້
+
+This folder isn't there now. Its drive may not be connected
+ໂຟນເດີນີ້ບໍ່ຢູ່ຕອນນີ້. ໄດຣຟ໌ອາດບໍ່ໄດ້ເຊື່ອມຕໍ່
+
+{n} photos with its subfolders
+{n} ຮູບລວມໂຟນເດີຍ່ອຍ
+
+Counting those in subfolders…
+ກຳລັງນັບໃນໂຟນເດີຍ່ອຍ…
+
+Open with all folders inside
+ເປີດພ້ອມໂຟນເດີທັງໝົດຂ້າງໃນ
+
+Only the first {n} folders are shown
+ສະແດງພຽງ {n} ອັນທຳອິດ
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+ດາວໂຫຼດແລ້ວ {done} ຈາກ {all}. ລະຫວ່າງນີ້ທ່ານປິດໜ້າຕ່າງນີ້ໄດ້.
+
+Downloading what searching by photos needs: {done} of {all}.
+ກຳລັງດາວໂຫຼດສິ່ງທີ່ຈຳເປັນເພື່ອຄົ້ນຫາຕາມຮູບ: {done} ຈາກ {all}.
+
+Go on with the download
+ດາວໂຫຼດຕໍ່
+
+It happens on this computer. No photo leaves it, and nothing you type.
+ທຸກຢ່າງເກີດຂຶ້ນໃນຄອມພິວເຕີນີ້. ບໍ່ມີຮູບໃດອອກໄປ ແລະສິ່ງທີ່ທ່ານພິມກໍເຊັ່ນກັນ.
+
+It is on. Click the eye in front of the search box to search this way.
+ເປີດຢູ່ແລ້ວ. ຄລິກຮູບຕາຢູ່ໜ້າຊ່ອງຄົ້ນຫາເພື່ອຄົ້ນຫາແບບນີ້.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+ຕ້ອງດາວໂຫຼດ {size} ຈາກ GitHub ຄັ້ງດຽວ. ຫຼັງຈາກນັ້ນ BridgeCraft ຈະເບິ່ງຮູບໃນແຕ່ລະໂຟນເດີທີ່ທ່ານເປີດ ເຊິ່ງໃຊ້ເວລາໜ້ອຍໜຶ່ງໃນຄັ້ງທຳອິດ.
+
+Looking at the photos: {n} of {all}
+ກຳລັງເບິ່ງຮູບ: {n} ຈາກ {all}
+
+No photo here seems to show that
+ເບິ່ງຄືວ່າບໍ່ມີຮູບໃດຢູ່ນີ້ທີ່ສະແດງສິ່ງນັ້ນ
+
+Search by what's in photos
+ຄົ້ນຫາຕາມສິ່ງທີ່ຢູ່ໃນຮູບ
+
+Search by what's in photos…
+ຄົ້ນຫາຕາມສິ່ງທີ່ຢູ່ໃນຮູບ…
+
+Searches by name and keywords. Click to search by what's in photos
+ຄົ້ນຫາຕາມຊື່ ແລະຄຳສຳຄັນ. ຄລິກເພື່ອຄົ້ນຫາຕາມສິ່ງທີ່ຢູ່ໃນຮູບ
+
+Searches by what's in photos. Click to search by name and keywords
+ຄົ້ນຫາຕາມສິ່ງທີ່ຢູ່ໃນຮູບ. ຄລິກເພື່ອຄົ້ນຫາຕາມຊື່ ແລະຄຳສຳຄັນ
+
+The download isn't finished
+ການດາວໂຫຼດຍັງບໍ່ສຳເລັດ
+
+Turn off and delete the download
+ປິດ ແລະລຶບສິ່ງທີ່ດາວໂຫຼດ
+
+Turn on and download
+ເປີດ ແລະດາວໂຫຼດ
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+ພິມສິ່ງທີ່ທ່ານຈື່ໄດ້ ເຊັ່ນ "ໝາຢູ່ຫາດຊາຍ" ແລ້ວເບິ່ງຮູບທີ່ສະແດງສິ່ງນັ້ນ. ເຂົ້າໃຈຫຼາຍພາສາ.
+
+What's in the photo?
+ມີຫຍັງຢູ່ໃນຮູບ?
+
+the download was damaged. Try again
+ສິ່ງທີ່ດາວໂຫຼດເສຍຫາຍ. ລອງອີກຄັ້ງ
+
+there isn't enough room. It needs {size}
+ບ່ອນຫວ່າງບໍ່ພໍ. ຕ້ອງການ {size}
+
+Find similar photos
+ຊອກຫາຮູບທີ່ຄ້າຍກັນ
+
+Similar to {name}
+ຄ້າຍກັບ {name}
+
+To everyone whose ideas and reports made it better:
+ເຖິງທຸກຄົນທີ່ແນວຄິດ ແລະການລາຍງານຊ່ວຍໃຫ້ມັນດີຂຶ້ນ:

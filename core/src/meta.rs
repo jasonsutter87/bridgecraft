@@ -5,7 +5,7 @@ pub mod turn;
 
 use crate::words::t;
 use crate::tr;
-use crate::entry::{ext_of, is_raw, stamp, Stamp};
+use crate::entry::{ext_of, shares_sidecar, stamp, Stamp};
 use crate::geo::Spot;
 use crate::xmp::{self, Change, Tags};
 use crate::{background, disk as fs, files, fsutil};
@@ -15,10 +15,10 @@ use std::io::{BufReader, Cursor, Read};
 use std::path::{Path, PathBuf};
 use std::io;
 
-/// RAW uses the common `IMG_1.xmp` form. Other types keep their extension
+/// Most RAW uses the common `IMG_1.xmp` form. Other types keep their extension
 /// (`art.png.xmp`), so `art.png` and `art.psd` never share one sidecar.
 pub fn sidecar(path: &Path) -> PathBuf {
-    if is_raw(&ext_of(path)) { return path.with_extension("xmp") }
+    if shares_sidecar(&ext_of(path)) { return path.with_extension("xmp") }
     let mut s = OsString::from(path.as_os_str());
     s.push(".xmp");
     s.into()

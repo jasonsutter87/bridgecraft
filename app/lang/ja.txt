@@ -2647,3 +2647,114 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 このフォルダはアプリのものです。ファイルを取り出すと壊れてしまいます
+
+Only the first {n} are shown
+最初の{n}枚だけを表示しています
+
+Click to see only this one
+クリックするとこの1枚だけを表示します
+
+All RAW photos
+すべてのRAW写真
+
+Camera's preview
+カメラのプレビュー
+
+Find a folder
+フォルダを探す
+
+Show all folders again
+すべてのフォルダをもう一度表示
+
+Close all folders
+すべてのフォルダを閉じる
+
+Looking for folders…
+フォルダを探しています…
+
+No folder has this in its name
+この名前を含むフォルダはありません
+
+{n} photos in this folder
+このフォルダの写真: {n} 枚
+
+This folder isn't there now. Its drive may not be connected
+このフォルダは今ありません。ドライブが接続されていないかもしれません
+
+{n} photos with its subfolders
+サブフォルダを含む写真: {n} 枚
+
+Counting those in subfolders…
+サブフォルダを数えています…
+
+Open with all folders inside
+中のフォルダもすべて開く
+
+Only the first {n} folders are shown
+最初の {n} 個だけを表示しています
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+{all} のうち {done} をダウンロードしました。このウィンドウは閉じてもかまいません。
+
+Downloading what searching by photos needs: {done} of {all}.
+写真の内容で探すためのファイルをダウンロード中: {done} / {all}。
+
+Go on with the download
+ダウンロードを続ける
+
+It happens on this computer. No photo leaves it, and nothing you type.
+すべてこのコンピュータの中で行われます。写真も入力した内容も外に出ません。
+
+It is on. Click the eye in front of the search box to search this way.
+オンになっています。検索欄の前の目をクリックすると、この方法で探せます。
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+最初に一度だけ、GitHub から {size} のダウンロードが必要です。その後、BridgeCraft は開いたフォルダの写真を見ていきます。初回は時間がかかります。
+
+Looking at the photos: {n} of {all}
+写真を見ています: {n} / {all}
+
+No photo here seems to show that
+それが写っている写真はここにないようです
+
+Search by what's in photos
+写真の内容で探す
+
+Search by what's in photos…
+写真の内容で探す…
+
+Searches by name and keywords. Click to search by what's in photos
+名前とキーワードで探します。クリックすると写真の内容で探します
+
+Searches by what's in photos. Click to search by name and keywords
+写真の内容で探します。クリックすると名前とキーワードで探します
+
+The download isn't finished
+ダウンロードが終わっていません
+
+Turn off and delete the download
+オフにしてダウンロードを削除
+
+Turn on and download
+オンにしてダウンロード
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+「砂浜の犬」のように覚えていることを入力すると、それが写っている写真が見つかります。多くの言語がわかります。
+
+What's in the photo?
+写真に何が写っていますか?
+
+the download was damaged. Try again
+ダウンロードしたファイルが壊れていました。もう一度お試しください
+
+there isn't enough room. It needs {size}
+空き容量が足りません。{size} 必要です
+
+Find similar photos
+似た写真を探す
+
+Similar to {name}
+{name} に似た写真
+
+To everyone whose ideas and reports made it better:
+アイデアや報告で改善に協力してくださったみなさんへ:

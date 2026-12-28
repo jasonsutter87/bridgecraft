@@ -2646,3 +2646,114 @@ simbolo sconosciuto {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Questa cartella appartiene a un'app. Togliere file da qui la danneggerebbe
+
+Only the first {n} are shown
+Sono mostrate solo le prime {n}
+
+Click to see only this one
+Fai clic per vedere solo questa
+
+All RAW photos
+Tutte le foto RAW
+
+Camera's preview
+Anteprima della fotocamera
+
+Find a folder
+Trova una cartella
+
+Show all folders again
+Mostra di nuovo tutte le cartelle
+
+Close all folders
+Chiudi tutte le cartelle
+
+Looking for folders…
+Ricerca delle cartelle…
+
+No folder has this in its name
+Nessuna cartella ha questo nel nome
+
+{n} photos in this folder
+{n} foto in questa cartella | {n} foto in questa cartella
+
+This folder isn't there now. Its drive may not be connected
+Questa cartella ora non c'è. Forse la sua unità non è collegata
+
+{n} photos with its subfolders
+{n} foto con le sottocartelle | {n} foto con le sottocartelle
+
+Counting those in subfolders…
+Conteggio delle sottocartelle…
+
+Open with all folders inside
+Apri con tutte le cartelle all'interno
+
+Only the first {n} folders are shown
+È mostrata solo la prima ({n}) | Sono mostrate solo le prime {n}
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+Scaricati {done} di {all}. Nel frattempo puoi chiudere questa finestra.
+
+Downloading what searching by photos needs: {done} of {all}.
+Scaricamento di ciò che serve per cercare nelle foto: {done} di {all}.
+
+Go on with the download
+Continua a scaricare
+
+It happens on this computer. No photo leaves it, and nothing you type.
+Tutto avviene su questo computer. Nessuna foto ne esce, e niente di ciò che scrivi.
+
+It is on. Click the eye in front of the search box to search this way.
+È attiva. Fai clic sull'occhio davanti al campo di ricerca per cercare così.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+Serve scaricare {size} da GitHub, una volta sola. Poi BridgeCraft guarda le foto di ogni cartella che apri, e la prima volta ci mette un po'.
+
+Looking at the photos: {n} of {all}
+Esame delle foto: {n} di {all}
+
+No photo here seems to show that
+Nessuna foto qui sembra mostrarlo
+
+Search by what's in photos
+Cerca per contenuto delle foto
+
+Search by what's in photos…
+Cerca per contenuto delle foto…
+
+Searches by name and keywords. Click to search by what's in photos
+Cerca per nome e parole chiave. Fai clic per cercare per contenuto delle foto
+
+Searches by what's in photos. Click to search by name and keywords
+Cerca per contenuto delle foto. Fai clic per cercare per nome e parole chiave
+
+The download isn't finished
+Lo scaricamento non è finito
+
+Turn off and delete the download
+Disattiva ed elimina i file scaricati
+
+Turn on and download
+Attiva e scarica
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+Scrivi quello che ricordi, come "cane su una spiaggia", e vedi le foto che lo mostrano. Capisce molte lingue.
+
+What's in the photo?
+Cosa c'è nella foto?
+
+the download was damaged. Try again
+il file scaricato era danneggiato. Riprova
+
+there isn't enough room. It needs {size}
+non c'è abbastanza spazio. Servono {size}
+
+Find similar photos
+Trova foto simili
+
+Similar to {name}
+Simili a {name}
+
+To everyone whose ideas and reports made it better:
+A tutte le persone che l'hanno migliorato con idee e segnalazioni:

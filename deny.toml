@@ -22,11 +22,3 @@ allow-wildcard-paths = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-
-[advisories]
-ignore = [
-    # Linux only: another program of the same user can cut BridgeCraft off from the screen reader, until it is
-    # started again. It can't read or change anything that way. The fix is in zbus 6.9, but egui's AccessKit still
-    # needs zbus 5: https://github.com/AccessKit/accesskit/issues/881. Take this out once it doesn't.
-    { id = "RUSTSEC-2026-0724", reason = "no fixed zbus 5, and only the screen reader's connection is affected" },
-]

@@ -25,7 +25,7 @@ def shipped():
             if package in seen: continue
             seen.add(package)
             todo += [d["pkg"] for d in links[package] if any(k["kind"] is None for k in d["dep_kinds"])]
-        found.update({(packages[i]["name"], packages[i]["version"]): packages[i] for i in seen if packages[i]["source"]})
+        found.update({(packages[i]["name"], packages[i]["version"]): packages[i] for i in seen if packages[i]["source"] or "vendor" in pathlib.Path(packages[i]["manifest_path"]).relative_to(ROOT).parts})
     return [found[k] for k in sorted(found)]
 
 

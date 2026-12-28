@@ -2646,3 +2646,114 @@ bilinmeyen belirteç {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Bu klasör bir uygulamaya ait. İçinden dosya almak onu bozar
+
+Only the first {n} are shown
+Yalnızca ilk {n} tanesi gösteriliyor
+
+Click to see only this one
+Yalnızca bunu görmek için tıklayın
+
+All RAW photos
+Tüm RAW fotoğraflar
+
+Camera's preview
+Kameranın önizlemesi
+
+Find a folder
+Klasör bul
+
+Show all folders again
+Tüm klasörleri yeniden göster
+
+Close all folders
+Tüm klasörleri kapat
+
+Looking for folders…
+Klasörler aranıyor…
+
+No folder has this in its name
+Adında bu geçen klasör yok
+
+{n} photos in this folder
+Bu klasörde {n} fotoğraf | Bu klasörde {n} fotoğraf
+
+This folder isn't there now. Its drive may not be connected
+Bu klasör şu anda yok. Sürücüsü bağlı olmayabilir
+
+{n} photos with its subfolders
+Alt klasörlerle {n} fotoğraf | Alt klasörlerle {n} fotoğraf
+
+Counting those in subfolders…
+Alt klasörler sayılıyor…
+
+Open with all folders inside
+İçindeki tüm klasörlerle aç
+
+Only the first {n} folders are shown
+Yalnızca ilki ({n}) gösteriliyor | Yalnızca ilk {n} tanesi gösteriliyor
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+{done} / {all} indirildi. Bu arada bu pencereyi kapatabilirsiniz.
+
+Downloading what searching by photos needs: {done} of {all}.
+Fotoğraf içeriğinde arama için gerekenler indiriliyor: {done} / {all}.
+
+Go on with the download
+İndirmeye devam et
+
+It happens on this computer. No photo leaves it, and nothing you type.
+Her şey bu bilgisayarda olur. Hiçbir fotoğraf ve yazdığınız hiçbir şey dışarı çıkmaz.
+
+It is on. Click the eye in front of the search box to search this way.
+Açık. Bu şekilde aramak için arama kutusunun önündeki göze tıklayın.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+GitHub'dan bir kez {size} indirmek gerekir. Sonra BridgeCraft açtığınız her klasördeki fotoğraflara bakar. Bu ilk seferde biraz sürer.
+
+Looking at the photos: {n} of {all}
+Fotoğraflara bakılıyor: {n} / {all}
+
+No photo here seems to show that
+Buradaki hiçbir fotoğraf bunu göstermiyor gibi
+
+Search by what's in photos
+Fotoğraflarda ne olduğuna göre ara
+
+Search by what's in photos…
+Fotoğraflarda ne olduğuna göre ara…
+
+Searches by name and keywords. Click to search by what's in photos
+Ada ve anahtar kelimelere göre arar. Fotoğraflarda ne olduğuna göre aramak için tıklayın
+
+Searches by what's in photos. Click to search by name and keywords
+Fotoğraflarda ne olduğuna göre arar. Ada ve anahtar kelimelere göre aramak için tıklayın
+
+The download isn't finished
+İndirme bitmedi
+
+Turn off and delete the download
+Kapat ve indirileni sil
+
+Turn on and download
+Aç ve indir
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+Hatırladığınızı yazın, örneğin "kumsalda köpek", ve bunu gösteren fotoğrafları görün. Birçok dili anlar.
+
+What's in the photo?
+Fotoğrafta ne var?
+
+the download was damaged. Try again
+indirilen dosya bozuktu. Yeniden deneyin
+
+there isn't enough room. It needs {size}
+yeterli yer yok. {size} gerekiyor
+
+Find similar photos
+Benzer fotoğrafları bul
+
+Similar to {name}
+{name} ile benzer
+
+To everyone whose ideas and reports made it better:
+Fikirleri ve bildirimleriyle onu daha iyi yapan herkese:

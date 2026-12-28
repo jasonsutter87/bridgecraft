@@ -39,14 +39,18 @@ mod inside;
 mod share;
 mod shared_colors;
 mod sidebar;
+mod sight;
 mod streets;
 mod together;
 mod arranged;
+#[cfg(target_os = "linux")]
+mod dbus;
 mod droplets;
 mod dropped;
 mod timeline;
 mod startup;
 mod tray;
+mod tree;
 mod updates;
 mod window;
 mod work;
@@ -63,7 +67,7 @@ fn scratch() -> Scratch {
 
 /// The app on `start`, with its home and its library in `home`, away from the real ones.
 fn open(ctx: &egui::Context, start: &Path, home: &Path) -> Bridge {
-    Bridge::new(ctx, Setup { start: Some(start.into()), home: home.into(), config: home.join("config"), thumbnails: None, web: no_web(), drives: std::sync::Arc::new(NoDrives), updates: updates::none() })
+    Bridge::new(ctx, Setup { start: Some(start.into()), home: home.into(), config: home.join("config"), thumbnails: None, web: no_web(), drives: std::sync::Arc::new(NoDrives), updates: updates::none(), sight: crate::sight::Source::real() })
 }
 /// Most tests are about other things than drives.
 struct NoDrives;

@@ -171,3 +171,63 @@ fn it_is_the_photo_that_was_pressed_even_at_the_end_of_the_row() {
     drag(&s, &mut b, &[(x + 40.0, 700.0), (x + 200.0, 700.0), (x + 420.0, 700.0), (x + 420.0, 400.0)], false);
     assert_eq!((picked(&b), b.look.drag.is_some()), (vec![name.as_str()], true));
 }
+
+/// The photos in the large part, by their names, with where those are.
+fn beside(s: &Screen, b: &mut Bridge) -> Vec<(String, egui::Pos2)> {
+    s.rest(b).into_iter().filter(|t| t.text.starts_with('p') && t.text.ends_with(".png") && t.at.max.y < 620.0 && t.at.min.x > 205.0 && t.at.min.x < 975.0).map(|t| (t.text, t.at.min)).collect()
+}
+fn beside_names(s: &Screen, b: &mut Bridge) -> Vec<String> { beside(s, b).into_iter().map(|t| t.0).collect() }
+
+#[test]
+fn several_selected_photos_are_side_by_side_until_one_is_left() {
+    let (_d, _home, s, mut b) = desk(6);
+    assert!(beside(&s, &mut b).is_empty(), "one is large, as always");
+    // The folder is selected too, and isn't a photo.
+    b.act(Act::Click(0, Modifiers::COMMAND));
+    assert!(beside(&s, &mut b).is_empty() && !b.is_side_by_side());
+    b.act(Act::Click(3, Modifiers::SHIFT));
+    b.act(Act::Click(5, Modifiers::COMMAND));
+    let all = beside(&s, &mut b);
+    assert_eq!((all.iter().map(|t| t.0.as_str()).collect::<Vec<_>>(), picked(&b)[0]), (picked(&b)[1..].to_vec(), "a folder"));
+    assert!(all.len() == 4 && b.is_side_by_side());
+    // One is taken out with the same key, and a plain click leaves only that one.
+    b.act(Act::Click(5, Modifiers::COMMAND));
+    let left = beside(&s, &mut b);
+    assert_eq!(left.len(), all.len() - 1);
+    s.click(&mut b, left[1].1 + vec2(20.0, -60.0));
+    assert_eq!(picked(&b), [left[1].0.as_str()]);
+    assert!(beside(&s, &mut b).is_empty() && !b.is_side_by_side());
+}
+
+#[test]
+fn stars_go_to_all_that_are_side_by_side_and_there_is_nothing_to_zoom() {
+    let (_d, _home, s, mut b) = desk(5);
+    until(&mut b, "its size", |b| b.files.current().is_some_and(|e| b.files.facts.contains_key(&e.path)));
+    s.press(&mut b, plain(Key::Z));
+    until(&mut b, "a closer look", |b| { s.rest(b); b.closeup.says.contains('%') });
+    b.act(Act::PickAll(vec![1, 2], 2));
+    s.rest(&mut b);
+    assert!(b.closeup.says.is_empty() && !b.can_zoom());
+    s.press(&mut b, plain(Key::Z));
+    s.press(&mut b, plain(Key::Num3));
+    let two: Vec<_> = b.files.selected_files();
+    until(&mut b, "three stars each", |b| { b.collect_tags(); two.iter().all(|p| b.files.tags_of(p).rating == 3) });
+    // Full-size review is about one photo, whatever is selected.
+    b.act(Act::Review(true));
+    s.rest(&mut b);
+    assert!(b.can_zoom() && !b.is_side_by_side());
+    b.act(Act::Review(false));
+    s.press(&mut b, plain(Key::ArrowRight));
+    assert_eq!((picked(&b), b.is_side_by_side()), (vec!["p002.png"], false));
+}
+
+#[test]
+fn of_very_many_only_some_are_side_by_side() {
+    let (_d, _home, s, mut b) = desk(40);
+    b.act(Act::SelectAll);
+    let words = s.rest(&mut b);
+    assert!(words.iter().any(|t| t.text == "Only the first 16 are shown"));
+    assert_eq!(beside_names(&s, &mut b).len(), 16);
+    b.look.captions = false;
+    assert!(b.is_side_by_side() && beside(&s, &mut b).is_empty());
+}

@@ -2646,3 +2646,114 @@ mã thông báo lạ {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Thư mục này thuộc về một ứng dụng. Lấy tệp ra khỏi đó sẽ làm hỏng nó
+
+Only the first {n} are shown
+Chỉ hiển thị {n} ảnh đầu tiên
+
+Click to see only this one
+Nhấp để chỉ xem ảnh này
+
+All RAW photos
+Tất cả ảnh RAW
+
+Camera's preview
+Bản xem trước của máy ảnh
+
+Find a folder
+Tìm thư mục
+
+Show all folders again
+Hiện lại tất cả thư mục
+
+Close all folders
+Đóng tất cả thư mục
+
+Looking for folders…
+Đang tìm thư mục…
+
+No folder has this in its name
+Không có thư mục nào có tên này
+
+{n} photos in this folder
+{n} ảnh trong thư mục này
+
+This folder isn't there now. Its drive may not be connected
+Thư mục này hiện không có. Có thể ổ đĩa chưa được kết nối
+
+{n} photos with its subfolders
+{n} ảnh kể cả thư mục con
+
+Counting those in subfolders…
+Đang đếm trong thư mục con…
+
+Open with all folders inside
+Mở cùng tất cả thư mục bên trong
+
+Only the first {n} folders are shown
+Chỉ hiện {n} mục đầu tiên
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+Đã tải {done} trên {all}. Trong lúc đó bạn có thể đóng cửa sổ này.
+
+Downloading what searching by photos needs: {done} of {all}.
+Đang tải những gì cần để tìm theo nội dung ảnh: {done} trên {all}.
+
+Go on with the download
+Tải tiếp
+
+It happens on this computer. No photo leaves it, and nothing you type.
+Mọi việc diễn ra trên máy tính này. Không ảnh nào rời khỏi máy, và cả những gì bạn gõ.
+
+It is on. Click the eye in front of the search box to search this way.
+Đang bật. Nhấp vào con mắt trước ô tìm kiếm để tìm theo cách này.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+Cần tải {size} từ GitHub, một lần. Sau đó BridgeCraft xem ảnh trong mỗi thư mục bạn mở, lần đầu sẽ mất một lúc.
+
+Looking at the photos: {n} of {all}
+Đang xem ảnh: {n} trên {all}
+
+No photo here seems to show that
+Có vẻ không ảnh nào ở đây có nội dung đó
+
+Search by what's in photos
+Tìm theo nội dung ảnh
+
+Search by what's in photos…
+Tìm theo nội dung ảnh…
+
+Searches by name and keywords. Click to search by what's in photos
+Tìm theo tên và từ khóa. Nhấp để tìm theo nội dung ảnh
+
+Searches by what's in photos. Click to search by name and keywords
+Tìm theo nội dung ảnh. Nhấp để tìm theo tên và từ khóa
+
+The download isn't finished
+Chưa tải xong
+
+Turn off and delete the download
+Tắt và xóa phần đã tải
+
+Turn on and download
+Bật và tải về
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+Gõ điều bạn nhớ, chẳng hạn "chó trên bãi biển", và xem những ảnh có nội dung đó. Hiểu được nhiều ngôn ngữ.
+
+What's in the photo?
+Trong ảnh có gì?
+
+the download was damaged. Try again
+phần tải về bị hỏng. Hãy thử lại
+
+there isn't enough room. It needs {size}
+không đủ chỗ trống. Cần {size}
+
+Find similar photos
+Tìm ảnh tương tự
+
+Similar to {name}
+Tương tự {name}
+
+To everyone whose ideas and reports made it better:
+Gửi tới mọi người có ý tưởng và báo cáo giúp nó tốt hơn:

@@ -108,7 +108,7 @@ fn goes_on(at: f32, speed: f32, wide: f32) -> bool {
 }
 
 impl Bridge {
-    pub fn can_zoom(&self) -> bool { self.is_close_up() && self.files.current().is_some_and(|e| can_show(e.kind) && !e.online_only) }
+    pub fn can_zoom(&self) -> bool { self.is_close_up() && !self.is_side_by_side() && self.files.current().is_some_and(|e| can_show(e.kind) && !e.online_only) }
 
     /// Forgets the large picture, which takes a lot of memory.
     pub fn leave_closeup(&mut self) { self.closeup = Closeup::default(); self.thumbs.drop_whole() }

@@ -72,7 +72,7 @@ class Desk:
         subprocess.run(["git", "init", "-q", "--bare", work / "github.git"], env=self.env, check=True)
         self.git("init", "-q")
         self.git("remote", "add", "origin", "https://github.com/jasonsutter87/bridgecraft.git")
-        self.state = {"out": [], "drafts": [TAG], "meddle": "", "stay": "true", "ref": f"refs/tags/{TAG}"}
+        self.state = {"out": ["photo-search-1"], "drafts": [TAG], "meddle": "", "stay": "true", "ref": f"refs/tags/{TAG}"}
         self.release("All of it")
         for n in NAMES: (self.hub / "draft" / n).write_bytes(n.encode() * 100)
         self.state["built"] = [hashlib.sha256(f.read_bytes()).hexdigest() for f in (self.hub / "draft").iterdir()]
@@ -163,6 +163,7 @@ WRONG = [
     ("a folder at another commit", commit, "isn't at"),
     ("a tag that was moved on GitHub", moved_tag, "isn't the commit that you tagged"),
     ("a commit that isn't on main", off_main, "isn't on main"),
+    ("a release with an odd name", state(out=["photo-search-1x"]), "has an odd name"),
     ("a version that isn't higher", state(out=["v99.0.0"]), "isn't higher"),
     ("another number typed", answer("Type its number to go on: ", "9.9.9"), "isn't the number"),
     ("changes that weren't read", answer("Type yes: ", "no"), "Look into that first"),

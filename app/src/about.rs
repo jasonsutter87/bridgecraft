@@ -1,5 +1,5 @@
 //! Help > About: what this is, where to find it, and a thank-you to the people
-//! who wrote it. The list comes from git when the app is built (build.rs).
+//! who wrote it, and to those whose ideas are in it. Both lists are made when the app is built (build.rs).
 use crate::act::Act;
 use crate::app::Dialog;
 use crate::lang::t;
@@ -19,6 +19,8 @@ pub fn links() -> [(&'static str, &'static str); 5] {
 
 /// Separated by tabs, which no name can hold.
 pub fn contributors() -> impl Iterator<Item = &'static str> { env!("BRIDGECRAFT_CONTRIBUTORS").split('\t').filter(|n| !n.is_empty()) }
+/// Whose ideas and reports were used, and who aren't among those above.
+pub fn ideas() -> impl Iterator<Item = &'static str> { env!("BRIDGECRAFT_IDEAS").split('\t').filter(|n| !n.is_empty()) }
 
 pub fn about_box(ui: &mut Ui, acts: &mut Vec<Act>, graphics: Option<&str>) {
     // For the window's title, its edges and the button.
@@ -30,7 +32,7 @@ pub fn about_box(ui: &mut Ui, acts: &mut Vec<Act>, graphics: Option<&str>) {
             if let Some(card) = graphics { ui.weak(tr!("Drawn by {card}", card)); }
             ui.add_space(12.0);
             for (name, to) in links() { ui.hyperlink_to(name, to); }
-            thanks(ui, contributors());
+            thanks(ui, contributors(), ideas());
         });
         ui.add_space(12.0);
         font_licence(ui);
@@ -60,16 +62,18 @@ fn logo(ctx: &egui::Context) -> TextureHandle {
     t
 }
 
-/// Says nothing when the app was built without git's history.
-pub fn thanks<'a>(ui: &mut Ui, names: impl Iterator<Item = &'a str>) {
+/// Leaves out a list that is empty, as the first one is when the app was built without git's history.
+pub fn thanks<'a>(ui: &mut Ui, code: impl Iterator<Item = &'a str>, ideas: impl Iterator<Item = &'a str>) {
     const TALLEST: f32 = 150.0;
-    let mut names = names.peekable();
-    if names.peek().is_none() { return }
+    let lists = [(t("To everyone who has written code for BridgeCraft:"), code.collect::<Vec<_>>()), (t("To everyone whose ideas and reports made it better:"), ideas.collect())];
+    if lists.iter().all(|l| l.1.is_empty()) { return }
     ui.add_space(14.0);
     ui.label(RichText::new(t("Thank you")).size(17.0).strong());
-    ui.weak(t("To everyone who has written code for BridgeCraft:"));
-    ui.add_space(4.0);
-    ScrollArea::vertical().max_height(TALLEST).show(ui, |ui| ui.vertical_centered(|ui| for n in names { ui.label(n); }));
+    ScrollArea::vertical().max_height(TALLEST).show(ui, |ui| ui.vertical_centered(|ui| for (what, names) in lists.into_iter().filter(|l| !l.1.is_empty()) {
+        ui.weak(what);
+        ui.label(names.join(", "));
+        ui.add_space(8.0);
+    }));
 }
 
 fn font_licence(ui: &mut Ui) {
