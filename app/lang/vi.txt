@@ -2953,7 +2953,7 @@ Danh mục này quá lớn
 Couldn't read this catalog: {why}
 Không đọc được danh mục này: {why}
 
-Only stars come along from Capture One yet. Color tags, keywords and albums stay behind.
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
 Từ Capture One hiện chỉ có sao đi theo. Nhãn màu, từ khóa và album không đi theo.
 
 Sessions of Capture One can't be imported, only its catalogs

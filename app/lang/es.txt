@@ -2953,7 +2953,7 @@ Este catálogo es demasiado grande
 Couldn't read this catalog: {why}
 No se pudo leer este catálogo: {why}
 
-Only stars come along from Capture One yet. Color tags, keywords and albums stay behind.
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
 De Capture One solo vienen las estrellas por ahora. Las etiquetas de color, las palabras clave y los álbumes no vienen.
 
 Sessions of Capture One can't be imported, only its catalogs

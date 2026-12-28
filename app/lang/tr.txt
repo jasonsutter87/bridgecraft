@@ -2953,7 +2953,7 @@ Bu katalog çok büyük
 Couldn't read this catalog: {why}
 Bu katalog okunamadı: {why}
 
-Only stars come along from Capture One yet. Color tags, keywords and albums stay behind.
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
 Capture One'dan şimdilik yalnızca yıldızlar gelir. Renk etiketleri, anahtar sözcükler ve albümler gelmez.
 
 Sessions of Capture One can't be imported, only its catalogs

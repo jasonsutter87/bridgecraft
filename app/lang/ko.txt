@@ -2954,7 +2954,7 @@ This catalog is too large
 Couldn't read this catalog: {why}
 이 카탈로그를 읽을 수 없었어요: {why}
 
-Only stars come along from Capture One yet. Color tags, keywords and albums stay behind.
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
 Capture One에서는 아직 별만 가져와요. 색상 레이블, 키워드, 앨범은 가져오지 않아요.
 
 Sessions of Capture One can't be imported, only its catalogs

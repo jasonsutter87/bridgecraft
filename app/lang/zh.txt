@@ -2954,7 +2954,7 @@ This catalog is too large
 Couldn't read this catalog: {why}
 无法读取这个目录：{why}
 
-Only stars come along from Capture One yet. Color tags, keywords and albums stay behind.
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
 目前只有星级会从 Capture One 带过来。颜色标签、关键字和相册不会带过来。
 
 Sessions of Capture One can't be imported, only its catalogs

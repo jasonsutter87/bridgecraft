@@ -2953,7 +2953,7 @@ This catalog is too large
 Couldn't read this catalog: {why}
 อ่านแค็ตตาล็อกนี้ไม่ได้: {why}
 
-Only stars come along from Capture One yet. Color tags, keywords and albums stay behind.
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
 จาก Capture One ตอนนี้มีเพียงดาวที่มาด้วย ป้ายสี คำหลัก และอัลบั้มไม่ได้มาด้วย
 
 Sessions of Capture One can't be imported, only its catalogs

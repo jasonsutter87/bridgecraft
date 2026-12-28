@@ -2953,7 +2953,7 @@ Deze catalogus is te groot
 Couldn't read this catalog: {why}
 Deze catalogus kon niet worden gelezen: {why}
 
-Only stars come along from Capture One yet. Color tags, keywords and albums stay behind.
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
 Uit Capture One gaan nu alleen sterren mee. Kleurlabels, trefwoorden en albums blijven achter.
 
 Sessions of Capture One can't be imported, only its catalogs
