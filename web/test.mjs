@@ -202,7 +202,7 @@ try {
   });
   await step('speaks the language of the visitor', async () => {
     // Letters, or a word, that only this language has. Chinese shares its own with Japanese, but not the kana.
-    const letters = { ja: /[\u3040-\u30ff]/, ko: /[\uac00-\ud7a3]/, zh: /[\u4e00-\u9fff]/, 'zh-TW': /[檔臺資]/, th: /[\u0e01-\u0e5b]/, lo: /[\u0e81-\u0edf]/, de: /Miniaturen/ };
+    const letters = { ja: /[\u3040-\u30ff]/, ko: /[\uac00-\ud7a3]/, zh: /[\u4e00-\u9fff]/, 'zh-TW': /縮圖/, th: /[\u0e01-\u0e5b]/, lo: /[\u0e81-\u0edf]/, de: /Miniaturen/ };
     await Promise.all(Object.entries(letters).map(async ([locale, wanted]) => {
       const theirs = await browser.newPage({ locale, viewport: { width: 1360, height: 860 } });
       await theirs.goto(`${origin}/`);
