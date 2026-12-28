@@ -46,10 +46,15 @@ fn counting_a_folder_with_all_inside_ends_with_the_pointer() {
     wait(&s, &mut b.borrow_mut(), "the count", |b, _| b.sidebar.shown.count(&trips) == Some(Count::Photos(1)));
     egui::__run_test_ui(|ui| b.borrow_mut().about_folder(ui, &trips));
     let mut b = b.into_inner();
+    b.sidebar.shown.set_inside(Some(4));
+    for _ in 0..3 { b.count_photos() }
+    assert!(b.sidebar.shown.counts_inside(), "a finished count is kept");
+    egui::__run_test_ui(|ui| b.about_folder(ui, &trips));
+    b.sidebar.shown.set_inside(None);
     b.count_photos();
-    assert!(b.sidebar.shown.counts_inside(), "it is still there");
+    assert!(b.sidebar.shown.counts_inside(), "the pointer is still there");
     b.count_photos();
-    assert!(!b.sidebar.shown.counts_inside());
+    assert!(!b.sidebar.shown.counts_inside(), "nobody waits for it any more");
 }
 
 #[test]

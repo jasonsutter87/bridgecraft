@@ -75,6 +75,9 @@ impl Tree {
     }
     #[cfg(test)]
     pub fn counts_inside(&self) -> bool { self.inside.is_some() }
+    /// How far the count with all inside is, so that a test doesn't depend on how fast the computer is.
+    #[cfg(test)]
+    pub fn set_inside(&mut self, all: Option<usize>) { self.inside.as_mut().unwrap().2 = all }
     pub fn count(&self, p: &Path) -> Option<Count> { self.counts.get(p).copied() }
     pub fn close_all(&mut self) { (self.round, self.unfolding) = (self.round + 1, None) }
     pub fn is_unfolding(&self) -> bool { self.unfolding.is_some() }
