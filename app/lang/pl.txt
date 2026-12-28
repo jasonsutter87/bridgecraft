@@ -2757,3 +2757,105 @@ Podobne do {name}
 
 To everyone whose ideas and reports made it better:
 Wszystkim, których pomysły i zgłoszenia go ulepszyły:
+
+Import from another app…
+Importuj z innej aplikacji…
+
+Import from another app
+Importuj z innej aplikacji
+
+Stopped importing. What is imported already stays
+Zatrzymano import. To, co już zaimportowano, zostaje
+
+There is no such folder
+Nie ma takiego folderu
+
+Import to {n} photos
+Importuj do {n} zdjęcia | Importuj do {n} zdjęć | Importuj do {n} zdjęć
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+Przenieś swoje gwiazdki, etykiety i słowa kluczowe z digiKam lub darktable. Katalog jest tylko odczytywany. Najpierw zamknij tę aplikację.
+
+The catalog, or the folder it is in
+Katalog lub folder, w którym się znajduje
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam trzyma digikam4.db razem ze zdjęciami. darktable trzyma library.db razem ze swoimi ustawieniami.
+
+{n} photos aren't where the catalog says:
+{n} zdjęcia nie ma tam, gdzie wskazuje katalog: | {n} zdjęć nie ma tam, gdzie wskazuje katalog: | {n} zdjęć nie ma tam, gdzie wskazuje katalog:
+
+The folder they are in now
+Folder, w którym są teraz
+
+Look again
+Szukaj ponownie
+
+When a photo already has stars, a label or keywords:
+Gdy zdjęcie ma już gwiazdki, etykietę lub słowa kluczowe:
+
+Only add what it doesn't have
+Dodaj tylko to, czego nie ma
+
+Leave that photo as it is
+Zostaw to zdjęcie bez zmian
+
+Use the stars and label from {app}
+Użyj gwiazdek i etykiety z {app}
+
+{n} photos have other stars or another label than the catalog.
+{n} zdjęcie ma inne gwiazdki lub inną etykietę niż w katalogu. | {n} zdjęcia mają inne gwiazdki lub inną etykietę niż w katalogu. | {n} zdjęć ma inne gwiazdki lub inną etykietę niż w katalogu.
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+Słowa kluczowe są dodawane i nigdy nie są usuwane. Wszystko jest zapisywane w zdjęciach lub obok nich, tak jak gdy robisz to tutaj samodzielnie.
+
+Reading the catalog…
+Odczytywanie katalogu…
+
+Importing: {done} of {n} photos
+Importowanie: {done} z {n} zdjęcia | Importowanie: {done} z {n} zdjęć | Importowanie: {done} z {n} zdjęć
+
+Imported to {n} photos.
+Zaimportowano do {n} zdjęcia. | Zaimportowano do {n} zdjęć. | Zaimportowano do {n} zdjęć.
+
+{n} photos stayed as they were:
+{n} zdjęcie pozostało bez zmian: | {n} zdjęcia pozostały bez zmian: | {n} zdjęć pozostało bez zmian:
+
+{app} has something for {n} photos.
+{app} ma coś dla {n} zdjęcia. | {app} ma coś dla {n} zdjęć. | {app} ma coś dla {n} zdjęć.
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+Znalezione tutaj: {stars} z gwiazdkami, {labels} z etykietą, {keywords} ze słowami kluczowymi.
+
+Your photos have all of that already.
+Twoje zdjęcia mają już to wszystko.
+
+{n} photos can't be read, and stay as they are.
+{n} zdjęcia nie można odczytać i pozostanie bez zmian. | {n} zdjęć nie można odczytać i pozostaną bez zmian. | {n} zdjęć nie można odczytać i pozostaną bez zmian.
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+Bez słów kluczowych: darktable trzyma je w data.db, a tego pliku nie ma obok katalogu.
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+Te etykiety nie zostaną przeniesione: {list}. BridgeCraft ich nie ma albo zdjęcie ma też inną.
+
+{n} more versions of photos stay behind. The first one counts.
+{n} dodatkowa wersja zdjęcia nie zostanie przeniesiona. Liczy się pierwsza. | {n} dodatkowe wersje zdjęć nie zostaną przeniesione. Liczy się pierwsza. | {n} dodatkowych wersji zdjęć nie zostanie przeniesionych. Liczy się pierwsza.
+
+There is no catalog here
+Nie ma tu katalogu
+
+This isn't a catalog of digiKam or darktable
+To nie jest katalog digiKam ani darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+Aplikacja ma jeszcze otwarty ten katalog albo nie zamknęła go poprawnie. Zamknij aplikację i szukaj ponownie
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft nie zna jeszcze tej wersji katalogu {app}: {number}
+
+This catalog is too large
+Ten katalog jest za duży
+
+Couldn't read this catalog: {why}
+Nie udało się odczytać tego katalogu: {why}

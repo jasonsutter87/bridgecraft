@@ -564,7 +564,7 @@ fn what_opens_after_a_picture_was_asked_for_is_not_in_it() {
     r.b.act(Act::Assistants(true));
     r.b.act(Act::Pick(1));
     assert!(picture_while(&mut r, |_| {}).is_ok());
-    for d in [Dialog::Sharing, Dialog::Colors, Dialog::MoveFiles, Dialog::AddApp, Dialog::Rename] {
+    for d in [Dialog::Sharing, Dialog::Colors, Dialog::MoveFiles, Dialog::AddApp, Dialog::Import, Dialog::Rename] {
         let got = picture_while(&mut r, |r| r.b.act(Act::Ask(d)));
         assert!(r.b.forms.dialog == d && got.unwrap_err().contains("moved on"), "{d:?}");
         r.b.act(Act::Ask(Dialog::None));

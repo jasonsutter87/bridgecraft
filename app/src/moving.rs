@@ -198,7 +198,7 @@ impl Bridge {
 }
 
 /// A whole path, or one from the home folder.
-fn typed_path(text: &str, home: &Path) -> Option<PathBuf> {
+pub fn typed_path(text: &str, home: &Path) -> Option<PathBuf> {
     let text = text.trim();
     if text == "~" { return Some(home.into()) }
     let p = match text.strip_prefix("~/").or_else(|| text.strip_prefix("~\\")) { Some(rest) => home.join(rest), None => PathBuf::from(text) };

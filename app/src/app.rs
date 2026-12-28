@@ -38,7 +38,7 @@ pub use bridgecraft_core::library::View;
 
 /// The small window that is open, if any.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, BinFolder, MoveFiles, Taken, Sharing, Colors, Sight, AddApp, Run, Download, Streets, Together, LeaveRoom, Keys, About, Duplicates }
+pub enum Dialog { None, Rename, PutBack, NewFolder, Bin, BinFolder, MoveFiles, Taken, Sharing, Colors, Sight, Import, AddApp, Run, Download, Streets, Together, LeaveRoom, Keys, About, Duplicates }
 
 /// What the app is told when it starts. Tests use folders of their own.
 pub struct Setup { pub start: Option<PathBuf>, pub home: PathBuf, pub config: PathBuf, /** Where thumbnails are kept, if they are. */ pub thumbnails: Option<PathBuf>, pub web: Web, pub drives: Arc<dyn drives::Source>, pub updates: Source, pub sight: crate::sight::Source }
@@ -157,6 +157,7 @@ pub struct Bridge {
     pub duplicates: crate::duplicates::Duplicates,
     pub moving: crate::moving::Moving,
     pub sharing: crate::share::Sharing,
+    pub import: crate::import::Import,
     pub adding: crate::adding::Adding,
     pub colors: crate::shared_colors::Colors,
     /// What draws the window, if it says so.
@@ -192,7 +193,7 @@ impl Bridge {
             review: false, closeup: Default::default(), film: Default::default(), message, taking_back: Default::default(), library,
             sidebar: Sidebar::new(&home, drives), home, patience: Patience::default(), open: Default::default(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, refilter: Default::default(),
-            tray: Tray::new(ctx, &config), streets: Streets::new(ctx, config.clone(), web), sight: crate::sight::Sight::new(ctx, &config, sight), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), adding: Default::default(), colors, graphics: None, together: Together::new(),
+            tray: Tray::new(ctx, &config), streets: Streets::new(ctx, config.clone(), web), sight: crate::sight::Sight::new(ctx, &config, sight), remote: Remote::new(ctx, config.clone()), updates: Updates::new(ctx, config.clone(), updates), config, fetching: None, duplicates: Default::default(), moving: Default::default(), sharing: Default::default(), import: Default::default(), adding: Default::default(), colors, graphics: None, together: Together::new(),
             #[cfg(debug_assertions)]
             shot: std::env::var_os("BRIDGECRAFT_SHOT").map(|p| (p.into(), Instant::now())),
         }
@@ -269,6 +270,7 @@ impl Bridge {
         self.take_duplicates(Duration::ZERO);
         self.take_moved(Duration::ZERO);
         self.take_shared(Duration::ZERO);
+        self.take_import(Duration::ZERO);
         self.take_apps(Duration::ZERO);
         self.take_colors(Duration::ZERO);
         let mut listing = None;

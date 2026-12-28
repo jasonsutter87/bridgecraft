@@ -2757,3 +2757,105 @@ Similar to {name}
 
 To everyone whose ideas and reports made it better:
 An alle, deren Ideen und Meldungen es besser gemacht haben:
+
+Import from another app…
+Aus einer anderen App importieren…
+
+Import from another app
+Aus einer anderen App importieren
+
+Stopped importing. What is imported already stays
+Der Import wurde gestoppt. Was schon importiert ist, bleibt
+
+There is no such folder
+Diesen Ordner gibt es nicht
+
+Import to {n} photos
+In {n} Foto importieren | In {n} Fotos importieren
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+Nehmen Sie Ihre Sterne, Beschriftungen und Stichwörter aus digiKam oder darktable mit. Der Katalog wird nur gelesen. Schließen Sie die App vorher.
+
+The catalog, or the folder it is in
+Der Katalog oder sein Ordner
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam hat digikam4.db bei Ihren Fotos. darktable hat library.db bei seinen Einstellungen.
+
+{n} photos aren't where the catalog says:
+{n} Foto ist nicht dort, wo der Katalog sagt: | {n} Fotos sind nicht dort, wo der Katalog sagt:
+
+The folder they are in now
+Der Ordner, in dem sie jetzt sind
+
+Look again
+Noch einmal suchen
+
+When a photo already has stars, a label or keywords:
+Wenn ein Foto schon Sterne, eine Beschriftung oder Stichwörter hat:
+
+Only add what it doesn't have
+Nur ergänzen, was fehlt
+
+Leave that photo as it is
+Das Foto lassen, wie es ist
+
+Use the stars and label from {app}
+Sterne und Beschriftung aus {app} verwenden
+
+{n} photos have other stars or another label than the catalog.
+{n} Foto hat andere Sterne oder eine andere Beschriftung als der Katalog. | {n} Fotos haben andere Sterne oder eine andere Beschriftung als der Katalog.
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+Stichwörter werden ergänzt und nie entfernt. Alles wird in den Fotos oder daneben gespeichert, wie wenn Sie es hier selbst tun.
+
+Reading the catalog…
+Der Katalog wird gelesen…
+
+Importing: {done} of {n} photos
+Import: {done} von {n} Foto | Import: {done} von {n} Fotos
+
+Imported to {n} photos.
+In {n} Foto importiert. | In {n} Fotos importiert.
+
+{n} photos stayed as they were:
+{n} Foto blieb, wie es war: | {n} Fotos blieben, wie sie waren:
+
+{app} has something for {n} photos.
+{app} hat etwas zu {n} Foto. | {app} hat etwas zu {n} Fotos.
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+Hier gefunden: {stars} mit Sternen, {labels} mit Beschriftung, {keywords} mit Stichwörtern.
+
+Your photos have all of that already.
+Ihre Fotos haben das alles schon.
+
+{n} photos can't be read, and stay as they are.
+{n} Foto kann nicht gelesen werden und bleibt, wie es ist. | {n} Fotos können nicht gelesen werden und bleiben, wie sie sind.
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+Ohne Stichwörter: darktable speichert sie in data.db, und die liegt nicht neben dem Katalog.
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+Diese Beschriftungen kommen nicht mit: {list}. BridgeCraft hat sie nicht, oder das Foto hat noch eine andere.
+
+{n} more versions of photos stay behind. The first one counts.
+{n} weitere Version eines Fotos kommt nicht mit. Die erste zählt. | {n} weitere Versionen von Fotos kommen nicht mit. Die erste zählt.
+
+There is no catalog here
+Hier ist kein Katalog
+
+This isn't a catalog of digiKam or darktable
+Das ist kein Katalog von digiKam oder darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+Die App hat diesen Katalog noch offen oder nicht richtig geschlossen. Schließen Sie die App und suchen Sie noch einmal
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft kennt diese Version eines Katalogs von {app} noch nicht: {number}
+
+This catalog is too large
+Dieser Katalog ist zu groß
+
+Couldn't read this catalog: {why}
+Dieser Katalog konnte nicht gelesen werden: {why}

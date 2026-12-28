@@ -35,6 +35,7 @@ impl Bridge {
             Dialog::Sharing => t("Check before sharing").into(),
             Dialog::Colors => t("Shared color settings").into(),
             Dialog::Sight => t("Search by what's in photos").into(),
+            Dialog::Import => t("Import from another app").into(),
             Dialog::AddApp => t("Add an app to \"Open in\"").into(),
         };
         let mut open = true;
@@ -58,6 +59,7 @@ impl Bridge {
                 Dialog::Sharing => self.sharing_box(ui, acts),
                 Dialog::Colors => self.colors_box(ui, acts),
                 Dialog::Sight => self.sight_box(ui, acts),
+                Dialog::Import => self.import_box(ui, acts),
                 Dialog::AddApp => self.app_box(ui, acts),
                 _ => keys_box(ui),
             }

@@ -29,6 +29,8 @@ pub enum Act {
     MoveOn(bool), StopMoving,
     /// Copies of the photos that were checked, without what they tell.
     SaveClean,
+    /// Reads the catalog of another app, and takes over what it has.
+    LookAtCatalog, ImportTags,
     /// The open folder is where color settings are shared, or no folder is.
     ColorFolder(bool), BringColors, PutColorsBack,
     /// Adds an app to "Open in", or takes it out.
@@ -85,6 +87,9 @@ impl Bridge {
             Act::BringColors => self.bring_colors(),
             Act::PutColorsBack => self.put_colors_back(),
             Act::SaveClean => self.save_clean(),
+            Act::Ask(Dialog::Import) => self.ask_import(),
+            Act::LookAtCatalog => self.look_at_catalog(),
+            Act::ImportTags => self.import_tags(),
             Act::Ask(Dialog::Duplicates) => self.ask_duplicates(),
             Act::FindDuplicates => self.find_duplicates(),
             Act::ClearDuplicates => self.clear_duplicates(),
@@ -178,6 +183,7 @@ impl Bridge {
     fn open_dialog(&mut self, d: Dialog) {
         self.leave_duplicates();
         self.leave_sharing();
+        self.leave_import();
         self.forms.dialog = d;
         if d == Dialog::NewFolder { self.forms.new_folder.clear() }
     }

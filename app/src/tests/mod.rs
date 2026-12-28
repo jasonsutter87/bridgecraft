@@ -34,6 +34,7 @@ mod place;
 mod remote;
 mod review;
 mod selection;
+mod import;
 mod inside;
 mod share;
 mod shared_colors;

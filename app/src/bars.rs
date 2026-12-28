@@ -122,6 +122,7 @@ impl Bridge {
         self.row_named(ui, acts, Command::Rename, t("Batch rename…"));
         for c in [Command::Duplicates, Command::Sharing, Command::Colors] { self.row(ui, acts, c) }
         if !crate::WEB { for c in [Command::Sight, Command::Similar] { self.row(ui, acts, c) } }
+        if !crate::WEB { self.row(ui, acts, Command::Import) }
         self.row(ui, acts, Command::Droplet);
         self.row(ui, acts, Command::ClearKept);
         ui.separator();

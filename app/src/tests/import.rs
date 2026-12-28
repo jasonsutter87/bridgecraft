@@ -1,0 +1,116 @@
+//! Tools > Import from another app.
+use super::*;
+use bridgecraft_catalogs::plan::Choice;
+use bridgecraft_core::meta;
+
+/// As darktable has it, where BridgeCraft looks: 00 has 5 stars, a label and a keyword, 01 is rejected, and 02 is elsewhere.
+fn catalog(at: &Path, photos: &Path) {
+    fs::create_dir_all(at).unwrap();
+    // Windows puts "\\?\" before a path when a test asks for its real name, and darktable doesn't.
+    let make = |name: &str, sql: &str| rusqlite::Connection::open(at.join(name)).unwrap().execute_batch(sql).unwrap();
+    make("library.db", &format!("CREATE TABLE db_info (key, value); INSERT INTO db_info VALUES ('version', '57');
+        CREATE TABLE film_rolls (id INTEGER, folder TEXT); INSERT INTO film_rolls VALUES (1, '{}'), (2, '/old disk/trip');
+        CREATE TABLE images (id INTEGER, film_id INTEGER, filename TEXT, flags INTEGER, version INTEGER); INSERT INTO images VALUES (1, 1, '00.png', 5, 0), (2, 1, '01.png', 8, 0), (3, 2, '02.png', 3, 0);
+        CREATE TABLE color_labels (imgid INTEGER, color INTEGER); INSERT INTO color_labels VALUES (1, 0), (1, 3);
+        CREATE TABLE tagged_images (imgid INTEGER, tagid INTEGER); INSERT INTO tagged_images VALUES (1, 1);", photos.display().to_string().trim_start_matches(r"\\?\")));
+    make("data.db", "CREATE TABLE db_info (key, value); INSERT INTO db_info VALUES ('version', '13'); CREATE TABLE tags (id INTEGER, name TEXT, flags INTEGER); INSERT INTO tags VALUES (1, 'places|rome', 0);");
+}
+
+fn desk() -> (Scratch, Scratch, Screen, Bridge) {
+    let (d, home) = (scratch(), scratch());
+    for n in 0..2 { picture(&d.join(format!("{n:02}.png"))) }
+    fs::create_dir(d.join("moved")).unwrap();
+    picture(&d.join("moved").join("02.png"));
+    catalog(&home.join("dark"), &d);
+    // The smallest window.
+    let s = Screen::new(vec2(820.0, 520.0));
+    let mut b = open(&s.ctx, &d, &home);
+    settle(&mut b);
+    b.act(Act::Ask(Dialog::Import));
+    (d, home, s, b)
+}
+fn look(b: &mut Bridge) { b.act(Act::LookAtCatalog); until(b, "it looked", |b| !b.import.is_busy()) }
+fn import(b: &mut Bridge) { b.act(Act::ImportTags); until(b, "it imported", |b| b.import.done.is_some()) }
+fn words(s: &Screen, b: &mut Bridge) -> String { s.rest(b).into_iter().map(|t| t.text + "\n").collect() }
+fn tags(p: PathBuf) -> (i8, String, Vec<String>) { let t = meta::read(&p).unwrap(); (t.rating, t.label, t.keywords) }
+
+#[test]
+fn it_shows_the_numbers_first_and_then_imports_once() {
+    let (d, _home, s, mut b) = desk();
+    b.import.from = "~/dark".into();
+    look(&mut b);
+    let t = words(&s, &mut b);
+    for w in ["darktable has something for 3 photos.", "Found here: 2 with stars, 1 with a label, 1 with keywords.", "1 photo isn't where the catalog says:", "Blue (1)", "Import to 2 photos"] { assert!(t.contains(w), "{w}: {t}") }
+    assert_eq!(tags(d.join("00.png")), (0, "".into(), vec![]), "nothing is written yet");
+    b.import.now_in = d.join("moved").display().to_string();
+    look(&mut b);
+    let t = s.rest(&mut b);
+    let button = t.iter().find(|t| t.text == "Import to 3 photos").unwrap().at;
+    assert!(button.max.y < 520.0, "{button:?}");
+    import(&mut b);
+    assert!(words(&s, &mut b).contains("Imported to 3 photos."));
+    assert_eq!(tags(d.join("00.png")), (5, "Red".into(), vec!["rome".into()]));
+    assert_eq!((tags(d.join("01.png")).0, tags(d.join("moved/02.png")).0), (-1, 3));
+    until(&mut b, "the window has them too", |b| b.files.tags.get(&d.join("00.png")).is_some_and(|t| t.rating == 5));
+
+    b.act(Act::Ask(Dialog::Import));
+    b.import.from = "~/dark/library.db".into();
+    look(&mut b);
+    assert_eq!(b.import.looked.as_ref().unwrap().outlook.change, [0; 3]);
+    assert!(words(&s, &mut b).contains("Your photos have all of that already."));
+}
+
+#[test]
+fn what_a_photo_has_stays_unless_the_person_says_otherwise() {
+    let (d, _home, s, mut b) = desk();
+    let one = d.join("00.png");
+    meta::edit(&one, &[meta::Edit::Rating(2), meta::Edit::AddKeyword("mine".into())]).unwrap();
+    for (choice, after) in [(Choice::Leave, (2, "", vec!["mine"])), (Choice::Fill, (2, "Red", vec!["mine", "rome"])), (Choice::Replace, (5, "Red", vec!["mine", "rome"]))] {
+        b.act(Act::Ask(Dialog::Import));
+        b.import.from = "~/dark".into();
+        look(&mut b);
+        assert!(words(&s, &mut b).contains("1 photo has other stars or another label"));
+        b.import.choice = choice;
+        import(&mut b);
+        assert_eq!(tags(one.clone()), (after.0, after.1.into(), after.2.iter().map(|w| w.to_string()).collect()), "{choice:?}");
+    }
+}
+
+#[test]
+fn it_says_why_a_catalog_is_not_used() {
+    let (_d, home, s, mut b) = desk();
+    for (from, why) in [("", "There is no catalog here"), ("~/nothing", "There is no catalog here"), ("~/dark/data.db", "This isn't a catalog of digiKam or darktable")] {
+        b.import.from = from.into();
+        look(&mut b);
+        assert!(words(&s, &mut b).contains(why), "{from}: {}", b.import.problem);
+    }
+    b.import.from = "~/dark".into();
+    fs::write(home.join("dark/library.db-wal"), "not saved yet").unwrap();
+    look(&mut b);
+    assert!(b.import.problem.starts_with("The app still has this catalog open"));
+    fs::remove_file(home.join("dark/library.db-wal")).unwrap();
+    rusqlite::Connection::open(home.join("dark/library.db")).unwrap().execute("UPDATE db_info SET value = 99", []).unwrap();
+    look(&mut b);
+    assert_eq!(b.import.problem, "BridgeCraft doesn't know this version of a darktable catalog yet: 99");
+}
+
+#[test]
+fn closing_the_window_stops_it() {
+    let (_d, _home, _s, mut b) = desk();
+    b.patience.files = Duration::ZERO;
+    b.import_without_end();
+    assert!(b.import.is_saving());
+    b.act(Act::Ask(Dialog::None));
+    assert!(!b.import.is_busy() && b.message.starts_with("Stopped importing"), "{}", b.message);
+}
+
+#[test]
+fn a_catalog_in_its_usual_place_is_offered() {
+    let (_d, home, s, mut b) = desk();
+    assert_eq!(b.import.from, "");
+    fs::create_dir(home.join("Pictures")).unwrap();
+    fs::write(home.join("Pictures/digikam4.db"), "").unwrap();
+    b.act(Act::Ask(Dialog::Import));
+    assert_eq!(b.import.from, home.join("Pictures").join("digikam4.db").display().to_string());
+    assert!(words(&s, &mut b).lines().any(|l| l == "digiKam"));
+}

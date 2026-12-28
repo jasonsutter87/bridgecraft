@@ -2757,3 +2757,105 @@ Similar to {name}
 
 To everyone whose ideas and reports made it better:
 ถึงทุกคนที่แนวคิดและการแจ้งปัญหาช่วยให้ดีขึ้น:
+
+Import from another app…
+นำเข้าจากแอปอื่น…
+
+Import from another app
+นำเข้าจากแอปอื่น
+
+Stopped importing. What is imported already stays
+หยุดนำเข้าแล้ว สิ่งที่นำเข้าแล้วยังอยู่
+
+There is no such folder
+ไม่มีโฟลเดอร์นั้น
+
+Import to {n} photos
+นำเข้าไปยัง {n} รูป
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+นำดาว ป้ายสี และคำหลักของคุณมาจาก digiKam หรือ darktable แค็ตตาล็อกจะถูกอ่านเท่านั้น ปิดแอปนั้นก่อน
+
+The catalog, or the folder it is in
+แค็ตตาล็อก หรือโฟลเดอร์ที่มันอยู่
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam เก็บ digikam4.db ไว้กับรูปของคุณ darktable เก็บ library.db ไว้กับการตั้งค่าของมัน
+
+{n} photos aren't where the catalog says:
+{n} รูปไม่ได้อยู่ที่ที่แค็ตตาล็อกบอก:
+
+The folder they are in now
+โฟลเดอร์ที่รูปอยู่ตอนนี้
+
+Look again
+ค้นหาอีกครั้ง
+
+When a photo already has stars, a label or keywords:
+เมื่อรูปมีดาว ป้ายสี หรือคำหลักอยู่แล้ว:
+
+Only add what it doesn't have
+เพิ่มเฉพาะสิ่งที่ยังไม่มี
+
+Leave that photo as it is
+ปล่อยรูปนั้นไว้ตามเดิม
+
+Use the stars and label from {app}
+ใช้ดาวและป้ายสีจาก {app}
+
+{n} photos have other stars or another label than the catalog.
+{n} รูปมีดาวหรือป้ายสีต่างจากแค็ตตาล็อก
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+คำหลักจะถูกเพิ่มและไม่ถูกลบ ทั้งหมดบันทึกไว้ในรูปหรือข้างรูป เหมือนเวลาที่คุณทำเองที่นี่
+
+Reading the catalog…
+กำลังอ่านแค็ตตาล็อก…
+
+Importing: {done} of {n} photos
+กำลังนำเข้า: {done} จาก {n} รูป
+
+Imported to {n} photos.
+นำเข้าไปยัง {n} รูปแล้ว
+
+{n} photos stayed as they were:
+{n} รูปยังเหมือนเดิม:
+
+{app} has something for {n} photos.
+{app} มีข้อมูลของ {n} รูป
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+พบที่นี่: {stars} มีดาว, {labels} มีป้ายสี, {keywords} มีคำหลัก
+
+Your photos have all of that already.
+รูปของคุณมีทั้งหมดนั้นแล้ว
+
+{n} photos can't be read, and stay as they are.
+{n} รูปอ่านไม่ได้ และจะคงไว้ตามเดิม
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+ไม่มีคำหลัก: darktable เก็บไว้ใน data.db และไฟล์นั้นไม่ได้อยู่ข้างแค็ตตาล็อก
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+ป้ายสีเหล่านี้ไม่ได้มาด้วย: {list} BridgeCraft ไม่มีป้ายนี้ หรือรูปมีป้ายอื่นด้วย
+
+{n} more versions of photos stay behind. The first one counts.
+อีก {n} เวอร์ชันของรูปไม่ได้มาด้วย ใช้เวอร์ชันแรก
+
+There is no catalog here
+ไม่มีแค็ตตาล็อกที่นี่
+
+This isn't a catalog of digiKam or darktable
+นี่ไม่ใช่แค็ตตาล็อกของ digiKam หรือ darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+แอปยังเปิดแค็ตตาล็อกนี้อยู่ หรือปิดไม่เรียบร้อย ปิดแอปแล้วค้นหาอีกครั้ง
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft ยังไม่รู้จักแค็ตตาล็อก {app} เวอร์ชันนี้: {number}
+
+This catalog is too large
+แค็ตตาล็อกนี้ใหญ่เกินไป
+
+Couldn't read this catalog: {why}
+อ่านแค็ตตาล็อกนี้ไม่ได้: {why}
