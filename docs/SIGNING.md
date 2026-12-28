@@ -2,20 +2,22 @@
 
 BridgeCraft updates itself, and it only believes an update that one of your two keys signed. This page is how you make those keys and where each one goes. You do it once, and it takes about ten minutes. [RELEASING.md](RELEASING.md) is about using them.
 
-**For 0.1.0 the keys are made already**, are in the app, and parts 2 to 4 are done. Start at [The first release](RELEASING.md#the-first-release-010), which takes you through the rest.
+**The keys are made already** and are in the app, so parts 2 to 4 are done.
 
 There are two, so that one accident isn't the end:
 
-- **main** signs every release, on your own Mac. GitHub never has it.
-- **spare** is for the day the main one is lost or stolen.
+- **main** signs every release. GitHub holds it, in the environment `release`, and uses it only for the tag of a version and only after you approve.
+- **spare** is for the day the main one is lost or stolen. It is never on GitHub, and not on your computer either.
 
 Each has two halves. The **private** half (`.key`) signs: whoever has it and its password can sign an update. The **public** half (`.pub`) only checks, is part of the app, and may be seen by anyone.
 
-GitHub builds the app, but it can't sign an update. So getting into your GitHub account isn't enough to send people a false one. That is why the keys stay with you.
+What this means: whoever gets into your GitHub account could approve and sign a false update. So protect that account well, see [below](#5-settings-on-github). The spare is what gets you out of it: copies of the app accept it as well, and it isn't there to be stolen. If you would rather keep the main key on your Mac, [signing at home](RELEASING.md#signing-at-home) does that.
 
-Nobody else needs your private keys or passwords: no helper, no AI assistant, no form. If someone asks for them, say no.
+Besides GitHub, as part 5 says, nobody needs your private keys or passwords: no helper, no AI assistant, no form. If someone asks for them, say no.
 
 ## 1. Keep the signing scripts on your Mac
+
+You need this to make keys and to [sign at home](RELEASING.md#signing-at-home), not for a usual release.
 
 The script that signs also checks the release, and another one sees the password when you make a key. If they came with each release, someone who changed the release could change them as well. So you keep a copy outside the project.
 
@@ -71,7 +73,7 @@ The private halves are now in `BridgeCraft-keys` in your home folder. The public
 
 `main.key` stays in `~/BridgeCraft-keys`, where signing looks for it. Without its password it is of no use to anyone.
 
-Don't put the folder in Dropbox, iCloud or an email, and never in the project or on GitHub.
+Don't put the folder in Dropbox, iCloud or an email, and never in the project.
 
 ## 4. Put the public halves in the app
 
@@ -96,17 +98,20 @@ These are on, and should stay on. They are on the [settings page](https://github
 - **Only you make, move or delete tags** that start with `v`, under Rules.
 - **Private vulnerability reporting**, under Advanced Security. People can tell you about a security fault without telling everyone.
 
-They are against accidents and helpers. Someone who has your login can change them back. What holds then is that the key and the script are only with you. So two things are left for you, once:
+- **The environment `release`**, under Environments, has you as the only reviewer, is only for tags like `v*`, and doesn't let administrators skip that. Every run of the Release workflow looks whether this is so.
 
-1. **No key on GitHub.** An earlier plan was to keep the main key there. As long as it is there, someone with your GitHub login could sign an update. This shows what the `release` environment holds. `UPDATE_KEY` and `UPDATE_KEY_PASSWORD` must not be in the list:
+Someone who has your login can change them back. So two things are left for you, once:
+
+1. **The main key on GitHub**, in that environment and not among the secrets of the repository, which every workflow could read. The second command asks for the key's password, and shows nothing while you type:
+   ```
+   gh secret set UPDATE_KEY --env release --repo jasonsutter87/bridgecraft < ~/BridgeCraft-keys/main.key
+   gh secret set UPDATE_KEY_PASSWORD --env release --repo jasonsutter87/bridgecraft
+   ```
+   Nobody can read them there again, also not you, so keep your backups. This shows only their names:
    ```
    gh secret list --env release --repo jasonsutter87/bridgecraft
    ```
-   If they are, this removes them there at once, and doesn't touch the key on your Mac:
-   ```
-   gh secret delete UPDATE_KEY --env release --repo jasonsutter87/bridgecraft
-   gh secret delete UPDATE_KEY_PASSWORD --env release --repo jasonsutter87/bridgecraft
-   ```
+   Never do this with the spare.
 2. **Your own account.** Sign in with two steps, and delete [tokens](https://github.com/settings/tokens) that you don't need. The `gh` command on your Mac has one that can do nearly everything, so lock your Mac.
 
 ## Apple and Microsoft signing (off for 0.1.0)
@@ -145,7 +150,7 @@ Then, once `check.py` can do that, turn it on for the whole repository:
 gh variable set SIGNING --body on --repo jasonsutter87/bridgecraft
 ```
 
-With the switch on, GitHub asks you during each release, before it signs the apps for Apple and Microsoft: open the run on the Actions page, choose **Review deployments**, tick **release**, then **Approve and deploy**. If you didn't start a release and get asked, choose **Reject**. You still sign the updates yourself afterwards.
+With the switch on, GitHub asks you during each release, before it signs the apps for Apple and Microsoft: open the run on the Actions page, choose **Review deployments**, tick **release**, then **Approve and deploy**. If you didn't start a release and get asked, choose **Reject**. It asks once more before it signs the updates.
 
 ## If something happens to a key
 
@@ -153,16 +158,16 @@ With the switch on, GitHub asks you during each release, before it signs the app
 
 1. Delete `main.key` and `main.pub` from `~/BridgeCraft-keys`, and make a new one as in step 2.2, with your own copy of the script.
 2. Copy `spare.key` from your backup to `~/BridgeCraft-keys`.
-3. Release a new version with the new `main.pub`, as in [RELEASING.md](RELEASING.md). Only sign it with the spare:
+3. Release a new version with the new `main.pub`, and [sign it at home](RELEASING.md#signing-at-home), with the spare:
    ```
    ~/BridgeCraft-signing/sign-at-home.py v1.2.3 --key ~/BridgeCraft-keys/spare.key
    ```
    Copies everywhere accept it, because they know the spare.
-4. Delete `spare.key` from your computer again. Releases after that are signed with the new main key.
+4. Delete `spare.key` from your computer again. Releases after that are signed with the new main key, which you put on GitHub as in part 5.
 
 A copy that is still older than that release doesn't know the new key. Those people download the newest version by hand.
 
-**The main key is stolen, or may be.** Do the same, today. The project may have been changed too, so use only the scripts in `~/BridgeCraft-signing`, and say no to newer ones until you know what happened. Change your GitHub password as well, look at who has access to the repository, and delete releases you didn't make. The thief can't lock the spare out: whatever version they signed with the old key, copies still accept what the spare signs. Until people have the new version, though, their copies believe the stolen key too.
+**The main key is stolen, or may be.** Take it off GitHub first, with `gh secret delete UPDATE_KEY --env release --repo jasonsutter87/bridgecraft`. Then do the same, today. The project may have been changed too, so use only the scripts in `~/BridgeCraft-signing`, and say no to newer ones until you know what happened. Change your GitHub password as well, look at who has access to the repository, and delete releases you didn't make. The thief can't lock the spare out: whatever version they signed with the old key, copies still accept what the spare signs. Until people have the new version, though, their copies believe the stolen key too.
 
 **The spare is lost.** Make a new one, and release a version with the new `spare.pub`, signed with the main key as usual.
 

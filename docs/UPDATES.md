@@ -42,7 +42,7 @@ An AI assistant that is using `bridgecraft-mcp` during an update goes on with th
 
 ## Why you can trust an update
 
-Every update is signed by the makers of BridgeCraft, with a private key that never leaves the owner's computer. GitHub builds the app, but can't sign it. Before anything is unpacked, and again just before it is installed, BridgeCraft checks the signature against two keys that are built into it. The signature covers the version, the name and the size, so an update can't be swapped for another one, or for an older one with known faults. Whatever doesn't fit is thrown away, and the version you have stays.
+Every update is signed by the makers of BridgeCraft, with a private key. GitHub holds that key apart from everything that builds the app, and uses it only for a new version and only after the owner approved that one. A second key, for the day something happens to the first, isn't on GitHub at all. Before anything is unpacked, and again just before it is installed, BridgeCraft checks the signature against two keys that are built into it. The signature covers the version, the name and the size, so an update can't be swapped for another one, or for an older one with known faults. Whatever doesn't fit is thrown away, and the version you have stays.
 
 [SIGNING.md](SIGNING.md) says how the keys are kept.
 
@@ -57,14 +57,14 @@ Only do this with a file from this project's releases page. Updates that BridgeC
 
 ### Checking a download yourself
 
-This is the check to use if you want to be sure. Compare the file with `SHA256SUMS` on the same page. That list is signed with the same key as the updates, in `SHA256SUMS.minisig`, and the private half of that key isn't on GitHub. With [minisign](https://jedisct1.github.io/minisign/) and [main.pub](../core/keys/main.pub) you can check both:
+This is the check to use if you want to be sure. Compare the file with `SHA256SUMS` on the same page. That list is signed with the same key as the updates, in `SHA256SUMS.minisig`. With [minisign](https://jedisct1.github.io/minisign/) and [main.pub](../core/keys/main.pub) you can check both:
 
 ```
 minisign -V -p main.pub -m SHA256SUMS
 shasum -a 256 --ignore-missing -c SHA256SUMS
 ```
 
-Keep your `main.pub`, and use the one you have the next time. Someone who got into this project on GitHub could change the one that is here as well, but not make a signature that fits yours.
+Keep your `main.pub`, and use the one you have the next time. Someone who could change files in this project could change the one that is here as well, but not make a signature that fits yours: for that they would have to get into the owner's account.
 
 You can also ask GitHub about a file:
 
@@ -72,4 +72,4 @@ You can also ask GitHub about a file:
 gh attestation verify BridgeCraft-1.2.3-mac-universal.dmg --repo jasonsutter87/bridgecraft
 ```
 
-That proves that GitHub built the file in this project. It doesn't prove that it was built from the right code, or that the owner wanted it: whoever gets into the project's account can have GitHub build something else, and that passes too. So take it as an extra, and the signature as the answer.
+That proves that GitHub built the file in this project. It doesn't prove that it was built from the right code, or that the owner wanted it: anyone who may start a build there gets that. So take it as an extra, and the signature as the answer, because that needs the owner's approval.
