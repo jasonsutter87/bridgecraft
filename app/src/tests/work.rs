@@ -477,6 +477,7 @@ fn a_new_name_can_have_what_the_photo_says() {
     let s = Screen::new(vec2(1360.0, 860.0));
     let mut b = open(&s.ctx, &d, &home);
     settle(&mut b);
+    until(&mut b, "the details", |b| b.files.facts.len() == 2);
     b.act(Act::SelectAll);
     b.act(Act::Ask(Dialog::Rename));
     b.forms.rename.pattern = "{name}-{rating}".into();

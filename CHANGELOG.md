@@ -2,7 +2,7 @@
 
 What changes for people who use BridgeCraft, newest first.
 
-## Next
+## 0.3.0
 
 - Linux: another program could cut BridgeCraft off from the screen reader until it was started again (RUSTSEC-2026-0724, in the library zbus).
   It couldn't read or change anything that way
@@ -22,6 +22,33 @@ What changes for people who use BridgeCraft, newest first.
 - Batch rename can put more into a name: the date a photo was taken, its camera, lens, ISO, rating, title or creator, the folder, or the number in the current name. "Save as default" keeps yours for the next time. Thanks to @yangtzu520
 - Traditional Chinese (繁體中文) is a language of its own, and what computers in Taiwan, Hong Kong and Macao start with. Thanks to @yangtzu520
 - Help > About also thanks everyone whose ideas and reports made BridgeCraft better
+
+### Not tried by hand yet
+
+Automatic tests cover these, but nobody has used them on a real computer yet: turning the photo search off on Windows while it
+is still downloading, and the catalog and previews with a real network drive that goes away. If one of them doesn't work for
+you, please [tell us](https://github.com/jasonsutter87/bridgecraft/issues)
+
+### Security review
+
+Before this release we attacked BridgeCraft ourselves again, and fixed what turned up. We know of nobody
+who was harmed by any of it.
+
+In 0.2.0:
+
+- A HEIC, AVIF, WebP or Photoshop file could be made so that reading its details, its colors or its small picture used a lot of memory
+
+In what is new here, before anyone had it:
+
+- A catalog of digiKam or darktable could be made to fill the memory, or to bring in keywords without end. The import also lists
+  the folders now that it is about to change
+- A network drive that stopped answering could hold up the small pictures of every other folder
+- A server could make up folders without end, and counting or searching them never stopped
+- A photo's title could put invisible signs into a new file name
+- What a photo search has stored could be damaged so that it used a lot of memory, and a download that was stopped left a part behind
+
+Updates are signed in another way now: on GitHub, but only after the owner has looked at what changed and approved it.
+[More about it](docs/UPDATES.md)
 
 ## 0.2.0
 

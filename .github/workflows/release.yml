@@ -1,5 +1,6 @@
-# Builds the downloads and tries each of them. For a tag it then makes a draft release that
-# only the owner can sign, on their own Mac, and publish: the key for updates isn't here.
+# Builds the downloads and tries each of them. For a tag it then waits until the owner approves,
+# signs, and makes a draft release that only the owner can publish. The key for updates is only in
+# the job `sign`. With the variable SIGN_AT_HOME on, the owner signs the draft on their own Mac.
 # Otherwise it is a trial: also signed, with throwaway keys, and nothing is published.
 # docs/RELEASING.md is the guide, docs/SIGNING.md is about the keys.
 name: Release
@@ -25,6 +26,9 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # who has to approve
     outputs:
       version: ${{ steps.version.outputs.version }}
       trial: ${{ github.ref_type != 'tag' }}
@@ -34,11 +38,14 @@ jobs:
       - id: version
         run: v=$(python3 packaging/release.py version) && echo "version=$v" >> "$GITHUB_OUTPUT"
       - run: python3 packaging/release.py workflow
-      - name: The switch for Apple and Microsoft is off, until check.py can compare what they sign
-        env: { SWITCH: "${{ vars.SIGNING }}" }
+      - name: The key waits for the owner, also for an administrator, and only for a version's tag
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          python3 packaging/release.py switch
-          for wrong in on On; do if SWITCH=$wrong python3 packaging/release.py switch; then echo "the switch was taken as $wrong"; exit 1; fi; done
+          at=repos/jasonsutter87/bridgecraft/environments/release
+          said=$(gh api "$at" --jq '[any(.protection_rules[]; .type == "required_reviewers" and [.reviewers[].reviewer.login] == ["jasonsutter87"]), .can_admins_bypass] | @tsv')
+          [ "$said" = "$(printf 'true\tfalse')" ] || { echo "The environment release doesn't wait for the owner. docs/SIGNING.md says how to set it."; exit 1; }
+          tags=$(gh api "$at/deployment-branch-policies" --jq '.branch_policies[] | "\(.type) \(.name)"')
+          [ "$tags" = "tag v*" ] || { echo "The environment release is open to more than the tags of versions: $tags"; exit 1; }
       - if: github.ref_type == 'tag'
         name: The tag is this version, on main, with real keys and something said about it
         run: |
@@ -46,6 +53,13 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "This commit isn't on main"; exit 1; }
           python3 packaging/release.py keys core/keys
           python3 packaging/release.py notes
+      - name: What changed, for the owner to read
+        run: python3 packaging/release.py changes > changes.md && cat changes.md >> "$GITHUB_STEP_SUMMARY"
+      - name: The switch for Apple and Microsoft is off, until check.py can compare what they sign
+        env: { SWITCH: "${{ vars.SIGNING }}" }
+        run: |
+          python3 packaging/release.py switch
+          for wrong in on On; do if SWITCH=$wrong python3 packaging/release.py switch; then echo "the switch was taken as $wrong"; exit 1; fi; done
       - if: github.ref_type != 'tag'
         name: Keys for this trial only
         run: |
@@ -316,7 +330,7 @@ jobs:
         env: { SUMS: "${{ needs.check.outputs.sums }}" }
       - run: docker run --rm -v "$PWD:/here:ro" "${{ matrix.system }}" /here/packaging/try-linux.sh /here/files "${{ needs.plan.outputs.version }}"
 
-  # A trial: what the owner does at home, with throwaway keys.
+  # A trial of both ways to sign, with throwaway keys.
   sign-trial:
     if: needs.plan.outputs.trial == 'true'
     needs: [plan, check]
@@ -331,9 +345,11 @@ jobs:
         with: { name: trial-keys, path: keys }
       - run: sudo apt-get update -q && sudo apt-get install -yq minisign
       - run: python3 packaging/try-sign-at-home.py
+      - run: packaging/try-sign-on-github.sh
       - env: { UPDATE_KEY_PASSWORD: trial, SUMS: "${{ needs.check.outputs.sums }}" }
         run: |
-          packaging/sign-release.sh files keys keys/main.key
+          UPDATE_KEY=$(cat keys/main.key) packaging/sign-on-github.sh files keys signatures
+          packaging/check-signed.sh files signatures keys
           packaging/broken-update.sh files broken keys/spare.key
           rm keys/*.key
           mkdir signed && mv files broken keys signed/ && ls -l signed/*; cat signed/files/SHA256SUMS*
@@ -362,17 +378,41 @@ jobs:
       - if: runner.os == 'Windows'
         run: packaging/mesa.sh old/BridgeCraft && packaging/rehearse.sh old/BridgeCraft signed/files signed/broken signed/keys "${{ needs.plan.outputs.version }}"
 
-  # It has no key. The owner signs on their own Mac, with a copy of packaging/sign-at-home.py
-  # that they keep there. It believes only files that are attested here, and changes the title.
-  draft:
-    if: github.ref_type == 'tag'
+  # The only job with the key for updates. It waits until the owner approves, compiles nothing, opens
+  # no download, and can't change a release. What it signs is what `check` looked at.
+  sign:
+    if: github.ref_type == 'tag' && vars.SIGN_AT_HOME != 'on'
     needs: [plan, check, try-mac, try-windows, try-linux]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: files-*, merge-multiple: true, path: files }
+      - run: sudo apt-get update -q && sudo apt-get install -yq minisign
+      - env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+          UPDATE_KEY_PASSWORD: ${{ secrets.UPDATE_KEY_PASSWORD }}
+          SUMS: ${{ needs.check.outputs.sums }}
+        run: packaging/sign-on-github.sh files core/keys signatures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: signatures, path: signatures, if-no-files-found: error, retention-days: 30 }
+
+  # It has no key, and believes only what our public keys fit. If the owner signs at home, with a
+  # copy of packaging/sign-at-home.py that they keep there, that takes only files attested here.
+  draft:
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.plan.result == 'success' && needs.check.result == 'success' && needs.try-mac.result == 'success' && needs.try-windows.result == 'success' && needs.try-linux.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped' && vars.SIGN_AT_HOME == 'on') }}
+    needs: [plan, check, try-mac, try-windows, try-linux, sign]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: write
       id-token: write # these two are for the attestations
       attestations: write
+    env: { SIGNED: "${{ needs.sign.result == 'success' }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -382,8 +422,15 @@ jobs:
         env: { SUMS: "${{ needs.check.outputs.sums }}" }
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with: { subject-path: files/* }
-      - name: A draft without signatures, for the owner to sign and publish
-        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+      - if: env.SIGNED == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: signatures, path: signatures }
+      - if: env.SIGNED == 'true'
+        name: Our keys signed exactly this
+        env: { SUMS: "${{ needs.check.outputs.sums }}" }
         run: |
-          python3 packaging/release.py notes > notes.md
-          gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --title "BridgeCraft ${GITHUB_REF_NAME#v} (not signed yet)" --notes-file notes.md
+          sudo apt-get update -q && sudo apt-get install -yq minisign
+          packaging/check-signed.sh files signatures core/keys
+      - name: A draft, for the owner to publish
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: packaging/draft.sh files "$SIGNED"

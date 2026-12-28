@@ -1,88 +1,6 @@
 # Releasing, for the owner
 
-GitHub builds and tries everything. You sign it, on your own Mac. Nobody sees anything before you choose **Publish**.
-
-- For 0.1.0, start at [The first release](#the-first-release-010).
-- For later ones, start at [A release](#a-release). `1.2.3` stands for your version there.
-- If you only want to tick things off, go to the [checklist](#checklist).
-
-## The first release, 0.1.0
-
-This is done already: both keys are made and in the app, the version and the text of the release are written, and the settings on GitHub are on. This is what is left.
-
-Open the Terminal and go to the project's folder: the main copy, not a worktree or another copy beside it. Type `cd`, a space, and drag the folder from the Finder into the window. Then press Enter. In the commands below, that is the line `cd path/to/bridgecraft`. Type one line at a time.
-
-**Before the day**
-
-1. **Your backups.** Open them wherever you keep the two copies. In each there must be the two files `main.key` and `spare.key`, not only their passwords: a password without its file can't sign anything, and a file without its password can't either. `spare.key` shouldn't be on your computer any more.
-2. **Two-step sign-in.** On GitHub, under [Settings > Password and authentication](https://github.com/settings/security), it should say that two-factor authentication is on. Whoever gets into your account could offer people a false download, so this matters.
-3. **No key on GitHub.** This lists what GitHub holds for releases:
-   ```
-   gh secret list --env release --repo jasonsutter87/bridgecraft
-   ```
-   It should print nothing, or `no secrets found`. If it shows `UPDATE_KEY`, [SIGNING.md](SIGNING.md#5-settings-on-github) says how to take it out.
-
-**On the day**
-
-4. **Merge** the pull request for 0.1.0, once everything in it is green.
-5. **Get exactly that**, and see which commit it is:
-   ```
-   cd path/to/bridgecraft
-   git switch main && git pull
-   git rev-parse HEAD
-   ```
-   The last line is a number of 40 letters and digits: the merged commit. **Keep it**, because the next steps ask for it. It is *not* the number that was reviewed, and that is right: merging always makes a new commit, with a new number. What has to be the same is what is in it. So put the reviewed number in the place of `REVIEWED` here:
-   ```
-   git diff REVIEWED HEAD
-   ```
-   It has to print nothing. If it prints anything, something was changed after the review: stop, and ask why.
-6. **Keep the signing scripts** outside the project:
-   ```
-   cd path/to/bridgecraft
-   packaging/sign-at-home.py install
-   ```
-   It prints `Kept in …/BridgeCraft-signing, from this commit:` and the number of step 5.
-7. **Make the tag.** With this, GitHub starts to build:
-   ```
-   cd path/to/bridgecraft
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
-   It may print `Bypassed rule violations`. That is right: a rule says that nobody makes such tags, except you. At the end it says `[new tag]`.
-8. **Wait** about half an hour for the [Release run](https://github.com/jasonsutter87/bridgecraft/actions/workflows/release.yml) to become green. Then there is a draft on the [releases page](https://github.com/jasonsutter87/bridgecraft/releases), and its title ends with **(not signed yet)**. Only you can see it. Don't publish it yet.
-9. **Sign it:**
-   ```
-   cd path/to/bridgecraft
-   git switch --detach v0.1.0
-   ~/BridgeCraft-signing/sign-at-home.py v0.1.0
-   ```
-   It counts from 1 to 9, and asks you four things:
-
-   | It asks | You |
-   |---|---|
-   | `Type its number to go on:` | type `0.1.0` |
-   | `… lines follow. … Press Enter:` | press Enter, look, and press `q`. This is every change since the project began, so it is long. You don't have to read it |
-   | `Is it the same one? Type yes:` | compare the number above it with the one of step 5, and type `yes` if they are the same |
-   | `Password:`, twice | type the password of your main key. Nothing shows while you type |
-
-   It downloads everything twice, so it takes some minutes. The end is `v0.1.0 is signed, and is still a draft.`, with a link. If it says `STOPPED`, nothing is lost: it says why, and what to do.
-10. **Go back:**
-    ```
-    cd path/to/bridgecraft
-    git switch main
-    ```
-11. **Try it.** Open the link, download the file for your own computer, and install it. Your computer warns you, because Apple and Microsoft don't know the app yet: [this is how to open it](UPDATES.md#the-first-time-you-open-it).
-12. **Publish.** On the page of the draft choose the pencil (**Edit**), keep **Set as the latest release** ticked, and choose **Publish release**. After this its files can't be changed any more.
-13. **Look once more** at what people get now. This downloads it again:
-    ```
-    gh release download v0.1.0 --repo jasonsutter87/bridgecraft --dir ~/Downloads/BridgeCraft-0.1.0
-    cd ~/Downloads/BridgeCraft-0.1.0
-    minisign -V -p ~/BridgeCraft-keys/main.pub -m SHA256SUMS
-    shasum -a 256 -c SHA256SUMS
-    cd path/to/bridgecraft
-    ```
-    The third line has to say `Signature and comment signature verified`, and the fourth `OK` for each file. The last one takes you back to the project. Otherwise do what [When something is wrong](#when-something-is-wrong) says.
-14. **The website.** In the website's folder: `node scripts/sync.mjs`. Then try its download buttons.
+GitHub builds and tries everything. Then it waits for you: it signs only after you choose **Approve**, and nobody sees anything before you choose **Publish**. `1.2.3` stands for your version here. If you only want to tick things off, go to the [checklist](#checklist).
 
 ## A release
 
@@ -98,33 +16,53 @@ Before the first one with your own keys, do [SIGNING.md](SIGNING.md).
    git tag v1.2.3 && git push origin v1.2.3
    ```
    `Bypassed rule violations` is right here: only you may make such tags.
-5. Wait for the **Release** run on the [Actions page](https://github.com/jasonsutter87/bridgecraft/actions/workflows/release.yml), about half an hour. It ends with a draft whose title says **not signed yet**. Don't publish that one: no copy could update to it, and its signatures couldn't be added later.
-6. Sign it, in the same folder:
+5. Wait for the **Release** run on the [Actions page](https://github.com/jasonsutter87/bridgecraft/actions/workflows/release.yml), about half an hour. Then it asks for you.
+6. **Read what changed.** The commit on the run's page has to be the one that `git rev-parse HEAD` gives you. Below it is every change since the last release, and which files changed in how releases are built, signed and updated. Open **Show it** and read that: it is what will run beside your key. The link shows every line of the rest. Whether a change is yours is the one thing that no check can know.
+7. **Approve.** On the same page choose **Review deployments**, tick **release**, then **Approve and deploy**. If you didn't start this release, or don't know a change, choose **Reject**.
+8. After some minutes there is a draft on the [releases page](https://github.com/jasonsutter87/bridgecraft/releases). Its title must not say **(not signed yet)**. Download the file for your own computer and [try it](UPDATES.md#the-first-time-you-open-it).
+9. **Publish.** Choose the pencil (**Edit**), keep **Set as the latest release** ticked, and **Publish release**. After this its files can't be changed any more.
+10. Look once more at what people get now. This downloads it again:
+    ```
+    gh release download v1.2.3 --repo jasonsutter87/bridgecraft --dir ~/Downloads/BridgeCraft-1.2.3
+    cd ~/Downloads/BridgeCraft-1.2.3
+    minisign -V -p ~/BridgeCraft-keys/main.pub -m SHA256SUMS
+    shasum -a 256 -c SHA256SUMS
+    cd path/to/bridgecraft
+    ```
+    If you signed with the spare, it is `spare.pub`. It has to say `Signature and comment signature verified`, and `OK` for each file. Otherwise do what [When something is wrong](#when-something-is-wrong) says.
+11. In the website's folder: `node scripts/sync.mjs`. Then try its download buttons.
+
+## What the signing checks
+
+1. The tag is the version in `Cargo.toml`, higher than every other, and on `main`.
+2. The key waits for you, and is only there for the tag of a version. If someone changed that setting, the release stops.
+3. Every download was opened, compared with what was built, installed and tried. Only files with the SHA-256 from then are signed.
+4. The job that signs compiles nothing, opens no download and can't change a release. It hands over four small files: the signatures, and the lists that they are for.
+5. The next job has no key. It checks the signatures with the public keys that are in the app, makes the draft, and compares what GitHub holds with what was signed. Only then does it take "not signed yet" out of the title.
+
+If any of it isn't right, there is no draft, or its title says **(not signed yet)**. Don't publish that one.
+
+## Signing at home
+
+For when the main key is lost or stolen, or you don't want to sign on GitHub. Then the release is signed on your own Mac, by your copy of `packaging/sign-at-home.py`, which runs nothing from the project. [SIGNING.md](SIGNING.md#1-keep-the-signing-scripts-on-your-mac) says how to make that copy.
+
+1. Before you make the tag:
+   ```
+   gh variable set SIGN_AT_HOME --body on --repo jasonsutter87/bridgecraft
+   ```
+   GitHub then asks for no approval, and its draft says **(not signed yet)**.
+2. Sign that draft:
    ```
    cd path/to/bridgecraft
    git switch --detach v1.2.3
    ~/BridgeCraft-signing/sign-at-home.py v1.2.3
    git switch main
    ```
-   It asks you to type the version, whether you know all the changes, and twice for the password of your main key. See [below](#what-the-signing-checks). When it is done, the title no longer says that it isn't signed. Open the draft with the link that it prints, download the file for your own computer and [try it](UPDATES.md#the-first-time-you-open-it).
-7. Choose **Edit**, keep **Set as the latest release** ticked, and **Publish release**. From now on people get it. Look once more at what they get, as in step 13 of the first release.
-8. In the website's folder: `node scripts/sync.mjs`.
-
-## What the signing checks
-
-One command does all of it, and stops at the first thing that isn't right. Then it says what to do. It never publishes. It is your own copy, and runs nothing from the project. If the project's script is another one, it says so and shows the difference. [SIGNING.md](SIGNING.md#1-keep-the-signing-scripts-on-your-mac) says how to take that.
-
-1. The commit that you tagged, the tag on GitHub and your folder are the same, it is on `main`, and no ready-made programs are hidden in it.
-2. The version is the one you type, and higher than the last release. If your computer has a tag of a later one than GitHub, it stops: a release may have been deleted there. It also stops if immutable releases are off.
-3. You know what changed. It lists every change since the last release, however many, and shows you line by line what is new in how releases are built, signed and updated. **Do read that.** Whether a change is yours is the one thing that it can't know. Long lists come page by page: Space goes on, `q` ends it. For a first release it gives you the commit instead, to compare with the one that was reviewed.
-4. There is one draft, with the thirteen files of a release and nothing else.
-5. GitHub confirms that it built each file from that very commit.
-6. It signs them, on your Mac. minisign itself asks for the password.
-7. It looks again whether GitHub's tag is still the same, and adds four small files to the draft: the signatures, and the lists that they are for.
-8. It downloads the draft again. Every file must be the one that you signed. Then it takes "not signed yet" out of the title.
-9. It looks once more at the tag, the draft and all its files, and leaves the last click to you.
-
-It opens and runs none of the downloads. If it was cut off after step 7, delete `update.json`, `SHA256SUMS` and their `.minisig` files from the draft, and start again.
+   With the spare key, add `--key ~/BridgeCraft-keys/spare.key`. It counts from 1 to 9, and asks you to type the version, whether you know all the changes, and twice for the key's password. It ends with **is signed, and is still a draft**. If it says **STOPPED**, nothing is lost: it says why, and what to do. If it was cut off after step 7, delete `update.json`, `SHA256SUMS` and their `.minisig` files from the draft, and start again.
+3. Go on with trying and publishing it, as above. To sign on GitHub again the next time:
+   ```
+   gh variable delete SIGN_AT_HOME --repo jasonsutter87/bridgecraft
+   ```
 
 If it says that something **isn't the commit that you tagged**, **isn't what you signed**, is **published already**, or wasn't built by GitHub, don't publish. Change your GitHub password, look at who has access, and delete the draft.
 
@@ -160,24 +98,18 @@ Each has the app, `bridgecraft-mcp` and the licences.
 
 ## Checklist
 
-For 1.2.3, in the project's folder. For the first release, use `0.1.0` and also do the lines with a star.
+For 1.2.3, in the project's folder.
 
-- [ ] * Both backups opened, each with `main.key` and `spare.key`, and `spare.key` not on this computer
-- [ ] * Two-step sign-in is on
-- [ ] * `gh secret list --env release --repo jasonsutter87/bridgecraft` shows no `UPDATE_KEY`
 - [ ] `Cargo.toml`, `Cargo.lock` and `CHANGELOG.md` have the new version
 - [ ] The pull request is green, and merged
 - [ ] `cd path/to/bridgecraft`, the main copy, and `git switch main && git pull`
-- [ ] * `git rev-parse HEAD` gives a number to keep, and `git diff REVIEWED HEAD` prints nothing
-- [ ] * `packaging/sign-at-home.py install` prints the same number
 - [ ] `git tag v1.2.3 && git push origin v1.2.3`
-- [ ] The **Release** run is green, and the draft says **(not signed yet)**
-- [ ] `git switch --detach v1.2.3`
-- [ ] `~/BridgeCraft-signing/sign-at-home.py v1.2.3` ends with **is signed, and is still a draft**
-- [ ] `git switch main`
+- [ ] The **Release** run waits, and I read what changed
+- [ ] **Review deployments**, **release**, **Approve and deploy**
+- [ ] The run is green, and the draft's title doesn't say **(not signed yet)**
 - [ ] The download for this computer opens and works
 - [ ] **Edit**, **Set as the latest release** ticked, **Publish release**
 - [ ] Downloaded again: `minisign -V` says **verified**, and `shasum` says **OK** for each file
 - [ ] In the website's folder: `node scripts/sync.mjs`, and its buttons work
 
-**STOPPED**, or anything else than this? Don't publish. Read what it says, and then [When something is wrong](#when-something-is-wrong).
+Anything else than this? Don't publish. See [When something is wrong](#when-something-is-wrong).
