@@ -22,12 +22,14 @@ What changes for people who use BridgeCraft, newest first.
 - Batch rename can put more into a name: the date a photo was taken, its camera, lens, ISO, rating, title or creator, the folder, or the number in the current name. "Save as default" keeps yours for the next time. Thanks to @yangtzu520
 - Traditional Chinese (繁體中文) is a language of its own, and what computers in Taiwan, Hong Kong and Macao start with. Thanks to @yangtzu520
 - Help > About also thanks everyone whose ideas and reports made BridgeCraft better
+- Mac: after Window > Minimize, the window no longer comes back frozen
 
 ### Not tried by hand yet
 
-Automatic tests cover these, but nobody has used them on a real computer yet: turning the photo search off on Windows while it
-is still downloading, and the catalog and previews with a real network drive that goes away. If one of them doesn't work for
-you, please [tell us](https://github.com/jasonsutter87/bridgecraft/issues)
+Automatic tests cover these, but nobody has told us yet that they used them on a real computer: turning the photo search off on
+Windows while it is still downloading, the catalog and previews with a real network drive or external drive that goes away,
+importing from a digiKam or darktable that is in use, starting in Traditional Chinese on a computer set to it, and dragging photos
+on Windows and Linux. If one of them doesn't work for you, please [tell us](https://github.com/jasonsutter87/bridgecraft/issues)
 
 ### Security review
 
