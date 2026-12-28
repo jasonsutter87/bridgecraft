@@ -2809,11 +2809,8 @@ Klasör eklemek için önce onu açın.
 Yes, take it out
 Evet, çıkar
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 {n} dosya çevrimdışı. Önce sürücüsünü bağlayın | {n} dosya çevrimdışı. Önce sürücülerini bağlayın
-
-{n} file | {n} files
-{n} dosya | {n} dosya
 
 {folder} is being added to the catalog
 {folder} kataloğa ekleniyor

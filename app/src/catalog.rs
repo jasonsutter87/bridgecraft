@@ -331,6 +331,17 @@ impl Catalog {
         Ok(moves)
     }
 
+    fn state_words(&self, id: &str, here: Here) -> String {
+        match (self.checking.as_ref().filter(|c| c.id == id).map(|c| *c.progress.lock().unwrap()), here) {
+            (Some(p), _) if p.all > 0 => tr!("Reading {done} of {all}", done = p.done, all = p.all),
+            (Some(_), _) => t("Looking for changes").into(),
+            (_, Here::Yes) => t("Connected").into(),
+            (_, Here::Unknown) => String::new(),
+            (_, Here::Away) => t("Offline").into(),
+            (_, Here::Strange) => t("There are other files in its place, as if it were another drive.").into(),
+        }
+    }
+
     /// How far it is, for the bar at the bottom.
     pub fn words(&self) -> Option<String> {
         let p = *self.checking.as_ref()?.progress.lock().unwrap();
@@ -442,38 +453,31 @@ impl Bridge {
     /// One picked folder: how much is in it, whether it is there, and what to do about it.
     fn top_row(&mut self, ui: &mut Ui, i: usize, acts: &mut Vec<Act>) {
         let s = &self.catalog.all[i];
-        let (id, name) = (s.top.id.clone(), file_name(&s.top.path));
+        let (id, here, path, size) = (s.top.id.clone(), s.here, s.top.path.clone(), format!("{}, {}", tn("{n} file", "{n} files", s.files()), size_words(s.bytes())));
+        let name = file_name(&path);
         ui.push_id(&id, |ui| {
             ui.horizontal(|ui| {
-                if ui.link(egui::RichText::new(&name).strong()).clicked() { acts.push(Act::Go(Place::Folder(s.top.path.clone()))); acts.push(Act::Ask(Dialog::None)) }
-                ui.add(egui::Label::new(egui::RichText::new(s.top.path.display().to_string()).weak()).truncate());
+                if ui.link(egui::RichText::new(&name).strong()).clicked() { acts.push(Act::Go(Place::Folder(path.clone()))); acts.push(Act::Ask(Dialog::None)) }
+                ui.add(egui::Label::new(egui::RichText::new(path.display().to_string()).weak()).truncate());
             });
-            let checking = self.catalog.checking.as_ref().filter(|c| c.id == id).map(|c| *c.progress.lock().unwrap());
-            let state = match (checking, s.here) {
-                (Some(p), _) if p.all > 0 => tr!("Reading {done} of {all}", done = p.done, all = p.all),
-                (Some(_), _) => t("Looking for changes").into(),
-                (_, Here::Yes) => t("Connected").into(),
-                (_, Here::Unknown) => String::new(),
-                (_, Here::Away) => t("Offline").into(),
-                (_, Here::Strange) => t("There are other files in its place, as if it were another drive.").into(),
-            };
-            ui.label(format!("{}, {}. {state}", tn("{n} file", "{n} files", s.files()), size_words(s.bytes())));
-            if self.catalog.sure.as_deref() == Some(&id) {
-                ui.label(tr!("Take {folder} out of the catalog? Its files stay as they are.", folder = name));
-                ui.horizontal(|ui| {
-                    if ui.button(t("Yes, take it out")).clicked() { acts.push(Act::Catalog(Do::Remove(id.clone()))) }
-                    if ui.button(t("No")).clicked() { self.catalog.sure = None }
-                });
-                return;
-            }
-            ui.horizontal(|ui| {
-                if ui.button(t("Take out…")).clicked() { self.catalog.sure = Some(id.clone()) }
-                if self.catalog.all[i].here == Here::Strange && ui.button(t("They are the right ones")).clicked() { acts.push(Act::Catalog(Do::Sure(id.clone()))) }
-                if !matches!(self.catalog.all[i].here, Here::Away | Here::Strange) { return }
-                let Place::Folder(p) = &self.history.place else { return };
-                if self.open.from_catalog || self.catalog.has(p) { return }
-                if ui.button(tr!("It is “{folder}” now", folder = file_name(p))).on_hover_text(t("For when its drive or folder is in another place now")).clicked() { acts.push(Act::Catalog(Do::Moved(id.clone()))) }
-            });
+            ui.label(format!("{size}. {}", self.catalog.state_words(&id, here)));
+            if self.catalog.sure.as_deref() == Some(&id) { self.ask_take_out(ui, id.clone(), &name, acts) } else { self.top_buttons(ui, id.clone(), here, acts) }
+        });
+    }
+    fn ask_take_out(&mut self, ui: &mut Ui, id: String, name: &str, acts: &mut Vec<Act>) {
+        ui.label(tr!("Take {folder} out of the catalog? Its files stay as they are.", folder = name));
+        ui.horizontal(|ui| {
+            if ui.button(t("Yes, take it out")).clicked() { acts.push(Act::Catalog(Do::Remove(id))) }
+            if ui.button(t("No")).clicked() { self.catalog.sure = None }
+        });
+    }
+    fn top_buttons(&mut self, ui: &mut Ui, id: String, here: Here, acts: &mut Vec<Act>) {
+        ui.horizontal(|ui| {
+            if ui.button(t("Take out…")).clicked() { self.catalog.sure = Some(id.clone()) }
+            if here == Here::Strange && ui.button(t("They are the right ones")).clicked() { acts.push(Act::Catalog(Do::Sure(id.clone()))) }
+            let Place::Folder(p) = &self.history.place else { return };
+            if !matches!(here, Here::Away | Here::Strange) || self.open.from_catalog || self.catalog.has(p) { return }
+            if ui.button(tr!("It is “{folder}” now", folder = file_name(p))).on_hover_text(t("For when its drive or folder is in another place now")).clicked() { acts.push(Act::Catalog(Do::Moved(id))) }
         });
     }
 }

@@ -2810,11 +2810,8 @@ To add a folder, open it first.
 Yes, take it out
 是，移出
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 {n} 个文件处于离线状态。请先连接其磁盘
-
-{n} file | {n} files
-{n} 个文件
 
 {folder} is being added to the catalog
 正在将 {folder} 添加到目录库

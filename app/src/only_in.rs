@@ -74,7 +74,7 @@ impl Bridge {
 mod tests {
     use super::*;
 
-    fn files(all: &[&str]) -> Vec<Entry> { all.iter().map(|p| Entry { kind: Kind::Photo, ..bridgecraft_core::catalog::offline_folder(Path::new("/x").join(p)) }).collect() }
+    fn files(all: &[&str]) -> Vec<Entry> { all.iter().map(|p| Entry { kind: Kind::Image, ..bridgecraft_core::catalog::offline_folder(Path::new("/x").join(p)) }).collect() }
     fn rows(o: &OnlyIn) -> Vec<(String, usize)> { o.rows.iter().map(|(p, n)| (file_name(p), *n)).collect() }
 
     #[test]

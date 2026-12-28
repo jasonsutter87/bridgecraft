@@ -361,7 +361,8 @@ mod tests {
     #[test]
     fn every_name_is_known_again() {
         let code = include_str!("facts.rs").split("mod tests").next().unwrap();
-        let after = |start: &str| code.split(start).skip(1).filter_map(|s| s.split('"').next()).map(str::to_owned).collect::<Vec<_>>();
+        // Values such as "Auto" become text of their own, so any will do.
+        let after = |start: &str| code.split(start).skip(1).filter_map(|s| s.split_once('"')).filter(|(_, rest)| !rest.starts_with(".into")).map(|(name, _)| name).map(str::to_owned).collect::<Vec<_>>();
         let found = [after("=> Some(\""), after("        (\""), crate::xmp::CREDITS.map(|c| c.1.to_owned()).into()].concat();
         assert!(found.len() > 25, "{found:?}");
         for n in found { assert!(own_name(&n).is_some(), "{n}") }

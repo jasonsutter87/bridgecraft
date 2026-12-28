@@ -2810,11 +2810,8 @@ To add a folder, open it first.
 Yes, take it out
 예, 뺍니다
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 파일 {n}개가 오프라인입니다. 먼저 드라이브를 연결하세요
-
-{n} file | {n} files
-파일 {n}개
 
 {folder} is being added to the catalog
 {folder}을(를) 카탈로그에 추가하는 중

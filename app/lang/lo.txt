@@ -2809,11 +2809,8 @@ To add a folder, open it first.
 Yes, take it out
 ແມ່ນ, ເອົາອອກ
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 {n} ໄຟລ໌ອອບລາຍ. ເຊື່ອມຕໍ່ໄດຣຟ໌ກ່ອນ
-
-{n} file | {n} files
-{n} ໄຟລ໌
 
 {folder} is being added to the catalog
 ກຳລັງເພີ່ມ {folder} ໃສ່ລາຍການ

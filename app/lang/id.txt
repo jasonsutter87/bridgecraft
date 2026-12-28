@@ -2809,11 +2809,8 @@ Untuk menambahkan folder, buka dulu foldernya.
 Yes, take it out
 Ya, keluarkan
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 {n} file sedang luring. Hubungkan drive-nya dulu
-
-{n} file | {n} files
-{n} file
 
 {folder} is being added to the catalog
 {folder} sedang ditambahkan ke katalog

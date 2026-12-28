@@ -2809,11 +2809,8 @@ Para adicionar uma pasta, abra-a primeiro.
 Yes, take it out
 Sim, retirar
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 {n} arquivo está off-line. Conecte primeiro a unidade | {n} arquivos estão off-line. Conecte primeiro a unidade
-
-{n} file | {n} files
-{n} arquivo | {n} arquivos
 
 {folder} is being added to the catalog
 {folder} está sendo adicionada ao catálogo

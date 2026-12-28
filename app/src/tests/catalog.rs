@@ -102,11 +102,13 @@ fn a_folder_that_went_away_shows_what_is_known_until_it_is_back() {
 fn changes_made_here_are_known_at_once() {
     let mut k = desk();
     let drive = k.drive();
-    settle(&mut k.b);
+    let saved = |b: &mut Bridge| b.tagger.pending == 0 && b.files.tags.contains_key(&drive.join("b.png"));
+    until_catalog(&mut k.b, saved);
     let b = k.b.files.position(&drive.join("b.png")).unwrap();
     k.b.act(Act::Pick(b));
     k.b.act(Act::Tag(Edit::Rating(5)));
-    settle(&mut k.b);
+    until_catalog(&mut k.b, saved);
+    assert_eq!(k.b.files.tags_of(&drive.join("b.png")).rating, 5);
     picture(&drive.join("trip/new.png"));
     k.b.act(Act::Catalog(Do::Check));
     until_catalog(&mut k.b, |b| b.catalog.files() == 4 && !b.catalog.is_busy());

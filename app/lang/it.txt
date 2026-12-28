@@ -2809,11 +2809,8 @@ Per aggiungere una cartella, prima aprila.
 Yes, take it out
 Sì, togli
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 {n} file non è in linea. Collega prima la sua unità | {n} file non sono in linea. Collega prima la loro unità
-
-{n} file | {n} files
-{n} file | {n} file
 
 {folder} is being added to the catalog
 {folder} viene aggiunta al catalogo

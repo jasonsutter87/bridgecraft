@@ -121,6 +121,8 @@ impl Check<'_> {
             }
         }
         self.find_moved(before, &there, new, &mut out);
+        // In the order they are saved in, so that nothing is written again only because a disk lists it differently.
+        for all in out.shelves.values_mut() { all.sort_by(|a, b| a.name.cmp(&b.name)) }
         out
     }
 

@@ -2809,11 +2809,8 @@ Para añadir una carpeta, ábrela primero.
 Yes, take it out
 Sí, quitarla
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 {n} archivo está sin conexión. Conecta antes su unidad | {n} archivos están sin conexión. Conecta antes su unidad
-
-{n} file | {n} files
-{n} archivo | {n} archivos
 
 {folder} is being added to the catalog
 {folder} se está añadiendo al catálogo

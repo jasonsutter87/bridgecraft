@@ -2809,11 +2809,8 @@ Pour ajouter un dossier, ouvrez-le d'abord.
 Yes, take it out
 Oui, le retirer
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 {n} fichier est hors ligne. Connectez d'abord son disque | {n} fichiers sont hors ligne. Connectez d'abord leur disque
-
-{n} file | {n} files
-{n} fichier | {n} fichiers
 
 {folder} is being added to the catalog
 {folder} est en cours d'ajout au catalogue

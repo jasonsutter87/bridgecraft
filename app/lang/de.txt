@@ -2809,11 +2809,8 @@ Um einen Ordner hinzuzufügen, öffnen Sie ihn zuerst.
 Yes, take it out
 Ja, herausnehmen
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 {n} Datei ist offline. Verbinden Sie zuerst das Laufwerk | {n} Dateien sind offline. Verbinden Sie zuerst das Laufwerk
-
-{n} file | {n} files
-{n} Datei | {n} Dateien
 
 {folder} is being added to the catalog
 {folder} wird zum Katalog hinzugefügt

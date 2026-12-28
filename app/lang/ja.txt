@@ -2810,11 +2810,8 @@ To add a folder, open it first.
 Yes, take it out
 はい、外します
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 {n} 個のファイルがオフラインです。先にドライブを接続してください
-
-{n} file | {n} files
-{n} 個のファイル
 
 {folder} is being added to the catalog
 {folder} をカタログに追加しています

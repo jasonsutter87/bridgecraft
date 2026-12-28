@@ -98,14 +98,14 @@ impl Catalog {
     /// Takes a folder out, with everything that was kept about it. The folder itself stays as it is.
     pub fn remove(&self, id: &str) -> Result<(), String> {
         self.change(|all| { all.retain(|t| t.id != id); Ok(()) })?;
-        if is_ours(id) { let _ = fs::remove_dir_all(self.home(id)); }
+        if is_ours(id) { let _ = remove_all(&self.home(id)); }
         Ok(())
     }
 
     fn shelf(&self, id: &str, folder: &str) -> PathBuf { self.home(id).join(format!("{}.json", short_hash(folder))) }
     /// Everything known about a picked folder. A damaged file costs only its own folder, which is read again.
     pub fn shelves(&self, id: &str) -> Shelves {
-        fs::read_dir(self.home(id)).into_iter().flatten().flatten().map(|e| e.path())
+        fs::read_dir(self.home(id).as_path()).into_iter().flatten().flatten().map(|e| e.path())
             .filter(|p| p.extension().is_some_and(|x| x == "json") && p.file_stem().and_then(|s| s.to_str()).is_some_and(is_ours))
             .filter_map(|p| read_shelf(&p)).map(|s| (s.folder, s.files)).collect()
     }
@@ -113,7 +113,9 @@ impl Catalog {
         let file = self.shelf(id, folder);
         if all.is_empty() { return fsutil::remove_if_there(&file) }
         library::make_home(&file).map_err(io::Error::other)?;
-        fsutil::replace_private(&file, &serde_json::to_vec(&Shelf { version: VERSION, folder: folder.into(), files: all.to_vec() })?)
+        let mut files = all.to_vec();
+        files.sort_by(|a, b| a.name.cmp(&b.name));
+        fsutil::replace_private(&file, &serde_json::to_vec(&Shelf { version: VERSION, folder: folder.into(), files })?)
     }
 
     /// Saves what our own change made of one file. If the folder is being compared, that finds it out itself.
@@ -138,7 +140,7 @@ impl Catalog {
         fsutil::replace_private(&file, &pictures::jpeg(img, PICTURE).map_err(io::Error::other)?)
     }
     fn all_pictures(&self, id: &str) -> impl Iterator<Item = PathBuf> {
-        let list = |d: PathBuf| fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path());
+        let list = |d: PathBuf| fs::read_dir(d.as_path()).into_iter().flatten().flatten().map(|e| e.path());
         list(self.home(id).join("pictures")).flat_map(list).filter(|p| p.extension().is_some_and(|x| x == "jpg"))
     }
     /// Deletes the pictures of files that are gone or changed.
@@ -147,6 +149,12 @@ impl Catalog {
         for p in self.all_pictures(id) { if p.file_stem().and_then(|s| s.to_str()).is_some_and(|n| is_ours(n) && !used.contains(n)) { let _ = fs::remove_file(&p); } }
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+fn remove_all(folder: &Path) -> io::Result<()> { std::fs::remove_dir_all(folder) }
+/// A page has no catalog.
+#[cfg(target_arch = "wasm32")]
+fn remove_all(_: &Path) -> io::Result<()> { Ok(()) }
 
 fn read_shelf(file: &Path) -> Option<Shelf> { serde_json::from_slice::<Shelf>(&files::read(file, LARGEST).ok()?).ok().filter(|s| s.version == VERSION) }
 

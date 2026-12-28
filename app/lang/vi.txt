@@ -2809,11 +2809,8 @@ To add a folder, open it first.
 Yes, take it out
 Có, bỏ ra
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 {n} tệp đang ngoại tuyến. Hãy kết nối ổ đĩa trước
-
-{n} file | {n} files
-{n} tệp
 
 {folder} is being added to the catalog
 Đang thêm {folder} vào danh mục

@@ -2809,11 +2809,8 @@ To add a folder, open it first.
 Yes, take it out
 ใช่ เอาออก
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 {n} ไฟล์ออฟไลน์อยู่ เชื่อมต่อไดรฟ์ก่อน
-
-{n} file | {n} files
-{n} ไฟล์
 
 {folder} is being added to the catalog
 กำลังเพิ่ม {folder} ในแคตตาล็อก

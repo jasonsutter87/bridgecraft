@@ -2809,11 +2809,8 @@ Open een map eerst om hem toe te voegen.
 Yes, take it out
 Ja, eruit halen
 
-{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} files are offline. Connect their drive first
 {n} bestand is offline. Verbind eerst de schijf | {n} bestanden zijn offline. Verbind eerst de schijf
-
-{n} file | {n} files
-{n} bestand | {n} bestanden
 
 {folder} is being added to the catalog
 {folder} wordt aan de catalogus toegevoegd
