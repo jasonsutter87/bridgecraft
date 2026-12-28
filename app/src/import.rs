@@ -111,7 +111,7 @@ impl Bridge {
             Ok(Answer::Looked(Err(why))) => self.import.problem = refused_words(&why),
             Ok(Answer::Done(d)) => {
                 // Only their tags are new, so their pictures needn't be looked at again.
-                for (p, before, after) in &d.changed { if let (Some(b), Some(a)) = (before, after) { self.sight.tagged(p, *b, *a) } }
+                for (p, before, after) in &d.changed { if let (Some(b), Some(a)) = (before, after) { self.sight.tagged(p, *b, *a); self.thumbs.tagged(p, *b, *a) } }
                 // The catalog reads again what is different now.
                 self.catalog.check_all();
                 self.import.done = Some(d);

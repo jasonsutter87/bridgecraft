@@ -97,13 +97,13 @@ fn a_photo_in_the_trash_leaves_nothing_behind() {
     b.to_bin = |all| all.iter().try_for_each(|p| if p.ends_with("c.png") { Err("c.png: it is locked".into()) } else { fs::remove_file(p).map_err(|e| e.to_string()) });
     let kept = Kept::new(saved.clone(), MOST);
     let img = image::RgbaImage::from_pixel(9, 9, image::Rgba([9, 9, 9, 255]));
-    for n in ["b.png", "c.png"] { for side in crate::thumbs::KEPT_SIZES { kept.put(&dir.join(n), side, &img) } }
+    for n in ["b.png", "c.png"] { for side in bridgecraft_core::kept::TIERS { kept.put(&dir.join(n), side, &img) } }
     b.thumbs.kept = Some(std::sync::Arc::new(kept));
     bridgecraft_core::arranged::save(&dir, &["c.png", "b.png", "a.png"].map(|n| dir.join(n))).unwrap();
-    assert_eq!(seen(&saved).len(), 4);
+    assert_eq!(seen(&saved).len(), 6, "three kept sizes for each of two photos");
     pick(&mut b, &["b.png", "c.png"]);
     b.act(Act::Bin);
-    assert_eq!((names(&b), seen(&saved).len(), b.message.as_str()), (vec!["a.png", "c.png", "raw.cr3"], 2, "Couldn't move c.png: it is locked"));
+    assert_eq!((names(&b), seen(&saved).len(), b.message.as_str()), (vec!["a.png", "c.png", "raw.cr3"], 3, "Couldn't move c.png: it is locked"));
     assert_eq!(bridgecraft_core::arranged::read(&dir).unwrap(), ["c.png", "a.png"].map(|n| dir.join(n)));
 }
 

@@ -164,8 +164,11 @@ impl Bridge {
         }
     }
 
+    /// Lists the place again on request. Unchanged pictures stay on screen; what failed is
+    /// tried again.
     fn refresh(&mut self) {
-        self.thumbs.clear_all();
+        self.thumbs.retry_failed();
+        bridgecraft_core::pictures::try_all_again();
         self.catalog.look_now();
         if self.at_catalog() { self.catalog.check_all() }
         self.load()

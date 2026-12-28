@@ -120,7 +120,7 @@ impl Bridge {
             // Show a smaller version while the large one loads.
             let small = self.look.thumb;
             for s in if size > small { vec![size, small] } else { vec![size] } {
-                match self.thumbs.get(&e.path, s) {
+                match self.thumbs.get_entry(e, s) {
                     Pic::Ready(t) => {
                         painter.image(t.id(), fit(t.resolution_vec2(), area), WHOLE, Color32::WHITE);
                         return;

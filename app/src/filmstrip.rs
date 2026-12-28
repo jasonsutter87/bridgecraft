@@ -77,11 +77,17 @@ impl Bridge {
     }
 
     /// Loads the photos before and after this one early, so that going to them feels instant.
+    /// On a network share no full-resolution preview is fetched in advance: a neighbour already
+    /// kept as a preview is shown from disk, otherwise only the grid's own size is asked for.
     pub fn ready_neighbours(&mut self) {
         for at in [self.files.cursor.wrapping_sub(1), self.files.cursor + 1] {
-            let Some(e) = self.files.at(at).filter(|e| can_show(e.kind) && !e.online_only) else { continue };
-            let p = e.path.clone();
-            self.thumbs.get(&p, PREVIEW);
+            let Some(e) = self.files.at(at).filter(|e| can_show(e.kind) && !e.online_only).cloned() else { continue };
+            if self.open.is_remote(&e.path) {
+                if self.thumbs.has_cached(&e, PREVIEW) { self.thumbs.get_entry(&e, PREVIEW); }
+                else { self.thumbs.get_entry(&e, self.look.thumb); }
+            } else {
+                self.thumbs.get_entry(&e, PREVIEW);
+            }
         }
     }
 

@@ -99,6 +99,20 @@ pub fn open(path: &Path) -> io::Result<File> {
     Ok(f)
 }
 
+/// Opens an ordinary file whose online-only state is already known from its folder listing
+/// (`Entry`), so the first look at it needs no metadata request of its own. The caller must have
+/// seen it listed as a file. The opened file is checked again: it must be an ordinary file and
+/// not online only.
+pub fn open_known(path: &Path, listed_online_only: bool) -> io::Result<File> {
+    if listed_online_only { return Err(io::Error::other(online_only())) }
+    let f = attributes::open_at_once(path)?;
+    let m = f.metadata()?;
+    if !m.is_file() { return Err(io::Error::new(io::ErrorKind::InvalidInput, t("it is not an ordinary file"))) }
+    if attributes::is_online_only(&m) { return Err(io::Error::other(online_only())) }
+    attributes::may_wait(&f)?;
+    Ok(f)
+}
+
 /// All of a file, or an error if there is more than `most`.
 pub fn read(path: &Path, most: u64) -> io::Result<Vec<u8>> {
     let f = open(path)?;
