@@ -457,7 +457,7 @@ dependencies = [
 
 [[package]]
 name = "bridgecraft"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "bridgecraft-catalogs",
  "bridgecraft-core",
@@ -484,7 +484,7 @@ dependencies = [
 
 [[package]]
 name = "bridgecraft-catalogs"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "bridgecraft-core",
  "rusqlite",
@@ -493,7 +493,7 @@ dependencies = [
 
 [[package]]
 name = "bridgecraft-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "crc32fast",
  "flate2",
@@ -523,7 +523,7 @@ dependencies = [
 
 [[package]]
 name = "bridgecraft-mcp"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
  "bridgecraft-core",
@@ -540,7 +540,7 @@ dependencies = [
 
 [[package]]
 name = "bridgecraft-room"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
  "bridgecraft-core",
@@ -558,7 +558,7 @@ dependencies = [
 
 [[package]]
 name = "bridgecraft-sight"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "image",
  "proptest",
