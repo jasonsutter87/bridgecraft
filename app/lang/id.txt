@@ -2658,3 +2658,36 @@ Semua foto RAW
 
 Camera's preview
 Pratinjau kamera
+
+Find a folder
+Cari folder
+
+Show all folders again
+Tampilkan lagi semua folder
+
+Close all folders
+Tutup semua folder
+
+Looking for folders…
+Mencari folder…
+
+No folder has this in its name
+Tidak ada folder dengan nama ini
+
+{n} photos in this folder
+{n} foto di folder ini
+
+This folder isn't there now. Its drive may not be connected
+Folder ini sedang tidak ada. Mungkin drive-nya tidak terhubung
+
+{n} photos with its subfolders
+{n} foto dengan subfoldernya
+
+Counting those in subfolders…
+Menghitung isi subfolder…
+
+Open with all folders inside
+Buka dengan semua folder di dalamnya
+
+Only the first {n} folders are shown
+Hanya {n} pertama yang ditampilkan

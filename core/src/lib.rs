@@ -10,6 +10,7 @@ pub mod background;
 pub mod clock;
 pub mod colours;
 pub mod deep;
+pub mod folders;
 pub mod desktop;
 pub mod discard;
 pub mod disk;

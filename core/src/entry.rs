@@ -168,11 +168,11 @@ fn shown_name(name: &str, windows: bool) -> &str {
 pub fn is_hidden(path: &Path) -> bool {
     path.file_name().is_some_and(|n| hidden(n, || fs::symlink_metadata(path)))
 }
-fn hidden(name: &OsStr, about: impl FnOnce() -> io::Result<fs::Metadata>) -> bool {
+pub(crate) fn hidden(name: &OsStr, about: impl FnOnce() -> io::Result<fs::Metadata>) -> bool {
     name.as_encoded_bytes().starts_with(b".") || !cfg!(target_os = "linux") && about().is_ok_and(|m| attributes::is_marked_hidden(&m))
 }
 /// Files that BridgeCraft makes for a moment, and marks for its tests. Nobody needs to see those.
-fn is_ours(name: &OsStr) -> bool {
+pub(crate) fn is_ours(name: &OsStr) -> bool {
     let name = name.to_string_lossy();
     fsutil::is_temporary(&name) || cfg!(debug_assertions) && name.starts_with('.') && name.ends_with(".online")
 }

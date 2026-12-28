@@ -2658,3 +2658,36 @@ All RAW photos
 
 Camera's preview
 ຕົວຢ່າງຈາກກ້ອງ
+
+Find a folder
+ຊອກຫາໂຟນເດີ
+
+Show all folders again
+ສະແດງໂຟນເດີທັງໝົດອີກຄັ້ງ
+
+Close all folders
+ປິດໂຟນເດີທັງໝົດ
+
+Looking for folders…
+ກຳລັງຊອກຫາໂຟນເດີ…
+
+No folder has this in its name
+ບໍ່ມີໂຟນເດີທີ່ມີຊື່ນີ້
+
+{n} photos in this folder
+{n} ຮູບໃນໂຟນເດີນີ້
+
+This folder isn't there now. Its drive may not be connected
+ໂຟນເດີນີ້ບໍ່ຢູ່ຕອນນີ້. ໄດຣຟ໌ອາດບໍ່ໄດ້ເຊື່ອມຕໍ່
+
+{n} photos with its subfolders
+{n} ຮູບລວມໂຟນເດີຍ່ອຍ
+
+Counting those in subfolders…
+ກຳລັງນັບໃນໂຟນເດີຍ່ອຍ…
+
+Open with all folders inside
+ເປີດພ້ອມໂຟນເດີທັງໝົດຂ້າງໃນ
+
+Only the first {n} folders are shown
+ສະແດງພຽງ {n} ອັນທຳອິດ

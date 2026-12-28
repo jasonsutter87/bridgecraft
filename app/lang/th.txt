@@ -2658,3 +2658,36 @@ All RAW photos
 
 Camera's preview
 ตัวอย่างจากกล้อง
+
+Find a folder
+ค้นหาโฟลเดอร์
+
+Show all folders again
+แสดงโฟลเดอร์ทั้งหมดอีกครั้ง
+
+Close all folders
+ปิดโฟลเดอร์ทั้งหมด
+
+Looking for folders…
+กำลังค้นหาโฟลเดอร์…
+
+No folder has this in its name
+ไม่มีโฟลเดอร์ที่มีชื่อนี้
+
+{n} photos in this folder
+{n} ภาพในโฟลเดอร์นี้
+
+This folder isn't there now. Its drive may not be connected
+โฟลเดอร์นี้ไม่อยู่ในขณะนี้ ไดรฟ์อาจไม่ได้เชื่อมต่อ
+
+{n} photos with its subfolders
+{n} ภาพรวมโฟลเดอร์ย่อย
+
+Counting those in subfolders…
+กำลังนับในโฟลเดอร์ย่อย…
+
+Open with all folders inside
+เปิดพร้อมโฟลเดอร์ทั้งหมดข้างใน
+
+Only the first {n} folders are shown
+แสดงเฉพาะ {n} รายการแรก

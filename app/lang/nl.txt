@@ -2658,3 +2658,36 @@ Alle RAW-foto's
 
 Camera's preview
 Voorbeeld van de camera
+
+Find a folder
+Map zoeken
+
+Show all folders again
+Alle mappen weer tonen
+
+Close all folders
+Alle mappen sluiten
+
+Looking for folders…
+Mappen zoeken…
+
+No folder has this in its name
+Geen map heeft dit in de naam
+
+{n} photos in this folder
+{n} foto in deze map | {n} foto's in deze map
+
+This folder isn't there now. Its drive may not be connected
+Deze map is er nu niet. Misschien is de schijf niet aangesloten
+
+{n} photos with its subfolders
+{n} foto met de submappen | {n} foto's met de submappen
+
+Counting those in subfolders…
+Submappen tellen…
+
+Open with all folders inside
+Openen met alle mappen erin
+
+Only the first {n} folders are shown
+Alleen de eerste ({n}) wordt getoond | Alleen de eerste {n} worden getoond

@@ -2658,3 +2658,36 @@ Tüm RAW fotoğraflar
 
 Camera's preview
 Kameranın önizlemesi
+
+Find a folder
+Klasör bul
+
+Show all folders again
+Tüm klasörleri yeniden göster
+
+Close all folders
+Tüm klasörleri kapat
+
+Looking for folders…
+Klasörler aranıyor…
+
+No folder has this in its name
+Adında bu geçen klasör yok
+
+{n} photos in this folder
+Bu klasörde {n} fotoğraf | Bu klasörde {n} fotoğraf
+
+This folder isn't there now. Its drive may not be connected
+Bu klasör şu anda yok. Sürücüsü bağlı olmayabilir
+
+{n} photos with its subfolders
+Alt klasörlerle {n} fotoğraf | Alt klasörlerle {n} fotoğraf
+
+Counting those in subfolders…
+Alt klasörler sayılıyor…
+
+Open with all folders inside
+İçindeki tüm klasörlerle aç
+
+Only the first {n} folders are shown
+Yalnızca ilki ({n}) gösteriliyor | Yalnızca ilk {n} tanesi gösteriliyor

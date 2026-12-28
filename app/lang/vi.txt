@@ -2658,3 +2658,36 @@ Tất cả ảnh RAW
 
 Camera's preview
 Bản xem trước của máy ảnh
+
+Find a folder
+Tìm thư mục
+
+Show all folders again
+Hiện lại tất cả thư mục
+
+Close all folders
+Đóng tất cả thư mục
+
+Looking for folders…
+Đang tìm thư mục…
+
+No folder has this in its name
+Không có thư mục nào có tên này
+
+{n} photos in this folder
+{n} ảnh trong thư mục này
+
+This folder isn't there now. Its drive may not be connected
+Thư mục này hiện không có. Có thể ổ đĩa chưa được kết nối
+
+{n} photos with its subfolders
+{n} ảnh kể cả thư mục con
+
+Counting those in subfolders…
+Đang đếm trong thư mục con…
+
+Open with all folders inside
+Mở cùng tất cả thư mục bên trong
+
+Only the first {n} folders are shown
+Chỉ hiện {n} mục đầu tiên
