@@ -8,6 +8,11 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 
+/// How many folders are looked at in one go, and how deep in each other. No computer of a person has more, but a
+/// server can make up new ones for ever.
+const MOST_FOLDERS: usize = if cfg!(test) { 60 } else { 500_000 };
+const DEEPEST: usize = if cfg!(test) { 20 } else { 100 };
+
 /// How many photos a folder has itself, and the folders inside it, without links.
 fn level(dir: &Path, with_hidden: bool) -> io::Result<(usize, Vec<PathBuf>)> {
     let (mut photos, mut folders) = (0, vec![]);
@@ -28,12 +33,17 @@ pub fn photos(dir: &Path, with_hidden: bool) -> io::Result<usize> { level(dir, w
 /// Goes through all folders inside these, the nearest first, until `each` says to stop. One that can't be read is passed over.
 fn walk(tops: Vec<PathBuf>, with_hidden: bool, stop: &AtomicBool, mut each: impl FnMut(&Path, usize) -> bool) {
     let tops_inside = |p: &PathBuf| tops.iter().any(|t| t != p && p.starts_with(t));
-    let mut to_do: VecDeque<PathBuf> = tops.iter().filter(|p| !tops_inside(p)).cloned().collect();
-    while let Some(dir) = to_do.pop_front() {
+    let mut to_do: VecDeque<(usize, PathBuf)> = tops.iter().filter(|p| !tops_inside(p)).map(|p| (0, p.clone())).collect();
+    let mut left = MOST_FOLDERS;
+    while let Some((deep, dir)) = to_do.pop_front() {
         if stop.load(SeqCst) { return }
         let Ok((photos, folders)) = level(&dir, with_hidden) else { continue };
         if !each(&dir, photos) { return }
-        to_do.extend(folders);
+        if deep == DEEPEST { continue }
+        // Those that wait count as well, since each takes memory.
+        let more = folders.len().min(left);
+        left -= more;
+        to_do.extend(folders.into_iter().take(more).map(|f| (deep + 1, f)));
     }
 }
 
@@ -81,6 +91,14 @@ mod tests {
         let go = AtomicBool::new(false);
         assert_eq!((photos_inside(&trips, false, &go), photos_inside(d.path(), false, &go)), (Some(3), Some(4)), "not those of an app");
         assert_eq!(photos_inside(d.path(), false, &AtomicBool::new(true)), None);
+    }
+
+    #[test]
+    fn folders_without_end_have_one() {
+        let (deep, many) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        std::fs::create_dir_all((0..DEEPEST + 5).fold(deep.path().to_path_buf(), |p, _| p.join("d"))).unwrap();
+        for n in 0..MOST_FOLDERS + 5 { std::fs::create_dir(many.path().join(format!("d{n}"))).unwrap() }
+        assert_eq!((found(&[deep.path()], "d", false).iter().filter(|n| *n == "d").count(), found(&[many.path()], "d", false).iter().filter(|n| n.starts_with('d')).count()), (DEEPEST, MOST_FOLDERS));
     }
 
     #[test]

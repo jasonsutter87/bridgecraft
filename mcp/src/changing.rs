@@ -147,7 +147,6 @@ impl State {
     }
 
     pub fn rename_preview(&self, a: Rename) -> Result<Value, String> {
-        let mut changes = self.turn();
         check("the pattern", &a.pattern, LONGEST_NAME)?;
         if a.pattern.trim().is_empty() { return Err("the pattern is empty".into()) }
         let (files, start) = (self.files(&a.paths, MOST_FILES)?, a.start.unwrap_or(1));
@@ -158,7 +157,8 @@ impl State {
         if steps.iter().any(|s| s.from.extension().is_none() && s.to.extension().is_some()) { return Err("a file without an ending can't be given one here. Use a pattern without a dot".into()) }
         if steps.iter().all(|s| s.from == s.to) { return Err("no name would change".into()) }
         let shown = steps_json(&steps);
-        Ok(json!({ "plan": changes.plans.keep(What::Rename { files, pattern: a.pattern, start, steps }), "renames": shown }))
+        // Only now: the files may be on a drive that takes long to answer, and nothing else should wait for that.
+        Ok(json!({ "plan": self.turn().plans.keep(What::Rename { files, pattern: a.pattern, start, steps }), "renames": shown }))
     }
 
     pub fn rename_apply(&self, a: Apply) -> Result<Value, String> {
