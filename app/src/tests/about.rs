@@ -36,6 +36,8 @@ fn there_is_always_a_way_out_however_much_is_unfolded() {
         let (_d, _home, s, mut b) = at_height(height);
         b.act(Act::Ask(Dialog::About));
         if unfold {
+            // The window moves until it knows its size.
+            s.rest(&mut b);
             s.click_text(&mut b, "Familjen Grotesk font · SIL Open Font License 1.1");
             until(&mut b, "the licence unfolds", |b| s.rest(b).iter().any(|t| t.text.contains("PERMISSION & CONDITIONS")));
         }
