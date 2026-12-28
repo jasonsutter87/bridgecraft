@@ -18,7 +18,7 @@ impl Db {
     pub fn open(file: &Path, stop: &Arc<AtomicBool>) -> Result<Db, Refused> {
         if ["-wal", "-journal"].iter().any(|end| beside(file, end).metadata().is_ok_and(|m| m.len() > 0)) { return Err(Refused::InUse) }
         let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-        let it = Connection::open_with_flags(address(file)?, flags)?;
+        let mut it = Connection::open_with_flags(address(file)?, flags)?;
         // Nothing the file brings along is run, and no other file is opened.
         it.set_db_config(DbConfig::SQLITE_DBCONFIG_DEFENSIVE, true)?;
         it.set_db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA, false)?;

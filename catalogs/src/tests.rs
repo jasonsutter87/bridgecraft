@@ -174,6 +174,9 @@ fn photos_are_where_the_catalog_says_or_where_they_are_now() {
     let deep = put(d.join("copy/photos/x/d.jpg"));
     let all = catalog(&[(r"D:\stuff\photos\x", false)], &[(0, "d.jpg")]);
     assert_eq!(at(&find(&all, &[], Some(&d.join("copy")), &go())), [(0, deep)]);
+    // Without their own folders, two photos of one name can't be told apart.
+    let all = catalog(&[("/old disk/rome", false), ("/old disk/oslo", false)], &[(0, "a.jpg"), (1, "a.jpg")]);
+    assert!(find(&all, &[], Some(&d.join("here")), &go()).files.is_empty());
 }
 
 #[test]

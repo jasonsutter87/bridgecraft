@@ -19,8 +19,8 @@ fn catalog(at: &Path, photos: &Path) {
 fn desk() -> (Scratch, Scratch, Screen, Bridge) {
     let (d, home) = (scratch(), scratch());
     for n in 0..2 { picture(&d.join(format!("{n:02}.png"))) }
-    fs::create_dir(d.join("moved")).unwrap();
-    picture(&d.join("moved").join("02.png"));
+    fs::create_dir(home.join("moved")).unwrap();
+    picture(&home.join("moved").join("02.png"));
     catalog(&home.join("dark"), &d);
     // The smallest window.
     let s = Screen::new(vec2(820.0, 520.0));
@@ -36,13 +36,13 @@ fn tags(p: PathBuf) -> (i8, String, Vec<String>) { let t = meta::read(&p).unwrap
 
 #[test]
 fn it_shows_the_numbers_first_and_then_imports_once() {
-    let (d, _home, s, mut b) = desk();
+    let (d, home, s, mut b) = desk();
     b.import.from = "~/dark".into();
     look(&mut b);
     let t = words(&s, &mut b);
     for w in ["darktable has something for 3 photos.", "Found here: 2 with stars, 1 with a label, 1 with keywords.", "1 photo isn't where the catalog says:", "Blue (1)", "Import to 2 photos"] { assert!(t.contains(w), "{w}: {t}") }
     assert_eq!(tags(d.join("00.png")), (0, "".into(), vec![]), "nothing is written yet");
-    b.import.now_in = d.join("moved").display().to_string();
+    b.import.now_in = home.join("moved").display().to_string();
     look(&mut b);
     let t = s.rest(&mut b);
     let button = t.iter().find(|t| t.text == "Import to 3 photos").unwrap().at;
@@ -50,7 +50,7 @@ fn it_shows_the_numbers_first_and_then_imports_once() {
     import(&mut b);
     assert!(words(&s, &mut b).contains("Imported to 3 photos."));
     assert_eq!(tags(d.join("00.png")), (5, "Red".into(), vec!["rome".into()]));
-    assert_eq!((tags(d.join("01.png")).0, tags(d.join("moved/02.png")).0), (-1, 3));
+    assert_eq!((tags(d.join("01.png")).0, tags(home.join("moved/02.png")).0), (-1, 3));
     until(&mut b, "the window has them too", |b| b.files.tags.get(&d.join("00.png")).is_some_and(|t| t.rating == 5));
 
     b.act(Act::Ask(Dialog::Import));

@@ -6,6 +6,8 @@ use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 
 /// How many photos are tried to learn which part of the old path is still the same.
 const TRIED: usize = 500;
+/// How many parts can come off. A path with more is a strange one.
+const DEEPEST: usize = 40;
 
 /// Each photo of the catalog that has a file, and how many don't.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -52,23 +54,27 @@ fn file_in(folder: Option<&Path>, name: &str) -> Option<PathBuf> {
 /// parts comes off the front of each old path: the number that finds the most. Gives those that are still lost.
 fn find_moved(all: &Catalog, top: &Path, lost: Vec<usize>, found: &mut Found, stop: &AtomicBool) -> Vec<usize> {
     let parts: HashMap<u32, Vec<&str>> = lost.iter().map(|&i| all.photos[i].folder).map(|f| (f, parts_of(&all.folders[f as usize].path))).collect();
-    let shared = shared_start(parts.values());
-    let at = |i: usize, off: usize| {
-        let p = &all.photos[i];
-        file_in(Some(&parts[&p.folder][off..].iter().fold(top.to_path_buf(), |d, part| d.join(part))), &p.name)
-    };
+    let deepest = parts.values().map(Vec::len).max().unwrap_or(0).min(DEEPEST);
     let some: Vec<usize> = lost.iter().copied().step_by(lost.len().div_ceil(TRIED).max(1)).collect();
-    let tries = (0..=shared).map(|off| (some.iter().take_while(|_| !stop.load(SeqCst)).filter(|&&i| at(i, off).is_some()).count(), off));
+    let at = |i: usize, now: &HashMap<u32, PathBuf>| { let p = &all.photos[i]; file_in(now.get(&p.folder).map(PathBuf::as_path), &p.name) };
+    let tries = (0..=deepest).map(|off| {
+        let now = without(&parts, off, top);
+        (some.iter().take_while(|_| !stop.load(SeqCst)).filter(|&&i| at(i, &now).is_some()).count(), off)
+    });
     // Of two that find as many, the one that keeps more of the old path.
     let Some((_, off)) = tries.filter(|t| t.0 > 0).max_by_key(|&(n, off)| (n, std::cmp::Reverse(off))) else { return lost };
-    lost.into_iter().filter(|&i| match at(i, off) { Some(f) if !stop.load(SeqCst) => { found.files.push((i, f)); false } _ => true }).collect()
+    let now = without(&parts, off, top);
+    lost.into_iter().filter(|&i| match at(i, &now) { Some(f) if !stop.load(SeqCst) => { found.files.push((i, f)); false } _ => true }).collect()
+}
+
+/// Where each folder would be below `top`, without the first `off` parts of its path. Not where two of them
+/// would become one, since a photo could then get the stars of another with the same name.
+fn without(parts: &HashMap<u32, Vec<&str>>, off: usize, top: &Path) -> HashMap<u32, PathBuf> {
+    let left = |p: &Vec<&str>| p.get(off..).map(|l| l.iter().fold(top.to_path_buf(), |d, part| d.join(part)));
+    let mut times: HashMap<PathBuf, usize> = HashMap::new();
+    for l in parts.values().filter_map(left) { *times.entry(l).or_default() += 1 }
+    parts.iter().filter_map(|(f, p)| left(p).filter(|l| times[l] == 1).map(|l| (*f, l))).collect()
 }
 
 /// The catalog may be from another system, so both kinds of slash count.
 fn parts_of(p: &Path) -> Vec<&str> { p.to_str().unwrap_or("").split(['/', '\\']).filter(|s| !s.is_empty() && *s != ".." && *s != "." && !s.ends_with(':')).collect() }
-
-/// How many parts all of them begin with.
-fn shared_start<'a>(all: impl Iterator<Item = &'a Vec<&'a str>> + Clone) -> usize {
-    let Some(first) = all.clone().next() else { return 0 };
-    all.map(|p| p.iter().zip(first).take_while(|(a, b)| a == b).count()).min().unwrap_or(0)
-}
