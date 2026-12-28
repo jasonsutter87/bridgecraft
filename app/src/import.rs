@@ -143,7 +143,7 @@ impl Bridge {
 
     /// Asks where the catalog is.
     fn ask_where_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        ui.label(t("Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first."));
+        ui.label(t("Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first."));
         ui.add_space(4.0);
         for (app, path) in &self.import.usual {
             let text = path.display().to_string();
@@ -155,7 +155,7 @@ impl Bridge {
             if ui.memory(|m| m.focused().is_none()) { line.request_focus() }
             if ready { acts.push(Act::LookAtCatalog) }
         });
-        ui.weak(t("digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings."));
+        ui.weak(t("digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings. A catalog of Capture One ends in .cocatalog."));
         if !self.import.problem.is_empty() { ui.colored_label(color::REJECTED, &self.import.problem); }
         ui.add_space(6.0);
         cancel(ui, acts);
@@ -215,13 +215,17 @@ fn catalog_words(ui: &mut Ui, l: &Looked) {
         let list = all.other_labels.iter().map(|(l, n)| format!("{} ({n})", label_name(l))).collect::<Vec<_>>().join(", ");
         ui.weak(tr!("These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.", list));
     }
+    if all.app == App::CaptureOne { ui.weak(t("Only stars come along from Capture One yet. Color tags, keywords and albums stay behind.")); }
+    let inside = l.found.files.iter().filter(|(i, p)| { let f = &all.folders[all.photos[*i].folder as usize]; f.in_catalog && p.starts_with(&f.path) }).count();
+    if inside > 0 { ui.colored_label(color::GOLD, tn("{n} photo is kept inside the catalog, so its stars are saved there too.", "{n} photos are kept inside the catalog, so their stars are saved there too.", inside)); }
     if all.versions > 0 { ui.weak(tn("{n} more version of a photo stays behind. The first one counts.", "{n} more versions of photos stay behind. The first one counts.", all.versions)); }
 }
 
 fn refused_words(why: &Refused) -> String {
     match why {
         Refused::Missing => t("There is no catalog here").into(),
-        Refused::Unknown => t("This isn't a catalog of digiKam or darktable").into(),
+        Refused::Unknown => t("This isn't a catalog of digiKam, darktable or Capture One").into(),
+        Refused::Session => t("Sessions of Capture One can't be imported, only its catalogs").into(),
         Refused::InUse => t("The app still has this catalog open, or didn't close it well. Close the app and look again").into(),
         Refused::Version(app, n) => tr!("BridgeCraft doesn't know this version of a {app} catalog yet: {number}", app = app.name(), number = n),
         Refused::TooLarge => t("This catalog is too large").into(),

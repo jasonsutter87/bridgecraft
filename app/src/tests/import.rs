@@ -80,7 +80,7 @@ fn what_a_photo_has_stays_unless_the_person_says_otherwise() {
 #[test]
 fn it_says_why_a_catalog_is_not_used() {
     let (_d, home, s, mut b) = desk();
-    for (from, why) in [("", "There is no catalog here"), ("~/nothing", "There is no catalog here"), ("~/dark/data.db", "This isn't a catalog of digiKam or darktable")] {
+    for (from, why) in [("", "There is no catalog here"), ("~/nothing", "There is no catalog here"), ("~/dark/data.db", "This isn't a catalog of digiKam, darktable or Capture One")] {
         b.import.from = from.into();
         look(&mut b);
         assert!(words(&s, &mut b).contains(why), "{from}: {}", b.import.problem);
@@ -135,4 +135,37 @@ fn the_catalog_knows_what_was_imported() {
     let t = b.files.tags_of(&d.join("00.png"));
     fs::rename(unplugged, &*d).unwrap();
     assert_eq!((t.rating, t.label.as_str()), (5, "Red"));
+}
+
+/// The layout is that of catalogs/src/capture_one.rs, with only what is read.
+#[test]
+fn capture_one_brings_stars_and_says_what_stays_behind() {
+    let (d, home, s, mut b) = desk();
+    let own = home.join("Work.cocatalog");
+    fs::create_dir_all(own.join("Originals")).unwrap();
+    picture(&own.join("Originals/in.png"));
+    // Written as on a Mac. On Windows, no such path is found.
+    let photos = d.display().to_string();
+    rusqlite::Connection::open(own.join("Work.cocatalogdb")).unwrap().execute_batch(&format!("CREATE TABLE ZVERSIONINFO (ZVERSION); INSERT INTO ZVERSIONINFO VALUES (1310);
+        CREATE TABLE ZENTITIES (Z_ENT, ZNAME); INSERT INTO ZENTITIES VALUES (9, 'VariantCombinedLayer');
+        CREATE TABLE ZPATHLOCATION (Z_PK, ZISRELATIVE, ZMACROOT, ZRELATIVEPATH); INSERT INTO ZPATHLOCATION VALUES (1, 0, '/', '{}'), (2, 1, '', 'Originals');
+        CREATE TABLE ZIMAGE (Z_PK, ZIMAGELOCATION, ZIMAGEFILENAME, ZISTRASHED); INSERT INTO ZIMAGE VALUES (1, 1, '00.png', 0), (2, 2, 'in.png', 0);
+        CREATE TABLE ZVARIANT (Z_PK, ZIMAGE); INSERT INTO ZVARIANT VALUES (1, 1), (2, 2);
+        CREATE TABLE ZVARIANTLAYER (Z_PK, Z_ENT, ZVARIANT, ZMETADATA); INSERT INTO ZVARIANTLAYER VALUES (1, 9, 1, 1), (2, 9, 2, 2);
+        CREATE TABLE ZVARIANTMETADATA (Z_PK, ZBASIC_RATING, ZCOLOR_TAG_INDEX); INSERT INTO ZVARIANTMETADATA VALUES (1, 5, 3), (2, 3, 1);", photos.trim_start_matches('/'))).unwrap();
+    let was = fs::read(own.join("Work.cocatalogdb")).unwrap();
+    // As a person would type it, see `darktable`.
+    b.import.from = own.display().to_string().trim_start_matches(r"\\?\").into();
+    look(&mut b);
+    let t = words(&s, &mut b);
+    for w in ["Capture One has something for 2 photos.", "Color tags, keywords and albums stay behind.", "1 photo is kept inside the catalog"] { assert!(t.contains(w), "{w}: {t}") }
+    if cfg!(windows) { b.import.now_in = photos; look(&mut b) }
+    import(&mut b);
+    assert_eq!((tags(d.join("00.png")), tags(own.join("Originals/in.png")).0), ((5, "".into(), vec![]), 3));
+    assert!(fs::read(own.join("Work.cocatalogdb")).unwrap() == was);
+    fs::write(home.join("a.cosessiondb"), "").unwrap();
+    b.act(Act::Ask(Dialog::Import));
+    b.import.from = "~/a.cosessiondb".into();
+    look(&mut b);
+    assert!(b.import.problem.starts_with("Sessions of Capture One"));
 }

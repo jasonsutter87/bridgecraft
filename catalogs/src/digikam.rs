@@ -45,8 +45,8 @@ fn folder(which: &str, top: &str, inside: &str) -> Folder {
     let parts: Vec<&str> = [start.as_deref().unwrap_or(""), top, inside].iter().map(|p| p.trim_matches('/')).filter(|p| !p.is_empty()).collect();
     let path = parts.join("/");
     match start {
-        Some(s) => Folder { path: Path::new(&if s.starts_with('/') { format!("{}{path}", if s.starts_with("//") { "//" } else { "/" }) } else { path }).into(), on_some_drive: false },
-        None => Folder { path: path.into(), on_some_drive: true },
+        Some(s) => Folder { path: Path::new(&if s.starts_with('/') { format!("{}{path}", if s.starts_with("//") { "//" } else { "/" }) } else { path }).into(), on_some_drive: false, in_catalog: false },
+        None => Folder { path: path.into(), on_some_drive: true, in_catalog: false },
     }
 }
 

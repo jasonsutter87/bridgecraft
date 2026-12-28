@@ -1,6 +1,7 @@
 # Importing from another app
 
-Stars, labels and keywords that you gave your photos in digiKam or darktable can come along. Choose Tools, then
+Stars, labels and keywords that you gave your photos in digiKam or darktable can come along, and stars from
+Capture One. Choose Tools, then
 **Import from another app…**, and pick the app's catalog. BridgeCraft first shows what it found, and changes
 nothing until you say so.
 
@@ -8,6 +9,7 @@ nothing until you say so.
 | --- | --- | --- |
 | digiKam | `digikam4.db`, usually in your Pictures folder | Database versions 6 to 17 |
 | darktable | `library.db` with `data.db` beside it, in `~/.config/darktable`, or in `%LOCALAPPDATA%\darktable` on Windows | Database versions 29 to 57 |
+| Capture One | The folder that ends in `.cocatalog`, or the `.cocatalogdb` in it | Database versions 1200 and 1310, which Capture One 12 and 13 wrote |
 
 Close the other app first. While it is open, its latest changes may not be in the catalog yet, so BridgeCraft waits
 until it is closed. Any other version is refused, since guessing could give photos the wrong stars.
@@ -20,8 +22,24 @@ until it is closed. Any other version is refused, since guessing could give phot
 - **Keywords.** Of one inside others, such as `places|italy|rome`, that is the last part: `rome`. What the apps use
   for themselves stays behind, and so do darktable's private tags and digiKam's faces without a name.
 
-Neither app has albums other than your folders and its tags, so there are no collections to import. Edits, titles and
+digiKam and darktable have no albums other than your folders and their tags, so there are no collections to import. Edits, titles and
 places aren't imported. darktable can have several versions of one photo; the first one counts.
+
+## From Capture One
+
+BridgeCraft reads these catalogs by a description of two versions that @evanwitek wrote down from catalogs on a Mac. **It
+has not been tried with a real one yet,** only with small ones made from that description. So look at what it found before
+you import, and tell us if something is off.
+
+- Only stars come along. We don't know yet which number stands for which color tag, or how keywords belong to their
+  photos. Albums stay behind too.
+- A photo can have several variants, each with its own stars. They are all one file, so the variant that was added first
+  counts, even when it has no stars and a later one does.
+- What is in Capture One's trash is left out.
+- Capture One can keep photos inside the catalog's folder. Their stars are then saved there, in the photo or beside it,
+  and the window says so before. The catalog's own list of photos is never changed.
+- In a catalog that was made on Windows, photos may count as moved. Then type the folder they are in.
+- Sessions can't be imported.
 
 ## When a photo has something already
 
@@ -44,13 +62,13 @@ Windows signs in to any computer that is looked for.
 
 ## Your files
 
-- The catalog is only read. BridgeCraft writes nothing to it or beside it.
+- The catalog is only read. BridgeCraft writes nothing to its database or beside it. Only photos that Capture One
+  keeps inside its catalog get their stars there.
 - Stars, labels and keywords are saved like those you give in BridgeCraft: in JPEG and PNG files, and in an
   `.xmp` file beside all others.
 - Photos that are online only are left alone, since reading them would download them.
 
-## Lightroom and Capture One
+## Lightroom
 
-Not yet. BridgeCraft only offers an app whose real catalogs it was tested with, or ones made with that app's own
-code. For these two there was none that may be used freely. Lightroom can write everything to the photos itself: select
+Not yet: there was no catalog that may be used freely, and nobody has described one to us. Lightroom can write everything to the photos itself: select
 them and choose Metadata, then **Save Metadata to Files**. BridgeCraft then shows it.

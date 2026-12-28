@@ -2866,14 +2866,14 @@ Die map bestaat niet
 Import to {n} photos
 Importeren naar {n} foto | Importeren naar {n} foto's
 
-Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
-Neem je sterren, labels en trefwoorden mee uit digiKam of darktable. De catalogus wordt alleen gelezen. Sluit die app eerst.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
+Neem je sterren, labels en trefwoorden mee uit digiKam of darktable, of je sterren uit Capture One. De catalogus wordt alleen gelezen. Sluit die app eerst.
 
 The catalog, or the folder it is in
 De catalogus, of de map waar die in staat
 
-digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
-digiKam bewaart digikam4.db bij je foto's. darktable bewaart library.db bij zijn instellingen.
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings. A catalog of Capture One ends in .cocatalog.
+digiKam bewaart digikam4.db bij je foto's. darktable bewaart library.db bij zijn instellingen. Een catalogus van Capture One eindigt op .cocatalog.
 
 {n} photos aren't where the catalog says:
 {n} foto staat niet waar de catalogus zegt: | {n} foto's staan niet waar de catalogus zegt:
@@ -2938,8 +2938,8 @@ Deze labels gaan niet mee: {list}. BridgeCraft heeft ze niet, of de foto heeft e
 There is no catalog here
 Hier is geen catalogus
 
-This isn't a catalog of digiKam or darktable
-Dit is geen catalogus van digiKam of darktable
+This isn't a catalog of digiKam, darktable or Capture One
+Dit is geen catalogus van digiKam, darktable of Capture One
 
 The app still has this catalog open, or didn't close it well. Close the app and look again
 De app heeft deze catalogus nog open, of heeft hem niet goed gesloten. Sluit de app en zoek opnieuw
@@ -2952,3 +2952,12 @@ Deze catalogus is te groot
 
 Couldn't read this catalog: {why}
 Deze catalogus kon niet worden gelezen: {why}
+
+Only stars come along from Capture One yet. Color tags, keywords and albums stay behind.
+Uit Capture One gaan nu alleen sterren mee. Kleurlabels, trefwoorden en albums blijven achter.
+
+Sessions of Capture One can't be imported, only its catalogs
+Sessies van Capture One kunnen niet worden geïmporteerd, alleen catalogi
+
+{n} photos are kept inside the catalog, so their stars are saved there too.
+{n} foto zit in de catalogus zelf, dus worden de sterren ook daar bewaard. | {n} foto's zitten in de catalogus zelf, dus worden hun sterren ook daar bewaard.
