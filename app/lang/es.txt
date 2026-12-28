@@ -2646,3 +2646,5 @@ símbolo desconocido {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Esta carpeta pertenece a una aplicación. Sacar archivos de ella la dañaría
+Save as default
+Guardar como predeterminado

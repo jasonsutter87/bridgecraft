@@ -2647,3 +2647,5 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 이 폴더는 앱에 속해 있어요. 파일을 빼내면 망가져요
+Save as default
+기본값으로 저장

@@ -2647,3 +2647,5 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 このフォルダはアプリのものです。ファイルを取り出すと壊れてしまいます
+Save as default
+デフォルトとして保存

@@ -2647,3 +2647,5 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 这个文件夹属于某个应用。从中取出文件会损坏它
+Save as default
+保存为默认

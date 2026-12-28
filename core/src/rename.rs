@@ -47,14 +47,91 @@ pub fn new_folder(parent: &Path, name: &str) -> Result<PathBuf, String> {
 }
 
 /// Pattern tokens: `{name}` is the old name, `{n}` a counter, `{n:4}` a padded one.
-/// The extension is always kept.
+/// Also `{seq}`/`{seq:4}` (same as `{n}`), `{folder}` the folder the file is in, `{ext}` its
+/// extension, `{num}` the number at the end of its name, `{date}`/`{date:%Y%m%d}` its capture
+/// time, and `{camera}` `{lens}` `{iso}` `{rating}` `{title}` `{creator}` from its metadata.
+/// A blank pattern keeps the original names. The extension is always kept.
 pub fn plan(files: &[PathBuf], pattern: &str, start: usize) -> Result<Vec<Step>, String> { plan_with(files, pattern, start, all_in) }
 
+/// What one file brings to the pattern: its place, and what it says about itself.
+pub struct Context {
+    pub folder: String,
+    pub ext: String,
+    pub num: String,
+    pub taken: Option<String>,
+    pub camera: String,
+    pub lens: String,
+    pub iso: String,
+    pub title: String,
+    pub creator: String,
+    pub rating: i8,
+}
+
+impl Context {
+    /// The place is cheap and always read; metadata only when the pattern asks for it.
+    fn of(from: &Path, meta: bool) -> Context {
+        let mut c = Context {
+            folder: from.parent().and_then(|p| p.file_name()).map_or(String::new(), |n| n.to_string_lossy().into_owned()),
+            ext: from.extension().map_or(String::new(), |e| e.to_string_lossy().into_owned()),
+            num: from.file_stem().and_then(|s| s.to_str()).map_or(String::new(), |stem| {
+                stem.chars().rev().take_while(|c| c.is_ascii_digit()).collect::<String>().chars().rev().collect()
+            }),
+            taken: None, camera: String::new(), lens: String::new(), iso: String::new(),
+            title: String::new(), creator: String::new(), rating: 0,
+        };
+        if meta {
+            let f = crate::facts::read(from);
+            c.taken = f.taken;
+            c.camera = crate::facts::named(&f.camera, "Camera").map_or(String::new(), str::to_owned);
+            c.lens = crate::facts::named(&f.camera, "Lens").map_or(String::new(), str::to_owned);
+            c.iso = crate::facts::named(&f.camera, "ISO").map_or(String::new(), str::to_owned);
+            c.title = crate::facts::named(&f.credits, "Title").map_or(String::new(), str::to_owned);
+            c.creator = crate::facts::named(&f.credits, "Creator").map_or(String::new(), str::to_owned);
+            c.rating = crate::meta::read(from).map_or(0, |tags| tags.rating);
+        }
+        c
+    }
+}
+
+/// XMP dates arrive as runs of digits: year month day [hour minute second].
+fn date_parts(s: &str) -> Option<[usize; 6]> {
+    let runs: Vec<usize> = s.split(|c: char| !c.is_ascii_digit()).filter_map(|r| r.parse().ok()).collect();
+    if runs.len() < 3 { return None }
+    let mut p = [0usize; 6];
+    for (slot, v) in p.iter_mut().zip(runs.iter().take(6)) { *slot = *v }
+    Some(p)
+}
+
+fn date_fmt(parts: &[usize; 6], fmt: &str) -> String {
+    let mut out = String::new();
+    let mut rest = fmt;
+    while let Some(pct) = rest.find('%') {
+        out += &rest[..pct];
+        let rep = match rest[pct + 1..].chars().next() {
+            Some('Y') => Some(format!("{:04}", parts[0])),
+            Some('y') => Some(format!("{:02}", parts[0] % 100)),
+            Some('m') => Some(format!("{:02}", parts[1])),
+            Some('d') => Some(format!("{:02}", parts[2])),
+            Some('H') => Some(format!("{:02}", parts[3])),
+            Some('M') => Some(format!("{:02}", parts[4])),
+            Some('S') => Some(format!("{:02}", parts[5])),
+            _ => None,
+        };
+        match rep {
+            Some(s) => { out += &s; rest = &rest[pct + 2..]; }
+            None => { out += "%"; rest = &rest[pct + 1..]; }
+        }
+    }
+    out + rest
+}
+
 fn plan_with(files: &[PathBuf], pattern: &str, start: usize, read: impl FnMut(&Path) -> Vec<PathBuf>) -> Result<Vec<Step>, String> {
+    let meta = pattern.contains("{date") || pattern.contains("{camera}") || pattern.contains("{lens}")
+        || pattern.contains("{iso}") || pattern.contains("{rating}") || pattern.contains("{title}") || pattern.contains("{creator}");
     let mut steps = Vec::new();
     for (i, from) in files.iter().enumerate() {
         let stem = from.file_stem().and_then(|s| s.to_str()).ok_or(t("a file name is not readable text"))?;
-        let mut name = expand(pattern, stem, start + i)?;
+        let mut name = if pattern.trim().is_empty() { stem.to_string() } else { expand(pattern, stem, start + i, &Context::of(from, meta))? };
         check_name(&name)?;
         if let Some(e) = from.extension() { name = format!("{name}.{}", e.to_string_lossy()) }
         steps.push(Step { from: from.clone(), to: from.with_file_name(name) });
@@ -111,18 +188,34 @@ fn check_sharing(steps: &[Step], moves: &[Move], folders: &Folders) -> Result<()
 /// For comparing names without case: most Mac and Windows disks ignore it.
 fn key(p: &Path) -> String { p.to_string_lossy().to_lowercase() }
 
-fn expand(pattern: &str, stem: &str, n: usize) -> Result<String, String> {
+fn expand(pattern: &str, stem: &str, n: usize, c: &Context) -> Result<String, String> {
     let (mut out, mut rest) = (String::new(), pattern);
     while let Some(open) = rest.find('{') {
         out += &rest[..open];
         let close = rest[open..].find('}').ok_or(t("an opening brace has no closing one"))? + open;
-        match &rest[open + 1..close] {
+        let token = &rest[open + 1..close];
+        let taken = c.taken.as_deref().unwrap_or("");
+        match token {
             "name" => out += stem,
-            "n" => out += &n.to_string(),
+            "n" | "seq" => out += &n.to_string(),
+            "folder" | "folders" => out += &c.folder,
+            "ext" => out += &c.ext,
+            "num" => out += &c.num,
+            "camera" => out += &c.camera,
+            "lens" => out += &c.lens,
+            "iso" => out += &c.iso,
+            "title" => out += &c.title,
+            "creator" => out += &c.creator,
+            "rating" => out += &c.rating.to_string(),
+            "date" => out += &date_parts(taken).map_or(String::new(), |p| format!("{:04}{:02}{:02}", p[0], p[1], p[2])),
             token => {
-                let width = token.strip_prefix("n:").and_then(|w| w.parse::<usize>().ok()).filter(|w| *w <= 12);
-                let width = width.ok_or_else(|| tr!("unknown token {token}", token = format_args!("{{{token}}}")))?;
-                out += &format!("{n:0width$}");
+                if let Some(fmt) = token.strip_prefix("date:") {
+                    out += &date_parts(taken).map_or(String::new(), |p| date_fmt(&p, fmt));
+                } else {
+                    let width = token.strip_prefix("n:").or_else(|| token.strip_prefix("seq:")).and_then(|w| w.parse::<usize>().ok()).filter(|w| *w <= 12);
+                    let width = width.ok_or_else(|| tr!("unknown token {token}", token = format_args!("{{{token}}}")))?;
+                    out += &format!("{n:0width$}");
+                }
             }
         }
         rest = &rest[close + 1..];
@@ -252,6 +345,35 @@ mod plans {
     use super::tests::{Place, CHAIN};
     use super::*;
     use crate::fsutil;
+
+    #[test]
+    fn tokens_come_from_the_place_and_the_name() {
+        let names = ["IMG_0042.NEF", "IMG_0043.NEF"];
+        let p = Place::new(&names);
+        let files: Vec<PathBuf> = names.iter().map(|n| p.dir().join(n)).collect();
+        let folder = p.dir().file_name().unwrap().to_string_lossy().into_owned();
+        let steps = plan(&files, "{folder}_{num}_{name}_{ext}", 1).unwrap();
+        assert_eq!(steps[0].to.file_name().unwrap().to_string_lossy(), format!("{folder}_0042_IMG_0042_NEF.NEF"));
+        assert_eq!(steps[1].to.file_name().unwrap().to_string_lossy(), format!("{folder}_0043_IMG_0043_NEF.NEF"));
+        // A blank pattern keeps the original names.
+        let steps = plan(&files, "", 1).unwrap();
+        assert_eq!(steps[0].to, steps[0].from);
+        // {seq} is {n}, and {seq:3} is {n:3}.
+        let steps = plan(&files, "{seq:3}_{seq}", 1).unwrap();
+        assert_eq!(steps[0].to.file_name().unwrap().to_string_lossy(), "001_1.NEF");
+        // Metadata the file does not have comes out empty, not an error.
+        let steps = plan(&files, "{num}_{camera}{iso}{rating}", 1).unwrap();
+        assert_eq!(steps[0].to.file_name().unwrap().to_string_lossy(), "0042_0.NEF");
+    }
+
+    #[test]
+    fn dates_come_in_two_shapes() {
+        let c = Context { taken: Some("2026:12:28 09:05:07".into()), ..Context::of(Path::new("a/b.NEF"), false) };
+        assert_eq!(expand("{date}", "a", 1, &c).unwrap(), "20261228");
+        assert_eq!(expand("{date:%y%m%d_%H%M%S}", "a", 1, &c).unwrap(), "261228_090507");
+        let none = Context::of(Path::new("a/b.NEF"), false);
+        assert_eq!(expand("{date}", "a", 1, &none).unwrap(), "");
+    }
 
     #[test]
     fn a_plan_reads_each_folder_once() {

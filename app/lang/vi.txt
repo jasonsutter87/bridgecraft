@@ -2646,3 +2646,5 @@ mã thông báo lạ {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Thư mục này thuộc về một ứng dụng. Lấy tệp ra khỏi đó sẽ làm hỏng nó
+Save as default
+Lưu làm mặc định

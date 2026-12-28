@@ -2646,3 +2646,5 @@ nieznany token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Ten folder należy do aplikacji. Wyjęcie z niego plików uszkodziłoby go
+Save as default
+Zapisz jako domyślne

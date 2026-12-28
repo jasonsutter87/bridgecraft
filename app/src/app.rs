@@ -185,9 +185,13 @@ impl Bridge {
         let Setup { home, config, thumbnails, web, updates, .. } = setup;
         let tagger = Tagger::new(ctx);
         let colors = crate::shared_colors::Colors::new(&home);
+        let mut forms = Forms::default();
+        if let Ok(saved) = std::fs::read(config.join("rename-default")) {
+            if let Ok(pattern) = String::from_utf8(saved) { if !pattern.trim().is_empty() { forms.rename.pattern = pattern; } }
+        }
         Bridge {
             ctx: ctx.clone(),
-            history: History::new(Place::Folder(at)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
+            history: History::new(Place::Folder(at)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms,
             review: false, closeup: Default::default(), film: Default::default(), message, taking_back: Default::default(), library,
             sidebar: Sidebar::new(&home, drives), home, patience: Patience::default(), open: Default::default(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, refilter: Default::default(),

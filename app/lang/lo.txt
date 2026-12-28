@@ -2646,3 +2646,5 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 ໂຟນເດີນີ້ເປັນຂອງແອັບ. ການເອົາໄຟລ໌ອອກຈະເຮັດໃຫ້ມັນເສຍຫາຍ
+Save as default
+ບັນທຶກເປັນຄ່າເລີ່ມຕົ້ນ

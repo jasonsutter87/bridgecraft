@@ -2646,3 +2646,5 @@ token tidak dikenal {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Folder ini milik sebuah aplikasi. Mengeluarkan file darinya akan merusaknya
+Save as default
+Simpan sebagai default

@@ -96,9 +96,14 @@ impl Bridge {
     }
 
     pub fn rename_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        ui.horizontal(|ui| { ui.label(t("New name")); ui.text_edit_singleline(&mut self.forms.rename.pattern); });
+        ui.horizontal(|ui| {
+            ui.label(t("New name"));
+            ui.text_edit_singleline(&mut self.forms.rename.pattern);
+            if ui.button(t("Save as default")).clicked() { let _ = std::fs::write(self.config.join("rename-default"), self.forms.rename.pattern.as_bytes()); }
+        });
         ui.horizontal(|ui| { ui.label(t("Start at")); ui.add(egui::DragValue::new(&mut self.forms.rename.start).range(0..=999_999)); });
         ui.horizontal(|ui| for (what, code) in pieces() { if ui.button(what).clicked() { self.forms.rename.pattern.push_str(code) } });
+        ui.horizontal(|ui| for code in ["{folder}", "{date}", "{camera}", "{lens}", "{iso}", "{rating}", "{title}", "{creator}", "{ext}", "{num}", "{seq:3}"] { if ui.button(code).clicked() { self.forms.rename.pattern.push_str(code) } });
         ui.weak(t("{name} is the current name, {n} counts up, {n:3} counts 001, 002…"));
         ui.separator();
         match self.shown_plan() {
