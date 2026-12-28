@@ -885,8 +885,8 @@ mod tests {
         let kept_dir = d.path().join("kept");
         let ctx = egui::Context::default();
         let mut t = Thumbs::for_tests(&ctx, Some(Kept::new(kept_dir.clone(), MOST)));
-        // 30 ms between chunks, so the cancel below lands in the middle of the read.
-        t.test_set_remote(Some(true), Duration::from_millis(30));
+        // A long rest after each chunk, so the cancel below lands in the middle of the read.
+        t.test_set_remote(Some(true), Duration::from_millis(500));
         let _ = t.get_entry(&e, THUMB);
         let taken = take(Worker::Quick, &t.shared, false).expect("a job");
         let shared = t.shared.clone();
@@ -894,7 +894,7 @@ mod tests {
             let mut session = None;
             handle(&shared, taken, &mut session);
         });
-        std::thread::sleep(Duration::from_millis(45));
+        while t.test_chunks() == 0 && !reading.is_finished() { std::thread::sleep(Duration::from_millis(1)) }
         // The folder changes (or the photo changes): all work is cancelled.
         t.clear();
         reading.join().unwrap();
