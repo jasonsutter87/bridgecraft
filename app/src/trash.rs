@@ -27,6 +27,7 @@ impl Bridge {
         // Some of them can have gone even if others couldn't.
         let gone: Vec<PathBuf> = going.iter().filter(|p| !fsutil::is_taken(p)).cloned().collect();
         let order = self.forget(&gone).err();
+        self.catalog.gone(&gone);
         self.message = done.map_or_else(|e| tr!("Couldn't move {why}", why = e), |_| fill(&tn("Moved {n} item to the {trash}", "Moved {n} items to the {trash}", going.len()), &[("trash", trash_name())]));
         self.say_order(order);
         self.load();

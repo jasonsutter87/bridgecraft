@@ -1,8 +1,6 @@
 //! The catalog: photos that can be found and seen while their drive is away.
 use super::*;
 use crate::catalog::{Do, Here};
-use crate::fetch::Plan;
-use bridgecraft_core::link::{Request, Show};
 
 const SIZE: egui::Vec2 = vec2(1360.0, 860.0);
 
@@ -84,7 +82,6 @@ fn nothing_can_be_done_to_files_that_are_away() {
     k.b.open();
     assert!(k.b.message.contains("offline"));
     assert!(k.b.absent().is_empty(), "there is nothing to download");
-    let _ = Plan::new(vec![]);
 }
 
 #[test]
@@ -149,9 +146,8 @@ fn assistants_learn_nothing_about_the_catalog() {
     let mut k = desk();
     k.b.act(Act::Go(Place::Catalog));
     until_catalog(&mut k.b, |b| b.files.entries.len() == 3);
-    let state = k.b.window_state();
+    let state = k.b.state();
     assert!(state.files.is_empty() && state.selected.is_empty(), "{state:?}");
-    let _ = (Request::State, Show::default());
 }
 
 #[test]

@@ -170,7 +170,7 @@ impl Bridge {
     /// Whether assistants may not know what is selected.
     fn hides_choice(&self) -> bool { self.on_map() && self.remote.locations() == Locations::Private }
 
-    fn state(&self) -> State {
+    pub fn state(&self) -> State {
         let f = &self.files;
         // Hidden files, the drives and the catalog stay between the window and the person.
         let catalog = self.at_catalog();

@@ -2758,3 +2758,99 @@ Similar to {name}
 
 To everyone whose ideas and reports made it better:
 感谢所有用想法和反馈让它变得更好的人:
+
+Add to the catalog
+添加到目录库
+
+Catalog
+目录库
+
+Catalog…
+目录库…
+
+Connected
+已连接
+
+For when its drive or folder is in another place now
+用于其磁盘或文件夹现在位于别处的情况
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+它保存在这台电脑上。您的文件留在原处，目录库不会更改它们。
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+其磁盘或文件夹现在未连接。这是目录库中的信息。
+
+Look for changes
+查找更改
+
+Looking for changes
+正在查找更改
+
+Offline
+离线
+
+Show all files
+显示所有文件
+
+Take out…
+移出…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+目录库会记住您所选文件夹中的内容，并附上小图片。磁盘未连接时，您也可以浏览、搜索和筛选。
+
+There are other files in its place, as if it were another drive.
+那里是其他文件，好像是另一个磁盘。
+
+They are the right ones
+这些文件是对的
+
+To add a folder, open it first.
+要添加文件夹，请先打开它。
+
+Yes, take it out
+是，移出
+
+{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} 个文件处于离线状态。请先连接其磁盘
+
+{n} file | {n} files
+{n} 个文件
+
+{folder} is being added to the catalog
+正在将 {folder} 添加到目录库
+
+{name} is offline. This is what the catalog knows
+{name} 处于离线状态。这是目录库中的信息
+
+{name}, offline
+{name}，离线
+
+Add “{folder}”
+添加“{folder}”
+
+Adding to the catalog: {done} of {all}.
+正在添加到目录库：{done} / {all}。
+
+Couldn't change the catalog: {why}
+无法更改目录库：{why}
+
+It is “{folder}” now
+现在是“{folder}”
+
+Reading {done} of {all}
+正在读取 {done} / {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+将 {folder} 移出目录库？其文件保持不变。
+
+The catalog couldn't be saved: {why}
+无法保存目录库：{why}
+
+its name has signs that can't be saved
+其名称包含无法保存的字符
+
+it is in the catalog already, with {folder}
+它已在目录库中，属于 {folder}
+
+{folder} in it is in the catalog already. Take that out first
+其中的 {folder} 已在目录库中。请先将其移出

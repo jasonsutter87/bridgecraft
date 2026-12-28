@@ -69,7 +69,7 @@ impl Shown {
 }
 
 /// What the threads say. The text is which picked folder it is about.
-enum News { Shelves(String, Shelves), Here(String, bool), Went(String, Result<Went, String>) }
+enum News { Shelves(String, Shelves), Here(String, Here), Went(String, Result<Went, String>) }
 
 /// A comparison with the disk that is going on. It ends when this is dropped.
 struct Checking { id: String, stop: Arc<AtomicBool>, progress: Arc<Mutex<Progress>> }
@@ -99,6 +99,14 @@ pub struct Catalog {
     /// Which picked folder waits for a yes before it is taken out.
     sure: Option<String>,
     problem: String,
+}
+
+/// Whether a picked folder is there, going by a few of the things that should be in it. A drive that isn't
+/// connected can leave an empty folder behind.
+fn look_at(top: &Path, some: &[PathBuf]) -> Here {
+    let Ok(mut all) = disk::read_dir(top) else { return Here::Away };
+    if some.is_empty() || some.iter().any(|p| disk::there_is(p)) { return Here::Yes }
+    if all.next().is_some() { Here::Strange } else { Here::Away }
 }
 
 /// A small picture of a file: one that was kept, or else a new one.
@@ -153,23 +161,22 @@ impl Catalog {
             s.asked = true;
             let (id, top, some, send, ctx) = (s.top.id.clone(), s.top.path.clone(), s.samples(), self.send.clone(), self.ctx.clone());
             background::once("catalog", move || {
-                let here = disk::read_dir(&top).is_ok() && (some.is_empty() || some.iter().any(|p| disk::there_is(p)));
+                let here = look_at(&top, &some);
                 let _ = send.send(News::Here(id, here));
                 ctx.request_repaint()
             });
         }
     }
 
-    fn take_here(&mut self, id: &str, here: bool) {
+    fn take_here(&mut self, id: &str, here: Here) {
         let Some(s) = self.all.iter_mut().find(|s| s.top.id == id) else { return };
         s.asked = false;
         // That other files are there was found out by a closer look than this one.
-        let now = match (here, s.here) { (true, Here::Strange) => Here::Strange, (true, _) => Here::Yes, (false, _) => Here::Away };
-        if now == s.here { return }
-        s.here = now;
+        if here == s.here || (here, s.here) == (Here::Yes, Here::Strange) { return }
+        s.here = here;
         self.version += 1;
-        // It just came, so something may be new.
-        if here { self.queue(id, false) }
+        // It just came, so something may be new. If it looks like another drive, a closer look says whether it is.
+        if here != Here::Away { self.queue(id, false) }
     }
 
     fn queue(&mut self, id: &str, sure: bool) {

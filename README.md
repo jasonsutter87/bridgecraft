@@ -56,6 +56,9 @@ BridgeCraft puts them on a map that works without the internet. Zoom in, and cli
 
 <p align="center"><img src="docs/images/map.webp" alt="A world map with small stacks of pictures, each with a count, where the photos were taken" width="760"></p>
 
+**Find photos on drives that aren't connected.** Add a folder or a whole drive to the catalog, and you can look
+through its photos, search and filter while the drive is in a drawer. [More about the catalog](docs/CATALOG.md)
+
 **Give a whole folder better names.** Turn `DSC_4101` into `best-2026-001`, for all of them at once.
 You see the new names first, and you can undo it.
 

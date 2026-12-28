@@ -2757,3 +2757,99 @@ Semblables à {name}
 
 To everyone whose ideas and reports made it better:
 À toutes les personnes dont les idées et les signalements l'ont amélioré :
+
+Add to the catalog
+Ajouter au catalogue
+
+Catalog
+Catalogue
+
+Catalog…
+Catalogue…
+
+Connected
+Connecté
+
+For when its drive or folder is in another place now
+Pour le cas où son disque ou dossier se trouve maintenant ailleurs
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+Il reste sur cet ordinateur. Vos fichiers restent où ils sont, et le catalogue n'y change rien.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+Son disque ou dossier n'est pas connecté. Voici ce que le catalogue en sait.
+
+Look for changes
+Chercher les changements
+
+Looking for changes
+Recherche des changements
+
+Offline
+Hors ligne
+
+Show all files
+Afficher tous les fichiers
+
+Take out…
+Retirer…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+Le catalogue retient ce que contiennent les dossiers que vous choisissez, avec de petites images. Vous pouvez les parcourir, chercher et filtrer même si leur disque n'est pas connecté.
+
+There are other files in its place, as if it were another drive.
+D'autres fichiers sont à sa place, comme si c'était un autre disque.
+
+They are the right ones
+Ce sont les bons
+
+To add a folder, open it first.
+Pour ajouter un dossier, ouvrez-le d'abord.
+
+Yes, take it out
+Oui, le retirer
+
+{n} file is offline. Connect its drive first | {n} files are offline. Connect their drive first
+{n} fichier est hors ligne. Connectez d'abord son disque | {n} fichiers sont hors ligne. Connectez d'abord leur disque
+
+{n} file | {n} files
+{n} fichier | {n} fichiers
+
+{folder} is being added to the catalog
+{folder} est en cours d'ajout au catalogue
+
+{name} is offline. This is what the catalog knows
+{name} est hors ligne. Voici ce que le catalogue en sait
+
+{name}, offline
+{name}, hors ligne
+
+Add “{folder}”
+Ajouter « {folder} »
+
+Adding to the catalog: {done} of {all}.
+Ajout au catalogue : {done} sur {all}.
+
+Couldn't change the catalog: {why}
+Impossible de modifier le catalogue : {why}
+
+It is “{folder}” now
+C'est maintenant « {folder} »
+
+Reading {done} of {all}
+Lecture de {done} sur {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+Retirer {folder} du catalogue ? Ses fichiers restent tels quels.
+
+The catalog couldn't be saved: {why}
+Impossible d'enregistrer le catalogue : {why}
+
+its name has signs that can't be saved
+son nom contient des signes qui ne peuvent pas être enregistrés
+
+it is in the catalog already, with {folder}
+il est déjà dans le catalogue, avec {folder}
+
+{folder} in it is in the catalog already. Take that out first
+{folder}, qu'il contient, est déjà dans le catalogue. Retirez-le d'abord
