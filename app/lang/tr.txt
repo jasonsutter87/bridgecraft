@@ -2976,3 +2976,6 @@ Varsayılan olarak kaydet
 
 To our sponsors:
 Sponsorlarımıza:
+
+Private sponsors: {n}
+Gizli sponsorlar: {n}

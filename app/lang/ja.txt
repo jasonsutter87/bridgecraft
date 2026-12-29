@@ -2977,3 +2977,6 @@ Save as default
 
 To our sponsors:
 スポンサーのみなさんへ:
+
+Private sponsors: {n}
+匿名のスポンサー: {n}

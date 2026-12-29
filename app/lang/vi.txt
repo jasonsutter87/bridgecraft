@@ -2976,3 +2976,6 @@ Lưu làm mặc định
 
 To our sponsors:
 Gửi tới các nhà tài trợ của chúng tôi:
+
+Private sponsors: {n}
+Nhà tài trợ ẩn danh: {n}

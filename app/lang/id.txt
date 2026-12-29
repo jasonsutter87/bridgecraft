@@ -2976,3 +2976,6 @@ Simpan sebagai default
 
 To our sponsors:
 Untuk para sponsor kami:
+
+Private sponsors: {n}
+Sponsor pribadi: {n}

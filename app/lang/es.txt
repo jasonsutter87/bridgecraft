@@ -2976,3 +2976,6 @@ Guardar como predeterminado
 
 To our sponsors:
 A nuestros patrocinadores:
+
+Private sponsors: {n}
+Patrocinadores privados: {n}

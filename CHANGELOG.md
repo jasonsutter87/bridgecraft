@@ -4,7 +4,7 @@ What changes for people who use BridgeCraft, newest first.
 
 ## Next
 
-- Help > About thanks the sponsors too, who chip in for the signing. Thanks to @yangtzu520
+- Help > About thanks the sponsors too, who chip in for the signing of all our apps. Thanks to Alvaro Celis, Clark Wray, Endi Rabbit, @yangtzu520, and those who'd rather stay private
 
 ## 0.3.0
 

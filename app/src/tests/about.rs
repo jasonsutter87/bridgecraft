@@ -28,6 +28,7 @@ fn help_says_what_this_is_and_who_made_it() {
     // The sponsors have a list of their own, and it shows without scrolling.
     let sponsors = t.iter().find(|t| t.text == "To our sponsors:").unwrap();
     assert!(t.iter().any(|t| t.text == about::SPONSORS.join(", ") && t.at.min.y > sponsors.at.min.y && t.clip.contains_rect(t.at)));
+    assert!(shown(&format!("Private sponsors: {}", about::PRIVATE_SPONSORS)));
     s.click_text(&mut b, "Close");
     assert_eq!(b.forms.dialog, Dialog::None);
 }
@@ -58,11 +59,11 @@ fn a_long_list_of_people_stays_in_the_window() {
     let names: Vec<String> = (0..500).map(|n| format!("Person {n}")).collect();
     let mut tall = 0.0;
     for _ in 0..3 {
-        let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, names.iter().map(String::as_str), names.iter().map(String::as_str), names.iter().map(String::as_str)); tall = ui.min_rect().height() });
+        let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, names.iter().map(String::as_str), names.iter().map(String::as_str), names.iter().map(String::as_str), 3); tall = ui.min_rect().height() });
         out.textures_delta.clear();
     }
     assert!(tall > 100.0 && tall < 260.0, "{tall}");
-    let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, std::iter::empty(), std::iter::empty(), std::iter::empty()); tall = ui.min_rect().height() });
+    let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, std::iter::empty(), std::iter::empty(), std::iter::empty(), 0); tall = ui.min_rect().height() });
     out.textures_delta.clear();
     assert!(tall < 1.0, "no empty heading");
 }

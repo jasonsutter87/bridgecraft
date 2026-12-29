@@ -2976,3 +2976,6 @@ Als Standard speichern
 
 To our sponsors:
 An unsere Sponsoren:
+
+Private sponsors: {n}
+Private Sponsoren: {n}

@@ -2976,3 +2976,6 @@ Opslaan als standaard
 
 To our sponsors:
 Aan onze sponsors:
+
+Private sponsors: {n}
+Privésponsors: {n}

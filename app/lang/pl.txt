@@ -2976,3 +2976,6 @@ Zapisz jako domyślne
 
 To our sponsors:
 Naszym sponsorom:
+
+Private sponsors: {n}
+Prywatni sponsorzy: {n}

@@ -2976,3 +2976,6 @@ Save as default
 
 To our sponsors:
 ถึงผู้สนับสนุนของเรา:
+
+Private sponsors: {n}
+ผู้สนับสนุนที่ไม่เปิดเผยชื่อ: {n}
