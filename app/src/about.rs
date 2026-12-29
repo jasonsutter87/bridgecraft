@@ -24,7 +24,7 @@ pub fn ideas() -> impl Iterator<Item = &'static str> { env!("BRIDGECRAFT_IDEAS")
 
 /// Who chipped in for the signing on GitHub Sponsors, which all our apps share: the same list is in SketchCraft, RenderCraft and
 /// SCORMCraft. Only people whose sponsorship is public there, or who said yes. The others are counted, and never named.
-pub const SPONSORS: [&str; 4] = ["Alvaro Celis", "Clark Wray", "Endi Rabbit", "yangtzu520"];
+pub const SPONSORS: [&str; 5] = ["Alvaro Celis", "Clark Wray", "Endi Rabbit", "yangtzu520", "Evan Witek"];
 pub const PRIVATE_SPONSORS: usize = 3;
 
 pub fn about_box(ui: &mut Ui, acts: &mut Vec<Act>, graphics: Option<&str>) {
