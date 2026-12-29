@@ -1,5 +1,5 @@
 //! Help > About: what this is, where to find it, and a thank-you to the people
-//! who wrote it, to those whose ideas are in it, and to the sponsors. The first two lists are made when the app is built (build.rs).
+//! who wrote it, and to the sponsors. The first list is made when the app is built (build.rs).
 use crate::act::Act;
 use crate::app::Dialog;
 use crate::lang::t;
@@ -19,8 +19,6 @@ pub fn links() -> [(&'static str, &'static str); 5] {
 
 /// Separated by tabs, which no name can hold.
 pub fn contributors() -> impl Iterator<Item = &'static str> { env!("BRIDGECRAFT_CONTRIBUTORS").split('\t').filter(|n| !n.is_empty()) }
-/// Whose ideas and reports were used, and who aren't among those above.
-pub fn ideas() -> impl Iterator<Item = &'static str> { env!("BRIDGECRAFT_IDEAS").split('\t').filter(|n| !n.is_empty()) }
 
 /// Who chipped in for the signing on GitHub Sponsors, which all our apps share: the same list is in SketchCraft, RenderCraft and
 /// SCORMCraft. Only people whose sponsorship is public there, or who said yes. The others are counted, and never named.
@@ -38,7 +36,7 @@ pub fn about_box(ui: &mut Ui, acts: &mut Vec<Act>, graphics: Option<&str>) {
             if let Some(card) = graphics { ui.weak(tr!("Drawn by {card}", card)); }
             ui.add_space(12.0);
             for (name, to) in links() { ui.hyperlink_to(name, to); }
-            thanks(ui, contributors(), ideas(), SPONSORS.into_iter(), PRIVATE_SPONSORS);
+            thanks(ui, contributors(), SPONSORS.into_iter(), PRIVATE_SPONSORS);
         });
         ui.add_space(12.0);
         font_licence(ui);
@@ -69,11 +67,10 @@ fn logo(ctx: &egui::Context) -> TextureHandle {
 }
 
 /// Leaves out a list that is empty, as the first one is when the app was built without git's history.
-pub fn thanks<'a>(ui: &mut Ui, code: impl Iterator<Item = &'a str>, ideas: impl Iterator<Item = &'a str>, sponsors: impl Iterator<Item = &'a str>, private: usize) {
+pub fn thanks<'a>(ui: &mut Ui, code: impl Iterator<Item = &'a str>, sponsors: impl Iterator<Item = &'a str>, private: usize) {
     const TALLEST: f32 = 210.0;
     let lists = [
         (t("To everyone who has written code for BridgeCraft:"), code.collect::<Vec<_>>()),
-        (t("To everyone whose ideas and reports made it better:"), ideas.collect()),
         (t("To our sponsors:"), sponsors.collect()),
     ];
     if lists.iter().all(|l| l.1.is_empty()) { return }

@@ -2758,9 +2758,6 @@ Find similar photos
 Similar to {name}
 ຄ້າຍກັບ {name}
 
-To everyone whose ideas and reports made it better:
-ເຖິງທຸກຄົນທີ່ແນວຄິດ ແລະການລາຍງານຊ່ວຍໃຫ້ມັນດີຂຶ້ນ:
-
 Add to the catalog
 ເພີ່ມໃສ່ລາຍການ
 

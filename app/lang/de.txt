@@ -2758,9 +2758,6 @@ Find similar photos
 Similar to {name}
 Ähnlich wie {name}
 
-To everyone whose ideas and reports made it better:
-An alle, deren Ideen und Meldungen es besser gemacht haben:
-
 Add to the catalog
 Zum Katalog hinzufügen
 
