@@ -2,7 +2,7 @@
 //! selected. Nothing here draws or touches a file.
 use crate::filters::MOST_ROWS;
 use crate::tagger::Ticket;
-use bridgecraft_core::entry::{self, Entry, Kind, SortBy};
+use bridgecraft_core::entry::{self, Entry, Kind, SortBy, Stamp};
 use bridgecraft_core::facts::Facts;
 use bridgecraft_core::filter::{Counts, Filter};
 use bridgecraft_core::rename::Step;
@@ -81,6 +81,11 @@ pub struct Listing {
     /// What passes the filter and has no place on the timeline.
     pub left_out: usize,
     pub filter: Filter,
+    pub only_in: crate::only_in::OnlyIn,
+    /// Only these pass, the best first, when someone searches by what's in photos.
+    best: Option<HashMap<PathBuf, usize>>,
+    /// Counts up when the files of the place are listed anew.
+    pub listed: u64,
     pub counts: Counts,
     /// Keeps the filter when the folder changes.
     pub keep_filter: bool,
@@ -182,7 +187,15 @@ impl Listing {
         self.order.clear();
         self.selected.clear();
         (self.cursor, self.anchor, self.from_map, self.map_trace) = (0, 0, false, false);
-        if !self.keep_filter { self.filter.clear() }
+        // Another place has other folders.
+        self.only_in.clear();
+        if !self.keep_filter { self.filter.clear(); self.best = None }
+    }
+
+    /// Takes in what the catalog knows about files that are about to be shown.
+    pub fn know(&mut self, tags: HashMap<PathBuf, Tags>, facts: HashMap<PathBuf, Facts>) {
+        (self.tags, self.facts) = (tags, facts);
+        self.facts_version += 1;
     }
 
     /// Takes in what is in the place now, in any order.
@@ -195,7 +208,14 @@ impl Listing {
         self.entries = entries;
         self.put_in_order();
         self.version += 1;
+        self.listed += 1;
         self.show(at);
+    }
+    /// We wrote to this file ourselves, and nobody else did in between.
+    pub fn written(&mut self, path: &Path, before: Stamp, after: Stamp, sidecar: Option<Stamp>) {
+        let Some(e) = self.entries.iter_mut().find(|e| e.path == path && e.stamp() == before) else { return };
+        (e.size, e.modified) = after;
+        if sidecar.is_some() { e.sidecar = sidecar }
     }
     /// Renamed files keep what is known about them.
     pub fn follow(&mut self, steps: &[Step]) {
@@ -248,6 +268,17 @@ impl Listing {
         let to = if later { chosen.next_back().unwrap_or(first) + 2 } else { first.saturating_sub(1) };
         self.move_to(to)
     }
+    /// The photos that show what someone looks for, the best first, or all files again. Says whether that changed anything.
+    pub fn show_best(&mut self, all: Option<Vec<PathBuf>>) -> bool {
+        let best = all.map(|all| all.into_iter().enumerate().map(|(i, p)| (p, i)).collect());
+        if self.best == best { return false }
+        self.best = best;
+        self.refilter();
+        true
+    }
+    pub fn is_best_first(&self) -> bool { self.best.is_some() }
+    pub fn is_filtered(&self) -> bool { self.best.is_some() || !self.filter.is_empty() || self.only_in.is_on() }
+
     /// Ask for this after the filter changes, and after tags do, since they decide what passes.
     pub fn refilter(&mut self) { let at = self.marks(); self.show(at) }
 
@@ -284,11 +315,17 @@ impl Listing {
     /// Applies the filter, and puts the cursor and anchor back on their files.
     fn show(&mut self, (marks, place): ([Option<PathBuf>; 2], usize)) {
         let (none, unread) = (Tags::default(), Facts::default());
+        self.only_in.count(&self.entries);
         let before = std::mem::take(&mut self.shown);
         self.shown = (0..self.entries.len()).filter(|&i| {
             let e = &self.entries[i];
-            self.filter.allows(e, self.tags.get(&e.path).unwrap_or(&none), self.facts.get(&e.path).unwrap_or(&unread))
+            self.only_in.allows(e) && self.filter.allows(e, self.tags.get(&e.path).unwrap_or(&none), self.facts.get(&e.path).unwrap_or(&unread))
         }).collect();
+        if let Some(best) = &self.best {
+            let place = |i: &usize| best.get(&self.entries[*i].path);
+            self.shown.retain(|i| place(i).is_some());
+            self.shown.sort_by_key(place);
+        }
         self.left_out = 0;
         if self.by_time { self.order_by_time() }
         if self.shown != before { self.version += 1 }

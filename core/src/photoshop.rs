@@ -53,7 +53,9 @@ fn resources(r: &mut (impl Read + Seek)) -> Option<Resources> {
     const VERSION: u16 = 1057;
     let end = long(r)? as u64 + r.stream_position().ok()?;
     let mut out = Resources::default();
-    while r.stream_position().ok()? + 12 <= end {
+    // Real files have fewer than a hundred.
+    for _ in 0..1000 {
+        if r.stream_position().ok()? + 12 > end { break }
         if bytes(r)? != *b"8BIM" { break }
         let id = short(r)?;
         // A name of an uneven length and the byte that says so, then what it holds. Both are even in the end.

@@ -2647,3 +2647,330 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 这个文件夹属于某个应用。从中取出文件会损坏它
+
+Only the first {n} are shown
+只显示前 {n} 张
+
+Click to see only this one
+点击只看这一张
+
+All RAW photos
+所有 RAW 照片
+
+Camera's preview
+相机预览
+
+Find a folder
+查找文件夹
+
+Show all folders again
+重新显示所有文件夹
+
+Close all folders
+关闭所有文件夹
+
+Looking for folders…
+正在查找文件夹…
+
+No folder has this in its name
+没有名称中包含此内容的文件夹
+
+{n} photos in this folder
+此文件夹中有 {n} 张照片
+
+This folder isn't there now. Its drive may not be connected
+此文件夹现在不在。它的驱动器可能未连接
+
+{n} photos with its subfolders
+含子文件夹共 {n} 张照片
+
+Counting those in subfolders…
+正在统计子文件夹…
+
+Open with all folders inside
+连同里面的所有文件夹一起打开
+
+Only the first {n} folders are shown
+仅显示前 {n} 个
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+已下载 {done},共 {all}。您可以先关闭此窗口。
+
+Downloading what searching by photos needs: {done} of {all}.
+正在下载按照片内容搜索所需的文件: {done} / {all}。
+
+Go on with the download
+继续下载
+
+It happens on this computer. No photo leaves it, and nothing you type.
+一切都在这台电脑上进行。照片和您输入的内容都不会离开它。
+
+It is on. Click the eye in front of the search box to search this way.
+已开启。点击搜索框前的眼睛即可这样搜索。
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+需要从 GitHub 下载一次 {size}。之后 BridgeCraft 会查看您打开的每个文件夹中的照片,第一次需要一些时间。
+
+Looking at the photos: {n} of {all}
+正在查看照片: {n} / {all}
+
+No photo here seems to show that
+这里似乎没有这样的照片
+
+Search by what's in photos
+按照片内容搜索
+
+Search by what's in photos…
+按照片内容搜索…
+
+Searches by name and keywords. Click to search by what's in photos
+按名称和关键字搜索。点击可按照片内容搜索
+
+Searches by what's in photos. Click to search by name and keywords
+按照片内容搜索。点击可按名称和关键字搜索
+
+The download isn't finished
+下载尚未完成
+
+Turn off and delete the download
+关闭并删除下载的文件
+
+Turn on and download
+开启并下载
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+输入您记得的内容,例如“沙滩上的狗”,即可看到相应的照片。支持多种语言。
+
+What's in the photo?
+照片里有什么?
+
+the download was damaged. Try again
+下载的文件已损坏。请重试
+
+there isn't enough room. It needs {size}
+空间不足。需要 {size}
+
+Find similar photos
+查找相似照片
+
+Similar to {name}
+与 {name} 相似
+
+To everyone whose ideas and reports made it better:
+感谢所有用想法和反馈让它变得更好的人:
+
+Add to the catalog
+添加到目录库
+
+Catalog
+目录库
+
+Catalog…
+目录库…
+
+Connected
+已连接
+
+For when its drive or folder is in another place now
+用于其磁盘或文件夹现在位于别处的情况
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+它保存在这台电脑上。您的文件留在原处，目录库不会更改它们。
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+其磁盘或文件夹现在未连接。这是目录库中的信息。
+
+Look for changes
+查找更改
+
+Looking for changes
+正在查找更改
+
+Offline
+离线
+
+Show all files
+显示所有文件
+
+Take out…
+移出…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+目录库会记住您所选文件夹中的内容，并附上小图片。磁盘未连接时，您也可以浏览、搜索和筛选。
+
+There are other files in its place, as if it were another drive.
+那里是其他文件，好像是另一个磁盘。
+
+They are the right ones
+这些文件是对的
+
+To add a folder, open it first.
+要添加文件夹，请先打开它。
+
+Yes, take it out
+是，移出
+
+{n} files are offline. Connect their drive first
+{n} 个文件处于离线状态。请先连接其磁盘
+
+{folder} is being added to the catalog
+正在将 {folder} 添加到目录库
+
+{name} is offline. This is what the catalog knows
+{name} 处于离线状态。这是目录库中的信息
+
+{name}, offline
+{name}，离线
+
+Add “{folder}”
+添加“{folder}”
+
+Adding to the catalog: {done} of {all}.
+正在添加到目录库：{done} / {all}。
+
+Couldn't change the catalog: {why}
+无法更改目录库：{why}
+
+It is “{folder}” now
+现在是“{folder}”
+
+Reading {done} of {all}
+正在读取 {done} / {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+将 {folder} 移出目录库？其文件保持不变。
+
+The catalog couldn't be saved: {why}
+无法保存目录库：{why}
+
+its name has signs that can't be saved
+其名称包含无法保存的字符
+
+it is in the catalog already, with {folder}
+它已在目录库中，属于 {folder}
+
+{folder} in it is in the catalog already. Take that out first
+其中的 {folder} 已在目录库中。请先将其移出
+
+Import from another app…
+从其他应用导入…
+
+Import from another app
+从其他应用导入
+
+Stopped importing. What is imported already stays
+已停止导入。已经导入的会保留
+
+There is no such folder
+没有这个文件夹
+
+Import to {n} photos
+导入到 {n} 张照片
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+从 digiKam 或 darktable 带来你的星级、标签和关键字。目录只会被读取。请先关闭那个应用。
+
+The catalog, or the folder it is in
+目录文件，或它所在的文件夹
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam 把 digikam4.db 和照片放在一起。darktable 把 library.db 和它的设置放在一起。
+
+{n} photos aren't where the catalog says:
+{n} 张照片不在目录所说的位置：
+
+The folder they are in now
+它们现在所在的文件夹
+
+Look again
+再次查找
+
+When a photo already has stars, a label or keywords:
+当照片已有星级、标签或关键字时：
+
+Only add what it doesn't have
+只添加它没有的
+
+Leave that photo as it is
+保持那张照片不变
+
+Use the stars and label from {app}
+使用 {app} 的星级和标签
+
+{n} photos have other stars or another label than the catalog.
+{n} 张照片的星级或标签与目录不同。
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+关键字只会添加，从不删除。全部保存在照片里或照片旁边，和你自己在这里操作时一样。
+
+Reading the catalog…
+正在读取目录…
+
+Importing: {done} of {n} photos
+正在导入：{done}/{n} 张照片
+
+Imported to {n} photos.
+已导入到 {n} 张照片。
+
+{n} photos stayed as they were:
+{n} 张照片保持原样：
+
+{app} has something for {n} photos.
+{app} 有 {n} 张照片的信息。
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+在这里找到：{stars} 张有星级，{labels} 张有标签，{keywords} 张有关键字。
+
+Your photos have all of that already.
+你的照片已经有这些了。
+
+{n} photos can't be read, and stay as they are.
+{n} 张照片无法读取，保持原样。
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+没有关键字：darktable 把它们保存在 data.db 中，而它不在目录旁边。
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+这些标签不会带过来：{list}。BridgeCraft 没有它们，或者照片还有另一个标签。
+
+{n} more versions of photos stay behind. The first one counts.
+照片的另外 {n} 个版本不会带过来。以第一个为准。
+
+There is no catalog here
+这里没有目录
+
+This isn't a catalog of digiKam or darktable
+这不是 digiKam 或 darktable 的目录
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+那个应用仍然开着这个目录，或者没有正常关闭它。请关闭应用后再次查找
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft 还不认识这个版本的 {app} 目录：{number}
+
+This catalog is too large
+这个目录太大了
+
+Couldn't read this catalog: {why}
+无法读取这个目录：{why}
+
+Title
+标题
+
+Date and time taken
+拍摄日期和时间
+
+Number in the current name
+当前名称中的编号
+
+Add more
+添加更多
+
+Still reading the details of these files…
+仍在读取这些文件的详细信息…
+
+Renaming starts with this name from now on
+从现在起，重命名将以此名称开始
+
+Save as default
+保存为默认

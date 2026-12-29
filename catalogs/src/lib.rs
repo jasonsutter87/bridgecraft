@@ -1,0 +1,135 @@
+//! Reads the catalogs of other photo apps: which stars, labels and keywords a photo has there.
+//! A catalog is only ever read. The words for what goes wrong are the app's.
+mod darktable;
+mod digikam;
+pub mod places;
+pub mod plan;
+mod sql;
+#[cfg(test)]
+mod tests;
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
+
+/// More than anyone has. A catalog with more is refused, so that a strange file can't fill the memory.
+pub const MOST_PHOTOS: usize = 2_000_000;
+const MOST_FOLDERS: usize = 500_000;
+const MOST_WORDS: usize = 500_000;
+/// For all photos together.
+const MOST_LINKS: usize = 20_000_000;
+/// For one photo.
+const MOST_KEYWORDS: usize = 1000;
+/// In letters. Each keyword is written to every photo that has it, so a long one would fill the disk.
+const LONGEST_WORD: usize = 200;
+/// More different labels aren't counted.
+const MOST_LABELS: usize = 100;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum App { Digikam, Darktable }
+impl App {
+    pub fn name(self) -> &'static str { match self { App::Digikam => "digiKam", App::Darktable => "darktable" } }
+    /// The file that is its catalog.
+    pub fn file(self) -> &'static str { match self { App::Digikam => "digikam4.db", App::Darktable => "library.db" } }
+}
+
+/// Why a catalog isn't used.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Refused {
+    Missing,
+    /// A file, but of none of the apps.
+    Unknown,
+    /// The app has it open, or didn't close it well. What isn't in the file yet would be missing.
+    InUse,
+    /// Its layout is one that nobody has checked.
+    Version(App, i64),
+    TooLarge,
+    Stopped,
+    Damaged(String),
+}
+impl From<rusqlite::Error> for Refused {
+    fn from(e: rusqlite::Error) -> Refused {
+        match e.sqlite_error_code() {
+            Some(rusqlite::ErrorCode::OperationInterrupted) => Refused::Stopped,
+            Some(rusqlite::ErrorCode::NotADatabase) => Refused::Unknown,
+            Some(rusqlite::ErrorCode::TooBig | rusqlite::ErrorCode::OutOfMemory) => Refused::TooLarge,
+            _ => Refused::Damaged(e.to_string()),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Folder {
+    pub path: PathBuf,
+    /// The path begins at the top of some drive, and the catalog doesn't say which.
+    pub on_some_drive: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Photo {
+    /// An index into the folders.
+    pub folder: u32,
+    pub name: String,
+    /// 1 to 5 stars, -1 for a rejected one, or 0.
+    pub rating: i8,
+    /// As BridgeCraft calls it.
+    pub label: Option<&'static str>,
+    /// Indexes into the words.
+    pub keywords: Vec<u32>,
+}
+
+impl Photo {
+    fn give(&mut self, word: u32) { if self.keywords.len() < MOST_KEYWORDS && !self.keywords.contains(&word) { self.keywords.push(word) } }
+}
+
+fn is_word(text: &str) -> bool { !text.is_empty() && text.chars().nth(LONGEST_WORD).is_none() }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Catalog {
+    pub app: App,
+    pub folders: Vec<Folder>,
+    pub words: Vec<String>,
+    /// Those that have something there.
+    pub photos: Vec<Photo>,
+    /// Labels that BridgeCraft doesn't have, and how many photos have each.
+    pub other_labels: Vec<(String, usize)>,
+    /// Edits of a photo that is there already. Only the first counts.
+    pub versions: usize,
+    /// darktable has its keywords in a second file, and that isn't there.
+    pub no_words: bool,
+}
+impl Catalog {
+    fn new(app: App) -> Catalog { Catalog { app, folders: vec![], words: vec![], photos: vec![], other_labels: vec![], versions: 0, no_words: false } }
+    fn count_other(&mut self, label: &str) {
+        let full = self.other_labels.len() >= MOST_LABELS;
+        match self.other_labels.iter_mut().find(|l| l.0 == label) { Some(l) => l.1 += 1, None if !full => self.other_labels.push((label.into(), 1)), None => {} }
+    }
+}
+
+/// Reads a catalog, given its file or the folder it is in. Ends early when told to `stop`.
+pub fn read(at: &Path, stop: &Arc<AtomicBool>) -> Result<Catalog, Refused> {
+    let file = find(at).ok_or(Refused::Missing)?;
+    let before = bridgecraft_core::entry::stamp(&file);
+    let db = sql::Db::open(&file, stop)?;
+    let mut found = if db.has(&["AlbumRoots", "Albums", "Images", "Settings"])? { digikam::read(&db) }
+        else if db.has(&["db_info", "film_rolls", "images"])? { darktable::read(&db, &file, stop) }
+        else { Err(Refused::Unknown) }?;
+    // The app wrote to it meanwhile, so what was read may be half of the one and half of the other.
+    if bridgecraft_core::entry::stamp(&file) != before { return Err(Refused::InUse) }
+    found.photos.retain(Photo::has_something);
+    Ok(found)
+}
+
+fn find(at: &Path) -> Option<PathBuf> {
+    if at.is_file() { return Some(at.into()) }
+    [App::Digikam, App::Darktable].map(|a| at.join(a.file())).into_iter().find(|p| p.is_file())
+}
+
+/// The catalogs in the places where the apps usually have them.
+pub fn usual(home: &Path) -> Vec<(App, PathBuf)> {
+    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|| home.join("AppData").join("Local"));
+    let darktable = if cfg!(windows) { local.join("darktable") } else { home.join(".config").join("darktable") };
+    let pictures = home.join("Pictures");
+    [(App::Digikam, pictures.clone()), (App::Digikam, pictures.join("digiKam")), (App::Darktable, darktable)]
+        .into_iter().map(|(a, d)| (a, d.join(a.file()))).filter(|(_, p)| p.is_file()).collect()
+}

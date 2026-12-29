@@ -1,4 +1,4 @@
-//! The Filmstrip view: one photo large, and all of them in a row below it.
+//! The Filmstrip view: one photo large, or those that are selected, and all of them in a row below.
 use crate::act::Act;
 use crate::app::{Bridge, View};
 use crate::lang::t;
@@ -39,7 +39,7 @@ fn lifts(from: Pos2, to: Pos2, row: Rect) -> bool {
 }
 
 impl Bridge {
-    /// Whether one photo is shown large, with the keys for that: in review, and here.
+    /// Whether photos are shown large, with the keys for that: in review, and here.
     pub fn is_close_up(&self) -> bool { self.review || self.look.view == View::Filmstrip }
 
     /// Starts with a photo rather than an empty space. Only for the person: an assistant could tell
@@ -61,6 +61,7 @@ impl Bridge {
     }
 
     fn large_photo(&mut self, ui: &mut Ui, area: Rect, acts: &mut Vec<Act>) {
+        if self.is_side_by_side() { return self.side_by_side(ui, area, acts) }
         let Some(e) = self.files.current().cloned() else {
             ui.painter().text(area.center(), Align2::CENTER_CENTER, t("Select a file to preview it"), FontId::proportional(13.0), color::MUTED);
             return;
@@ -76,11 +77,17 @@ impl Bridge {
     }
 
     /// Loads the photos before and after this one early, so that going to them feels instant.
+    /// On a network share no full-resolution preview is fetched in advance: a neighbour already
+    /// kept as a preview is shown from disk, otherwise only the grid's own size is asked for.
     pub fn ready_neighbours(&mut self) {
         for at in [self.files.cursor.wrapping_sub(1), self.files.cursor + 1] {
-            let Some(e) = self.files.at(at).filter(|e| can_show(e.kind) && !e.online_only) else { continue };
-            let p = e.path.clone();
-            self.thumbs.get(&p, PREVIEW);
+            let Some(e) = self.files.at(at).filter(|e| can_show(e.kind) && !e.online_only).cloned() else { continue };
+            if self.open.is_remote(&e.path) {
+                if self.thumbs.has_cached(&e, PREVIEW) { self.thumbs.get_entry(&e, PREVIEW); }
+                else { self.thumbs.get_entry(&e, self.look.thumb); }
+            } else {
+                self.thumbs.get_entry(&e, PREVIEW);
+            }
         }
     }
 

@@ -45,7 +45,7 @@ impl Moving {
 impl Bridge {
     pub fn move_files(&mut self, to: PathBuf, copy: bool) {
         let files = self.files.selected_files();
-        if files.is_empty() || self.at_computer() || self.still_saving() { return }
+        if files.is_empty() || self.at_computer() || self.refuse_offline() || self.still_saving() { return }
         self.forms.dialog = Dialog::None;
         self.set_off(to.clone(), files.len(), false, copy, move |count, stop| {
             if !disk::is_dir(&to) { return Answer::Did(Done { problems: vec![tr!("{name}: that folder isn't there", name = name_of(&to))], ..Default::default() }) }
@@ -116,6 +116,7 @@ impl Bridge {
             let steps = done.moved.clone();
             let left = self.forget(&steps.iter().map(|s| s.from.clone()).collect::<Vec<_>>()).unwrap_or_else(|e| { order = Some(e); vec![] });
             if g.back { order = self.taking_back.came_back(&steps).err().or(order) } else { self.taking_back.remember(rename::undo(&steps), left) }
+            self.catalog.follow(&steps);
             self.change_library(move |l| l.follow(&steps));
         }
         // Those that came back are what one wants to see.
@@ -198,7 +199,7 @@ impl Bridge {
 }
 
 /// A whole path, or one from the home folder.
-fn typed_path(text: &str, home: &Path) -> Option<PathBuf> {
+pub fn typed_path(text: &str, home: &Path) -> Option<PathBuf> {
     let text = text.trim();
     if text == "~" { return Some(home.into()) }
     let p = match text.strip_prefix("~/").or_else(|| text.strip_prefix("~\\")) { Some(rest) => home.join(rest), None => PathBuf::from(text) };

@@ -124,10 +124,16 @@ pub fn all(folders: &[PathBuf]) -> Vec<(PathBuf, Entry)> {
 /// Where they are, by the XDG Base Directory Specification and Flatpak's own documentation.
 pub fn folders() -> Vec<PathBuf> {
     let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty());
-    let own = var("XDG_DATA_HOME").map(PathBuf::from).or_else(|| var("HOME").map(|h| Path::new(&h).join(".local/share")));
-    let shared = var("XDG_DATA_DIRS").unwrap_or_else(|| "/usr/local/share:/usr/share".into());
+    folders_from(var("HOME").map(PathBuf::from), var("XDG_DATA_HOME").map(PathBuf::from), var("XDG_DATA_DIRS").as_deref())
+}
+
+/// The same, from the settings themselves: `XDG_DATA_HOME`, `XDG_DATA_DIRS` and the home folder.
+/// A test gives its own, so it needs nothing from the environment of the other tests.
+fn folders_from(home: Option<PathBuf>, data_home: Option<PathBuf>, data_dirs: Option<&std::ffi::OsStr>) -> Vec<PathBuf> {
+    let own = data_home.or_else(|| home.map(|h| h.join(".local/share")));
+    let shared = data_dirs.unwrap_or(std::ffi::OsStr::new("/usr/local/share:/usr/share"));
     let flatpak = [own.as_ref().map(|o| o.join("flatpak/exports/share")), Some("/var/lib/flatpak/exports/share".into()), Some("/var/lib/snapd/desktop".into())];
-    let mut all: Vec<PathBuf> = own.into_iter().chain(std::env::split_paths(&shared)).chain(flatpak.into_iter().flatten()).filter(|p| p.is_absolute()).map(|p| p.join("applications")).collect();
+    let mut all: Vec<PathBuf> = own.into_iter().chain(std::env::split_paths(shared)).chain(flatpak.into_iter().flatten()).filter(|p| p.is_absolute()).map(|p| p.join("applications")).collect();
     let mut had = std::collections::HashSet::new();
     all.retain(|p| had.insert(p.clone()));
     all
@@ -167,5 +173,39 @@ mod tests {
         std::fs::write(shared.path().join("b.txt"), "x").unwrap();
         let found = all(&[own.path().into(), shared.path().into(), "/none here".into()]);
         assert_eq!(found.iter().map(|f| f.1.name.as_str()).collect::<Vec<_>>(), ["Mine"]);
+    }
+    // On Windows "/home/ann" isn't a whole path.
+    #[cfg(unix)]
+    #[test]
+    fn flatpaks_are_looked_for_in_both_their_folders() {
+        assert_eq!(folders_from(Some("/home/ann".into()), None, None), [
+            "/home/ann/.local/share/applications",
+            "/usr/local/share/applications",
+            "/usr/share/applications",
+            "/home/ann/.local/share/flatpak/exports/share/applications",
+            "/var/lib/flatpak/exports/share/applications",
+            "/var/lib/snapd/desktop/applications",
+        ].map(PathBuf::from), "the person's own first, then the system's, each once");
+    }
+    #[cfg(unix)]
+    #[test]
+    fn the_xdg_settings_take_the_place_of_the_usual_folders() {
+        let home = || Some("/home/ann".into());
+        let dirs = |s: &'static str| Some(std::ffi::OsStr::new(s));
+        let set = folders_from(home(), Some("/data/home".into()), dirs("/opt/share:/data/home/flatpak/exports/share"));
+        assert_eq!(set, [
+            "/data/home/applications",
+            "/opt/share/applications",
+            "/data/home/flatpak/exports/share/applications",
+            "/var/lib/flatpak/exports/share/applications",
+            "/var/lib/snapd/desktop/applications",
+        ].map(PathBuf::from), "the data folder replaces ~/.local/share, and the same folder twice is one");
+        // A relative folder is not where apps are installed.
+        assert_eq!(folders_from(home(), None, dirs("relative/share")), [
+            "/home/ann/.local/share/applications",
+            "/home/ann/.local/share/flatpak/exports/share/applications",
+            "/var/lib/flatpak/exports/share/applications",
+            "/var/lib/snapd/desktop/applications",
+        ].map(PathBuf::from));
     }
 }

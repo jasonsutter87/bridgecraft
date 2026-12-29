@@ -48,29 +48,80 @@ fn sized(img: DynamicImage, side: u32) -> RgbaImage {
     img.thumbnail((w as f64 * k) as u32, (h as f64 * k) as u32).to_rgba8()
 }
 
+/// A copy of a picture no wider or higher than `side`. One decode of a photo can make every
+/// smaller size that is kept or shown from it.
+pub fn shrink(img: &RgbaImage, side: u32) -> RgbaImage {
+    if img.width() <= side && img.height() <= side { return img.clone() }
+    DynamicImage::ImageRgba8(img.clone()).thumbnail(side, side).to_rgba8()
+}
+
 /// What came of trying our own decoders.
 pub enum Ours { Done(Option<RgbaImage>), AskSystem }
 
 /// The quick part: never waits for another program.
-pub fn decode_ourselves(path: &Path, side: u32) -> Ours {
+pub fn decode_ourselves(path: &Path, side: u32) -> Ours { decode_ourselves_with(path, side, Before::default()) }
+
+/// What is known about a photo before it is opened, so that nobody has to look again.
+#[derive(Clone, Copy, Default)]
+pub struct Before { pub online_only: Option<bool>, /** The quarter turns that a sidecar asks for. */ pub turn: Option<u8> }
+
+/// Whether our own decoders open this kind, by the name, from its bytes alone.
+pub fn is_ours(path: &Path) -> bool { Kind::of(path) == Kind::Image && !matches!(ext_of(path).as_str(), "heic" | "avif" | "jxl" | "svg" | "exr" | "hdr") }
+
+/// The same, for a file whose folder listing already says whether it is online only: that is then
+/// believed instead of asking the file's metadata again before opening it (the opened handle is
+/// still checked). One open reads everything the decode needs; there is no separate size pass.
+pub fn decode_ourselves_with(path: &Path, side: u32, Before { online_only, turn }: Before) -> Ours {
+    if online_only == Some(true) { return Ours::Done(None) }
     if fonts::can_draw(path) { return Ours::Done(fonts::picture(path, side)) }
     // Posters can have more pixels than we would open. This reads only some of them.
     if matches!(ext_of(path).as_str(), "psd" | "psb") {
         if let Some(o) = photoshop::picture(path, side) { return Ours::Done(Some(finished(o, side))) }
     }
-    // Before anything opens it, and whatever its name says it is.
-    let Ok(size) = pixels(path) else { return Ours::Done(None) };
-    if size.is_some_and(|n| n > MOST_PIXELS) { return Ours::Done(None) }
-    // To see a RAW photo's own pixels, it has to be developed.
+    // To see a RAW photo's own pixels, it has to be developed. The camera's finished picture is
+    // read straight from the file, with no size pass before it.
     if Kind::of(path) == Kind::Raw && side != OWN_SIZE {
-        if let Some(o) = crate::embedded::preview(path, side) { return Ours::Done(Some(finished(turned(o, path), side))) }
+        if let Some(o) = crate::embedded::preview_with(path, side, online_only) { return Ours::Done(Some(finished(turned(o, path, turn), side))) }
+        return opened_elsewhere(path, online_only);
     }
-    let ours = Kind::of(path) == Kind::Image && !matches!(ext_of(path).as_str(), "heic" | "avif" | "jxl" | "svg" | "exr" | "hdr");
-    let own = if ours { open(path) } else { Err(Why::Unreadable) };
-    match own {
+    if !is_ours(path) { return opened_elsewhere(path, online_only) }
+    match open_known(path, online_only) {
         Ok(o) => Ours::Done(Some(finished(o, side))),
-        Err(Why::TooLarge) => Ours::Done(None),
+        Err(Why::NoFile) | Err(Why::TooLarge) => Ours::Done(None),
         Err(Why::Unreadable) => Ours::AskSystem,
+    }
+}
+
+/// A kind our own decoders do not draw: one open confirms it is an ordinary, readable file that
+/// is not a tiny lie about its size, then the system is asked. A missing or online-only file
+/// gets nothing, as it never did.
+fn opened_elsewhere(path: &Path, online_only: Option<bool>) -> Ours {
+    let file = match online_only { Some(false) => files::open_known(path, false), _ => files::open(path) };
+    let Ok(file) = file else { return Ours::Done(None) };
+    let size = imagesize::reader_size(BufReader::new(file)).ok().map(|s| (s.width as u64).saturating_mul(s.height as u64));
+    if size.is_some_and(|pixels| pixels > MOST_PIXELS) { return Ours::Done(None) }
+    Ours::AskSystem
+}
+
+/// Decodes a picture already in the computer's memory — bytes read once from a network share —
+/// with the same checks as `decode_ourselves`. What our decoders can't read is for the system to
+/// try. Only for the kinds that `is_ours` names.
+pub fn decode_from_bytes(bytes: &[u8], side: u32) -> Ours {
+    if bytes.len() as u64 > files::LARGEST { return Ours::Done(None) }
+    let known = match ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format() {
+        Ok(reader) => reader,
+        Err(_) => return Ours::AskSystem,
+    };
+    let most = most_for_a_byte(known.format());
+    let Ok(mut d) = known.into_decoder() else { return Ours::AskSystem };
+    let (w, h) = d.dimensions();
+    if w as u64 * h as u64 > MOST_PIXELS || d.total_bytes() > MOST_BYTES || !could_hold(bytes.len() as u64, (w, h), most) {
+        return Ours::Done(None)
+    }
+    let (turn, space) = what_decoder_says(&mut d);
+    match DynamicImage::from_decoder(d) {
+        Ok(mut img) => { img.apply_orientation(turn); Ours::Done(Some(finished(Opened { img, space }, side))) }
+        Err(_) => Ours::AskSystem,
     }
 }
 
@@ -78,21 +129,36 @@ pub fn decode_ourselves(path: &Path, side: u32) -> Ours {
 const MOST_FROM_SYSTEM: u32 = 8192;
 
 /// For what our own decoders can't read. This can take many seconds.
-pub fn decode_by_system(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
+pub fn decode_by_system(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> { decode_by_system_with(session, path, side, None) }
+/// The same, if it is known how many quarter turns a sidecar asks for.
+pub fn decode_by_system_with(session: &Session, path: &Path, side: u32, turn: Option<u8>) -> Option<RgbaImage> {
     if files::is_online_only(path) { return None }
-    let o = converter(path, side).or_else(|| session.thumbnail(path, side.min(MOST_FROM_SYSTEM)).map(|i| Opened { img: i.into(), space: Space::Srgb })).or_else(|| photoshop::small(path))?;
-    Some(finished(turned(o, path), side))
+    let o = converter(path, side).or_else(|| session.thumbnail(path, side.min(MOST_FROM_SYSTEM)).map(|i| Opened { img: i.into(), space: Space::Srgb })).or_else(|| photoshop::small(path))
+        // Smaller than asked for, but better than none.
+        .or_else(|| crate::embedded::largest(path).filter(|_| Kind::of(path) == Kind::Raw))?;
+    Some(finished(turned(o, path, turn), side))
 }
 
-/// As the `.xmp` file beside a RAW photo asks for.
-fn turned(o: Opened, path: &Path) -> Opened {
-    let img = match crate::meta::turn::beside(path) { 1 => o.img.rotate90(), 2 => o.img.rotate180(), 3 => o.img.rotate270(), _ => o.img };
+/// As the `.xmp` file beside a RAW photo asks for. One read of the sidecar and the photo's own
+/// orientation per decode; cache lookups never come here.
+fn turned(o: Opened, path: &Path, turn: Option<u8>) -> Opened {
+    let img = match turn.unwrap_or_else(|| crate::meta::turn::beside(path)) { 1 => o.img.rotate90(), 2 => o.img.rotate180(), 3 => o.img.rotate270(), _ => o.img };
     Opened { img, ..o }
 }
 
 /// What a decoder found about colours. Whatever is wrong with that, the picture can still be shown.
 pub fn space_of(d: &mut impl ImageDecoder) -> Space {
     match d.icc_profile() { Ok(Some(b)) => Space::Icc(b), _ => colours::said_in_exif(d.exif_metadata().ok().flatten()) }
+}
+
+/// What a decoder says about orientation and colour. The decoder's own orientation is asked
+/// once for the decode (TIFF stores it in its own tags, JPEG and PNG in EXIF); colour comes
+/// from the ICC profile, or from EXIF when there is none.
+fn what_decoder_says(d: &mut impl ImageDecoder) -> (Orientation, Space) {
+    let turn = d.orientation().unwrap_or(Orientation::NoTransforms);
+    let icc = d.icc_profile().ok().flatten();
+    let space = match icc { Some(b) => Space::Icc(b), None => colours::said_in_exif(d.exif_metadata().ok().flatten()) };
+    (turn, space)
 }
 
 /// How many pixels a file claims to have, going by what is in it. `None` if
@@ -122,7 +188,8 @@ pub fn jpeg(mut img: RgbaImage, most: usize) -> Result<Vec<u8>, String> {
 /// A small file can claim to be a huge picture. Past either of these, we don't try.
 /// A page has far less room than a program.
 const MOST_PIXELS: u64 = if cfg!(target_arch = "wasm32") { 100_000_000 } else { 500_000_000 };
-const MOST_BYTES: u64 = if cfg!(target_arch = "wasm32") { 512 << 20 } else { 2 << 30 };
+/// The largest picture file read at once; also the cap for a network share's one read.
+pub const MOST_BYTES: u64 = if cfg!(target_arch = "wasm32") { 512 << 20 } else { 2 << 30 };
 
 /// Whether a picture of this many bytes can be this large, if a byte holds at most so many pixels.
 /// More is a lie that would cost a lot of memory.
@@ -137,21 +204,33 @@ pub(crate) fn jpeg_could_hold(bytes: u64, size: (u32, u32)) -> bool { could_hold
 fn most_for_a_byte(of: Option<image::ImageFormat>) -> u64 {
     match of { Some(image::ImageFormat::Jpeg | image::ImageFormat::Bmp) => 2_000, Some(image::ImageFormat::Gif) => 4_000, Some(image::ImageFormat::Png) => 10_000, _ => u64::MAX }
 }
+enum Why { TooLarge, Unreadable, NoFile }
 
-enum Why { TooLarge, Unreadable }
+#[cfg(any(test, unix))]
+fn open(path: &Path) -> Result<Opened, Why> { open_known(path, None) }
 
-fn open(path: &Path) -> Result<Opened, Why> {
-    let file = files::open(path).map_err(|_| Why::Unreadable)?;
+/// Opens the file once and reads everything the decode needs from that handle: its length, the
+/// format and dimensions the decoder reports, the orientation and colour blocks. The safety
+/// checks are the same as always: at most `MOST_BYTES` of decoder memory, at most `MOST_PIXELS`
+/// pixels, and a tiny file may not claim to be huge. Without a listing's word on it, the file's
+/// metadata is asked once by `files::open`; with it (`Some(online_only)`), only the opened file
+/// is checked.
+fn open_known(path: &Path, online_only: Option<bool>) -> Result<Opened, Why> {
+    let file = match online_only {
+        Some(online) => files::open_known(path, online).map_err(|_| Why::NoFile)?,
+        None => files::open(path).map_err(|_| Why::NoFile)?,
+    };
     // Some decoders read all of it first.
-    if file.metadata().is_ok_and(|m| m.len() > files::LARGEST) { return Err(Why::TooLarge) }
     let size = file.metadata().map_or(u64::MAX, |m| m.len());
+    if size > files::LARGEST { return Err(Why::TooLarge) }
     let known = ImageReader::new(BufReader::new(file)).with_guessed_format().map_err(|_| Why::Unreadable)?;
     let most = most_for_a_byte(known.format());
     let mut d = known.into_decoder().map_err(|_| Why::Unreadable)?;
-    if d.total_bytes() > MOST_BYTES { return Err(Why::TooLarge) }
-    if !could_hold(size, d.dimensions(), most) { return Err(Why::TooLarge) }
-    let turn = d.orientation().unwrap_or(Orientation::NoTransforms);
-    let space = space_of(&mut d);
+    let dims = d.dimensions();
+    if dims.0 as u64 * dims.1 as u64 > MOST_PIXELS || d.total_bytes() > MOST_BYTES || !could_hold(size, dims, most) {
+        return Err(Why::TooLarge)
+    }
+    let (turn, space) = what_decoder_says(&mut d);
     let mut img = DynamicImage::from_decoder(d).map_err(|_| Why::Unreadable)?;
     img.apply_orientation(turn);
     Ok(Opened { img, space })

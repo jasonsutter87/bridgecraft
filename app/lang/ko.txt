@@ -2647,3 +2647,330 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 이 폴더는 앱에 속해 있어요. 파일을 빼내면 망가져요
+
+Only the first {n} are shown
+처음 {n}장만 보입니다
+
+Click to see only this one
+클릭하면 이 사진만 보입니다
+
+All RAW photos
+모든 RAW 사진
+
+Camera's preview
+카메라 미리보기
+
+Find a folder
+폴더 찾기
+
+Show all folders again
+모든 폴더 다시 보기
+
+Close all folders
+모든 폴더 닫기
+
+Looking for folders…
+폴더를 찾는 중…
+
+No folder has this in its name
+이름에 이 단어가 있는 폴더 없음
+
+{n} photos in this folder
+이 폴더의 사진 {n}장
+
+This folder isn't there now. Its drive may not be connected
+이 폴더가 지금 없음. 드라이브 연결을 확인하세요
+
+{n} photos with its subfolders
+하위 폴더 포함 사진 {n}장
+
+Counting those in subfolders…
+하위 폴더를 세는 중…
+
+Open with all folders inside
+안의 모든 폴더와 함께 열기
+
+Only the first {n} folders are shown
+처음 {n}개만 표시
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+{all} 중 {done} 다운로드함. 그동안 이 창을 닫아도 돼요.
+
+Downloading what searching by photos needs: {done} of {all}.
+사진 내용 검색에 필요한 파일 다운로드 중: {done} / {all}.
+
+Go on with the download
+다운로드 계속
+
+It happens on this computer. No photo leaves it, and nothing you type.
+모두 이 컴퓨터에서 이루어집니다. 사진도, 입력한 말도 밖으로 나가지 않습니다.
+
+It is on. Click the eye in front of the search box to search this way.
+켜져 있습니다. 이렇게 검색하려면 검색 상자 앞의 눈을 클릭하세요.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+처음 한 번 GitHub에서 {size}를 다운로드해야 합니다. 그 후 BridgeCraft가 여는 폴더마다 사진을 살펴보며, 처음에는 시간이 걸립니다.
+
+Looking at the photos: {n} of {all}
+사진을 살펴보는 중: {n} / {all}
+
+No photo here seems to show that
+여기에는 그런 사진이 없는 것 같습니다
+
+Search by what's in photos
+사진 내용으로 검색
+
+Search by what's in photos…
+사진 내용으로 검색…
+
+Searches by name and keywords. Click to search by what's in photos
+이름과 키워드로 검색합니다. 클릭하면 사진 내용으로 검색합니다
+
+Searches by what's in photos. Click to search by name and keywords
+사진 내용으로 검색합니다. 클릭하면 이름과 키워드로 검색합니다
+
+The download isn't finished
+다운로드가 끝나지 않았습니다
+
+Turn off and delete the download
+끄고 다운로드한 파일 삭제
+
+Turn on and download
+켜고 다운로드
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+"해변의 개"처럼 기억나는 것을 입력하면 그 모습이 담긴 사진을 보여 줍니다. 여러 언어를 이해합니다.
+
+What's in the photo?
+사진에 무엇이 있나요?
+
+the download was damaged. Try again
+다운로드한 파일이 손상되었습니다. 다시 시도하세요
+
+there isn't enough room. It needs {size}
+공간이 부족합니다. {size}가 필요합니다
+
+Find similar photos
+비슷한 사진 찾기
+
+Similar to {name}
+{name}와 비슷한 사진
+
+To everyone whose ideas and reports made it better:
+아이디어와 제보로 더 좋게 만들어 주신 모든 분께:
+
+Add to the catalog
+카탈로그에 추가
+
+Catalog
+카탈로그
+
+Catalog…
+카탈로그…
+
+Connected
+연결됨
+
+For when its drive or folder is in another place now
+드라이브나 폴더의 위치가 바뀌었을 때 사용합니다
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+카탈로그는 이 컴퓨터에 남습니다. 파일은 제자리에 있으며 카탈로그는 파일을 바꾸지 않습니다.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+드라이브나 폴더가 지금 연결되어 있지 않습니다. 카탈로그에 있는 정보입니다.
+
+Look for changes
+변경 사항 찾기
+
+Looking for changes
+변경 사항을 찾는 중
+
+Offline
+오프라인
+
+Show all files
+모든 파일 보기
+
+Take out…
+빼기…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+카탈로그는 선택한 폴더의 내용을 작은 그림과 함께 기억합니다. 드라이브가 연결되어 있지 않아도 보고 검색하고 필터링할 수 있습니다.
+
+There are other files in its place, as if it were another drive.
+다른 드라이브처럼 그 자리에 다른 파일이 있습니다.
+
+They are the right ones
+이 파일이 맞습니다
+
+To add a folder, open it first.
+폴더를 추가하려면 먼저 여세요.
+
+Yes, take it out
+예, 뺍니다
+
+{n} files are offline. Connect their drive first
+파일 {n}개가 오프라인입니다. 먼저 드라이브를 연결하세요
+
+{folder} is being added to the catalog
+{folder}을(를) 카탈로그에 추가하는 중
+
+{name} is offline. This is what the catalog knows
+{name}은(는) 오프라인입니다. 카탈로그에 있는 정보입니다
+
+{name}, offline
+{name}, 오프라인
+
+Add “{folder}”
+“{folder}” 추가
+
+Adding to the catalog: {done} of {all}.
+카탈로그에 추가 중: {all}개 중 {done}개.
+
+Couldn't change the catalog: {why}
+카탈로그를 바꿀 수 없습니다: {why}
+
+It is “{folder}” now
+지금은 “{folder}”입니다
+
+Reading {done} of {all}
+{all}개 중 {done}개 읽는 중
+
+Take {folder} out of the catalog? Its files stay as they are.
+{folder}을(를) 카탈로그에서 뺄까요? 파일은 그대로 남습니다.
+
+The catalog couldn't be saved: {why}
+카탈로그를 저장할 수 없습니다: {why}
+
+its name has signs that can't be saved
+이름에 저장할 수 없는 글자가 있습니다
+
+it is in the catalog already, with {folder}
+이미 {folder}와(과) 함께 카탈로그에 있습니다
+
+{folder} in it is in the catalog already. Take that out first
+안에 있는 {folder}이(가) 이미 카탈로그에 있습니다. 먼저 그것을 빼세요
+
+Import from another app…
+다른 앱에서 가져오기…
+
+Import from another app
+다른 앱에서 가져오기
+
+Stopped importing. What is imported already stays
+가져오기를 중지했어요. 이미 가져온 것은 그대로 남아요
+
+There is no such folder
+그런 폴더가 없어요
+
+Import to {n} photos
+사진 {n}장에 가져오기
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+digiKam이나 darktable에서 별, 레이블, 키워드를 가져오세요. 카탈로그는 읽기만 해요. 먼저 그 앱을 닫으세요.
+
+The catalog, or the folder it is in
+카탈로그 또는 카탈로그가 있는 폴더
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam은 digikam4.db를 사진과 함께 두고, darktable은 library.db를 설정과 함께 둬요.
+
+{n} photos aren't where the catalog says:
+사진 {n}장이 카탈로그에 적힌 곳에 없어요:
+
+The folder they are in now
+지금 있는 폴더
+
+Look again
+다시 찾기
+
+When a photo already has stars, a label or keywords:
+사진에 이미 별, 레이블, 키워드가 있으면:
+
+Only add what it doesn't have
+없는 것만 추가
+
+Leave that photo as it is
+그 사진은 그대로 두기
+
+Use the stars and label from {app}
+{app}의 별과 레이블 사용
+
+{n} photos have other stars or another label than the catalog.
+사진 {n}장의 별이나 레이블이 카탈로그와 달라요.
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+키워드는 추가만 하고 지우지 않아요. 모두 여기에서 직접 할 때처럼 사진 안이나 옆에 저장돼요.
+
+Reading the catalog…
+카탈로그를 읽는 중…
+
+Importing: {done} of {n} photos
+가져오는 중: {n}장 중 {done}장
+
+Imported to {n} photos.
+사진 {n}장에 가져왔어요.
+
+{n} photos stayed as they were:
+사진 {n}장은 그대로예요:
+
+{app} has something for {n} photos.
+{app}에 사진 {n}장의 정보가 있어요.
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+여기서 찾음: 별 {stars}장, 레이블 {labels}장, 키워드 {keywords}장.
+
+Your photos have all of that already.
+사진에 이미 모두 있어요.
+
+{n} photos can't be read, and stay as they are.
+사진 {n}장은 읽을 수 없어서 그대로 둬요.
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+키워드 없음: darktable은 키워드를 data.db에 두는데, 카탈로그 옆에 없어요.
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+이 레이블은 가져오지 않아요: {list}. BridgeCraft에 없거나 사진에 다른 레이블도 있어요.
+
+{n} more versions of photos stay behind. The first one counts.
+사진의 다른 버전 {n}개는 가져오지 않아요. 첫 번째 것을 써요.
+
+There is no catalog here
+여기에는 카탈로그가 없어요
+
+This isn't a catalog of digiKam or darktable
+digiKam이나 darktable의 카탈로그가 아니에요
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+앱이 아직 이 카탈로그를 열고 있거나 제대로 닫지 않았어요. 앱을 닫고 다시 찾으세요
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft가 아직 모르는 {app} 카탈로그 버전이에요: {number}
+
+This catalog is too large
+이 카탈로그는 너무 커요
+
+Couldn't read this catalog: {why}
+이 카탈로그를 읽을 수 없었어요: {why}
+
+Title
+제목
+
+Date and time taken
+촬영 날짜와 시간
+
+Number in the current name
+현재 이름의 번호
+
+Add more
+더 추가
+
+Still reading the details of these files…
+이 파일들의 정보를 아직 읽는 중…
+
+Renaming starts with this name from now on
+이제부터 이름 바꾸기는 이 이름으로 시작합니다
+
+Save as default
+기본값으로 저장

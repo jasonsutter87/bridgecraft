@@ -2646,3 +2646,330 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 โฟลเดอร์นี้เป็นของแอป การนำไฟล์ออกจะทำให้เสียหาย
+
+Only the first {n} are shown
+แสดงเฉพาะ {n} ภาพแรก
+
+Click to see only this one
+คลิกเพื่อดูเฉพาะภาพนี้
+
+All RAW photos
+ภาพ RAW ทั้งหมด
+
+Camera's preview
+ตัวอย่างจากกล้อง
+
+Find a folder
+ค้นหาโฟลเดอร์
+
+Show all folders again
+แสดงโฟลเดอร์ทั้งหมดอีกครั้ง
+
+Close all folders
+ปิดโฟลเดอร์ทั้งหมด
+
+Looking for folders…
+กำลังค้นหาโฟลเดอร์…
+
+No folder has this in its name
+ไม่มีโฟลเดอร์ที่มีชื่อนี้
+
+{n} photos in this folder
+{n} ภาพในโฟลเดอร์นี้
+
+This folder isn't there now. Its drive may not be connected
+โฟลเดอร์นี้ไม่อยู่ในขณะนี้ ไดรฟ์อาจไม่ได้เชื่อมต่อ
+
+{n} photos with its subfolders
+{n} ภาพรวมโฟลเดอร์ย่อย
+
+Counting those in subfolders…
+กำลังนับในโฟลเดอร์ย่อย…
+
+Open with all folders inside
+เปิดพร้อมโฟลเดอร์ทั้งหมดข้างใน
+
+Only the first {n} folders are shown
+แสดงเฉพาะ {n} รายการแรก
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+ดาวน์โหลดแล้ว {done} จาก {all} ระหว่างนี้ปิดหน้าต่างนี้ได้
+
+Downloading what searching by photos needs: {done} of {all}.
+กำลังดาวน์โหลดสิ่งที่ต้องใช้ในการค้นหาจากเนื้อหาภาพ: {done} จาก {all}
+
+Go on with the download
+ดาวน์โหลดต่อ
+
+It happens on this computer. No photo leaves it, and nothing you type.
+ทั้งหมดเกิดขึ้นในคอมพิวเตอร์เครื่องนี้ ไม่มีภาพใดออกไป รวมถึงสิ่งที่คุณพิมพ์
+
+It is on. Click the eye in front of the search box to search this way.
+เปิดอยู่ คลิกรูปตาหน้าช่องค้นหาเพื่อค้นหาด้วยวิธีนี้
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+ต้องดาวน์โหลด {size} จาก GitHub หนึ่งครั้ง หลังจากนั้น BridgeCraft จะดูภาพในแต่ละโฟลเดอร์ที่คุณเปิด ซึ่งครั้งแรกใช้เวลาสักพัก
+
+Looking at the photos: {n} of {all}
+กำลังดูภาพ: {n} จาก {all}
+
+No photo here seems to show that
+ดูเหมือนไม่มีภาพใดที่นี่แสดงสิ่งนั้น
+
+Search by what's in photos
+ค้นหาจากสิ่งที่อยู่ในภาพ
+
+Search by what's in photos…
+ค้นหาจากสิ่งที่อยู่ในภาพ…
+
+Searches by name and keywords. Click to search by what's in photos
+ค้นหาจากชื่อและคำสำคัญ คลิกเพื่อค้นหาจากสิ่งที่อยู่ในภาพ
+
+Searches by what's in photos. Click to search by name and keywords
+ค้นหาจากสิ่งที่อยู่ในภาพ คลิกเพื่อค้นหาจากชื่อและคำสำคัญ
+
+The download isn't finished
+การดาวน์โหลดยังไม่เสร็จ
+
+Turn off and delete the download
+ปิดและลบสิ่งที่ดาวน์โหลด
+
+Turn on and download
+เปิดและดาวน์โหลด
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+พิมพ์สิ่งที่คุณจำได้ เช่น "สุนัขบนชายหาด" แล้วดูภาพที่แสดงสิ่งนั้น เข้าใจหลายภาษา
+
+What's in the photo?
+มีอะไรอยู่ในภาพ
+
+the download was damaged. Try again
+ไฟล์ที่ดาวน์โหลดเสียหาย ลองอีกครั้ง
+
+there isn't enough room. It needs {size}
+พื้นที่ไม่พอ ต้องใช้ {size}
+
+Find similar photos
+ค้นหาภาพที่คล้ายกัน
+
+Similar to {name}
+คล้ายกับ {name}
+
+To everyone whose ideas and reports made it better:
+ถึงทุกคนที่แนวคิดและการแจ้งปัญหาช่วยให้ดีขึ้น:
+
+Add to the catalog
+เพิ่มในแคตตาล็อก
+
+Catalog
+แคตตาล็อก
+
+Catalog…
+แคตตาล็อก…
+
+Connected
+เชื่อมต่อแล้ว
+
+For when its drive or folder is in another place now
+สำหรับเมื่อไดรฟ์หรือโฟลเดอร์อยู่ที่อื่นแล้ว
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+แคตตาล็อกอยู่ในคอมพิวเตอร์เครื่องนี้ ไฟล์ของคุณอยู่ที่เดิม และแคตตาล็อกไม่เปลี่ยนอะไรในไฟล์
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+ไดรฟ์หรือโฟลเดอร์ไม่ได้เชื่อมต่ออยู่ นี่คือสิ่งที่แคตตาล็อกรู้
+
+Look for changes
+ค้นหาการเปลี่ยนแปลง
+
+Looking for changes
+กำลังค้นหาการเปลี่ยนแปลง
+
+Offline
+ออฟไลน์
+
+Show all files
+แสดงไฟล์ทั้งหมด
+
+Take out…
+เอาออก…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+แคตตาล็อกจำสิ่งที่อยู่ในโฟลเดอร์ที่คุณเลือกพร้อมภาพขนาดเล็ก คุณดู ค้นหา และกรองได้แม้ไดรฟ์ไม่ได้เชื่อมต่อ
+
+There are other files in its place, as if it were another drive.
+มีไฟล์อื่นอยู่ที่นั่น เหมือนเป็นไดรฟ์อื่น
+
+They are the right ones
+ไฟล์เหล่านี้ถูกต้อง
+
+To add a folder, open it first.
+หากต้องการเพิ่มโฟลเดอร์ ให้เปิดก่อน
+
+Yes, take it out
+ใช่ เอาออก
+
+{n} files are offline. Connect their drive first
+{n} ไฟล์ออฟไลน์อยู่ เชื่อมต่อไดรฟ์ก่อน
+
+{folder} is being added to the catalog
+กำลังเพิ่ม {folder} ในแคตตาล็อก
+
+{name} is offline. This is what the catalog knows
+{name} ออฟไลน์อยู่ นี่คือสิ่งที่แคตตาล็อกรู้
+
+{name}, offline
+{name}, ออฟไลน์
+
+Add “{folder}”
+เพิ่ม “{folder}”
+
+Adding to the catalog: {done} of {all}.
+กำลังเพิ่มในแคตตาล็อก: {done} จาก {all}
+
+Couldn't change the catalog: {why}
+เปลี่ยนแคตตาล็อกไม่ได้: {why}
+
+It is “{folder}” now
+ตอนนี้คือ “{folder}”
+
+Reading {done} of {all}
+กำลังอ่าน {done} จาก {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+เอา {folder} ออกจากแคตตาล็อกหรือไม่ ไฟล์ยังคงเดิม
+
+The catalog couldn't be saved: {why}
+บันทึกแคตตาล็อกไม่ได้: {why}
+
+its name has signs that can't be saved
+ชื่อมีเครื่องหมายที่บันทึกไม่ได้
+
+it is in the catalog already, with {folder}
+อยู่ในแคตตาล็อกแล้ว กับ {folder}
+
+{folder} in it is in the catalog already. Take that out first
+{folder} ข้างในอยู่ในแคตตาล็อกแล้ว เอาออกก่อน
+
+Import from another app…
+นำเข้าจากแอปอื่น…
+
+Import from another app
+นำเข้าจากแอปอื่น
+
+Stopped importing. What is imported already stays
+หยุดนำเข้าแล้ว สิ่งที่นำเข้าแล้วยังอยู่
+
+There is no such folder
+ไม่มีโฟลเดอร์นั้น
+
+Import to {n} photos
+นำเข้าไปยัง {n} รูป
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+นำดาว ป้ายสี และคำหลักของคุณมาจาก digiKam หรือ darktable แค็ตตาล็อกจะถูกอ่านเท่านั้น ปิดแอปนั้นก่อน
+
+The catalog, or the folder it is in
+แค็ตตาล็อก หรือโฟลเดอร์ที่มันอยู่
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam เก็บ digikam4.db ไว้กับรูปของคุณ darktable เก็บ library.db ไว้กับการตั้งค่าของมัน
+
+{n} photos aren't where the catalog says:
+{n} รูปไม่ได้อยู่ที่ที่แค็ตตาล็อกบอก:
+
+The folder they are in now
+โฟลเดอร์ที่รูปอยู่ตอนนี้
+
+Look again
+ค้นหาอีกครั้ง
+
+When a photo already has stars, a label or keywords:
+เมื่อรูปมีดาว ป้ายสี หรือคำหลักอยู่แล้ว:
+
+Only add what it doesn't have
+เพิ่มเฉพาะสิ่งที่ยังไม่มี
+
+Leave that photo as it is
+ปล่อยรูปนั้นไว้ตามเดิม
+
+Use the stars and label from {app}
+ใช้ดาวและป้ายสีจาก {app}
+
+{n} photos have other stars or another label than the catalog.
+{n} รูปมีดาวหรือป้ายสีต่างจากแค็ตตาล็อก
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+คำหลักจะถูกเพิ่มและไม่ถูกลบ ทั้งหมดบันทึกไว้ในรูปหรือข้างรูป เหมือนเวลาที่คุณทำเองที่นี่
+
+Reading the catalog…
+กำลังอ่านแค็ตตาล็อก…
+
+Importing: {done} of {n} photos
+กำลังนำเข้า: {done} จาก {n} รูป
+
+Imported to {n} photos.
+นำเข้าไปยัง {n} รูปแล้ว
+
+{n} photos stayed as they were:
+{n} รูปยังเหมือนเดิม:
+
+{app} has something for {n} photos.
+{app} มีข้อมูลของ {n} รูป
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+พบที่นี่: {stars} มีดาว, {labels} มีป้ายสี, {keywords} มีคำหลัก
+
+Your photos have all of that already.
+รูปของคุณมีทั้งหมดนั้นแล้ว
+
+{n} photos can't be read, and stay as they are.
+{n} รูปอ่านไม่ได้ และจะคงไว้ตามเดิม
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+ไม่มีคำหลัก: darktable เก็บไว้ใน data.db และไฟล์นั้นไม่ได้อยู่ข้างแค็ตตาล็อก
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+ป้ายสีเหล่านี้ไม่ได้มาด้วย: {list} BridgeCraft ไม่มีป้ายนี้ หรือรูปมีป้ายอื่นด้วย
+
+{n} more versions of photos stay behind. The first one counts.
+อีก {n} เวอร์ชันของรูปไม่ได้มาด้วย ใช้เวอร์ชันแรก
+
+There is no catalog here
+ไม่มีแค็ตตาล็อกที่นี่
+
+This isn't a catalog of digiKam or darktable
+นี่ไม่ใช่แค็ตตาล็อกของ digiKam หรือ darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+แอปยังเปิดแค็ตตาล็อกนี้อยู่ หรือปิดไม่เรียบร้อย ปิดแอปแล้วค้นหาอีกครั้ง
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft ยังไม่รู้จักแค็ตตาล็อก {app} เวอร์ชันนี้: {number}
+
+This catalog is too large
+แค็ตตาล็อกนี้ใหญ่เกินไป
+
+Couldn't read this catalog: {why}
+อ่านแค็ตตาล็อกนี้ไม่ได้: {why}
+
+Title
+ชื่อเรื่อง
+
+Date and time taken
+วันที่และเวลาที่ถ่าย
+
+Number in the current name
+หมายเลขในชื่อปัจจุบัน
+
+Add more
+เพิ่มอีก
+
+Still reading the details of these files…
+กำลังอ่านรายละเอียดของไฟล์เหล่านี้…
+
+Renaming starts with this name from now on
+ต่อไปนี้การเปลี่ยนชื่อจะเริ่มด้วยชื่อนี้
+
+Save as default
+บันทึกเป็นค่าเริ่มต้น

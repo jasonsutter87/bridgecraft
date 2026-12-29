@@ -202,7 +202,7 @@ try {
   });
   await step('speaks the language of the visitor', async () => {
     // Letters, or a word, that only this language has. Chinese shares its own with Japanese, but not the kana.
-    const letters = { ja: /[\u3040-\u30ff]/, ko: /[\uac00-\ud7a3]/, zh: /[\u4e00-\u9fff]/, th: /[\u0e01-\u0e5b]/, lo: /[\u0e81-\u0edf]/, de: /Miniaturen/ };
+    const letters = { ja: /[\u3040-\u30ff]/, ko: /[\uac00-\ud7a3]/, zh: /[\u4e00-\u9fff]/, 'zh-TW': /縮圖/, th: /[\u0e01-\u0e5b]/, lo: /[\u0e81-\u0edf]/, de: /Miniaturen/ };
     await Promise.all(Object.entries(letters).map(async ([locale, wanted]) => {
       const theirs = await browser.newPage({ locale, viewport: { width: 1360, height: 860 } });
       await theirs.goto(`${origin}/`);
@@ -213,7 +213,7 @@ try {
       if (process.env.SHOTS) await theirs.screenshot({ path: join(process.env.SHOTS, `${kind}-language-${locale}.png`) });
       assert.match(now, wanted, locale);
       // The page around it too, with nothing left in English and nothing too wide.
-      await theirs.locator(`html[lang=${locale}]`).waitFor({ state: 'attached', timeout: 30_000 });
+      await theirs.locator(`html[lang=${locale.toLowerCase()}]`).waitFor({ state: 'attached', timeout: 30_000 });
       await theirs.locator('#more').click();
       if (process.env.SHOTS) await theirs.screenshot({ path: join(process.env.SHOTS, `${kind}-page-${locale}.png`) });
       const left = await theirs.evaluate(async () => {

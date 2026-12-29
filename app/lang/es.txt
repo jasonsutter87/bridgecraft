@@ -2646,3 +2646,330 @@ símbolo desconocido {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Esta carpeta pertenece a una aplicación. Sacar archivos de ella la dañaría
+
+Only the first {n} are shown
+Solo se muestran las primeras {n}
+
+Click to see only this one
+Haz clic para ver solo esta
+
+All RAW photos
+Todas las fotos RAW
+
+Camera's preview
+Vista previa de la cámara
+
+Find a folder
+Buscar una carpeta
+
+Show all folders again
+Mostrar otra vez todas las carpetas
+
+Close all folders
+Cerrar todas las carpetas
+
+Looking for folders…
+Buscando carpetas…
+
+No folder has this in its name
+Ninguna carpeta tiene esto en su nombre
+
+{n} photos in this folder
+{n} foto en esta carpeta | {n} fotos en esta carpeta
+
+This folder isn't there now. Its drive may not be connected
+Esta carpeta no está ahora. Puede que su unidad no esté conectada
+
+{n} photos with its subfolders
+{n} foto con sus subcarpetas | {n} fotos con sus subcarpetas
+
+Counting those in subfolders…
+Contando las de las subcarpetas…
+
+Open with all folders inside
+Abrir con todas las carpetas de dentro
+
+Only the first {n} folders are shown
+Solo se muestra la primera ({n}) | Solo se muestran las primeras {n}
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+Descargado: {done} de {all}. Mientras tanto puede cerrar esta ventana.
+
+Downloading what searching by photos needs: {done} of {all}.
+Descargando lo que necesita la búsqueda por contenido: {done} de {all}.
+
+Go on with the download
+Continuar la descarga
+
+It happens on this computer. No photo leaves it, and nothing you type.
+Todo ocurre en este ordenador. Ninguna foto sale de él, ni nada de lo que escribe.
+
+It is on. Click the eye in front of the search box to search this way.
+Está activado. Haga clic en el ojo delante del campo de búsqueda para buscar así.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+Necesita una descarga de {size} desde GitHub, una sola vez. Después, BridgeCraft mira las fotos de cada carpeta que abre, y la primera vez tarda un rato.
+
+Looking at the photos: {n} of {all}
+Mirando las fotos: {n} de {all}
+
+No photo here seems to show that
+Ninguna foto de aquí parece mostrar eso
+
+Search by what's in photos
+Buscar por lo que hay en las fotos
+
+Search by what's in photos…
+Buscar por lo que hay en las fotos…
+
+Searches by name and keywords. Click to search by what's in photos
+Busca por nombre y palabras clave. Haga clic para buscar por lo que hay en las fotos
+
+Searches by what's in photos. Click to search by name and keywords
+Busca por lo que hay en las fotos. Haga clic para buscar por nombre y palabras clave
+
+The download isn't finished
+La descarga no ha terminado
+
+Turn off and delete the download
+Desactivar y borrar la descarga
+
+Turn on and download
+Activar y descargar
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+Escriba lo que recuerda, como «perro en una playa», y vea las fotos que lo muestran. Entiende muchos idiomas.
+
+What's in the photo?
+¿Qué hay en la foto?
+
+the download was damaged. Try again
+la descarga estaba dañada. Inténtelo de nuevo
+
+there isn't enough room. It needs {size}
+no hay espacio suficiente. Necesita {size}
+
+Find similar photos
+Buscar fotos parecidas
+
+Similar to {name}
+Parecidas a {name}
+
+To everyone whose ideas and reports made it better:
+A todas las personas cuyas ideas e informes lo mejoraron:
+
+Add to the catalog
+Añadir al catálogo
+
+Catalog
+Catálogo
+
+Catalog…
+Catálogo…
+
+Connected
+Conectada
+
+For when its drive or folder is in another place now
+Para cuando su unidad o carpeta está ahora en otro lugar
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+Se queda en este ordenador. Tus archivos siguen donde están y el catálogo no cambia nada en ellos.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+Su unidad o carpeta no está conectada ahora. Esto es lo que sabe el catálogo.
+
+Look for changes
+Buscar cambios
+
+Looking for changes
+Buscando cambios
+
+Offline
+Sin conexión
+
+Show all files
+Mostrar todos los archivos
+
+Take out…
+Quitar…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+El catálogo recuerda lo que hay en las carpetas que elijas, con imágenes pequeñas. Puedes verlas, buscar y filtrar aunque su unidad no esté conectada.
+
+There are other files in its place, as if it were another drive.
+Hay otros archivos en su lugar, como si fuera otra unidad.
+
+They are the right ones
+Son los correctos
+
+To add a folder, open it first.
+Para añadir una carpeta, ábrela primero.
+
+Yes, take it out
+Sí, quitarla
+
+{n} files are offline. Connect their drive first
+{n} archivo está sin conexión. Conecta antes su unidad | {n} archivos están sin conexión. Conecta antes su unidad
+
+{folder} is being added to the catalog
+{folder} se está añadiendo al catálogo
+
+{name} is offline. This is what the catalog knows
+{name} está sin conexión. Esto es lo que sabe el catálogo
+
+{name}, offline
+{name}, sin conexión
+
+Add “{folder}”
+Añadir «{folder}»
+
+Adding to the catalog: {done} of {all}.
+Añadiendo al catálogo: {done} de {all}.
+
+Couldn't change the catalog: {why}
+No se pudo cambiar el catálogo: {why}
+
+It is “{folder}” now
+Ahora es «{folder}»
+
+Reading {done} of {all}
+Leyendo {done} de {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+¿Quitar {folder} del catálogo? Sus archivos se quedan como están.
+
+The catalog couldn't be saved: {why}
+No se pudo guardar el catálogo: {why}
+
+its name has signs that can't be saved
+su nombre tiene signos que no se pueden guardar
+
+it is in the catalog already, with {folder}
+ya está en el catálogo, con {folder}
+
+{folder} in it is in the catalog already. Take that out first
+{folder}, que está dentro, ya está en el catálogo. Quítala primero
+
+Import from another app…
+Importar de otra aplicación…
+
+Import from another app
+Importar de otra aplicación
+
+Stopped importing. What is imported already stays
+Se dejó de importar. Lo ya importado se queda
+
+There is no such folder
+No existe esa carpeta
+
+Import to {n} photos
+Importar a {n} foto | Importar a {n} fotos
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+Trae tus estrellas, etiquetas y palabras clave de digiKam o darktable. Su catálogo solo se lee. Cierra antes esa aplicación.
+
+The catalog, or the folder it is in
+El catálogo, o la carpeta en la que está
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam guarda digikam4.db con tus fotos. darktable guarda library.db con sus ajustes.
+
+{n} photos aren't where the catalog says:
+{n} foto no está donde dice el catálogo: | {n} fotos no están donde dice el catálogo:
+
+The folder they are in now
+La carpeta en la que están ahora
+
+Look again
+Buscar de nuevo
+
+When a photo already has stars, a label or keywords:
+Cuando una foto ya tiene estrellas, una etiqueta o palabras clave:
+
+Only add what it doesn't have
+Añadir solo lo que le falta
+
+Leave that photo as it is
+Dejar esa foto como está
+
+Use the stars and label from {app}
+Usar las estrellas y la etiqueta de {app}
+
+{n} photos have other stars or another label than the catalog.
+{n} foto tiene otras estrellas u otra etiqueta que el catálogo. | {n} fotos tienen otras estrellas u otra etiqueta que el catálogo.
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+Las palabras clave se añaden y nunca se quitan. Todo se guarda en las fotos o junto a ellas, como cuando lo haces aquí.
+
+Reading the catalog…
+Leyendo el catálogo…
+
+Importing: {done} of {n} photos
+Importando: {done} de {n} foto | Importando: {done} de {n} fotos
+
+Imported to {n} photos.
+Importado a {n} foto. | Importado a {n} fotos.
+
+{n} photos stayed as they were:
+{n} foto quedó como estaba: | {n} fotos quedaron como estaban:
+
+{app} has something for {n} photos.
+{app} tiene algo para {n} foto. | {app} tiene algo para {n} fotos.
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+Encontradas aquí: {stars} con estrellas, {labels} con etiqueta, {keywords} con palabras clave.
+
+Your photos have all of that already.
+Tus fotos ya tienen todo eso.
+
+{n} photos can't be read, and stay as they are.
+{n} foto no se puede leer y queda como está. | {n} fotos no se pueden leer y quedan como están.
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+Sin palabras clave: darktable las guarda en data.db, y no está junto a su catálogo.
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+Estas etiquetas no vienen: {list}. BridgeCraft no las tiene, o la foto tiene también otra.
+
+{n} more versions of photos stay behind. The first one counts.
+{n} versión más de una foto no viene. Cuenta la primera. | {n} versiones más de fotos no vienen. Cuenta la primera.
+
+There is no catalog here
+Aquí no hay ningún catálogo
+
+This isn't a catalog of digiKam or darktable
+Esto no es un catálogo de digiKam ni de darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+La aplicación aún tiene abierto este catálogo, o no lo cerró bien. Ciérrala y busca de nuevo
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft aún no conoce esta versión de un catálogo de {app}: {number}
+
+This catalog is too large
+Este catálogo es demasiado grande
+
+Couldn't read this catalog: {why}
+No se pudo leer este catálogo: {why}
+
+Title
+Título
+
+Date and time taken
+Fecha y hora de captura
+
+Number in the current name
+Número en el nombre actual
+
+Add more
+Añadir más
+
+Still reading the details of these files…
+Todavía se leen los datos de estos archivos…
+
+Renaming starts with this name from now on
+A partir de ahora, el cambio de nombre empieza con este
+
+Save as default
+Guardar como predeterminado

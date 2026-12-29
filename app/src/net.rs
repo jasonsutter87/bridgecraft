@@ -1,7 +1,8 @@
 //! The only way from here to the internet. The street map uses it, which is off until
-//! someone turns it on, and so do updates, which can be turned off. A room to review in
-//! has its own way (room/src/line.rs), when someone starts one or joins one.
+//! someone turns it on, and so do updates, which can be turned off, and the download for
+//! searching by what's in photos, when someone turns that on. A room to review in has its own way (room/src/line.rs), when someone starts one or joins one.
 use crate::lang::t;
+use std::io::Read;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
@@ -25,8 +26,34 @@ pub fn agent(accept: &str, longest: Duration) -> ureq::Agent {
         .max_idle_connections_per_host(2).build().new_agent()
 }
 
-/// A file of at most this many bytes. GitHub sends us on to where it keeps it.
+/// A file of at most this many bytes.
 pub fn from_github(url: &str, most: u64) -> Result<Vec<u8>, String> {
+    answer(url, 0)?.body_mut().with_config().limit(most).read_to_vec().map_err(|_| cut_off())
+}
+
+/// A large file in pieces, without the first `from` bytes, which are here already. `each` says when to stop.
+pub fn pieces_from_github(url: &str, from: u64, each: &mut dyn FnMut(&[u8]) -> Result<(), String>) -> Result<(), String> {
+    let mut r = answer(url, from)?;
+    // Without this, it is the whole file after all.
+    let skip = if r.status().as_u16() == 206 { 0 } else { from };
+    in_pieces(r.body_mut().as_reader(), skip, each)
+}
+
+fn in_pieces(mut body: impl Read, mut skip: u64, each: &mut dyn FnMut(&[u8]) -> Result<(), String>) -> Result<(), String> {
+    const PIECE: usize = 256 * 1024;
+    let mut piece = vec![0; PIECE];
+    loop {
+        let n = match body.read(&mut piece) { Ok(0) => return Ok(()), Ok(n) => n, Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue, Err(_) => return Err(cut_off()) };
+        let known = skip.min(n as u64);
+        skip -= known;
+        if n as u64 > known { each(&piece[known as usize..n])? }
+    }
+}
+
+fn cut_off() -> String { t("the download was cut off or is too large").into() }
+
+/// GitHub sends us on to where it keeps a file.
+fn answer(url: &str, from: u64) -> Result<ureq::http::Response<ureq::Body>, String> {
     const LONGEST: Duration = Duration::from_secs(15 * 60);
     const MOST_HOPS: usize = 5;
     static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
@@ -34,9 +61,12 @@ pub fn from_github(url: &str, most: u64) -> Result<Vec<u8>, String> {
     let mut url = url.to_owned();
     for _ in 0..MOST_HOPS {
         if !is_github(&url) { return Err(t("the download was sent to another site").into()) }
-        let mut r = agent.get(&url).call().map_err(|_| t("GitHub can't be reached now"))?;
+        let mut q = agent.get(&url);
+        if from > 0 { q = q.header("Range", format!("bytes={from}-")) }
+        let r = q.call().map_err(|_| t("GitHub can't be reached now"))?;
         match r.status().as_u16() {
-            200 => return r.body_mut().with_config().limit(most).read_to_vec().map_err(|_| t("the download was cut off or is too large").into()),
+            200 => return Ok(r),
+            206 if from > 0 => return Ok(r),
             301 | 302 | 303 | 307 | 308 => url = r.headers().get("location").and_then(|v| v.to_str().ok()).ok_or_else(|| t("GitHub gave an odd answer"))?.into(),
             404 => return Err(t("there is nothing to download yet").into()),
             _ => return Err(t("GitHub gave an odd answer").into()),
@@ -79,9 +109,20 @@ mod tests {
     }
 
     #[test]
+    fn a_server_that_starts_over_gives_no_byte_twice() {
+        let all: Vec<u8> = (0..700_000u32).map(|i| (i % 251) as u8).collect();
+        for skip in [0, 1, 300_000, 700_000] {
+            let mut got = vec![];
+            in_pieces(&all[..], skip, &mut |p| { got.extend_from_slice(p); Ok(()) }).unwrap();
+            assert!(got == all[skip as usize..], "{skip}");
+        }
+        assert_eq!(in_pieces(&all[..], 0, &mut |_| Err("stop".into())), Err("stop".into()));
+    }
+
+    #[test]
     fn nothing_else_uses_the_network() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let (mut folders, mut files) = (["core/src", "app/src", "mcp/src", "room/src"].map(|p| root.join(p)).to_vec(), 0);
+        let (mut folders, mut files) = (["core/src", "app/src", "mcp/src", "room/src", "sight/src"].map(|p| root.join(p)).to_vec(), 0);
         while let Some(d) = folders.pop() {
             for f in std::fs::read_dir(d).unwrap().map(|f| f.unwrap().path()).filter(|f| !f.ends_with("net.rs") && !f.ends_with("app/src/streets.rs") && !f.ends_with("room/src/line.rs") && !f.ends_with("room/src/relay.rs")) {
                 if f.is_dir() { folders.push(f); continue }

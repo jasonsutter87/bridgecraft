@@ -68,6 +68,8 @@ impl DirEntry {
     pub fn path(&self) -> PathBuf { self.path.clone() }
     pub fn file_name(&self) -> OsString { self.path.file_name().unwrap_or_default().into() }
     pub fn metadata(&self) -> io::Result<Metadata> { Ok(self.about.clone()) }
+    /// This knows as much about it.
+    pub fn file_type(&self) -> io::Result<Metadata> { self.metadata() }
 }
 pub fn read_dir(dir: &Path) -> io::Result<std::vec::IntoIter<io::Result<DirEntry>>> {
     let t = tree();

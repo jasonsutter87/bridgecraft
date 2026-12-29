@@ -2,6 +2,56 @@
 
 What changes for people who use BridgeCraft, newest first.
 
+## 0.3.0
+
+- Linux: another program could cut BridgeCraft off from the screen reader until it was started again (RUSTSEC-2026-0724, in the library zbus).
+  It couldn't read or change anything that way
+- "Open in" finds Capture One by itself, on Mac and Windows. Thanks to @evanwitek
+- 16 more RAW formats, among them Canon CRW, Hasselblad 3FR, Minolta MRW, Nikon NRW, Phase One IIQ and Sigma X3F. PPM pictures too. Thanks to @evanwitek
+- Canon CR3 and Olympus ORF photos show the camera's own preview, on Windows and Linux as well, and CR3 can be rotated. A RAW photo with only a small preview shows that one, where the system has no reader for it
+- Filter for all RAW photos at once. Thumbnails of RAW photos say so in a corner, and the details have the size of the camera's preview
+- The filmstrip shows several photos side by side when you select them, with Shift or with Cmd or Ctrl. Click one to see it alone. Thanks to @Babykeks-030
+- The Folders panel says how many photos each folder has, and with its subfolders when you point at it. It has a box to find a folder by name, and can open or close all folders at once. Your favorites are in it too, and say so when their drive isn't connected. Thanks to @evanwitek
+- Search by what's in photos: type "dog on a beach" and see the photos that show one, in many languages. It is off until you turn it on under Tools, which downloads about 400 MB once. All of it happens on your computer, and no photo leaves it. [More about it](docs/PHOTO-SEARCH.md). Thanks to @evanwitek
+- Find similar photos: select one, and see those most like it. It is part of searching by what's in photos. Thanks to @evanwitek
+- Import stars, labels and keywords from digiKam or darktable, under Tools. It shows what it found first, and you choose what happens to photos that have some already. [More about it](docs/IMPORT.md). Thanks to @evanwitek
+- The catalog: pick folders or whole drives under Tools > "Catalog…", and look through their photos, search and filter while the drive isn't connected.
+  It keeps small pictures, tags and details on your computer, notices moved and renamed photos, and never takes an unplugged drive for deleted files. [More about it](docs/CATALOG.md). Thanks to @evanwitek
+- The Filter tab lists the folders when files of several are shown, so you can see only those of one. Thanks to @evanwitek
+- Photos on network drives show sooner: each is read once for all sizes, and large previews are kept for the next time. Leaving a folder stops what is still being read, and an open folder is looked at again when you come back to the window. Thanks to @evanwitek
+- Batch rename can put more into a name: the date a photo was taken, its camera, lens, ISO, rating, title or creator, the folder, or the number in the current name. "Save as default" keeps yours for the next time. Thanks to @yangtzu520
+- Traditional Chinese (繁體中文) is a language of its own, and what computers in Taiwan, Hong Kong and Macao start with. Thanks to @yangtzu520
+- Help > About also thanks everyone whose ideas and reports made BridgeCraft better
+- Mac: after Window > Minimize, the window no longer comes back frozen
+
+### Not tried by hand yet
+
+Automatic tests cover these, but nobody has told us yet that they used them on a real computer: turning the photo search off on
+Windows while it is still downloading, the catalog and previews with a real network drive or external drive that goes away,
+importing from a digiKam or darktable that is in use, starting in Traditional Chinese on a computer set to it, and dragging photos
+on Windows and Linux. If one of them doesn't work for you, please [tell us](https://github.com/jasonsutter87/bridgecraft/issues)
+
+### Security review
+
+Before this release we attacked BridgeCraft ourselves again, and fixed what turned up. We know of nobody
+who was harmed by any of it.
+
+In 0.2.0:
+
+- A HEIC, AVIF, WebP or Photoshop file could be made so that reading its details, its colors or its small picture used a lot of memory
+
+In what is new here, before anyone had it:
+
+- A catalog of digiKam or darktable could be made to fill the memory, or to bring in keywords without end. The import also lists
+  the folders now that it is about to change
+- A network drive that stopped answering could hold up the small pictures of every other folder
+- A server could make up folders without end, and counting or searching them never stopped
+- A photo's title could put invisible signs into a new file name
+- What a photo search has stored could be damaged so that it used a lot of memory, and a download that was stopped left a part behind
+
+Updates are signed in another way now: on GitHub, but only after the owner has looked at what changed and approved it.
+[More about it](docs/UPDATES.md)
+
 ## 0.2.0
 
 - Review with a friend: Tools > "Review with a friend…" opens a room where two people give stars to the same
@@ -17,7 +67,7 @@ What changes for people who use BridgeCraft, newest first.
 - Linux: PSD and PSB files show their picture, among the thumbnails and in the preview. On Mac and Windows they show sooner, and very large ones work too. Thanks to u/Pendulla on Reddit
 - Help > About says which graphics card draws the window. On Windows and Linux, `--gpu=dedicated` and `--gpu=integrated` ask for one of two. Thanks to u/Recent-Simple-5991 on Reddit
 - View > "Show files of subfolders" shows the files of all folders inside the open one in one view, each with its folder. Thanks to u/Pendulla on Reddit
-- "Open in" > "Add an app…" adds any app on your computer, by name, and the menu can take it out again. This works on Linux now too. Thanks to u/Pendulla on Reddit
+- "Open in" > "Add an app…" adds any app on your computer, by name, and the menu can take it out again. This works on Linux now too. Thanks to u/Pendulla on Reddit, and to @yangtzu520 on GitHub, who made "Open in" find Craft apps on Linux
 - Linux: "Open in" finds Craft apps that are installed as Flatpaks. Thanks to u/Pendulla on Reddit
 - Linux: drives mounted in /var/mnt are listed, as on Bazzite. Thanks to u/Pendulla on Reddit
 - Tools > "Check before sharing…" says what photos tell besides the picture, such as where they were taken and the camera's serial number, and saves clean copies of JPEG and PNG files. The picture stays exactly the same
@@ -39,7 +89,7 @@ What changes for people who use BridgeCraft, newest first.
 - Rename has buttons that add a number or the current name
 - Mac: "Open in" FilmCraft opens it with your files
 - Windows: the list of installed apps shows BridgeCraft's version
-- Linux: AppImage managers can find new versions, and fetch only what changed. They trust GitHub, and don't check our own signature
+- Linux: AppImage managers can find new versions, and fetch only what changed. They trust GitHub, and don't check our own signature. Thanks to @xmha97 on GitHub
 - Windows: an assistant's change to a photo could fail if BridgeCraft was saving the same photo at that moment
 
 ### Not tried by hand yet

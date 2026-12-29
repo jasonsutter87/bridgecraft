@@ -72,7 +72,7 @@ class Desk:
         subprocess.run(["git", "init", "-q", "--bare", work / "github.git"], env=self.env, check=True)
         self.git("init", "-q")
         self.git("remote", "add", "origin", "https://github.com/jasonsutter87/bridgecraft.git")
-        self.state = {"out": [], "drafts": [TAG], "meddle": "", "stay": "true", "ref": f"refs/tags/{TAG}"}
+        self.state = {"out": ["photo-search-1"], "drafts": [TAG], "meddle": "", "stay": "true", "ref": f"refs/tags/{TAG}"}
         self.release("All of it")
         for n in NAMES: (self.hub / "draft" / n).write_bytes(n.encode() * 100)
         self.state["built"] = [hashlib.sha256(f.read_bytes()).hexdigest() for f in (self.hub / "draft").iterdir()]
@@ -163,6 +163,7 @@ WRONG = [
     ("a folder at another commit", commit, "isn't at"),
     ("a tag that was moved on GitHub", moved_tag, "isn't the commit that you tagged"),
     ("a commit that isn't on main", off_main, "isn't on main"),
+    ("a release with an odd name", state(out=["photo-search-1x"]), "has an odd name"),
     ("a version that isn't higher", state(out=["v99.0.0"]), "isn't higher"),
     ("another number typed", answer("Type its number to go on: ", "9.9.9"), "isn't the number"),
     ("changes that weren't read", answer("Type yes: ", "no"), "Look into that first"),
@@ -289,7 +290,7 @@ def all_is_shown():
     for sample in ("use std::process::{self, Command as C};", "std::process\n    ::Command", "use std::{fs, process};", "ctx.open_url(x)", "OpenUrl::new_tab(x)", "ui.hyperlink_to(a, b)", "TcpListener::bind(x)",
                    "UnixStream::connect(x)", "libc::system(x)", "CreateProcessW(x)", 'extern "C" {', "libc::execvp(x)", "ureq::get(x)", "use std::net as n;"):
         if not REACHES_OUT.search(sample): sys.exit(f"not so: {sample} is noticed")
-    for file in (f for part in ("app", "core", "mcp", "room") for f in (release.ROOT / part / "src").rglob("*.rs")):
+    for file in (f for part in ("app", "core", "mcp", "room", "sight", "catalogs") for f in (release.ROOT / part / "src").rglob("*.rs")):
         name = file.relative_to(release.ROOT).as_posix()
         if "/tests" not in name and REACHES_OUT.search(file.read_text("utf-8")): used.add(name)
     missing = {f for f in used if (release.ROOT / f).exists()} - shown
@@ -313,6 +314,13 @@ def only_plain_steps():
                 try: release.workflow()
                 except SystemExit: continue
                 sys.exit(f"not so: release.py refuses {bad}")
+            for held, instead in (("    environment: release\n", ""), ("    environment: release\n", "    environment: other\n"), (" && vars.SIGN_AT_HOME != 'on'\n", " || true\n"), ("  sign:\n", "  other:\n"), ("(needs.sign.result == 'success' || ", "(needs.sign.result != 'x' || "),
+                                  ("    permissions: { contents: read }\n    steps:\n", "    permissions: { contents: write }\n    steps:\n"), ("        run: packaging/sign-on-github.sh", "        uses: evil/action@" + "a" * 40 + "\n        run: packaging/sign-on-github.sh")):
+                if held not in real: sys.exit(f"not so: release.yml has {held}")
+                file.write_text(real.replace(held, instead), "utf-8")
+                try: release.workflow()
+                except SystemExit: continue
+                sys.exit(f"not so: release.py refuses the job `sign` with {instead!r} for {held!r}")
     finally: release.ROOT = root
     print("ok: every action in the release workflow is checked, however it is written")
 

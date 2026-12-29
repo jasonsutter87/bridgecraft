@@ -2646,3 +2646,330 @@ onbekend token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Deze map hoort bij een app. Bestanden eruit halen zou die beschadigen
+
+Only the first {n} are shown
+Alleen de eerste {n} worden getoond
+
+Click to see only this one
+Klik om alleen deze te zien
+
+All RAW photos
+Alle RAW-foto's
+
+Camera's preview
+Voorbeeld van de camera
+
+Find a folder
+Map zoeken
+
+Show all folders again
+Alle mappen weer tonen
+
+Close all folders
+Alle mappen sluiten
+
+Looking for folders…
+Mappen zoeken…
+
+No folder has this in its name
+Geen map heeft dit in de naam
+
+{n} photos in this folder
+{n} foto in deze map | {n} foto's in deze map
+
+This folder isn't there now. Its drive may not be connected
+Deze map is er nu niet. Misschien is de schijf niet aangesloten
+
+{n} photos with its subfolders
+{n} foto met de submappen | {n} foto's met de submappen
+
+Counting those in subfolders…
+Submappen tellen…
+
+Open with all folders inside
+Openen met alle mappen erin
+
+Only the first {n} folders are shown
+Alleen de eerste ({n}) wordt getoond | Alleen de eerste {n} worden getoond
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+{done} van {all} gedownload. U kunt dit venster intussen sluiten.
+
+Downloading what searching by photos needs: {done} of {all}.
+Downloaden wat zoeken op beeldinhoud nodig heeft: {done} van {all}.
+
+Go on with the download
+Verder downloaden
+
+It happens on this computer. No photo leaves it, and nothing you type.
+Het gebeurt op deze computer. Geen foto verlaat hem, en niets van wat u typt.
+
+It is on. Click the eye in front of the search box to search this way.
+Het staat aan. Klik op het oog voor het zoekvak om zo te zoeken.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+Er is eenmalig een download van {size} van GitHub nodig. Daarna bekijkt BridgeCraft de foto's in elke map die u opent, wat de eerste keer even duurt.
+
+Looking at the photos: {n} of {all}
+Foto's bekijken: {n} van {all}
+
+No photo here seems to show that
+Geen foto hier lijkt dat te tonen
+
+Search by what's in photos
+Zoeken op wat er op foto's staat
+
+Search by what's in photos…
+Zoeken op wat er op foto's staat…
+
+Searches by name and keywords. Click to search by what's in photos
+Zoekt op naam en trefwoorden. Klik om te zoeken op wat er op foto's staat
+
+Searches by what's in photos. Click to search by name and keywords
+Zoekt op wat er op foto's staat. Klik om te zoeken op naam en trefwoorden
+
+The download isn't finished
+De download is niet klaar
+
+Turn off and delete the download
+Uitzetten en de download verwijderen
+
+Turn on and download
+Aanzetten en downloaden
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+Typ wat u zich herinnert, zoals "hond op een strand", en zie de foto's die dat tonen. Het begrijpt veel talen.
+
+What's in the photo?
+Wat staat er op de foto?
+
+the download was damaged. Try again
+de download was beschadigd. Probeer het opnieuw
+
+there isn't enough room. It needs {size}
+er is niet genoeg ruimte. Er is {size} nodig
+
+Find similar photos
+Vergelijkbare foto's zoeken
+
+Similar to {name}
+Lijkt op {name}
+
+To everyone whose ideas and reports made it better:
+Aan iedereen die het met ideeën en meldingen beter heeft gemaakt:
+
+Add to the catalog
+Aan de catalogus toevoegen
+
+Catalog
+Catalogus
+
+Catalog…
+Catalogus…
+
+Connected
+Verbonden
+
+For when its drive or folder is in another place now
+Voor als de schijf of map nu ergens anders is
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+Hij blijft op deze computer. Uw bestanden blijven waar ze zijn, en de catalogus verandert er niets aan.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+De schijf of map is nu niet verbonden. Dit weet de catalogus erover.
+
+Look for changes
+Wijzigingen zoeken
+
+Looking for changes
+Zoekt wijzigingen
+
+Offline
+Offline
+
+Show all files
+Alle bestanden tonen
+
+Take out…
+Eruit halen…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+De catalogus onthoudt wat er in de gekozen mappen zit, met kleine afbeeldingen. U kunt ze bekijken, doorzoeken en filteren terwijl hun schijf niet verbonden is.
+
+There are other files in its place, as if it were another drive.
+Er staan andere bestanden op die plek, alsof het een andere schijf is.
+
+They are the right ones
+Dit zijn de juiste
+
+To add a folder, open it first.
+Open een map eerst om hem toe te voegen.
+
+Yes, take it out
+Ja, eruit halen
+
+{n} files are offline. Connect their drive first
+{n} bestand is offline. Verbind eerst de schijf | {n} bestanden zijn offline. Verbind eerst de schijf
+
+{folder} is being added to the catalog
+{folder} wordt aan de catalogus toegevoegd
+
+{name} is offline. This is what the catalog knows
+{name} is offline. Dit weet de catalogus
+
+{name}, offline
+{name}, offline
+
+Add “{folder}”
+“{folder}” toevoegen
+
+Adding to the catalog: {done} of {all}.
+Wordt aan de catalogus toegevoegd: {done} van {all}.
+
+Couldn't change the catalog: {why}
+Kon de catalogus niet wijzigen: {why}
+
+It is “{folder}” now
+Het is nu “{folder}”
+
+Reading {done} of {all}
+Leest {done} van {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+{folder} uit de catalogus halen? De bestanden blijven zoals ze zijn.
+
+The catalog couldn't be saved: {why}
+De catalogus kon niet worden opgeslagen: {why}
+
+its name has signs that can't be saved
+de naam heeft tekens die niet kunnen worden opgeslagen
+
+it is in the catalog already, with {folder}
+hij staat al in de catalogus, met {folder}
+
+{folder} in it is in the catalog already. Take that out first
+{folder} erin staat al in de catalogus. Haal die er eerst uit
+
+Import from another app…
+Importeren uit een andere app…
+
+Import from another app
+Importeren uit een andere app
+
+Stopped importing. What is imported already stays
+Gestopt met importeren. Wat al geïmporteerd is, blijft
+
+There is no such folder
+Die map bestaat niet
+
+Import to {n} photos
+Importeren naar {n} foto | Importeren naar {n} foto's
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+Neem je sterren, labels en trefwoorden mee uit digiKam of darktable. De catalogus wordt alleen gelezen. Sluit die app eerst.
+
+The catalog, or the folder it is in
+De catalogus, of de map waar die in staat
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam bewaart digikam4.db bij je foto's. darktable bewaart library.db bij zijn instellingen.
+
+{n} photos aren't where the catalog says:
+{n} foto staat niet waar de catalogus zegt: | {n} foto's staan niet waar de catalogus zegt:
+
+The folder they are in now
+De map waar ze nu in staan
+
+Look again
+Opnieuw zoeken
+
+When a photo already has stars, a label or keywords:
+Als een foto al sterren, een label of trefwoorden heeft:
+
+Only add what it doesn't have
+Alleen toevoegen wat ontbreekt
+
+Leave that photo as it is
+Die foto laten zoals hij is
+
+Use the stars and label from {app}
+De sterren en het label uit {app} gebruiken
+
+{n} photos have other stars or another label than the catalog.
+{n} foto heeft andere sterren of een ander label dan de catalogus. | {n} foto's hebben andere sterren of een ander label dan de catalogus.
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+Trefwoorden worden toegevoegd en nooit weggehaald. Alles wordt in de foto's of ernaast opgeslagen, net als wanneer je het hier zelf doet.
+
+Reading the catalog…
+Catalogus lezen…
+
+Importing: {done} of {n} photos
+Importeren: {done} van {n} foto | Importeren: {done} van {n} foto's
+
+Imported to {n} photos.
+Geïmporteerd naar {n} foto. | Geïmporteerd naar {n} foto's.
+
+{n} photos stayed as they were:
+{n} foto bleef zoals hij was: | {n} foto's bleven zoals ze waren:
+
+{app} has something for {n} photos.
+{app} heeft iets voor {n} foto. | {app} heeft iets voor {n} foto's.
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+Hier gevonden: {stars} met sterren, {labels} met een label, {keywords} met trefwoorden.
+
+Your photos have all of that already.
+Je foto's hebben dat allemaal al.
+
+{n} photos can't be read, and stay as they are.
+{n} foto kan niet worden gelezen en blijft zoals hij is. | {n} foto's kunnen niet worden gelezen en blijven zoals ze zijn.
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+Zonder trefwoorden: darktable bewaart ze in data.db, en dat staat niet naast de catalogus.
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+Deze labels gaan niet mee: {list}. BridgeCraft heeft ze niet, of de foto heeft er nog een.
+
+{n} more versions of photos stay behind. The first one counts.
+{n} andere versie van een foto gaat niet mee. De eerste telt. | {n} andere versies van foto's gaan niet mee. De eerste telt.
+
+There is no catalog here
+Hier is geen catalogus
+
+This isn't a catalog of digiKam or darktable
+Dit is geen catalogus van digiKam of darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+De app heeft deze catalogus nog open, of heeft hem niet goed gesloten. Sluit de app en zoek opnieuw
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft kent deze versie van een catalogus van {app} nog niet: {number}
+
+This catalog is too large
+Deze catalogus is te groot
+
+Couldn't read this catalog: {why}
+Deze catalogus kon niet worden gelezen: {why}
+
+Title
+Titel
+
+Date and time taken
+Opnamedatum en -tijd
+
+Number in the current name
+Nummer in de huidige naam
+
+Add more
+Meer toevoegen
+
+Still reading the details of these files…
+De gegevens van deze bestanden worden nog gelezen…
+
+Renaming starts with this name from now on
+Hernoemen begint vanaf nu met deze naam
+
+Save as default
+Opslaan als standaard

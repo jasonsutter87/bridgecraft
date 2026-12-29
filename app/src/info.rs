@@ -35,7 +35,8 @@ impl Bridge {
     pub fn metadata(&mut self, ui: &mut Ui, acts: &mut Vec<Act>, roomy: bool) {
         let Some(e) = self.files.current().cloned() else { ui.weak(t("Nothing selected")); return };
         let t = self.files.tags_of(&e.path);
-        if e.online_only || e.sidecar_online_only { self.online_box(ui, e.online_only, acts) }
+        if e.offline { offline_box(ui) }
+        else if e.online_only || e.sidecar_online_only { self.online_box(ui, e.online_only, acts) }
         else if e.kind != Kind::Folder { self.tag_controls(ui, t, acts) }
         if let Some(why) = self.files.problems.get(&e.path) { ui.colored_label(color::REJECTED, tr!("Its tags can't be read: {why}", why)); }
         let unread = Facts::default();
@@ -87,6 +88,12 @@ impl Bridge {
         if all.len() > MOST_ROWS { ui.weak(tn("and {n} more", "and {n} more", all.len() - MOST_ROWS)); }
         applies_to_all(ui, self.files.selected.len());
     }
+}
+
+fn offline_box(ui: &mut Ui) {
+    ui.strong(t("Offline"));
+    ui.label(RichText::new(t("Its drive or folder isn't connected now. This is what the catalog knows about it.")).size(12.5).weak());
+    ui.add_space(4.0);
 }
 
 /// One line of metadata: a grey name on the right of its column, then the value.
@@ -186,6 +193,7 @@ fn groups(ui: &mut Ui, e: &Entry, f: &Facts, keywords: &[String]) {
         (t("File modified"), e.modified.and_then(moment).map(moment_words)),
         (t("File size"), (e.kind != Kind::Folder).then(|| size_words(e.size))),
         (t("Dimensions"), f.size.map(|[w, h]| tr!("{w} × {h} pixels", w, h))),
+        (t("Camera's preview"), f.preview.map(|[w, h]| tr!("{w} × {h} pixels", w, h))),
         (t("In inches"), printed.map(|[w, h]| tr!("{w} × {h} in", w = decimal(&format!("{w:.1}")), h = decimal(&format!("{h:.1}"))))),
         (t("In centimeters"), printed.map(|[w, h]| tr!("{w} × {h} cm", w = decimal(&format!("{:.1}", w * CM_PER_INCH)), h = decimal(&format!("{:.1}", h * CM_PER_INCH))))),
         (t("Resolution"), f.dpi.map(dpi_text)),
