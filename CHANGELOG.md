@@ -11,19 +11,19 @@ What changes for people who use BridgeCraft, newest first.
 
 - Linux: another program could cut BridgeCraft off from the screen reader until it was started again (RUSTSEC-2026-0724, in the library zbus).
   It couldn't read or change anything that way
-- "Open in" finds Capture One by itself, on Mac and Windows. Thanks to @evanwitek
-- 16 more RAW formats, among them Canon CRW, Hasselblad 3FR, Minolta MRW, Nikon NRW, Phase One IIQ and Sigma X3F. PPM pictures too. Thanks to @evanwitek
+- "Open in" finds Capture One by itself, on Mac and Windows. Thanks to Evan Witek (@evanwitek)
+- 16 more RAW formats, among them Canon CRW, Hasselblad 3FR, Minolta MRW, Nikon NRW, Phase One IIQ and Sigma X3F. PPM pictures too. Thanks to Evan Witek (@evanwitek)
 - Canon CR3 and Olympus ORF photos show the camera's own preview, on Windows and Linux as well, and CR3 can be rotated. A RAW photo with only a small preview shows that one, where the system has no reader for it
 - Filter for all RAW photos at once. Thumbnails of RAW photos say so in a corner, and the details have the size of the camera's preview
 - The filmstrip shows several photos side by side when you select them, with Shift or with Cmd or Ctrl. Click one to see it alone. Thanks to @Babykeks-030
-- The Folders panel says how many photos each folder has, and with its subfolders when you point at it. It has a box to find a folder by name, and can open or close all folders at once. Your favorites are in it too, and say so when their drive isn't connected. Thanks to @evanwitek
-- Search by what's in photos: type "dog on a beach" and see the photos that show one, in many languages. It is off until you turn it on under Tools, which downloads about 400 MB once. All of it happens on your computer, and no photo leaves it. [More about it](docs/PHOTO-SEARCH.md). Thanks to @evanwitek
-- Find similar photos: select one, and see those most like it. It is part of searching by what's in photos. Thanks to @evanwitek
-- Import stars, labels and keywords from digiKam or darktable, under Tools. It shows what it found first, and you choose what happens to photos that have some already. [More about it](docs/IMPORT.md). Thanks to @evanwitek
+- The Folders panel says how many photos each folder has, and with its subfolders when you point at it. It has a box to find a folder by name, and can open or close all folders at once. Your favorites are in it too, and say so when their drive isn't connected. Thanks to Evan Witek (@evanwitek)
+- Search by what's in photos: type "dog on a beach" and see the photos that show one, in many languages. It is off until you turn it on under Tools, which downloads about 400 MB once. All of it happens on your computer, and no photo leaves it. [More about it](docs/PHOTO-SEARCH.md). Thanks to Evan Witek (@evanwitek)
+- Find similar photos: select one, and see those most like it. It is part of searching by what's in photos. Thanks to Evan Witek (@evanwitek)
+- Import stars, labels and keywords from digiKam or darktable, under Tools. It shows what it found first, and you choose what happens to photos that have some already. [More about it](docs/IMPORT.md). Thanks to Evan Witek (@evanwitek)
 - The catalog: pick folders or whole drives under Tools > "Catalog…", and look through their photos, search and filter while the drive isn't connected.
-  It keeps small pictures, tags and details on your computer, notices moved and renamed photos, and never takes an unplugged drive for deleted files. [More about it](docs/CATALOG.md). Thanks to @evanwitek
-- The Filter tab lists the folders when files of several are shown, so you can see only those of one. Thanks to @evanwitek
-- Photos on network drives show sooner: each is read once for all sizes, and large previews are kept for the next time. Leaving a folder stops what is still being read, and an open folder is looked at again when you come back to the window. Thanks to @evanwitek
+  It keeps small pictures, tags and details on your computer, notices moved and renamed photos, and never takes an unplugged drive for deleted files. [More about it](docs/CATALOG.md). Thanks to Evan Witek (@evanwitek)
+- The Filter tab lists the folders when files of several are shown, so you can see only those of one. Thanks to Evan Witek (@evanwitek)
+- Photos on network drives show sooner: each is read once for all sizes, and large previews are kept for the next time. Leaving a folder stops what is still being read, and an open folder is looked at again when you come back to the window. Thanks to Evan Witek (@evanwitek)
 - Batch rename can put more into a name: the date a photo was taken, its camera, lens, ISO, rating, title or creator, the folder, or the number in the current name. "Save as default" keeps yours for the next time. Thanks to @yangtzu520
 - Traditional Chinese (繁體中文) is a language of its own, and what computers in Taiwan, Hong Kong and Macao start with. Thanks to @yangtzu520
 - Help > About also thanks everyone whose ideas and reports made BridgeCraft better
