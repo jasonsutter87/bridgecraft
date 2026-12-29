@@ -1050,6 +1050,9 @@ Para onde {n} arquivo deve ir? | Para onde {n} arquivos devem ir?
 A folder, such as ~/Pictures/Rome
 Uma pasta, como ~/Pictures/Rome
 
+Browse…
+Procurar…
+
 Tags go along. To another disk, files are copied and stay here too.
 As tags vão junto. Para outro disco, os arquivos são copiados e também ficam aqui.
 

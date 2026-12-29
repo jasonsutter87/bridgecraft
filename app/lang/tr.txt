@@ -1050,6 +1050,9 @@ Where should {n} files go?
 A folder, such as ~/Pictures/Rome
 Bir klasör, örneğin ~/Pictures/Rome
 
+Browse…
+Gözat…
+
 Tags go along. To another disk, files are copied and stay here too.
 İşaretler de gider. Başka bir diske dosyalar kopyalanır ve burada da kalır.
 

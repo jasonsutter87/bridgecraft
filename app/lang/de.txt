@@ -1050,6 +1050,9 @@ Wohin soll {n} Datei? | Wohin sollen {n} Dateien?
 A folder, such as ~/Pictures/Rome
 Ein Ordner, zum Beispiel ~/Pictures/Rome
 
+Browse…
+Durchsuchen…
+
 Tags go along. To another disk, files are copied and stay here too.
 Tags gehen mit. Auf einen anderen Datenträger werden Dateien kopiert und bleiben auch hier.
 

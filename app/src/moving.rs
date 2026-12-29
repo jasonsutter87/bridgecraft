@@ -155,12 +155,15 @@ impl Bridge {
     pub fn move_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         const LISTED: usize = 8;
         ui.label(tn("Where should {n} file go?", "Where should {n} files go?", self.files.selected_files().len()));
+        let here = match &self.history.place { bridgecraft_core::library::Place::Folder(p) => p.clone(), _ => PathBuf::new() };
         let line = ui.add(egui::TextEdit::singleline(&mut self.forms.move_to).hint_text(t("A folder, such as ~/Pictures/Rome")).desired_width(f32::INFINITY));
         // Before it gets the keyboard back, which would hide that Enter was pressed.
         let enter = line.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if ui.memory(|m| m.focused().is_none()) { line.request_focus() }
+        // A destination can be clicked with the computer's own picker, not only typed.
+        #[cfg(not(target_arch = "wasm32"))]
+        if ui.button(t("Browse…")).clicked() { if let Some(folder) = browse_folder(&here) { self.forms.move_to = folder.display().to_string(); } }
         ui.add_space(4.0);
-        let here = match &self.history.place { bridgecraft_core::library::Place::Folder(p) => p.clone(), _ => PathBuf::new() };
         let mut known: Vec<PathBuf> = vec![];
         for p in self.library.favorites.iter().chain(&self.library.recent).chain(self.sidebar.standard.iter().map(|s| &s.1)) { if *p != here && !known.contains(p) && known.len() < LISTED { known.push(p.clone()) } }
         for p in known {
@@ -204,6 +207,14 @@ pub fn typed_path(text: &str, home: &Path) -> Option<PathBuf> {
     if text == "~" { return Some(home.into()) }
     let p = match text.strip_prefix("~/").or_else(|| text.strip_prefix("~\\")) { Some(rest) => home.join(rest), None => PathBuf::from(text) };
     p.is_absolute().then_some(p)
+}
+
+/// The computer's own folder picker, opened where the user already is, so a destination can be chosen by clicking.
+#[cfg(not(target_arch = "wasm32"))]
+fn browse_folder(here: &Path) -> Option<PathBuf> {
+    let mut dialog = rfd::FileDialog::new();
+    if here.is_dir() { dialog = dialog.set_directory(here); }
+    dialog.pick_folder()
 }
 
 fn said(to: &str, back: bool, d: &Done) -> String {

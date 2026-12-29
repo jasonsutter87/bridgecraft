@@ -1050,6 +1050,9 @@ Where should {n} files go?
 A folder, such as ~/Pictures/Rome
 Una carpeta, como ~/Pictures/Rome
 
+Browse…
+Explorar…
+
 Tags go along. To another disk, files are copied and stay here too.
 Las marcas los acompañan. A otro disco, los archivos se copian y también se quedan aquí.
 
