@@ -2973,3 +2973,9 @@ Hernoemen begint vanaf nu met deze naam
 
 Save as default
 Opslaan als standaard
+
+To our sponsors:
+Aan onze sponsors:
+
+Private sponsors: {n}
+Privésponsors: {n}

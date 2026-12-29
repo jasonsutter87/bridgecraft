@@ -2,6 +2,10 @@
 
 What changes for people who use BridgeCraft, newest first.
 
+## Next
+
+- Help > About thanks the sponsors too, who chip in for the signing of all our apps. Thanks to Alvaro Celis, Clark Wray, Endi Rabbit, @yangtzu520, and those who'd rather stay private
+
 ## 0.3.0
 
 - Linux: another program could cut BridgeCraft off from the screen reader until it was started again (RUSTSEC-2026-0724, in the library zbus).

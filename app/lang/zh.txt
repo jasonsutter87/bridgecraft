@@ -2974,3 +2974,9 @@ Renaming starts with this name from now on
 
 Save as default
 保存为默认
+
+To our sponsors:
+感谢我们的赞助者:
+
+Private sponsors: {n}
+不公开的赞助者：{n}

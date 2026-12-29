@@ -2973,3 +2973,9 @@ D’ora in poi la rinomina inizia con questo nome
 
 Save as default
 Salva come predefinito
+
+To our sponsors:
+Ai nostri sponsor:
+
+Private sponsors: {n}
+Sponsor privati: {n}
