@@ -14,6 +14,7 @@ pub const MOST_ROWS: usize = 300;
 impl Bridge {
     pub fn filters(&mut self, ui: &mut Ui) {
         const INDENT: f32 = 20.0;
+        self.folder_filter(ui);
         for (i, f) in Facet::ALL.into_iter().enumerate() {
             let title = match f {
                 Facet::Label => t("Labels"), Facet::Rating => t("Ratings"), Facet::Type => t("File type"), Facet::Keyword => t("Keywords"), Facet::Copyright => t("Copyright"),
@@ -63,11 +64,11 @@ impl Bridge {
         if let Some(v) = flip { self.files.filter.toggle(f, &v); self.files.refilter() }
     }
 
-    pub fn clear_filter(&mut self) { self.files.filter.clear(); self.files.refilter() }
+    pub fn clear_filter(&mut self) { self.files.filter.clear(); self.files.only_in.clear(); self.sight.clear(); self.files.refilter() }
 
     pub fn filter_bar(&mut self, ui: &mut Ui) {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if ui.add_enabled_ui(!self.files.filter.is_empty(), |ui| draw::icon_button(ui, Icon::Clear, false, t("Clear filters"))).inner.clicked() { self.clear_filter() }
+            if ui.add_enabled_ui(self.files.is_filtered(), |ui| draw::icon_button(ui, Icon::Clear, false, t("Clear filters"))).inner.clicked() { self.clear_filter() }
             if draw::icon_button(ui, Icon::Pin, self.files.keep_filter, t("Keep filters when changing folder")).clicked() { self.files.keep_filter = !self.files.keep_filter }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);

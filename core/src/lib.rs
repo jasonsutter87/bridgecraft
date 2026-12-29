@@ -7,15 +7,18 @@ mod attributes;
 #[cfg(target_arch = "wasm32")]
 use web::attributes;
 pub mod background;
+pub mod catalog;
 pub mod clock;
 pub mod colours;
 pub mod deep;
+pub mod folders;
 pub mod desktop;
 pub mod discard;
 pub mod disk;
 pub mod drives;
 pub mod duplicates;
 pub mod embedded;
+pub mod embeddings;
 pub mod entry;
 pub mod facts;
 pub mod files;
@@ -38,6 +41,7 @@ pub mod pictures;
 pub mod places;
 #[cfg(windows)]
 mod registry;
+pub mod remote;
 pub mod rename;
 pub mod shared_colors;
 pub mod sharing;

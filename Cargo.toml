@@ -1,9 +1,10 @@
 [workspace]
 resolver = "2"
-members = ["core", "app", "mcp", "room"]
+members = ["core", "app", "mcp", "room", "sight", "catalogs"]
+exclude = ["vendor"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "MIT"
 rust-version = "1.95" # what egui needs
@@ -17,6 +18,18 @@ incremental = false
 [profile.dev.package.ring]
 opt-level = 3
 
+# What runs the model for "What's in the photo". Without this, one photo takes a minute in a test.
+[profile.dev.package.rten]
+opt-level = 3
+[profile.dev.package.rten-gemm]
+opt-level = 3
+[profile.dev.package.rten-simd]
+opt-level = 3
+[profile.dev.package.rten-tensor]
+opt-level = 3
+[profile.dev.package.rten-vecmath]
+opt-level = 3
+
 # The browser version has to be downloaded each time, so it is made small.
 [profile.web]
 inherits = "release"
@@ -24,3 +37,7 @@ opt-level = "s"
 lto = true
 codegen-units = 1
 strip = "debuginfo" # wasm-bindgen leaves out the rest, after it has read it
+
+# Fixes RUSTSEC-2026-0724, which has no fixed zbus 5: see vendor/README.md.
+[patch.crates-io]
+zbus = { path = "vendor/zbus" }

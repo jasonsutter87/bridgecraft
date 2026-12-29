@@ -2646,3 +2646,330 @@ token tidak dikenal {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Folder ini milik sebuah aplikasi. Mengeluarkan file darinya akan merusaknya
+
+Only the first {n} are shown
+Hanya {n} yang pertama ditampilkan
+
+Click to see only this one
+Klik untuk melihat yang ini saja
+
+All RAW photos
+Semua foto RAW
+
+Camera's preview
+Pratinjau kamera
+
+Find a folder
+Cari folder
+
+Show all folders again
+Tampilkan lagi semua folder
+
+Close all folders
+Tutup semua folder
+
+Looking for folders…
+Mencari folder…
+
+No folder has this in its name
+Tidak ada folder dengan nama ini
+
+{n} photos in this folder
+{n} foto di folder ini
+
+This folder isn't there now. Its drive may not be connected
+Folder ini sedang tidak ada. Mungkin drive-nya tidak terhubung
+
+{n} photos with its subfolders
+{n} foto dengan subfoldernya
+
+Counting those in subfolders…
+Menghitung isi subfolder…
+
+Open with all folders inside
+Buka dengan semua folder di dalamnya
+
+Only the first {n} folders are shown
+Hanya {n} pertama yang ditampilkan
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+Terunduh {done} dari {all}. Sementara itu Anda boleh menutup jendela ini.
+
+Downloading what searching by photos needs: {done} of {all}.
+Mengunduh yang diperlukan untuk mencari isi foto: {done} dari {all}.
+
+Go on with the download
+Lanjutkan unduhan
+
+It happens on this computer. No photo leaves it, and nothing you type.
+Semuanya terjadi di komputer ini. Tidak ada foto yang keluar, begitu juga yang Anda ketik.
+
+It is on. Click the eye in front of the search box to search this way.
+Sudah aktif. Klik mata di depan kotak pencarian untuk mencari dengan cara ini.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+Perlu unduhan sebesar {size} dari GitHub, sekali saja. Setelah itu, BridgeCraft melihat foto di setiap folder yang Anda buka, dan itu agak lama pada kali pertama.
+
+Looking at the photos: {n} of {all}
+Melihat foto: {n} dari {all}
+
+No photo here seems to show that
+Sepertinya tidak ada foto di sini yang menampilkan itu
+
+Search by what's in photos
+Cari menurut isi foto
+
+Search by what's in photos…
+Cari menurut isi foto…
+
+Searches by name and keywords. Click to search by what's in photos
+Mencari menurut nama dan kata kunci. Klik untuk mencari menurut isi foto
+
+Searches by what's in photos. Click to search by name and keywords
+Mencari menurut isi foto. Klik untuk mencari menurut nama dan kata kunci
+
+The download isn't finished
+Unduhan belum selesai
+
+Turn off and delete the download
+Matikan dan hapus unduhan
+
+Turn on and download
+Aktifkan dan unduh
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+Ketik apa yang Anda ingat, misalnya "anjing di pantai", dan lihat foto yang menampilkannya. Banyak bahasa dipahami.
+
+What's in the photo?
+Apa isi fotonya?
+
+the download was damaged. Try again
+unduhan rusak. Coba lagi
+
+there isn't enough room. It needs {size}
+ruang tidak cukup. Perlu {size}
+
+Find similar photos
+Cari foto serupa
+
+Similar to {name}
+Serupa dengan {name}
+
+To everyone whose ideas and reports made it better:
+Untuk semua yang ide dan laporannya membuatnya lebih baik:
+
+Add to the catalog
+Tambahkan ke katalog
+
+Catalog
+Katalog
+
+Catalog…
+Katalog…
+
+Connected
+Terhubung
+
+For when its drive or folder is in another place now
+Untuk saat drive atau foldernya kini ada di tempat lain
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+Katalog tetap di komputer ini. File Anda tetap di tempatnya, dan katalog tidak mengubah apa pun di dalamnya.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+Drive atau foldernya sedang tidak terhubung. Inilah yang diketahui katalog.
+
+Look for changes
+Cari perubahan
+
+Looking for changes
+Mencari perubahan
+
+Offline
+Luring
+
+Show all files
+Tampilkan semua file
+
+Take out…
+Keluarkan…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+Katalog mengingat isi folder yang Anda pilih, dengan gambar kecil. Anda dapat melihat, mencari, dan memfilternya saat drive-nya tidak terhubung.
+
+There are other files in its place, as if it were another drive.
+Ada file lain di tempatnya, seolah-olah itu drive lain.
+
+They are the right ones
+File itu benar
+
+To add a folder, open it first.
+Untuk menambahkan folder, buka dulu foldernya.
+
+Yes, take it out
+Ya, keluarkan
+
+{n} files are offline. Connect their drive first
+{n} file sedang luring. Hubungkan drive-nya dulu
+
+{folder} is being added to the catalog
+{folder} sedang ditambahkan ke katalog
+
+{name} is offline. This is what the catalog knows
+{name} sedang luring. Inilah yang diketahui katalog
+
+{name}, offline
+{name}, luring
+
+Add “{folder}”
+Tambahkan “{folder}”
+
+Adding to the catalog: {done} of {all}.
+Menambahkan ke katalog: {done} dari {all}.
+
+Couldn't change the catalog: {why}
+Katalog tidak dapat diubah: {why}
+
+It is “{folder}” now
+Sekarang “{folder}”
+
+Reading {done} of {all}
+Membaca {done} dari {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+Keluarkan {folder} dari katalog? File-filenya tetap seperti semula.
+
+The catalog couldn't be saved: {why}
+Katalog tidak dapat disimpan: {why}
+
+its name has signs that can't be saved
+namanya memiliki tanda yang tidak dapat disimpan
+
+it is in the catalog already, with {folder}
+sudah ada di katalog, bersama {folder}
+
+{folder} in it is in the catalog already. Take that out first
+{folder} di dalamnya sudah ada di katalog. Keluarkan itu dulu
+
+Import from another app…
+Impor dari aplikasi lain…
+
+Import from another app
+Impor dari aplikasi lain
+
+Stopped importing. What is imported already stays
+Impor dihentikan. Yang sudah diimpor tetap ada
+
+There is no such folder
+Folder itu tidak ada
+
+Import to {n} photos
+Impor ke {n} foto
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+Bawa bintang, label, dan kata kunci Anda dari digiKam atau darktable. Katalognya hanya dibaca. Tutup dulu aplikasi itu.
+
+The catalog, or the folder it is in
+Katalog, atau folder tempatnya
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam menyimpan digikam4.db bersama foto Anda. darktable menyimpan library.db bersama pengaturannya.
+
+{n} photos aren't where the catalog says:
+{n} foto tidak ada di tempat yang disebut katalog:
+
+The folder they are in now
+Folder tempatnya sekarang
+
+Look again
+Cari lagi
+
+When a photo already has stars, a label or keywords:
+Jika foto sudah punya bintang, label, atau kata kunci:
+
+Only add what it doesn't have
+Hanya tambahkan yang belum ada
+
+Leave that photo as it is
+Biarkan foto itu apa adanya
+
+Use the stars and label from {app}
+Gunakan bintang dan label dari {app}
+
+{n} photos have other stars or another label than the catalog.
+{n} foto punya bintang atau label yang berbeda dari katalog.
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+Kata kunci ditambahkan, dan tidak pernah dihapus. Semuanya disimpan di dalam foto atau di sampingnya, seperti saat Anda melakukannya sendiri di sini.
+
+Reading the catalog…
+Membaca katalog…
+
+Importing: {done} of {n} photos
+Mengimpor: {done} dari {n} foto
+
+Imported to {n} photos.
+Diimpor ke {n} foto.
+
+{n} photos stayed as they were:
+{n} foto tetap seperti semula:
+
+{app} has something for {n} photos.
+{app} punya sesuatu untuk {n} foto.
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+Ditemukan di sini: {stars} dengan bintang, {labels} dengan label, {keywords} dengan kata kunci.
+
+Your photos have all of that already.
+Foto Anda sudah punya semua itu.
+
+{n} photos can't be read, and stay as they are.
+{n} foto tidak dapat dibaca, dan tetap apa adanya.
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+Tanpa kata kunci: darktable menyimpannya di data.db, dan itu tidak ada di samping katalognya.
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+Label ini tidak ikut: {list}. BridgeCraft tidak memilikinya, atau foto itu punya label lain juga.
+
+{n} more versions of photos stay behind. The first one counts.
+{n} versi lain dari foto tidak ikut. Yang pertama dipakai.
+
+There is no catalog here
+Tidak ada katalog di sini
+
+This isn't a catalog of digiKam or darktable
+Ini bukan katalog digiKam atau darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+Aplikasi itu masih membuka katalog ini, atau tidak menutupnya dengan baik. Tutup aplikasinya lalu cari lagi
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft belum mengenal versi katalog {app} ini: {number}
+
+This catalog is too large
+Katalog ini terlalu besar
+
+Couldn't read this catalog: {why}
+Tidak dapat membaca katalog ini: {why}
+
+Title
+Judul
+
+Date and time taken
+Tanggal dan waktu pengambilan
+
+Number in the current name
+Nomor dalam nama saat ini
+
+Add more
+Tambah lagi
+
+Still reading the details of these files…
+Masih membaca detail file ini…
+
+Renaming starts with this name from now on
+Mulai sekarang, penggantian nama diawali dengan nama ini
+
+Save as default
+Simpan sebagai default

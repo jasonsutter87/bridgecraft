@@ -108,7 +108,7 @@ fn goes_on(at: f32, speed: f32, wide: f32) -> bool {
 }
 
 impl Bridge {
-    pub fn can_zoom(&self) -> bool { self.is_close_up() && self.files.current().is_some_and(|e| can_show(e.kind) && !e.online_only) }
+    pub fn can_zoom(&self) -> bool { self.is_close_up() && !self.is_side_by_side() && self.files.current().is_some_and(|e| can_show(e.kind) && !e.online_only) }
 
     /// Forgets the large picture, which takes a lot of memory.
     pub fn leave_closeup(&mut self) { self.closeup = Closeup::default(); self.thumbs.drop_whole() }
@@ -160,7 +160,7 @@ impl Bridge {
         let asked = self.closeup.asked.take().or(resp.clicked().then_some(Zoom::Swap));
 
         let mut whole = None;
-        if self.closeup.scale.is_some() || asked.is_some() || pinch != 1.0 { whole = Some(self.thumbs.get(&e.path, OWN_SIZE).clone()) }
+        if self.closeup.scale.is_some() || asked.is_some() || pinch != 1.0 { whole = Some(self.thumbs.get_entry(e, OWN_SIZE).clone()) }
         // RAW photos often don't say. Then it is shown as a whole until it has been read.
         let Some(own) = self.own_size(e, &whole) else {
             if asked.is_some() { self.closeup.scale = swapped(self.closeup.scale); self.closeup.middle = Vec2::splat(0.5) }
@@ -192,7 +192,7 @@ impl Bridge {
                 let r = Rect::from_min_max(at.min + part.min.to_vec2() * k, at.min + part.max.to_vec2() * k);
                 if r.intersects(area) { painter.image(t.id(), r, WHOLE, Color32::WHITE); }
             },
-            _ => match self.thumbs.get(&e.path, PREVIEW) {
+            _ => match self.thumbs.get_entry(e, PREVIEW) {
                 Pic::Ready(t) => { painter.image(t.id(), at, WHOLE, Color32::WHITE); }
                 _ => draw::card(&painter, area, e.kind, ""),
             },

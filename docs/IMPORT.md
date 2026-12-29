@@ -1,0 +1,57 @@
+# Importing from another app
+
+Stars, labels and keywords that you gave your photos in digiKam or darktable can come along. Choose Tools, then
+**Import from another app…**, and pick the app's catalog. BridgeCraft first shows what it found, and changes
+nothing until you say so.
+
+| App | Its catalog | Versions |
+| --- | --- | --- |
+| digiKam | `digikam4.db`, usually in your Pictures folder | Database versions 6 to 17 |
+| darktable | `library.db` with `data.db` beside it, in `~/.config/darktable`, or in `%LOCALAPPDATA%\darktable` on Windows | Database versions 29 to 57 |
+
+Close the other app first. While it is open, its latest changes may not be in the catalog yet, so BridgeCraft waits
+until it is closed. Any other version is refused, since guessing could give photos the wrong stars.
+
+## What comes along
+
+- **Stars,** and that a photo is rejected.
+- **Labels** that BridgeCraft has: red, yellow, green, blue and purple. It lists the others, such as digiKam's orange
+  and magenta. darktable can give one photo several labels; the first one comes along.
+- **Keywords.** Of one inside others, such as `places|italy|rome`, that is the last part: `rome`. What the apps use
+  for themselves stays behind, and so do darktable's private tags and digiKam's faces without a name.
+
+Neither app has albums other than your folders and its tags, so there are no collections to import. Edits, titles and
+places aren't imported. darktable can have several versions of one photo; the first one counts.
+
+## When a photo has something already
+
+- **Only add what it doesn't have:** its stars and label stay, and it gets those that are missing. BridgeCraft
+  suggests this.
+- **Leave that photo as it is:** one with any stars, label or keyword isn't changed at all.
+- **Use the stars and label from the other app:** where the catalog has them. Where it has none, yours stay.
+
+Keywords are added and never taken away. Importing the same catalog again changes nothing that is already done, so you
+can stop at any time and go on later.
+
+## When photos have moved
+
+BridgeCraft lists the photos that aren't where the catalog says. Type the folder they are in now, and it looks there. The
+folders inside it have to be the same as before. digiKam often notes only which drive a photo is on, in its own way. BridgeCraft
+then looks on all connected drives, and uses a photo only if just one of them has its folder.
+
+On Windows, photos on another computer (`\\server\photos`) are only looked for when you type that folder, because
+Windows signs in to any computer that is looked for.
+
+## Your files
+
+- The catalog is only read. BridgeCraft writes nothing to it or beside it.
+- A keyword of more than 200 letters stays behind.
+- Stars, labels and keywords are saved like those you give in BridgeCraft: in JPEG and PNG files, and in an
+  `.xmp` file beside all others.
+- Photos that are online only are left alone, since reading them would download them.
+
+## Lightroom and Capture One
+
+Not yet. BridgeCraft only offers an app whose real catalogs it was tested with, or ones made with that app's own
+code. For these two there was none that may be used freely. Lightroom can write everything to the photos itself: select
+them and choose Metadata, then **Save Metadata to Files**. BridgeCraft then shows it.

@@ -2646,3 +2646,330 @@ mã thông báo lạ {token}
 
 This folder belongs to an app. Taking files out of it would break it
 Thư mục này thuộc về một ứng dụng. Lấy tệp ra khỏi đó sẽ làm hỏng nó
+
+Only the first {n} are shown
+Chỉ hiển thị {n} ảnh đầu tiên
+
+Click to see only this one
+Nhấp để chỉ xem ảnh này
+
+All RAW photos
+Tất cả ảnh RAW
+
+Camera's preview
+Bản xem trước của máy ảnh
+
+Find a folder
+Tìm thư mục
+
+Show all folders again
+Hiện lại tất cả thư mục
+
+Close all folders
+Đóng tất cả thư mục
+
+Looking for folders…
+Đang tìm thư mục…
+
+No folder has this in its name
+Không có thư mục nào có tên này
+
+{n} photos in this folder
+{n} ảnh trong thư mục này
+
+This folder isn't there now. Its drive may not be connected
+Thư mục này hiện không có. Có thể ổ đĩa chưa được kết nối
+
+{n} photos with its subfolders
+{n} ảnh kể cả thư mục con
+
+Counting those in subfolders…
+Đang đếm trong thư mục con…
+
+Open with all folders inside
+Mở cùng tất cả thư mục bên trong
+
+Only the first {n} folders are shown
+Chỉ hiện {n} mục đầu tiên
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+Đã tải {done} trên {all}. Trong lúc đó bạn có thể đóng cửa sổ này.
+
+Downloading what searching by photos needs: {done} of {all}.
+Đang tải những gì cần để tìm theo nội dung ảnh: {done} trên {all}.
+
+Go on with the download
+Tải tiếp
+
+It happens on this computer. No photo leaves it, and nothing you type.
+Mọi việc diễn ra trên máy tính này. Không ảnh nào rời khỏi máy, và cả những gì bạn gõ.
+
+It is on. Click the eye in front of the search box to search this way.
+Đang bật. Nhấp vào con mắt trước ô tìm kiếm để tìm theo cách này.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+Cần tải {size} từ GitHub, một lần. Sau đó BridgeCraft xem ảnh trong mỗi thư mục bạn mở, lần đầu sẽ mất một lúc.
+
+Looking at the photos: {n} of {all}
+Đang xem ảnh: {n} trên {all}
+
+No photo here seems to show that
+Có vẻ không ảnh nào ở đây có nội dung đó
+
+Search by what's in photos
+Tìm theo nội dung ảnh
+
+Search by what's in photos…
+Tìm theo nội dung ảnh…
+
+Searches by name and keywords. Click to search by what's in photos
+Tìm theo tên và từ khóa. Nhấp để tìm theo nội dung ảnh
+
+Searches by what's in photos. Click to search by name and keywords
+Tìm theo nội dung ảnh. Nhấp để tìm theo tên và từ khóa
+
+The download isn't finished
+Chưa tải xong
+
+Turn off and delete the download
+Tắt và xóa phần đã tải
+
+Turn on and download
+Bật và tải về
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+Gõ điều bạn nhớ, chẳng hạn "chó trên bãi biển", và xem những ảnh có nội dung đó. Hiểu được nhiều ngôn ngữ.
+
+What's in the photo?
+Trong ảnh có gì?
+
+the download was damaged. Try again
+phần tải về bị hỏng. Hãy thử lại
+
+there isn't enough room. It needs {size}
+không đủ chỗ trống. Cần {size}
+
+Find similar photos
+Tìm ảnh tương tự
+
+Similar to {name}
+Tương tự {name}
+
+To everyone whose ideas and reports made it better:
+Gửi tới mọi người có ý tưởng và báo cáo giúp nó tốt hơn:
+
+Add to the catalog
+Thêm vào danh mục
+
+Catalog
+Danh mục
+
+Catalog…
+Danh mục…
+
+Connected
+Đã kết nối
+
+For when its drive or folder is in another place now
+Dành cho khi ổ đĩa hoặc thư mục nay ở nơi khác
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+Danh mục ở lại trên máy tính này. Tệp của bạn vẫn ở nguyên chỗ, và danh mục không thay đổi gì trong đó.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+Ổ đĩa hoặc thư mục hiện không được kết nối. Đây là những gì danh mục biết.
+
+Look for changes
+Tìm thay đổi
+
+Looking for changes
+Đang tìm thay đổi
+
+Offline
+Ngoại tuyến
+
+Show all files
+Hiện tất cả tệp
+
+Take out…
+Bỏ ra…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+Danh mục ghi nhớ những gì có trong các thư mục bạn chọn, kèm ảnh nhỏ. Bạn có thể xem, tìm và lọc khi ổ đĩa không được kết nối.
+
+There are other files in its place, as if it were another drive.
+Có tệp khác ở chỗ đó, như thể là một ổ đĩa khác.
+
+They are the right ones
+Đây là các tệp đúng
+
+To add a folder, open it first.
+Để thêm một thư mục, hãy mở nó trước.
+
+Yes, take it out
+Có, bỏ ra
+
+{n} files are offline. Connect their drive first
+{n} tệp đang ngoại tuyến. Hãy kết nối ổ đĩa trước
+
+{folder} is being added to the catalog
+Đang thêm {folder} vào danh mục
+
+{name} is offline. This is what the catalog knows
+{name} đang ngoại tuyến. Đây là những gì danh mục biết
+
+{name}, offline
+{name}, ngoại tuyến
+
+Add “{folder}”
+Thêm “{folder}”
+
+Adding to the catalog: {done} of {all}.
+Đang thêm vào danh mục: {done} trên {all}.
+
+Couldn't change the catalog: {why}
+Không thể thay đổi danh mục: {why}
+
+It is “{folder}” now
+Bây giờ là “{folder}”
+
+Reading {done} of {all}
+Đang đọc {done} trên {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+Bỏ {folder} khỏi danh mục? Các tệp vẫn giữ nguyên.
+
+The catalog couldn't be saved: {why}
+Không thể lưu danh mục: {why}
+
+its name has signs that can't be saved
+tên có ký hiệu không thể lưu
+
+it is in the catalog already, with {folder}
+đã có trong danh mục, cùng với {folder}
+
+{folder} in it is in the catalog already. Take that out first
+{folder} bên trong đã có trong danh mục. Hãy bỏ nó ra trước
+
+Import from another app…
+Nhập từ ứng dụng khác…
+
+Import from another app
+Nhập từ ứng dụng khác
+
+Stopped importing. What is imported already stays
+Đã dừng nhập. Những gì đã nhập vẫn còn
+
+There is no such folder
+Không có thư mục đó
+
+Import to {n} photos
+Nhập vào {n} ảnh
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+Mang theo sao, nhãn và từ khóa của bạn từ digiKam hoặc darktable. Danh mục của nó chỉ được đọc. Hãy đóng ứng dụng đó trước.
+
+The catalog, or the folder it is in
+Danh mục, hoặc thư mục chứa nó
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam giữ digikam4.db cùng với ảnh của bạn. darktable giữ library.db cùng với cài đặt của nó.
+
+{n} photos aren't where the catalog says:
+{n} ảnh không ở nơi danh mục ghi:
+
+The folder they are in now
+Thư mục hiện đang chứa chúng
+
+Look again
+Tìm lại
+
+When a photo already has stars, a label or keywords:
+Khi ảnh đã có sao, nhãn hoặc từ khóa:
+
+Only add what it doesn't have
+Chỉ thêm những gì chưa có
+
+Leave that photo as it is
+Giữ nguyên ảnh đó
+
+Use the stars and label from {app}
+Dùng sao và nhãn từ {app}
+
+{n} photos have other stars or another label than the catalog.
+{n} ảnh có sao hoặc nhãn khác với danh mục.
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+Từ khóa được thêm vào và không bao giờ bị xóa. Tất cả được lưu trong ảnh hoặc bên cạnh ảnh, như khi bạn tự làm ở đây.
+
+Reading the catalog…
+Đang đọc danh mục…
+
+Importing: {done} of {n} photos
+Đang nhập: {done} trên {n} ảnh
+
+Imported to {n} photos.
+Đã nhập vào {n} ảnh.
+
+{n} photos stayed as they were:
+{n} ảnh vẫn như cũ:
+
+{app} has something for {n} photos.
+{app} có thông tin cho {n} ảnh.
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+Tìm thấy ở đây: {stars} có sao, {labels} có nhãn, {keywords} có từ khóa.
+
+Your photos have all of that already.
+Ảnh của bạn đã có tất cả những thứ đó.
+
+{n} photos can't be read, and stay as they are.
+{n} ảnh không đọc được và được giữ nguyên.
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+Không có từ khóa: darktable giữ chúng trong data.db, và tệp đó không nằm cạnh danh mục.
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+Các nhãn này không đi theo: {list}. BridgeCraft không có chúng, hoặc ảnh còn có nhãn khác.
+
+{n} more versions of photos stay behind. The first one counts.
+{n} phiên bản khác của ảnh không đi theo. Bản đầu tiên được dùng.
+
+There is no catalog here
+Không có danh mục nào ở đây
+
+This isn't a catalog of digiKam or darktable
+Đây không phải là danh mục của digiKam hay darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+Ứng dụng vẫn đang mở danh mục này, hoặc chưa đóng nó đúng cách. Hãy đóng ứng dụng rồi tìm lại
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft chưa biết phiên bản danh mục {app} này: {number}
+
+This catalog is too large
+Danh mục này quá lớn
+
+Couldn't read this catalog: {why}
+Không đọc được danh mục này: {why}
+
+Title
+Tiêu đề
+
+Date and time taken
+Ngày giờ chụp
+
+Number in the current name
+Số trong tên hiện tại
+
+Add more
+Thêm nữa
+
+Still reading the details of these files…
+Vẫn đang đọc chi tiết của các tệp này…
+
+Renaming starts with this name from now on
+Từ giờ, việc đổi tên bắt đầu bằng tên này
+
+Save as default
+Lưu làm mặc định

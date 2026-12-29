@@ -7,6 +7,7 @@ use crate::lang::t;
 use crate::tr;
 use crate::text::{computer_name, file_name, keys_text, trash_name, type_words};
 use crate::theme::color;
+use crate::tree::Count;
 use crate::widgets::{block, bordered, tab, tabs, tinted_row, typed, wide_row};
 use bridgecraft_core::entry::Kind;
 use bridgecraft_core::library::Place;
@@ -51,14 +52,17 @@ impl Bridge {
     fn left_column(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.upper_block(ui, "left_top", 0.52, |b, ui| {
             tabs(ui, &[t("Favorites"), t("Folders")], &mut b.look.left_top);
-            egui::ScrollArea::both().id_salt(("places", b.look.left_top)).auto_shrink(false).show(ui, |ui| {
-                ui.spacing_mut().item_spacing.y = 1.0;
-                if b.look.left_top == 0 { b.favorites(ui, acts) }
-                // It names folders that an assistant may not have been given.
-                else if b.remote.is_posing() { ui.weak(t("Left out of screenshots for assistants")); }
-                else { b.computer(ui, acts) }
-            });
+            // It names folders that an assistant may not have been given.
+            if b.look.left_top == 1 && b.remote.is_posing() { ui.weak(t("Left out of screenshots for assistants")); }
+            else if b.look.left_top == 1 { b.tree_panel(ui, acts) }
+            else {
+                egui::ScrollArea::both().id_salt("places").auto_shrink(false).show(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
+                    b.favorites(ui, acts)
+                });
+            }
         });
+        self.count_photos();
         egui::CentralPanel::default().frame(block(PAD)).show(ui, |ui| {
             tabs(ui, &[t("Collections"), t("Filter")], &mut self.look.left_bottom);
             let filter = self.look.left_bottom == 1;
@@ -114,9 +118,10 @@ impl Bridge {
 
     fn favorites(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.computer_row(ui, acts);
-        for (icon, p) in self.sidebar.standard.clone() { self.place_row(ui, icon, &p, false, acts) }
+        self.catalog_row(ui, acts);
+        for (icon, p) in self.sidebar.standard.clone() { self.place_row(ui, icon, &p, false, "", acts) }
         if !self.library.favorites.is_empty() { ui.separator(); }
-        for p in self.library.favorites.clone() { self.place_row(ui, Icon::Folder, &p, false, acts) }
+        for p in self.library.favorites.clone() { self.place_row(ui, Icon::Folder, &p, false, "", acts) }
         if let Place::Folder(p) = &self.history.place {
             if !self.sidebar.standard.iter().any(|s| s.1 == *p) && !self.library.favorites.contains(p) {
                 ui.add_space(6.0);
@@ -125,23 +130,19 @@ impl Bridge {
         }
     }
 
-    fn computer_row(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+    pub fn computer_row(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         if wide_row(ui, (Icon::Computer, None), computer_name(), "", self.at_computer()).clicked() { acts.push(Act::Go(Place::Computer)) }
     }
 
-    /// The tree: the computer with its drives, and then the person's own folder.
-    fn computer(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
-        let id = ui.make_persistent_id("computer");
-        egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, true).show_header(ui, |ui| self.computer_row(ui, acts)).body(|ui| {
-            for d in self.sidebar.drives.list() { self.folder(ui, &d.path, acts) }
-            let home = self.home.clone();
-            self.folder(ui, &home, acts);
-        });
+    /// All files of the catalog, for those who have one.
+    pub fn catalog_row(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
+        if self.catalog.is_empty() { return }
+        if wide_row(ui, (Icon::Collection, None), t("Catalog"), &self.catalog.files().to_string(), self.at_catalog()).clicked() { acts.push(Act::Go(Place::Catalog)) }
     }
 
     /// A folder with its icon. The whole row is the button. Only the tree offers to delete one:
-    /// among the favorites it could be taken for taking it off the list.
-    fn place_row(&mut self, ui: &mut Ui, icon: Icon, p: &Path, in_tree: bool, acts: &mut Vec<Act>) {
+    /// among the favorites it could be taken for taking it off the list. Without a `note`, the row has the number of its photos.
+    pub fn place_row(&mut self, ui: &mut Ui, icon: Icon, p: &Path, in_tree: bool, note: &str, acts: &mut Vec<Act>) {
         let here = self.history.place == Place::Folder(p.to_path_buf());
         let r = if let Some(d) = self.sidebar.drives.get(p) {
             // The system isn't asked for an icon, because it might have to wait for the drive.
@@ -149,36 +150,31 @@ impl Bridge {
             tinted_row(ui, (Icon::Drive, None), &self.name_of(&Place::Folder(p.into())), &note, here, tint)
         } else {
             let system = self.thumbs.icon(p, Kind::Folder);
-            wide_row(ui, (icon, system), &file_name(p), "", here)
+            let seen = ui.is_rect_visible(egui::Rect::from_min_size(ui.cursor().min, egui::vec2(10.0, 25.0)));
+            let (count, tint) = match self.count_of(p, seen) {
+                Some(Count::Gone) => (type_words("Not ready"), color::MUTED),
+                Some(Count::Photos(n)) if n > 0 && !self.remote.is_posing() => (n.to_string(), color::TEXT),
+                _ => (String::new(), color::TEXT),
+            };
+            tinted_row(ui, (icon, system), &file_name(p), if note.is_empty() { &count } else { note }, here, tint)
         };
         if self.sidebar.drives.get(p).is_none_or(|d| !d.is_away()) { self.drop_here(ui, &r, p) }
-        let r = r.on_hover_text(p.display().to_string());
+        let r = r.on_hover_ui(|ui| self.about_folder(ui, p));
         if r.clicked() { acts.push(Act::Go(Place::Folder(p.to_path_buf()))) }
         let kept = self.library.favorites.iter().any(|f| f == p);
         let can_go = in_tree && self.can_bin_folder(p);
         // The row has the keyboard after Tab, and then the usual key is about this folder.
         if can_go && r.has_focus() && Command::Bin.shortcut().is_some_and(|k| ui.input_mut(|i| i.consume_shortcut(&k))) { acts.push(Act::AskBinFolder(p.to_path_buf())) }
         let can_keep = kept || !self.sidebar.standard.iter().any(|s| s.1 == p);
-        if !can_keep && !can_go { return }
+        if !can_keep && !in_tree { return }
         r.context_menu(|ui| {
             if can_keep && ui.button(if kept { t("Remove from Favorites") } else { t("Add to Favorites") }).clicked() { acts.push(Act::Favorite(p.to_path_buf())); ui.close() }
+            if in_tree && note.is_empty() && ui.button(t("Open with all folders inside")).clicked() { self.unfold(p); ui.close() }
+            if in_tree && !crate::WEB && !self.catalog.has(p) && ui.button(t("Add to the catalog")).clicked() { acts.push(Act::Catalog(crate::catalog::Do::Add(p.to_path_buf()))); ui.close() }
             if can_go {
                 ui.separator();
                 if ui.button(tr!("Move folder to {trash}…", trash = trash_name())).clicked() { acts.push(Act::AskBinFolder(p.to_path_buf())); ui.close() }
             }
-        });
-    }
-
-    fn folder(&mut self, ui: &mut Ui, p: &Path, acts: &mut Vec<Act>) {
-        let id = ui.make_persistent_id(p);
-        let state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, p == self.home);
-        let open = state.is_open();
-        state.show_header(ui, |ui| self.place_row(ui, Icon::Folder, p, true, acts)).body(|ui| {
-            if !open { return }
-            let b = self.branch(p);
-            let (kids, note) = (b.folders.clone(), b.note);
-            match note { "" => {} "Opening…" => { ui.weak(t("Opening…")); } _ => { ui.weak(t("Can't be opened now")); } }
-            for k in kids { self.folder(ui, &k, acts) }
         });
     }
 

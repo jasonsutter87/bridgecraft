@@ -1,5 +1,5 @@
 //! "About BridgeCraft" in the Mac's own menu opens our window. Without this it
-//! opens the system's, which can only show a name and a version.
+//! opens the system's, which can only show a name and a version. Also what our own menu asks of the Mac.
 //! All unsafe code of the app is in this file and in graphics.rs.
 use eframe::egui;
 use objc2::rc::Retained;
@@ -33,6 +33,12 @@ impl AboutTarget {
         // SAFETY: `init` of NSObject has this signature.
         unsafe { msg_send![super(this), init] }
     }
+}
+
+/// Puts the window in the Dock.
+pub fn minimize() {
+    let Some(app) = MainThreadMarker::new().map(NSApplication::sharedApplication) else { return };
+    if let Some(window) = app.keyWindow().or_else(|| app.mainWindow()) { window.miniaturize(None) }
 }
 
 /// Call this once the window library has made its menu.

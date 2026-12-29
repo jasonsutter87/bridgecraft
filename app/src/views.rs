@@ -8,7 +8,7 @@ use crate::commands::Command;
 use crate::draw::{self, Icon};
 use crate::text::{keyword_line, type_words};
 use crate::theme::{color, label_color};
-use crate::thumbs::Pic;
+use crate::thumbs::{Pic, THUMB};
 use crate::widgets::{small_icon, WHOLE};
 use bridgecraft_core::drives::State;
 use bridgecraft_core::library::Place;
@@ -20,7 +20,7 @@ use bridgecraft_core::pictures::has_thumbnail;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
 
 pub const GAP: f32 = 8.0;
-const NAME: f32 = 13.0;
+pub const NAME: f32 = 13.0;
 const SMALL: f32 = 12.0;
 /// Two lines of `NAME` text.
 pub const NAME_ROWS: f32 = 36.0;
@@ -39,7 +39,7 @@ fn fit(size: Vec2, into: Rect) -> Rect {
 
 /// What a pointer and a screen reader are told about a file.
 pub fn told(e: &Entry) -> String {
-    if e.online_only { tr!("{name}, online only", name = e.name) } else if is_away(e) { format!("{}, {}", e.name, type_midway(&e.type_name)) } else { e.name.clone() }
+    if e.offline { tr!("{name}, offline", name = e.name) } else if e.online_only { tr!("{name}, online only", name = e.name) } else if is_away(e) { format!("{}, {}", e.name, type_midway(&e.type_name)) } else { e.name.clone() }
 }
 
 /// A drive that can't be used now is greyed.
@@ -47,7 +47,7 @@ fn is_away(e: &Entry) -> bool { matches!(e.drive, Some(State::NotReady | State::
 fn name_tint(e: &Entry) -> Color32 { if is_away(e) { color::MUTED } else { color::TEXT } }
 
 /// Text cut to `rows` lines, ending in "…" when it doesn't fit.
-fn cut(ui: &Ui, text: &str, size: f32, tint: Color32, wide: f32, rows: usize) -> std::sync::Arc<egui::Galley> {
+pub fn cut(ui: &Ui, text: &str, size: f32, tint: Color32, wide: f32, rows: usize) -> std::sync::Arc<egui::Galley> {
     let mut job = egui::text::LayoutJob::simple(text.to_owned(), FontId::proportional(size), tint, wide);
     job.wrap.max_rows = rows;
     job.wrap.break_anywhere = rows == 1;
@@ -110,7 +110,7 @@ impl Bridge {
     /// Draws a picture, the system's icon for the file, or a card of our own.
     pub fn picture(&mut self, ui: &Ui, e: &Entry, size: u32, area: Rect) {
         let painter = ui.painter_at(area);
-        if e.online_only { return self.picture_online(&painter, e, area) }
+        if e.online_only { return self.picture_away(&painter, e, area) }
         if e.drive.is_some() {
             let side = area.width().min(area.height()) * 0.4;
             return draw::icon(&painter, Icon::Drive, area.center(), side, if is_away(e) { color::BORDER } else { color::MUTED });
@@ -120,7 +120,7 @@ impl Bridge {
             // Show a smaller version while the large one loads.
             let small = self.look.thumb;
             for s in if size > small { vec![size, small] } else { vec![size] } {
-                match self.thumbs.get(&e.path, s) {
+                match self.thumbs.get_entry(e, s) {
                     Pic::Ready(t) => {
                         painter.image(t.id(), fit(t.resolution_vec2(), area), WHOLE, Color32::WHITE);
                         return;
@@ -144,32 +144,35 @@ impl Bridge {
         }
     }
 
-    /// The mark for a file that isn't on this computer, with the picture we had
-    /// before it went away, or else a card.
-    fn picture_online(&mut self, painter: &egui::Painter, e: &Entry, area: Rect) {
+    /// The mark for a file that isn't on this computer or whose drive isn't there, with the picture we had
+    /// before it went away, or the one in the catalog, or else a card.
+    fn picture_away(&mut self, painter: &egui::Painter, e: &Entry, area: Rect) {
         const WORDS: f32 = 96.0;
         const HIGH: f32 = 20.0;
         const SIDE: f32 = 16.0;
         let roomy = area.width() >= WORDS + SIDE && area.height() >= WORDS;
         let (top, row) = if roomy { area.split_top_bottom_at_y(area.max.y - HIGH) } else { (area, area) };
-        if let Some(t) = self.thumbs.had(&e.path) { painter.image(t.id(), fit(t.resolution_vec2(), top), WHOLE, Color32::WHITE); }
+        let (words, icon) = if e.offline { (t("Offline"), Icon::Drive) } else { (t("Online only"), Icon::Cloud) };
+        let known = self.catalog.picture(&e.path).filter(|_| e.offline).cloned();
+        let known = known.and_then(|p| if let Pic::Ready(t) = self.thumbs.get(&p, THUMB) { Some(t.clone()) } else { None });
+        if let Some(t) = known.as_ref().or_else(|| self.thumbs.had(&e.path)) { painter.image(t.id(), fit(t.resolution_vec2(), top), WHOLE, Color32::WHITE); }
         else { draw::card(painter, top, e.kind, &ending(e)) }
         if roomy {
-            let g = painter.layout_no_wrap(t("Online only").into(), FontId::proportional(SMALL), color::MUTED);
+            let g = painter.layout_no_wrap(words.into(), FontId::proportional(SMALL), color::MUTED);
             let left = row.center().x - (SIDE + 5.0 + g.size().x) / 2.0;
-            draw::icon(painter, Icon::Cloud, pos2(left + SIDE / 2.0, row.center().y), SIDE, color::MUTED);
+            draw::icon(painter, icon, pos2(left + SIDE / 2.0, row.center().y), SIDE, color::MUTED);
             painter.galley(pos2(left + SIDE + 5.0, row.center().y - g.size().y / 2.0), g, color::MUTED);
         } else {
             let at = area.right_bottom() - vec2(10.0, 10.0);
             painter.circle(at, 10.0, color::BG, Stroke::new(1.0, color::CONTROL));
-            draw::icon(painter, Icon::Cloud, at, 14.0, color::TEXT);
+            draw::icon(painter, icon, at, 14.0, color::TEXT);
         }
     }
 
     pub fn content(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         if self.files.shown.is_empty() {
             let empty = if self.files.entries.is_empty() { t("Nothing here yet") } else { t("No files match your filters") };
-            let text = self.opening_text().or_else(|| self.nothing_for_timeline()).unwrap_or_else(|| empty.into());
+            let text = self.opening_text().or_else(|| self.nothing_like_that()).or_else(|| self.nothing_for_timeline()).unwrap_or_else(|| empty.into());
             ui.centered_and_justified(|ui| ui.weak(text));
             return;
         }
@@ -304,6 +307,7 @@ impl Bridge {
         let square = picture_cell(r);
         ui.painter().rect_filled(square, 6.0, color::SURFACE);
         self.picture(ui, e, self.look.thumb, square.shrink(8.0));
+        if e.kind == Kind::Raw { raw_mark(ui, square) }
         if !self.look.captions { return }
         let row = Rect::from_min_size(pos2(r.min.x + 6.0, square.max.y), vec2(r.width() - 12.0, RATING_ROW));
         rating_row(ui, e, tags, on, row, acts);
@@ -326,7 +330,7 @@ impl Bridge {
         p.galley(pos2(left, y), name, color::TEXT);
         y += high + 2.0;
         let mut facts = vec![type_words(&e.type_name)];
-        if e.online_only { facts.insert(0, t("Online only").into()) }
+        if e.offline { facts.insert(0, t("Offline").into()) } else if e.online_only { facts.insert(0, t("Online only").into()) }
         facts.splice(0..0, self.folder_of(e));
         if e.kind != Kind::Folder { facts.push(size_words(e.size)) }
         facts.extend(e.modified.and_then(day));
@@ -349,6 +353,7 @@ impl Bridge {
                 for c in [Command::Rename, Command::MoveFiles] { self.row(ui, acts, c) }
                 ui.menu_button(t("Add to collection"), |ui| self.collection_menu(ui, acts));
             });
+            if self.can_find_similar() { self.row(ui, acts, Command::Similar) }
             if matches!(self.history.place, Place::Collection(_)) { self.row(ui, acts, Command::TakeOut) }
             ui.separator();
             self.row(ui, acts, Command::Bin);
@@ -356,8 +361,16 @@ impl Bridge {
     }
 }
 
+/// In the corner of a thumbnail, since a RAW photo looks like the JPEG that is often beside it.
+fn raw_mark(ui: &Ui, square: Rect) {
+    let words = ui.painter().layout_no_wrap("RAW".into(), FontId::proportional(10.0), color::TEXT);
+    let r = Align2::RIGHT_BOTTOM.anchor_size(square.max - vec2(5.0, 5.0), words.size() + vec2(8.0, 4.0));
+    ui.painter().rect_filled(r, 3.0, color::BG.gamma_multiply(0.8));
+    ui.painter().galley(r.min + vec2(4.0, 2.0), words, color::TEXT);
+}
+
 /// The label and rating. On a selected file every star can be clicked.
-fn rating_row(ui: &mut Ui, e: &Entry, tags: &Tags, on: bool, row: Rect, acts: &mut Vec<Act>) {
+pub fn rating_row(ui: &mut Ui, e: &Entry, tags: &Tags, on: bool, row: Rect, acts: &mut Vec<Act>) {
     if is_away(e) { ui.painter().text(row.left_center(), Align2::LEFT_CENTER, type_words(&e.type_name), FontId::proportional(SMALL), color::MUTED); }
     if e.kind == Kind::Folder { return }
     let dot = label_color(&tags.label);
@@ -388,13 +401,14 @@ fn list_face(ui: &Ui, e: &Entry, tags: &Tags, icon: Option<egui::TextureId>, r: 
         };
         match column {
             Column::Name => {
-                small_icon(ui, icon, if e.online_only { Icon::Cloud } else if e.drive.is_some() { Icon::Drive } else { kind_icon(e.kind) }, pos2(c.min.x + 9.0, c.center().y), color::MUTED);
+                small_icon(ui, icon, if e.offline { Icon::Drive } else if e.online_only { Icon::Cloud } else if e.drive.is_some() { Icon::Drive } else { kind_icon(e.kind) }, pos2(c.min.x + 9.0, c.center().y), color::MUTED);
                 let left = c.min.x + NAME_INSET;
                 write(left, &e.name, name_tint(e));
                 // The name matters more, so the folder only gets what is left.
                 let end = left + cut(ui, &e.name, NAME, name_tint(e), c.max.x - left, 1).size().x + 12.0;
                 if let Some(f) = folder.filter(|_| end + 24.0 < c.max.x) { write(end, f, color::MUTED) }
             }
+            Column::Type if e.offline => write(c.min.x, &format!("{} · {}", t("Offline"), type_words(&e.type_name)), color::MUTED),
             Column::Type if e.online_only => write(c.min.x, &tr!("Online only · {kind}", kind = type_words(&e.type_name)), color::MUTED),
             Column::Type => write(c.min.x, &type_words(&e.type_name), color::MUTED),
             Column::Size => if e.kind != Kind::Folder { write(c.min.x, &size_words(e.size), color::MUTED) },

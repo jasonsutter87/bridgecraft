@@ -2647,3 +2647,330 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 このフォルダはアプリのものです。ファイルを取り出すと壊れてしまいます
+
+Only the first {n} are shown
+最初の{n}枚だけを表示しています
+
+Click to see only this one
+クリックするとこの1枚だけを表示します
+
+All RAW photos
+すべてのRAW写真
+
+Camera's preview
+カメラのプレビュー
+
+Find a folder
+フォルダを探す
+
+Show all folders again
+すべてのフォルダをもう一度表示
+
+Close all folders
+すべてのフォルダを閉じる
+
+Looking for folders…
+フォルダを探しています…
+
+No folder has this in its name
+この名前を含むフォルダはありません
+
+{n} photos in this folder
+このフォルダの写真: {n} 枚
+
+This folder isn't there now. Its drive may not be connected
+このフォルダは今ありません。ドライブが接続されていないかもしれません
+
+{n} photos with its subfolders
+サブフォルダを含む写真: {n} 枚
+
+Counting those in subfolders…
+サブフォルダを数えています…
+
+Open with all folders inside
+中のフォルダもすべて開く
+
+Only the first {n} folders are shown
+最初の {n} 個だけを表示しています
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+{all} のうち {done} をダウンロードしました。このウィンドウは閉じてもかまいません。
+
+Downloading what searching by photos needs: {done} of {all}.
+写真の内容で探すためのファイルをダウンロード中: {done} / {all}。
+
+Go on with the download
+ダウンロードを続ける
+
+It happens on this computer. No photo leaves it, and nothing you type.
+すべてこのコンピュータの中で行われます。写真も入力した内容も外に出ません。
+
+It is on. Click the eye in front of the search box to search this way.
+オンになっています。検索欄の前の目をクリックすると、この方法で探せます。
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+最初に一度だけ、GitHub から {size} のダウンロードが必要です。その後、BridgeCraft は開いたフォルダの写真を見ていきます。初回は時間がかかります。
+
+Looking at the photos: {n} of {all}
+写真を見ています: {n} / {all}
+
+No photo here seems to show that
+それが写っている写真はここにないようです
+
+Search by what's in photos
+写真の内容で探す
+
+Search by what's in photos…
+写真の内容で探す…
+
+Searches by name and keywords. Click to search by what's in photos
+名前とキーワードで探します。クリックすると写真の内容で探します
+
+Searches by what's in photos. Click to search by name and keywords
+写真の内容で探します。クリックすると名前とキーワードで探します
+
+The download isn't finished
+ダウンロードが終わっていません
+
+Turn off and delete the download
+オフにしてダウンロードを削除
+
+Turn on and download
+オンにしてダウンロード
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+「砂浜の犬」のように覚えていることを入力すると、それが写っている写真が見つかります。多くの言語がわかります。
+
+What's in the photo?
+写真に何が写っていますか?
+
+the download was damaged. Try again
+ダウンロードしたファイルが壊れていました。もう一度お試しください
+
+there isn't enough room. It needs {size}
+空き容量が足りません。{size} 必要です
+
+Find similar photos
+似た写真を探す
+
+Similar to {name}
+{name} に似た写真
+
+To everyone whose ideas and reports made it better:
+アイデアや報告で改善に協力してくださったみなさんへ:
+
+Add to the catalog
+カタログに追加
+
+Catalog
+カタログ
+
+Catalog…
+カタログ…
+
+Connected
+接続中
+
+For when its drive or folder is in another place now
+ドライブやフォルダの場所が変わったときに使います
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+カタログはこのコンピュータに保存されます。ファイルは元の場所に残り、カタログが変更することはありません。
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+ドライブやフォルダが今は接続されていません。これはカタログにある情報です。
+
+Look for changes
+変更を探す
+
+Looking for changes
+変更を探しています
+
+Offline
+オフライン
+
+Show all files
+すべてのファイルを表示
+
+Take out…
+外す…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+カタログは選んだフォルダの内容を小さな画像と一緒に覚えます。ドライブが接続されていなくても、見たり検索したり絞り込んだりできます。
+
+There are other files in its place, as if it were another drive.
+別のドライブのように、その場所に別のファイルがあります。
+
+They are the right ones
+これで正しい
+
+To add a folder, open it first.
+フォルダを追加するには、先に開いてください。
+
+Yes, take it out
+はい、外します
+
+{n} files are offline. Connect their drive first
+{n} 個のファイルがオフラインです。先にドライブを接続してください
+
+{folder} is being added to the catalog
+{folder} をカタログに追加しています
+
+{name} is offline. This is what the catalog knows
+{name} はオフラインです。これはカタログにある情報です
+
+{name}, offline
+{name}、オフライン
+
+Add “{folder}”
+「{folder}」を追加
+
+Adding to the catalog: {done} of {all}.
+カタログに追加中: {all} 件中 {done} 件。
+
+Couldn't change the catalog: {why}
+カタログを変更できませんでした: {why}
+
+It is “{folder}” now
+今は「{folder}」です
+
+Reading {done} of {all}
+{all} 件中 {done} 件を読み込み中
+
+Take {folder} out of the catalog? Its files stay as they are.
+{folder} をカタログから外しますか? ファイルはそのまま残ります。
+
+The catalog couldn't be saved: {why}
+カタログを保存できませんでした: {why}
+
+its name has signs that can't be saved
+名前に保存できない文字があります
+
+it is in the catalog already, with {folder}
+すでに {folder} としてカタログにあります
+
+{folder} in it is in the catalog already. Take that out first
+中の {folder} がすでにカタログにあります。先にそれを外してください
+
+Import from another app…
+ほかのアプリから読み込む…
+
+Import from another app
+ほかのアプリから読み込む
+
+Stopped importing. What is imported already stays
+読み込みを停止しました。読み込み済みの内容は残ります
+
+There is no such folder
+そのフォルダはありません
+
+Import to {n} photos
+{n} 枚の写真に読み込む
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+digiKam または darktable から、星、ラベル、キーワードを引き継ぎます。カタログは読み取るだけです。先にそのアプリを閉じてください。
+
+The catalog, or the folder it is in
+カタログ、またはカタログのあるフォルダ
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam の digikam4.db は写真と同じ場所に、darktable の library.db は設定と同じ場所にあります。
+
+{n} photos aren't where the catalog says:
+{n} 枚の写真がカタログの示す場所にありません:
+
+The folder they are in now
+今あるフォルダ
+
+Look again
+もう一度検索
+
+When a photo already has stars, a label or keywords:
+写真にすでに星、ラベル、キーワードがある場合:
+
+Only add what it doesn't have
+ないものだけを追加する
+
+Leave that photo as it is
+その写真はそのままにする
+
+Use the stars and label from {app}
+{app} の星とラベルを使う
+
+{n} photos have other stars or another label than the catalog.
+{n} 枚の写真の星またはラベルがカタログと異なります。
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+キーワードは追加されるだけで、消えることはありません。すべて、ここで自分で付けたときと同じように、写真の中または横に保存されます。
+
+Reading the catalog…
+カタログを読み取り中…
+
+Importing: {done} of {n} photos
+読み込み中: {n} 枚のうち {done} 枚
+
+Imported to {n} photos.
+{n} 枚の写真に読み込みました。
+
+{n} photos stayed as they were:
+{n} 枚の写真は元のままです:
+
+{app} has something for {n} photos.
+{app} には {n} 枚の写真の情報があります。
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+ここで見つかったもの: 星 {stars} 枚、ラベル {labels} 枚、キーワード {keywords} 枚。
+
+Your photos have all of that already.
+写真にはすでにすべて付いています。
+
+{n} photos can't be read, and stay as they are.
+{n} 枚の写真は読み取れないため、そのままになります。
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+キーワードなし: darktable はキーワードを data.db に保存しますが、カタログの横にありません。
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+次のラベルは引き継がれません: {list}。BridgeCraft にないか、写真に別のラベルもあります。
+
+{n} more versions of photos stay behind. The first one counts.
+写真の別バージョン {n} 件は引き継がれません。最初のものが使われます。
+
+There is no catalog here
+ここにカタログはありません
+
+This isn't a catalog of digiKam or darktable
+これは digiKam や darktable のカタログではありません
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+アプリがまだこのカタログを開いているか、正しく閉じていません。アプリを閉じて、もう一度検索してください
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+このバージョンの {app} カタログには BridgeCraft はまだ対応していません: {number}
+
+This catalog is too large
+このカタログは大きすぎます
+
+Couldn't read this catalog: {why}
+このカタログを読み取れませんでした: {why}
+
+Title
+タイトル
+
+Date and time taken
+撮影日時
+
+Number in the current name
+現在の名前の番号
+
+Add more
+さらに追加
+
+Still reading the details of these files…
+これらのファイルの情報を読み込んでいます…
+
+Renaming starts with this name from now on
+今後、名前の変更はこの名前から始まります
+
+Save as default
+デフォルトとして保存

@@ -20,7 +20,8 @@ impl Bridge {
     /// The selected files that can be written to now. Says so if some can't.
     fn writable(&mut self, to_rotate: bool, wanted: impl Fn(&std::path::Path) -> bool) -> Vec<PathBuf> {
         if (self.taking_back.putting_back.is_some() || self.moving.is_busy()) && self.still_saving() { return vec![] }
-        let files: Vec<(PathBuf, bool)> = self.files.selection().filter(|e| e.kind != Kind::Folder && wanted(&e.path)).map(|e| (e.path.clone(), e.online_only || e.sidecar_online_only)).collect();
+        self.refuse_offline();
+        let files: Vec<(PathBuf, bool)> = self.files.selection().filter(|e| !e.offline && e.kind != Kind::Folder && wanted(&e.path)).map(|e| (e.path.clone(), e.online_only || e.sidecar_online_only)).collect();
         let away = files.iter().filter(|f| f.1).count();
         if away > 0 {
             self.message = if to_rotate { tn("{n} file is online only and can't be rotated. Download it first", "{n} files are online only and can't be rotated. Download them first", away) }

@@ -131,7 +131,7 @@ impl Server {
         self.read(|s| s.library_json()).await
     }
 
-    #[tool(name = "bridgecraft_apps", description = "The Craft and Adobe apps on this computer that bridgecraft_open_files can use.",
+    #[tool(name = "bridgecraft_apps", description = "The Craft and Adobe apps and Capture One on this computer that bridgecraft_open_files can use.",
         annotations(title = "Installed apps", read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false))]
     async fn apps(&self, _: Parameters<Nothing>) -> CallToolResult {
         self.read(|_| Ok(reading::apps())).await

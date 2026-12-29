@@ -39,12 +39,19 @@ mod opening;
 mod share;
 mod shared_colors;
 mod panels;
+#[cfg_attr(target_arch = "wasm32", path = "web/import.rs")]
+mod import;
 #[cfg_attr(target_arch = "wasm32", path = "web/remote.rs")]
 mod remote;
 mod renaming;
 mod review;
+mod catalog;
+mod only_in;
+#[cfg_attr(target_arch = "wasm32", path = "web/sight.rs")]
+mod sight;
 #[cfg(debug_assertions)]
 mod shot;
+mod side_by_side;
 mod saver;
 mod squares;
 #[cfg_attr(target_arch = "wasm32", path = "web/streets.rs")]
@@ -59,6 +66,7 @@ mod thumbs;
 mod timeline;
 mod trash;
 mod tray;
+mod tree;
 #[cfg_attr(target_arch = "wasm32", path = "web/updates.rs")]
 mod updates;
 mod views;

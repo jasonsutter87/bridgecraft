@@ -120,7 +120,10 @@ pub fn allow_downloads() {
 
 /// Where drives are mounted, from the system's own list. No drive is asked anything.
 #[cfg(target_os = "macos")]
-pub fn mount_points() -> Vec<std::path::PathBuf> {
+pub fn mount_points() -> Vec<std::path::PathBuf> { mounts().into_iter().map(|m| m.0).collect() }
+/// The same, and whether each is on another computer.
+#[cfg(target_os = "macos")]
+pub fn mounts() -> Vec<(std::path::PathBuf, bool)> {
     use std::os::unix::ffi::OsStrExt;
     const MOST: usize = 1024;
     // SAFETY: all zeros is a valid record, and the call is told how many bytes it may write.
@@ -131,7 +134,7 @@ pub fn mount_points() -> Vec<std::path::PathBuf> {
     };
     all.iter().take(n.max(0) as usize).map(|m| {
         let name: Vec<u8> = m.f_mntonname.iter().take_while(|c| **c != 0).map(|c| *c as u8).collect();
-        std::ffi::OsStr::from_bytes(&name).into()
+        (std::ffi::OsStr::from_bytes(&name).into(), m.f_flags & libc::MNT_LOCAL as u32 == 0)
     }).collect()
 }
 

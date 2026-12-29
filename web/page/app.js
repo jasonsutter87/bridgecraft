@@ -31,7 +31,14 @@ class Words {
   }
 
   /** The first of the visitor's languages that there is. */
-  static ofVisitor() { return navigator.languages.map(l => l.toLowerCase().split('-')[0]).find(l => l === 'en' || LANGUAGES.includes(l)) ?? 'en'; }
+  static ofVisitor() { return navigator.languages.map(Words.codeOf).find(l => l === 'en' || LANGUAGES.includes(l)) ?? 'en'; }
+
+  /** As `code_of` in app/src/lang.rs: Chinese is written in two ways, and a browser names the way or only the place. */
+  static codeOf(wanted) {
+    const [code, ...rest] = wanted.toLowerCase().split('-');
+    const traditional = rest.includes('hant') || !rest.includes('hans') && rest.some(p => ['tw', 'hk', 'mo'].includes(p));
+    return code === 'zh' && traditional ? 'zh-tw' : code;
+  }
 
   /** `t('Adding {name}…', { name })`. Goes through the words once, so braces in a name are left alone. */
   t(english, holes = {}) {

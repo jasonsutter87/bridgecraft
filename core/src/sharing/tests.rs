@@ -289,6 +289,17 @@ fn a_block_that_would_fill_the_memory_is_not_read() {
     std::fs::write(&p, [&jpeg()[..2], &segment(0xE1, &[b"Exif\0\0", &b[..]].concat()), &jpeg()[2..]].concat()).unwrap();
     assert!(check(&p).unwrap().found.contains_key(&Carries::Other));
     assert!(crate::meta::turn::turn(&p, true).is_err());
+    // Nor does looking at the file's details read it, whatever kind it is.
+    use crate::facts::{held, raw_exif, read};
+    assert!(raw_exif(b.clone()).is_none() && read(&p).camera.is_empty());
+    let camera = exif_of_a_camera(6);
+    for (name, whole) in [("a.webp", held::tests::webp_with as fn(&[u8]) -> Vec<u8>), ("a.heic", |b| held::tests::heif_with(b, false)), ("a.avif", |b| held::tests::heif_with(b, true)), ("a.tif", <[u8]>::to_vec)] {
+        let p = d.path().join(name);
+        std::fs::write(&p, whole(&b)).unwrap();
+        assert!(read(&p).camera.is_empty(), "{name}");
+        std::fs::write(&p, whole(&camera)).unwrap();
+        assert!(read(&p).spot.is_some() && check(&p).unwrap().found.contains_key(&Carries::Place), "{name}");
+    }
     let small = [&[0xFF, 0xD8][..], &[0xFF, 0xE5, 0, 2].repeat(MOST_PARTS + 2), &[0xFF, 0xD9]].concat();
     assert!(jpeg_parts(&small).is_err());
 }

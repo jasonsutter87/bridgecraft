@@ -121,6 +121,7 @@ impl Bridge {
     fn tools_menu(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         self.row_named(ui, acts, Command::Rename, t("Batch rename…"));
         for c in [Command::Duplicates, Command::Sharing, Command::Colors] { self.row(ui, acts, c) }
+        if !crate::WEB { for c in [Command::Sight, Command::Similar, Command::Catalog, Command::Import] { self.row(ui, acts, c) } }
         self.row(ui, acts, Command::Droplet);
         self.row(ui, acts, Command::ClearKept);
         ui.separator();
@@ -145,7 +146,7 @@ impl Bridge {
         self.locations_choice(ui, acts);
         ui.separator();
         if crate::tray::THERE { self.tray_choices(ui, acts); ui.separator(); }
-        if ui.button(t("Minimize")).clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Minimized(true)); ui.close() }
+        if ui.button(t("Minimize")).clicked() { minimize(ui.ctx()); ui.close() }
     }
 
     /// Each by its own name if there are letters for it, so that people find theirs.
@@ -188,7 +189,7 @@ impl Bridge {
     }
 
     fn clear_filter_row(&mut self, ui: &mut Ui) {
-        if ui.add_enabled(!self.files.filter.is_empty(), Button::new(t("Clear filters"))).clicked() { self.clear_filter(); ui.close() }
+        if ui.add_enabled(self.files.is_filtered(), Button::new(t("Clear filters"))).clicked() { self.clear_filter(); ui.close() }
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -288,8 +289,13 @@ impl Bridge {
 
     fn find_box(&mut self, ui: &mut Ui) {
         let wide = (ui.available_width() * 0.3).clamp(90.0, 210.0);
-        let find = ui.add(egui::TextEdit::singleline(&mut self.files.filter.text).hint_text(t("Find in this view")).desired_width(wide));
-        if find.changed() { self.files.refilter() }
+        let by_look = self.sight.on;
+        let hint = if by_look { self.sight.hint() } else { t("Find in this view").into() };
+        let text = if by_look { &mut self.sight.words } else { &mut self.files.filter.text };
+        let find = ui.add(egui::TextEdit::singleline(text).hint_text(hint).desired_width(wide));
+        // This row goes from right to left.
+        self.sight_button(ui);
+        if find.changed() && !by_look { self.files.refilter() }
         if std::mem::take(&mut self.forms.find) { find.request_focus() }
     }
 
@@ -302,6 +308,7 @@ impl Bridge {
                 return;
             }
             Place::Folder(p) => (Icon::Folder, Some(p.as_path())),
+            Place::Catalog => { paint_icon(ui, Icon::Collection); ui.label(t("Catalog")); return }
             Place::Computer => (Icon::Computer, None),
         };
         const MENU: f32 = 34.0;
@@ -383,6 +390,8 @@ impl Bridge {
         let mut text = if self.remote.is_on() { format!("{} ", t("Assistants allowed.")) } else { String::new() };
         if let Some(t) = self.download_text() { text += &format!("{t} ") }
         if let Some(n) = self.open.walked() { text += &format!("{} ", tn("Reading folders: {n} file so far.", "Reading folders: {n} files so far.", n)) }
+        if let Some(t) = self.sight_words() { text += &format!("{t} ") }
+        if let Some(t) = self.catalog.words() { text += &format!("{t} ") }
         if let Some(t) = self.moving.text() { text += &format!("{t} ") }
         if !self.said().is_empty() { text += &format!("{}. ", self.message.trim_end_matches('.')) }
         text += &tn("{n} item", "{n} items", f.shown.len());
@@ -410,3 +419,10 @@ fn paint_icon(ui: &mut Ui, what: Icon) {
     let (r, _) = ui.allocate_exact_size(vec2(22.0, 20.0), Sense::hover());
     icon(ui.painter(), what, r.center(), 16.0, color::MUTED);
 }
+
+/// On a Mac the system does it, as its yellow button does. Told to do it, eframe would go on believing that the
+/// window is minimized once it is back, and draw nothing any more.
+#[cfg(target_os = "macos")]
+fn minimize(_: &egui::Context) { crate::mac_menu::minimize() }
+#[cfg(not(target_os = "macos"))]
+fn minimize(ctx: &egui::Context) { ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true)) }

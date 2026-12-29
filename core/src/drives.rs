@@ -66,7 +66,7 @@ impl Drive {
     pub fn entry(&self) -> Entry {
         Entry {
             path: self.path.clone(), name: self.label(), kind: Kind::Folder, type_name: self.says().into(), size: 0, created: None, modified: None,
-            sidecar: None, online_only: false, sidecar_online_only: false, hidden: false, drive: Some(self.state),
+            sidecar: None, online_only: false, sidecar_online_only: false, offline: false, hidden: false, drive: Some(self.state),
         }
     }
 }

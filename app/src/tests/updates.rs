@@ -57,7 +57,7 @@ fn desk_with(change: impl FnOnce(&mut Source)) -> Desk {
     Desk { b, s, _d: d, home, folder, hub, now, source }
 }
 fn window(s: &Screen, d: &Path, home: &Path, source: &Source) -> Bridge {
-    Bridge::new(&s.ctx, Setup { start: Some(d.into()), home: home.into(), config: home.join("config"), thumbnails: None, web: no_web(), drives: Arc::new(NoDrives), updates: source.clone() })
+    Bridge::new(&s.ctx, Setup { start: Some(d.into()), home: home.into(), config: home.join("config"), thumbnails: None, web: no_web(), drives: Arc::new(NoDrives), updates: source.clone(), sight: crate::sight::Source::real() })
 }
 impl Desk {
     fn wait(&mut self, what: &str, ok: impl Fn(&Bridge) -> bool) { until(&mut self.b, what, |b| { b.collect_updates(); ok(b) }) }
@@ -100,8 +100,9 @@ fn it_asks_once_a_day_and_not_at_all_when_turned_off() {
     assert!(k.b.updates.stage() == Stage::Ready(v("0.2.0")), "what was fetched is still there");
     k.now.fetch_add(24 * 60 * 60, SeqCst);
     k.again();
-    let hub = k.hub.clone();
-    k.wait("the next day", |_| hub.times() == n + 2);
+    // It has its turn for a moment longer than it asks, and the next window would only hear that.
+    let (hub, config) = (k.hub.clone(), k.home.join("config"));
+    k.wait("the next day", |_| hub.times() == n + 2 && turn(&config).is_some());
     k.now.fetch_add(24 * 60 * 60, SeqCst);
     k.b.act(Act::AutoUpdates(false));
     assert!(quiet(&mut k), "turned off, also for the next window");
@@ -187,8 +188,15 @@ fn a_package_that_stays_wrong_isnt_fetched_every_hour() {
     k.look();
     k.source.first = Duration::ZERO;
     let packages = |hub: &Hub| hub.asked.lock().unwrap().iter().filter(|a| a.starts_with("download/")).count();
-    let mut after = |hours: u64| { k.now.fetch_add(hours * 3600, SeqCst); k.again(); std::thread::sleep(Duration::from_millis(300)); packages(&k.hub) };
-    assert_eq!([after(1), after(1), after(5), after(20)], [2, 2, 2, 3], "after an hour, and then once a day");
+    let (hub, config) = (k.hub.clone(), k.home.join("config"));
+    for (hours, so_far) in [(1, 2), (1, 2), (5, 2), (20, 3)] {
+        k.now.fetch_add(hours * 3600, SeqCst);
+        k.again();
+        // The window before, or this one, may still be at it.
+        k.wait("the fetch", |_| packages(&hub) >= so_far && turn(&config).is_some());
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(packages(&hub), so_far, "after an hour, and then once a day");
+    }
 }
 
 /// It is turned off while each of the three answers is on its way.
@@ -305,7 +313,7 @@ fn a_version_that_was_just_put_in_says_that_it_runs() {
     let mark = started(&k.home.join("config"));
     let _ = turn(&k.home.join("config"));
     for updated in [false, true] {
-        let mut b = Bridge::new(&k.s.ctx, Setup { start: None, home: k.home.to_path_buf(), config: k.home.join("config"), thumbnails: None, web: no_web(), drives: Arc::new(NoDrives), updates: Source { updated, ..none() } });
+        let mut b = Bridge::new(&k.s.ctx, Setup { start: None, home: k.home.to_path_buf(), config: k.home.join("config"), thumbnails: None, web: no_web(), drives: Arc::new(NoDrives), updates: Source { updated, ..none() }, sight: crate::sight::Source::real() });
         let start = Instant::now();
         while start.elapsed() < Duration::from_millis(if updated { 1500 } else { 200 }) { b.report_start(); std::thread::sleep(Duration::from_millis(20)) }
         assert_eq!(fs::read_to_string(&mark).ok(), updated.then(|| env!("CARGO_PKG_VERSION").to_owned()));

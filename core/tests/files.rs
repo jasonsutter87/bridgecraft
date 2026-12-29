@@ -57,23 +57,25 @@ fn rename_never_overwrites() {
 #[test]
 fn finds_craft_and_yearly_adobe_apps() {
     let d = scratch();
-    for p in ["PhotoCraft.app", "Adobe Photoshop 2026/Adobe Photoshop 2026.app", "Adobe Photoshop 2026/Uninstall Adobe Photoshop.app", "Other.app"] {
+    for p in ["PhotoCraft.app", "Adobe Photoshop 2026/Adobe Photoshop 2026.app", "Adobe Photoshop 2026/Uninstall Adobe Photoshop.app", "Other.app",
+        "Capture One.app", "Capture One 16.3.app", "Capture One Live.app", "Capture Onerous.app"] {
         fs::create_dir_all(d.join(p)).unwrap();
     }
     let names: Vec<_> = handoff::find_mac(std::slice::from_ref(&*d)).into_iter().map(|a| a.name).collect();
-    assert_eq!(names, ["Adobe Photoshop 2026", "PhotoCraft"]);
+    assert_eq!(names, ["Adobe Photoshop 2026", "Capture One", "Capture One 16.3", "PhotoCraft"]);
 }
 
 #[test]
 fn finds_windows_programs() {
     let d = scratch();
     for p in ["Adobe Photoshop 2026/Photoshop.exe", "Adobe After Effects 2026/Support Files/AfterFX.exe", "Adobe Lightroom Classic/Lightroom.exe",
-        "Adobe Premiere Pro 2026/Adobe Premiere Pro.exe", "PhotoCraft/PhotoCraft.exe", "Adobe Photoshop Elements 2026/Photoshop.exe", "FilmCraft/readme.txt"] {
+        "Adobe Premiere Pro 2026/Adobe Premiere Pro.exe", "PhotoCraft/PhotoCraft.exe", "Adobe Photoshop Elements 2026/Photoshop.exe", "FilmCraft/readme.txt",
+        "Capture One 20/CaptureOne.exe", "Capture One 12/unins000.exe"] {
         fs::create_dir_all(d.join(p).parent().unwrap()).unwrap();
         fs::write(d.join(p), "").unwrap();
     }
     let names: Vec<_> = handoff::find_windows(std::slice::from_ref(&*d)).into_iter().map(|a| a.name).collect();
-    assert_eq!(names, ["Adobe After Effects 2026", "Adobe Lightroom Classic", "Adobe Photoshop 2026", "Adobe Premiere Pro 2026", "PhotoCraft"]);
+    assert_eq!(names, ["Adobe After Effects 2026", "Adobe Lightroom Classic", "Adobe Photoshop 2026", "Adobe Premiere Pro 2026", "Capture One 20", "PhotoCraft"]);
 }
 
 /// Marks something as hidden without changing its name, where the system can.
@@ -397,4 +399,32 @@ fn where_a_picture_was_taken() {
     // Tagging keeps it.
     meta::write(&d.join("a.jpg"), &rate(3)).unwrap();
     assert!(is(facts::read(&d.join("a.jpg")).spot, -12.51, -45.25));
+}
+
+/// Up to version 0.2.0 these weren't known as RAW photos.
+#[test]
+fn tags_of_the_newer_raw_formats_stay_where_they_were() {
+    let d = scratch();
+    for ext in ["3fr", "crw", "dcr", "erf", "fff", "gpr", "iiq", "kdc", "mef", "mos", "mrw", "nrw", "raw", "sr2", "srf", "x3f"] {
+        let p = d.join(format!("a.{ext}"));
+        fs::write(&p, "not really one").unwrap();
+        let e = entry::load(&p).unwrap();
+        assert_eq!((e.kind, e.type_name), (entry::Kind::Raw, format!("{} RAW photo", ext.to_uppercase())));
+        assert_eq!(meta::sidecar(&p), d.join(format!("a.{ext}.xmp")));
+        meta::edit(&p, &[meta::Edit::Rating(4)]).unwrap();
+        assert_eq!((meta::read(&p).unwrap().rating, fs::read(&p).unwrap()), (4, b"not really one".to_vec()));
+    }
+    // Those known before share one with other apps.
+    for ext in ["dng", "cr2", "cr3", "arw", "nef", "raf", "rw2", "rwl", "pef", "orf", "srw"] { assert_eq!(meta::sidecar(&d.join(format!("a.{ext}"))), d.join("a.xmp")) }
+}
+
+#[test]
+fn a_ppm_is_an_ordinary_picture() {
+    let d = scratch();
+    let p = d.join("a.ppm");
+    fs::write(&p, [&b"P6 4 2 255\n"[..], &[200, 10, 10].repeat(8)].concat()).unwrap();
+    let e = entry::load(&p).unwrap();
+    assert_eq!((e.kind, &*e.type_name), (entry::Kind::Image, "PPM image"));
+    let bridgecraft_core::pictures::Ours::Done(Some(i)) = bridgecraft_core::pictures::decode_ourselves(&p, 100) else { panic!("not shown") };
+    assert_eq!(i.get_pixel(0, 0).0, [200, 10, 10, 255]);
 }

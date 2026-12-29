@@ -14,6 +14,7 @@ impl Bridge {
     pub fn open(&mut self) {
         let Some(e) = self.files.current() else { return };
         if e.kind == Kind::Folder { return self.act(Act::Go(Place::Folder(e.path.clone()))) }
+        if self.refuse_offline() { return }
         // A page has no other apps to open it in.
         if crate::WEB && self.can_review() { return self.act(Act::Review(true)) }
         let files = self.files.selected_files();
@@ -31,6 +32,7 @@ impl Bridge {
     }
 
     pub fn open_in(&mut self, app: usize) {
+        if self.refuse_offline() { return }
         let files = self.files.selected_files();
         let (Some(app), false) = (self.app_at(app), files.is_empty()) else { return };
         let ask = files.iter().any(|p| handoff::may_run_in_app(p));

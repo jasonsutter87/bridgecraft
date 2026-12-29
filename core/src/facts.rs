@@ -4,6 +4,8 @@
 //! Sources: PNG and its `iCCP`, `sRGB`, `pHYs` and `eXIf` chunks (W3C PNG
 //! specification), JPEG segments (ITU T.81, JFIF 1.02), the ICC profile format
 //! (ICC.1) and the Photoshop file header (Adobe's published format).
+pub(crate) mod held;
+
 use crate::entry::{ext_of, Kind};
 use crate::geo::{self, Spot};
 use crate::{files, meta};
@@ -20,6 +22,8 @@ pub type Named = Vec<(&'static str, String)>;
 pub struct Facts {
     /// Width and height as shown, after any rotation the file asks for.
     pub size: Option<[u32; 2]>,
+    /// The largest picture that the camera put inside a RAW photo.
+    pub preview: Option<[u32; 2]>,
     /// Bits for each channel.
     pub bits: Option<u32>,
     pub mode: Option<&'static str>,
@@ -37,6 +41,12 @@ pub struct Facts {
 }
 
 pub fn named<'a>(list: &'a Named, name: &str) -> Option<&'a str> { list.iter().find(|n| n.0 == name).map(|n| n.1.as_str()) }
+
+/// The names and color modes that are used here.
+const OWN_NAMES: [&str; 24] = ["Camera", "Lens", "Aperture", "Shutter", "Exposure bias", "ISO", "Focal length", "On 35 mm film", "Program", "Metering", "White balance", "Flash",
+    "Title", "Description", "Creator", "Copyright", "Bitmap", "Grayscale", "Indexed", "RGB", "CMYK", "Multichannel", "Duotone", "Lab"];
+/// The same name, if it is one of ours, for facts that were saved.
+pub(crate) fn own_name(name: &str) -> Option<&'static str> { OWN_NAMES.into_iter().find(|n| *n == name) }
 
 impl Facts {
     pub fn orientation(&self) -> Option<&'static str> {
@@ -62,7 +72,7 @@ pub fn read_without_place(path: &Path) -> Facts { Facts { spot: None, ..read_and
 
 /// Which way up a RAW photo was taken, 1 to 8. None if there is no telling.
 pub(crate) fn orientation(raw: &Path) -> Option<u16> {
-    let e = tiff(BufReader::new(files::open(raw).ok()?))?;
+    let Some(e) = tiff(BufReader::new(files::open(raw).ok()?)) else { return crate::embedded::way_up(raw).map(u16::from).filter(|o| (1..=8).contains(o)) };
     Some(number(&e, Tag::Orientation).map(|o| o as u16).filter(|o| (1..=8).contains(o)).unwrap_or(1))
 }
 
@@ -72,12 +82,12 @@ fn read_and_place(path: &Path, place: bool) -> Facts {
     let mut exif = None;
     if matches!(kind, Kind::Image | Kind::Raw | Kind::Layered) {
         if let Ok(file) = files::open(path) {
-            let r = BufReader::new(file);
+            let mut r = BufReader::new(file);
             exif = match ext_of(path).as_str() {
                 "jpg" | "jpeg" => jpeg(r, &mut f),
                 "png" => png(r, &mut f),
                 "psd" | "psb" => photoshop(r, &mut f),
-                "heic" | "avif" | "webp" => exif::Reader::new().read_from_container(&mut r.take(LARGEST)).ok(),
+                "heic" | "avif" | "webp" => held::exif(&mut r).and_then(raw_exif),
                 "tif" | "tiff" => tiff(r),
                 _ if kind == Kind::Raw => tiff(r),
                 _ => None,
@@ -87,6 +97,7 @@ fn read_and_place(path: &Path, place: bool) -> Facts {
             f.size = files::open(path).ok().and_then(|r| imagesize::reader_size(BufReader::new(r)).ok()).and_then(|s| Some([s.width.try_into().ok()?, s.height.try_into().ok()?]));
         }
     }
+    if kind == Kind::Raw { f.preview = crate::embedded::largest_size(path) }
     if let Some(e) = &exif { from_exif(e, kind, &ext_of(path), &mut f) }
     f.turn = meta::turn::beside(path);
     if f.turn % 2 == 1 { if let Some(s) = &mut f.size { s.reverse() } }
@@ -101,8 +112,6 @@ fn read_and_place(path: &Path, place: bool) -> Facts {
 
 /// The largest header block worth reading. A damaged length can't ask for more.
 const MOST: u64 = 4 * 1024 * 1024;
-/// These keep their details anywhere in the file, in a block that says how long it is.
-const LARGEST: u64 = 256 * 1024 * 1024;
 
 fn block(r: &mut impl Read, len: u64) -> Option<Vec<u8>> {
     if len > MOST { return None }
@@ -112,8 +121,9 @@ fn block(r: &mut impl Read, len: u64) -> Option<Vec<u8>> {
 }
 fn be16(b: &[u8], at: usize) -> Option<u32> { Some(u16::from_be_bytes(b.get(at..at + 2)?.try_into().ok()?).into()) }
 fn be32(b: &[u8], at: usize) -> Option<u32> { Some(u32::from_be_bytes(b.get(at..at + 4)?.try_into().ok()?)) }
-/// Exif is a small TIFF file. Keeps what is readable when part of it isn't.
-fn raw_exif(b: Vec<u8>) -> Option<Exif> {
+/// Exif is a small TIFF file. Keeps what is readable when part of it isn't. None if it was made to fill the memory.
+pub(crate) fn raw_exif(b: Vec<u8>) -> Option<Exif> {
+    if !meta::turn::is_modest(&b) { return None }
     exif::Reader::new().continue_on_error(true).read_raw(b).or_else(|e| e.distill_partial_result(|_| {})).ok()
 }
 
@@ -347,6 +357,16 @@ mod tests {
         assert_eq!(profile_name(&icc(old)).as_deref(), Some("sRGB"));
         assert_eq!(profile_name(&icc(new)).as_deref(), Some("P3"));
         for n in 0..160 { profile_name(&vec![0xFF; n]); }
+    }
+    /// A new one that isn't in the list would be lost when it is saved.
+    #[test]
+    fn every_name_is_known_again() {
+        let code = include_str!("facts.rs").split("mod tests").next().unwrap();
+        // Values such as "Auto" become text of their own, so any will do.
+        let after = |start: &str| code.split(start).skip(1).filter_map(|s| s.split_once('"')).filter(|(_, rest)| !rest.starts_with(".into")).map(|(name, _)| name).map(str::to_owned).collect::<Vec<_>>();
+        let found = [after("=> Some(\""), after("        (\""), crate::xmp::CREDITS.map(|c| c.1.to_owned()).into()].concat();
+        assert!(found.len() > 25, "{found:?}");
+        for n in found { assert!(own_name(&n).is_some(), "{n}") }
     }
     #[test]
     fn shapes() {

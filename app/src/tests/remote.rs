@@ -376,6 +376,12 @@ fn nothing_tells_what_was_picked_on_the_map() {
 /// One thing that happens in a window after a photo was picked on the map.
 enum Turn { Asks(Show), Does(Act), News, Looks }
 
+/// "Today, 23:59" is "2026-03-09, 23:59" a minute later, and both are only the time here.
+fn undated(text: &str) -> &str {
+    let time = |t: &&str| t.len() == 5 && t.as_bytes()[2] == b':';
+    text.rsplit_once(", ").map(|t| t.1).filter(time).unwrap_or(text)
+}
+
 /// All an assistant learns from this, by the rules the server has for what the window says.
 fn told(r: Room, name: &str, turns: Vec<Turn>) -> (Room, Vec<String>) {
     // The same folder in a new window.
@@ -404,7 +410,7 @@ fn told(r: Room, name: &str, turns: Vec<Turn>) -> (Room, Vec<String>) {
             format!("{:?} {:?} {:?} {} {:?} {:?}", s.selected.iter().map(at).collect::<Vec<_>>(), s.current.as_ref().map(at), (s.on_map, s.review, s.shown), s.filter.text, s.sort, s.view)
         });
         // A picture has all the words in the window. "TXT" goes once the note's icon is there.
-        let words = if looks { r.s.rest(&mut r.b).iter().filter(|t| t.text != "TXT").map(|t| format!("{}{:?}", t.text, t.at.min)).collect() } else { vec![] };
+        let words = if looks { r.s.rest(&mut r.b).iter().filter(|t| t.text != "TXT").map(|t| format!("{}{:?}", undated(&t.text), t.at.min)).collect() } else { vec![] };
         format!("{said:?} {words:?}")
     }).collect();
     (r, all)
@@ -564,7 +570,7 @@ fn what_opens_after_a_picture_was_asked_for_is_not_in_it() {
     r.b.act(Act::Assistants(true));
     r.b.act(Act::Pick(1));
     assert!(picture_while(&mut r, |_| {}).is_ok());
-    for d in [Dialog::Sharing, Dialog::Colors, Dialog::MoveFiles, Dialog::AddApp, Dialog::Rename] {
+    for d in [Dialog::Sharing, Dialog::Colors, Dialog::MoveFiles, Dialog::AddApp, Dialog::Import, Dialog::Rename] {
         let got = picture_while(&mut r, |r| r.b.act(Act::Ask(d)));
         assert!(r.b.forms.dialog == d && got.unwrap_err().contains("moved on"), "{d:?}");
         r.b.act(Act::Ask(Dialog::None));

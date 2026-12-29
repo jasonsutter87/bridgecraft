@@ -13,7 +13,7 @@ use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Command {
     Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys, Update, About,
-    MapIn, MapOut, MapFit, Download, Duplicates, ZoomIn, ZoomOut, ZoomFull, TurnLeft, TurnRight, ClearKept, Earlier, Later, Droplet, Together, MoveFiles, Sharing, Colors,
+    MapIn, MapOut, MapFit, Download, Duplicates, ZoomIn, ZoomOut, ZoomFull, TurnLeft, TurnRight, ClearKept, Earlier, Later, Droplet, Together, MoveFiles, Sharing, Colors, Sight, Similar, Catalog, Import,
 }
 use Command::*;
 
@@ -28,7 +28,7 @@ pub const DIGITS: [KeyboardShortcut; 10] = [digit(Key::Num0), digit(Key::Num1), 
 
 impl Command {
     /// In the order the shortcut window lists them.
-    pub const ALL: [Command; 35] = [Open, Review, ZoomFull, ZoomIn, ZoomOut, TurnLeft, TurnRight, Earlier, Later, Download, Rename, MoveFiles, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, Sharing, Colors, Droplet, ClearKept, Together, MapIn, MapOut, MapFit, Keys, Update, About];
+    pub const ALL: [Command; 39] = [Open, Review, ZoomFull, ZoomIn, ZoomOut, TurnLeft, TurnRight, Earlier, Later, Download, Rename, MoveFiles, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, Sharing, Colors, Sight, Similar, Catalog, Import, Droplet, ClearKept, Together, MapIn, MapOut, MapFit, Keys, Update, About];
     /// Only for the map.
     pub const MAP: [Command; 3] = [MapIn, MapOut, MapFit];
 
@@ -37,7 +37,7 @@ impl Command {
         match self {
             Open => t("Open"), Review => t("Review full size"), Rename => t("Rename…"), Bin => return tr!("Move to {trash}…", trash = trash_name()),
             NewFolder => t("New folder…"), Undo => t("Undo rename or move"), MoveFiles => t("Move or copy to folder…"), SelectAll => t("Select all"), SelectNone => t("Select none"), Find => t("Find in this view"),
-            Up => t("Up one folder"), Back => t("Back"), Forward => t("Forward"), Refresh => t("Refresh"), TakeOut => t("Remove from collection"), Duplicates => t("Find duplicates…"), Sharing => t("Check before sharing…"), Colors => t("Shared color settings…"), Together => t("Review with a friend…"),
+            Up => t("Up one folder"), Back => t("Back"), Forward => t("Forward"), Refresh => t("Refresh"), TakeOut => t("Remove from collection"), Duplicates => t("Find duplicates…"), Sharing => t("Check before sharing…"), Colors => t("Shared color settings…"), Sight => t("Search by what's in photos…"), Similar => t("Find similar photos"), Catalog => t("Catalog…"), Import => t("Import from another app…"), Together => t("Review with a friend…"),
             Earlier => t("Move one place earlier"), Later => t("Move one place later"),
             Droplet => t("Add to or take out of \"Open in\""),
             ClearKept => t("Clear saved thumbnails"),
@@ -62,7 +62,7 @@ impl Command {
             TurnLeft => plain(Key::OpenBracket), TurnRight => plain(Key::CloseBracket),
             ZoomFull => plain(Key::Z), ZoomIn => digit(Key::Plus), ZoomOut => digit(Key::Minus),
             MapIn => plain(Key::Plus), MapOut => plain(Key::Minus), MapFit => plain(Key::Num0),
-            SelectNone | TakeOut | Keys | Update | About | Download | Duplicates | Sharing | Colors | ClearKept | Droplet | Together => return None,
+            SelectNone | TakeOut | Keys | Update | About | Download | Duplicates | Sharing | Colors | Sight | Similar | Catalog | Import | ClearKept | Droplet | Together => return None,
         })
     }
 
@@ -70,10 +70,10 @@ impl Command {
         match self {
             Open => b.files.current().is_some(),
             Review => b.review || b.can_review(),
-            Rename | Sharing => b.files.has_files(),
-            MoveFiles => b.files.has_files() && !b.at_computer() && !b.moving.is_busy(),
+            Rename | Sharing => b.files.has_files() && !b.any_offline(),
+            MoveFiles => b.files.has_files() && !b.any_offline() && !b.at_computer() && !b.moving.is_busy(),
             Download => b.fetching.is_none() && b.any_absent(),
-            Bin => !b.files.selected.is_empty() && !b.at_computer(),
+            Bin => !b.files.selected.is_empty() && !b.any_offline() && !b.at_computer(),
             SelectNone => !b.files.selected.is_empty(),
             NewFolder => b.can_add_folder() && !b.open.inside,
             Duplicates => b.can_add_folder(),
@@ -91,6 +91,8 @@ impl Command {
             TurnLeft | TurnRight => b.files.selection().any(|e| bridgecraft_core::meta::turn::can_turn(&e.path)),
             MapIn | MapOut | MapFit => b.look.view == View::Map && !b.review && !b.at_computer() && !b.files.shown.is_empty(),
             Together => !b.in_room(),
+            Sight | Catalog | Import => !crate::WEB,
+            Similar => b.can_find_similar(),
             Find | Refresh | Keys | Update | About => true,
         }
     }
@@ -104,7 +106,7 @@ impl Command {
             TurnLeft => Act::Turn(false), TurnRight => Act::Turn(true),
             ZoomFull => Act::Zoom(Zoom::Swap), ZoomIn => Act::Zoom(Zoom::In), ZoomOut => Act::Zoom(Zoom::Out),
             MapIn => Act::MapZoom(1.0), MapOut => Act::MapZoom(-1.0), MapFit => Act::MapFit,
-            TakeOut => Act::TakeOut, Together => Act::Ask(Dialog::Together), Keys => Act::Ask(Dialog::Keys), Duplicates => Act::Ask(Dialog::Duplicates), Sharing => Act::Ask(Dialog::Sharing), Colors => Act::Ask(Dialog::Colors), Download => Act::Ask(Dialog::Download), Update => Act::LookForUpdates, About => Act::Ask(Dialog::About),
+            TakeOut => Act::TakeOut, Together => Act::Ask(Dialog::Together), Keys => Act::Ask(Dialog::Keys), Duplicates => Act::Ask(Dialog::Duplicates), Sharing => Act::Ask(Dialog::Sharing), Colors => Act::Ask(Dialog::Colors), Sight => Act::Ask(Dialog::Sight), Similar => Act::Similar, Catalog => Act::Ask(Dialog::Catalog), Import => Act::Ask(Dialog::Import), Download => Act::Ask(Dialog::Download), Update => Act::LookForUpdates, About => Act::Ask(Dialog::About),
         }
     }
 }

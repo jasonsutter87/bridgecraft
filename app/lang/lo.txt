@@ -2646,3 +2646,330 @@ unknown token {token}
 
 This folder belongs to an app. Taking files out of it would break it
 ໂຟນເດີນີ້ເປັນຂອງແອັບ. ການເອົາໄຟລ໌ອອກຈະເຮັດໃຫ້ມັນເສຍຫາຍ
+
+Only the first {n} are shown
+ສະແດງພຽງ {n} ຮູບທຳອິດ
+
+Click to see only this one
+ຄລິກເພື່ອເບິ່ງພຽງຮູບນີ້
+
+All RAW photos
+ຮູບ RAW ທັງໝົດ
+
+Camera's preview
+ຕົວຢ່າງຈາກກ້ອງ
+
+Find a folder
+ຊອກຫາໂຟນເດີ
+
+Show all folders again
+ສະແດງໂຟນເດີທັງໝົດອີກຄັ້ງ
+
+Close all folders
+ປິດໂຟນເດີທັງໝົດ
+
+Looking for folders…
+ກຳລັງຊອກຫາໂຟນເດີ…
+
+No folder has this in its name
+ບໍ່ມີໂຟນເດີທີ່ມີຊື່ນີ້
+
+{n} photos in this folder
+{n} ຮູບໃນໂຟນເດີນີ້
+
+This folder isn't there now. Its drive may not be connected
+ໂຟນເດີນີ້ບໍ່ຢູ່ຕອນນີ້. ໄດຣຟ໌ອາດບໍ່ໄດ້ເຊື່ອມຕໍ່
+
+{n} photos with its subfolders
+{n} ຮູບລວມໂຟນເດີຍ່ອຍ
+
+Counting those in subfolders…
+ກຳລັງນັບໃນໂຟນເດີຍ່ອຍ…
+
+Open with all folders inside
+ເປີດພ້ອມໂຟນເດີທັງໝົດຂ້າງໃນ
+
+Only the first {n} folders are shown
+ສະແດງພຽງ {n} ອັນທຳອິດ
+
+Downloaded {done} of {all}. You can close this window meanwhile.
+ດາວໂຫຼດແລ້ວ {done} ຈາກ {all}. ລະຫວ່າງນີ້ທ່ານປິດໜ້າຕ່າງນີ້ໄດ້.
+
+Downloading what searching by photos needs: {done} of {all}.
+ກຳລັງດາວໂຫຼດສິ່ງທີ່ຈຳເປັນເພື່ອຄົ້ນຫາຕາມຮູບ: {done} ຈາກ {all}.
+
+Go on with the download
+ດາວໂຫຼດຕໍ່
+
+It happens on this computer. No photo leaves it, and nothing you type.
+ທຸກຢ່າງເກີດຂຶ້ນໃນຄອມພິວເຕີນີ້. ບໍ່ມີຮູບໃດອອກໄປ ແລະສິ່ງທີ່ທ່ານພິມກໍເຊັ່ນກັນ.
+
+It is on. Click the eye in front of the search box to search this way.
+ເປີດຢູ່ແລ້ວ. ຄລິກຮູບຕາຢູ່ໜ້າຊ່ອງຄົ້ນຫາເພື່ອຄົ້ນຫາແບບນີ້.
+
+It needs a download of {size} from GitHub, once. After that, BridgeCraft looks at the photos in each folder you open, which takes a while the first time.
+ຕ້ອງດາວໂຫຼດ {size} ຈາກ GitHub ຄັ້ງດຽວ. ຫຼັງຈາກນັ້ນ BridgeCraft ຈະເບິ່ງຮູບໃນແຕ່ລະໂຟນເດີທີ່ທ່ານເປີດ ເຊິ່ງໃຊ້ເວລາໜ້ອຍໜຶ່ງໃນຄັ້ງທຳອິດ.
+
+Looking at the photos: {n} of {all}
+ກຳລັງເບິ່ງຮູບ: {n} ຈາກ {all}
+
+No photo here seems to show that
+ເບິ່ງຄືວ່າບໍ່ມີຮູບໃດຢູ່ນີ້ທີ່ສະແດງສິ່ງນັ້ນ
+
+Search by what's in photos
+ຄົ້ນຫາຕາມສິ່ງທີ່ຢູ່ໃນຮູບ
+
+Search by what's in photos…
+ຄົ້ນຫາຕາມສິ່ງທີ່ຢູ່ໃນຮູບ…
+
+Searches by name and keywords. Click to search by what's in photos
+ຄົ້ນຫາຕາມຊື່ ແລະຄຳສຳຄັນ. ຄລິກເພື່ອຄົ້ນຫາຕາມສິ່ງທີ່ຢູ່ໃນຮູບ
+
+Searches by what's in photos. Click to search by name and keywords
+ຄົ້ນຫາຕາມສິ່ງທີ່ຢູ່ໃນຮູບ. ຄລິກເພື່ອຄົ້ນຫາຕາມຊື່ ແລະຄຳສຳຄັນ
+
+The download isn't finished
+ການດາວໂຫຼດຍັງບໍ່ສຳເລັດ
+
+Turn off and delete the download
+ປິດ ແລະລຶບສິ່ງທີ່ດາວໂຫຼດ
+
+Turn on and download
+ເປີດ ແລະດາວໂຫຼດ
+
+Type what you remember, such as "dog on a beach", and see the photos that show it. It understands many languages.
+ພິມສິ່ງທີ່ທ່ານຈື່ໄດ້ ເຊັ່ນ "ໝາຢູ່ຫາດຊາຍ" ແລ້ວເບິ່ງຮູບທີ່ສະແດງສິ່ງນັ້ນ. ເຂົ້າໃຈຫຼາຍພາສາ.
+
+What's in the photo?
+ມີຫຍັງຢູ່ໃນຮູບ?
+
+the download was damaged. Try again
+ສິ່ງທີ່ດາວໂຫຼດເສຍຫາຍ. ລອງອີກຄັ້ງ
+
+there isn't enough room. It needs {size}
+ບ່ອນຫວ່າງບໍ່ພໍ. ຕ້ອງການ {size}
+
+Find similar photos
+ຊອກຫາຮູບທີ່ຄ້າຍກັນ
+
+Similar to {name}
+ຄ້າຍກັບ {name}
+
+To everyone whose ideas and reports made it better:
+ເຖິງທຸກຄົນທີ່ແນວຄິດ ແລະການລາຍງານຊ່ວຍໃຫ້ມັນດີຂຶ້ນ:
+
+Add to the catalog
+ເພີ່ມໃສ່ລາຍການ
+
+Catalog
+ລາຍການ
+
+Catalog…
+ລາຍການ…
+
+Connected
+ເຊື່ອມຕໍ່ແລ້ວ
+
+For when its drive or folder is in another place now
+ສຳລັບເມື່ອໄດຣຟ໌ ຫຼື ໂຟນເດີຢູ່ບ່ອນອື່ນແລ້ວ
+
+It stays on this computer. Your files stay where they are, and the catalog changes nothing in them.
+ມັນຢູ່ໃນຄອມພິວເຕີນີ້. ໄຟລ໌ຂອງທ່ານຢູ່ບ່ອນເກົ່າ ແລະ ລາຍການບໍ່ປ່ຽນຫຍັງໃນນັ້ນ.
+
+Its drive or folder isn't connected now. This is what the catalog knows about it.
+ໄດຣຟ໌ ຫຼື ໂຟນເດີບໍ່ໄດ້ເຊື່ອມຕໍ່ຕອນນີ້. ນີ້ແມ່ນສິ່ງທີ່ລາຍການຮູ້.
+
+Look for changes
+ຊອກຫາການປ່ຽນແປງ
+
+Looking for changes
+ກຳລັງຊອກຫາການປ່ຽນແປງ
+
+Offline
+ອອບລາຍ
+
+Show all files
+ສະແດງໄຟລ໌ທັງໝົດ
+
+Take out…
+ເອົາອອກ…
+
+The catalog remembers what is in the folders you pick, with small pictures. You can look through them, search and filter while their drive isn't connected.
+ລາຍການຈື່ສິ່ງທີ່ຢູ່ໃນໂຟນເດີທີ່ທ່ານເລືອກ ພ້ອມຮູບນ້ອຍ. ທ່ານສາມາດເບິ່ງ ຊອກຫາ ແລະ ກັ່ນຕອງໄດ້ ເມື່ອໄດຣຟ໌ບໍ່ໄດ້ເຊື່ອມຕໍ່.
+
+There are other files in its place, as if it were another drive.
+ມີໄຟລ໌ອື່ນຢູ່ບ່ອນນັ້ນ ຄືກັບວ່າເປັນໄດຣຟ໌ອື່ນ.
+
+They are the right ones
+ໄຟລ໌ເຫຼົ່ານີ້ຖືກຕ້ອງ
+
+To add a folder, open it first.
+ເພື່ອເພີ່ມໂຟນເດີ ໃຫ້ເປີດມັນກ່ອນ.
+
+Yes, take it out
+ແມ່ນ, ເອົາອອກ
+
+{n} files are offline. Connect their drive first
+{n} ໄຟລ໌ອອບລາຍ. ເຊື່ອມຕໍ່ໄດຣຟ໌ກ່ອນ
+
+{folder} is being added to the catalog
+ກຳລັງເພີ່ມ {folder} ໃສ່ລາຍການ
+
+{name} is offline. This is what the catalog knows
+{name} ອອບລາຍ. ນີ້ແມ່ນສິ່ງທີ່ລາຍການຮູ້
+
+{name}, offline
+{name}, ອອບລາຍ
+
+Add “{folder}”
+ເພີ່ມ “{folder}”
+
+Adding to the catalog: {done} of {all}.
+ກຳລັງເພີ່ມໃສ່ລາຍການ: {done} ຈາກ {all}.
+
+Couldn't change the catalog: {why}
+ປ່ຽນລາຍການບໍ່ໄດ້: {why}
+
+It is “{folder}” now
+ຕອນນີ້ແມ່ນ “{folder}”
+
+Reading {done} of {all}
+ກຳລັງອ່ານ {done} ຈາກ {all}
+
+Take {folder} out of the catalog? Its files stay as they are.
+ເອົາ {folder} ອອກຈາກລາຍການບໍ? ໄຟລ໌ຍັງຄືເກົ່າ.
+
+The catalog couldn't be saved: {why}
+ບັນທຶກລາຍການບໍ່ໄດ້: {why}
+
+its name has signs that can't be saved
+ຊື່ມີເຄື່ອງໝາຍທີ່ບັນທຶກບໍ່ໄດ້
+
+it is in the catalog already, with {folder}
+ມັນຢູ່ໃນລາຍການແລ້ວ ກັບ {folder}
+
+{folder} in it is in the catalog already. Take that out first
+{folder} ທີ່ຢູ່ໃນນັ້ນຢູ່ໃນລາຍການແລ້ວ. ເອົາອັນນັ້ນອອກກ່ອນ
+
+Import from another app…
+ນຳເຂົ້າຈາກແອັບອື່ນ…
+
+Import from another app
+ນຳເຂົ້າຈາກແອັບອື່ນ
+
+Stopped importing. What is imported already stays
+ຢຸດນຳເຂົ້າແລ້ວ ສິ່ງທີ່ນຳເຂົ້າແລ້ວຍັງຢູ່
+
+There is no such folder
+ບໍ່ມີໂຟນເດີນັ້ນ
+
+Import to {n} photos
+ນຳເຂົ້າໃສ່ {n} ຮູບ
+
+Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
+ເອົາດາວ ປ້າຍສີ ແລະ ຄຳສຳຄັນຂອງທ່ານມາຈາກ digiKam ຫຼື darktable ລາຍການຂອງມັນຖືກອ່ານເທົ່ານັ້ນ ປິດແອັບນັ້ນກ່ອນ
+
+The catalog, or the folder it is in
+ໄຟລລາຍການ ຫຼື ໂຟນເດີທີ່ມັນຢູ່
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
+digiKam ເກັບ digikam4.db ໄວ້ກັບຮູບຂອງທ່ານ darktable ເກັບ library.db ໄວ້ກັບການຕັ້ງຄ່າຂອງມັນ
+
+{n} photos aren't where the catalog says:
+{n} ຮູບບໍ່ຢູ່ບ່ອນທີ່ລາຍການບອກ:
+
+The folder they are in now
+ໂຟນເດີທີ່ພວກມັນຢູ່ດຽວນີ້
+
+Look again
+ຊອກຫາອີກຄັ້ງ
+
+When a photo already has stars, a label or keywords:
+ເມື່ອຮູບມີດາວ ປ້າຍສີ ຫຼື ຄຳສຳຄັນຢູ່ແລ້ວ:
+
+Only add what it doesn't have
+ເພີ່ມສະເພາະສິ່ງທີ່ຍັງບໍ່ມີ
+
+Leave that photo as it is
+ປະຮູບນັ້ນໄວ້ຄືເກົ່າ
+
+Use the stars and label from {app}
+ໃຊ້ດາວ ແລະ ປ້າຍສີຈາກ {app}
+
+{n} photos have other stars or another label than the catalog.
+{n} ຮູບມີດາວ ຫຼື ປ້າຍສີບໍ່ຄືກັບລາຍການ
+
+Keywords are added, and never taken away. All of it is saved in the photos or beside them, as when you do it here yourself.
+ຄຳສຳຄັນຈະຖືກເພີ່ມ ແລະ ບໍ່ຖືກເອົາອອກ ທັງໝົດບັນທຶກໃນຮູບ ຫຼື ຂ້າງຮູບ ຄືກັບເວລາທີ່ທ່ານເຮັດເອງຢູ່ນີ້
+
+Reading the catalog…
+ກຳລັງອ່ານລາຍການ…
+
+Importing: {done} of {n} photos
+ກຳລັງນຳເຂົ້າ: {done} ຈາກ {n} ຮູບ
+
+Imported to {n} photos.
+ນຳເຂົ້າໃສ່ {n} ຮູບແລ້ວ
+
+{n} photos stayed as they were:
+{n} ຮູບຍັງຄືເກົ່າ:
+
+{app} has something for {n} photos.
+{app} ມີຂໍ້ມູນຂອງ {n} ຮູບ
+
+Found here: {stars} with stars, {labels} with a label, {keywords} with keywords.
+ພົບຢູ່ນີ້: {stars} ມີດາວ, {labels} ມີປ້າຍສີ, {keywords} ມີຄຳສຳຄັນ
+
+Your photos have all of that already.
+ຮູບຂອງທ່ານມີທັງໝົດນັ້ນແລ້ວ
+
+{n} photos can't be read, and stay as they are.
+{n} ຮູບອ່ານບໍ່ໄດ້ ແລະ ຍັງຄືເກົ່າ
+
+Without keywords: darktable keeps them in data.db, and that isn't beside its catalog.
+ບໍ່ມີຄຳສຳຄັນ: darktable ເກັບໄວ້ໃນ data.db ແລະ ມັນບໍ່ຢູ່ຂ້າງລາຍການ
+
+These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo has another one too.
+ປ້າຍສີເຫຼົ່ານີ້ບໍ່ໄດ້ມານຳ: {list} BridgeCraft ບໍ່ມີ ຫຼື ຮູບມີປ້າຍອື່ນອີກ
+
+{n} more versions of photos stay behind. The first one counts.
+{n} ເວີຊັນອື່ນຂອງຮູບບໍ່ໄດ້ມານຳ ໃຊ້ອັນທຳອິດ
+
+There is no catalog here
+ບໍ່ມີລາຍການຢູ່ນີ້
+
+This isn't a catalog of digiKam or darktable
+ນີ້ບໍ່ແມ່ນລາຍການຂອງ digiKam ຫຼື darktable
+
+The app still has this catalog open, or didn't close it well. Close the app and look again
+ແອັບຍັງເປີດລາຍການນີ້ຢູ່ ຫຼື ປິດບໍ່ຮຽບຮ້ອຍ ປິດແອັບແລ້ວຊອກຫາອີກຄັ້ງ
+
+BridgeCraft doesn't know this version of a {app} catalog yet: {number}
+BridgeCraft ຍັງບໍ່ຮູ້ຈັກເວີຊັນນີ້ຂອງລາຍການ {app}: {number}
+
+This catalog is too large
+ລາຍການນີ້ໃຫຍ່ເກີນໄປ
+
+Couldn't read this catalog: {why}
+ອ່ານລາຍການນີ້ບໍ່ໄດ້: {why}
+
+Title
+ຊື່ເລື່ອງ
+
+Date and time taken
+ວັນທີ ແລະ ເວລາທີ່ຖ່າຍ
+
+Number in the current name
+ຕົວເລກໃນຊື່ປັດຈຸບັນ
+
+Add more
+ເພີ່ມອີກ
+
+Still reading the details of these files…
+ກຳລັງອ່ານລາຍລະອຽດຂອງໄຟລ໌ເຫຼົ່ານີ້…
+
+Renaming starts with this name from now on
+ຕັ້ງແຕ່ນີ້ໄປ ການປ່ຽນຊື່ຈະເລີ່ມດ້ວຍຊື່ນີ້
+
+Save as default
+ບັນທຶກເປັນຄ່າເລີ່ມຕົ້ນ
