@@ -1050,6 +1050,9 @@ Where should {n} files go?
 A folder, such as ~/Pictures/Rome
 폴더 (예: ~/Pictures/Rome)
 
+Browse…
+찾아보기…
+
 Tags go along. To another disk, files are copied and stay here too.
 태그도 함께 가요. 다른 디스크로는 파일이 복사되고, 여기에도 남아요.
 

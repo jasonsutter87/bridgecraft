@@ -92,3 +92,13 @@ fn everyone_whose_idea_was_used_is_thanked() {
     assert_eq!(contributors::from_changelog(&text.replace('\n', "\r\n"), &[]), ["coder", "u/An-n_1", "Bo", "Cy"]);
     assert!(contributors::from_changelog("", &[]).is_empty());
 }
+
+#[test]
+fn people_are_called_what_they_asked_for_and_only_once() {
+    let code = contributors::from_log("evanwitek\ta@example.com\nBo\tb@example.com");
+    assert_eq!(contributors::called(&code), ["Evan Witek", "Bo"]);
+    let ideas = |code: &[String]| contributors::called(&contributors::from_changelog("\n- New. Thanks to Evan Witek (@evanwitek)\n", code));
+    assert_eq!((ideas(&code), ideas(&[])), (vec![], vec!["Evan Witek".to_string()]));
+    let all: Vec<_> = about::contributors().chain(about::ideas()).collect();
+    assert_eq!(all.iter().filter(|n| n.replace(' ', "").eq_ignore_ascii_case("evanwitek")).collect::<Vec<_>>(), [&"Evan Witek"]);
+}

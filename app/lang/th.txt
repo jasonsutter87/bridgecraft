@@ -1050,6 +1050,9 @@ Where should {n} files go?
 A folder, such as ~/Pictures/Rome
 โฟลเดอร์ เช่น ~/Pictures/Rome
 
+Browse…
+เรียกดู…
+
 Tags go along. To another disk, files are copied and stay here too.
 แท็กไปด้วย ถ้าไปยังดิสก์อื่น ไฟล์จะถูกคัดลอกและยังอยู่ที่นี่ด้วย
 

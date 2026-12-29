@@ -225,3 +225,49 @@ fn an_order_that_cant_be_changed_is_said() {
     until(&mut b, "it moved", |b| !b.moving.is_busy());
     assert!(home.join("out/b.png").exists() && b.message.contains("Your own order couldn't be saved"), "{}", b.message);
 }
+
+/// Stands in for the computer's folder picker: open until something is put in.
+fn stand_in(b: &mut Bridge) -> std::sync::Arc<std::sync::Mutex<Option<Option<PathBuf>>>> {
+    let answer = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let its = answer.clone();
+    b.moving.stand_in = Some(Box::pin(std::future::poll_fn(move |_| match its.lock().unwrap().take() { Some(a) => std::task::Poll::Ready(a), None => std::task::Poll::Pending })));
+    answer
+}
+
+#[test]
+fn a_folder_can_be_picked_and_the_window_goes_on_meanwhile() {
+    let (home, s, mut b) = desk();
+    pick(&mut b, &["b.png"]);
+    b.act(Act::Ask(Dialog::MoveFiles));
+    let answer = stand_in(&mut b);
+    s.click_text(&mut b, "Browse…");
+    // It is open. The window still draws and answers, and a second click opens no second one, which would panic here.
+    s.click_text(&mut b, "Browse…");
+    assert_eq!((b.forms.dialog, b.forms.move_to.as_str()), (Dialog::MoveFiles, ""));
+    *answer.lock().unwrap() = Some(Some(home.join("out")));
+    s.rest(&mut b);
+    assert_eq!(b.forms.move_to, home.join("out").display().to_string());
+    // Cancelled: what was there stays, and it can be opened again.
+    let answer = stand_in(&mut b);
+    s.click_text(&mut b, "Browse…");
+    *answer.lock().unwrap() = Some(None);
+    s.rest(&mut b);
+    assert_eq!(b.forms.move_to, home.join("out").display().to_string());
+    s.click_text(&mut b, "Move");
+    until(&mut b, "it moved", |b| !b.moving.is_busy());
+    assert_eq!(seen(&home.join("out")), ["b.png"]);
+}
+
+#[test]
+fn a_picker_from_before_has_no_say_in_the_next_move() {
+    let (home, s, mut b) = desk();
+    pick(&mut b, &["b.png"]);
+    b.act(Act::Ask(Dialog::MoveFiles));
+    let late = stand_in(&mut b);
+    s.click_text(&mut b, "Browse…");
+    b.act(Act::Ask(Dialog::None));
+    b.act(Act::Ask(Dialog::MoveFiles));
+    *late.lock().unwrap() = Some(Some(home.join("out")));
+    s.rest(&mut b);
+    assert_eq!(b.forms.move_to, "");
+}

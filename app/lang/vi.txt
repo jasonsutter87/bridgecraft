@@ -1050,6 +1050,9 @@ Where should {n} files go?
 A folder, such as ~/Pictures/Rome
 Một thư mục, chẳng hạn ~/Pictures/Rome
 
+Browse…
+Duyệt…
+
 Tags go along. To another disk, files are copied and stay here too.
 Thẻ đi theo. Sang đĩa khác, tệp được sao chép và vẫn còn ở đây.
 
