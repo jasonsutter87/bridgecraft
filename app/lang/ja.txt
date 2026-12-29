@@ -2974,3 +2974,6 @@ Renaming starts with this name from now on
 
 Save as default
 デフォルトとして保存
+
+To our sponsors:
+スポンサーのみなさんへ:

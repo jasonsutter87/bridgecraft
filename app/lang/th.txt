@@ -2973,3 +2973,6 @@ Renaming starts with this name from now on
 
 Save as default
 บันทึกเป็นค่าเริ่มต้น
+
+To our sponsors:
+ถึงผู้สนับสนุนของเรา:

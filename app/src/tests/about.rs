@@ -25,6 +25,9 @@ fn help_says_what_this_is_and_who_made_it() {
     for (name, to) in about::links() { assert!(shown(name) && ["https://trybridgecraft.com/", "https://github.com/jasonsutter87/bridgecraft"].iter().any(|ours| to.starts_with(ours)), "{name}") }
     if about::contributors().next().is_some() { assert!(t.iter().any(|t| t.text == "Thank you")) }
     assert!(about::ideas().any(|n| n == "u/Pendulla") && t.iter().any(|t| t.text.contains("u/Pendulla") && t.clip.contains_rect(t.at)));
+    // The sponsors have a list of their own, and it shows without scrolling.
+    let sponsors = t.iter().find(|t| t.text == "To our sponsors:").unwrap();
+    assert!(t.iter().any(|t| t.text == about::SPONSORS.join(", ") && t.at.min.y > sponsors.at.min.y && t.clip.contains_rect(t.at)));
     s.click_text(&mut b, "Close");
     assert_eq!(b.forms.dialog, Dialog::None);
 }
@@ -55,11 +58,11 @@ fn a_long_list_of_people_stays_in_the_window() {
     let names: Vec<String> = (0..500).map(|n| format!("Person {n}")).collect();
     let mut tall = 0.0;
     for _ in 0..3 {
-        let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, names.iter().map(String::as_str), names.iter().map(String::as_str)); tall = ui.min_rect().height() });
+        let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, names.iter().map(String::as_str), names.iter().map(String::as_str), names.iter().map(String::as_str)); tall = ui.min_rect().height() });
         out.textures_delta.clear();
     }
     assert!(tall > 100.0 && tall < 260.0, "{tall}");
-    let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, std::iter::empty(), std::iter::empty()); tall = ui.min_rect().height() });
+    let mut out = ctx.run_ui(Default::default(), |ui| { about::thanks(ui, std::iter::empty(), std::iter::empty(), std::iter::empty()); tall = ui.min_rect().height() });
     out.textures_delta.clear();
     assert!(tall < 1.0, "no empty heading");
 }

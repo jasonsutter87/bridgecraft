@@ -2974,3 +2974,6 @@ Renaming starts with this name from now on
 
 Save as default
 儲存為預設
+
+To our sponsors:
+感謝我們的贊助者：

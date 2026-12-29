@@ -2974,3 +2974,6 @@ Renaming starts with this name from now on
 
 Save as default
 기본값으로 저장
+
+To our sponsors:
+후원해 주신 분들께:

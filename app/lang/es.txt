@@ -2973,3 +2973,6 @@ A partir de ahora, el cambio de nombre empieza con este
 
 Save as default
 Guardar como predeterminado
+
+To our sponsors:
+A nuestros patrocinadores:
