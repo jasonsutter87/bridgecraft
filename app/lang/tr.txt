@@ -2976,3 +2976,9 @@ Yeniden adlandırma artık bu adla başlar
 
 Save as default
 Varsayılan olarak kaydet
+
+To our sponsors:
+Sponsorlarımıza:
+
+Private sponsors: {n}
+Gizli sponsorlar: {n}

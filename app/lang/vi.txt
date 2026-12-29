@@ -2976,3 +2976,9 @@ Từ giờ, việc đổi tên bắt đầu bằng tên này
 
 Save as default
 Lưu làm mặc định
+
+To our sponsors:
+Gửi tới các nhà tài trợ của chúng tôi:
+
+Private sponsors: {n}
+Nhà tài trợ ẩn danh: {n}

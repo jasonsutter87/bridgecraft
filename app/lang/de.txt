@@ -2976,3 +2976,9 @@ Das Umbenennen beginnt ab jetzt mit diesem Namen
 
 Save as default
 Als Standard speichern
+
+To our sponsors:
+An unsere Sponsoren:
+
+Private sponsors: {n}
+Private Sponsoren: {n}

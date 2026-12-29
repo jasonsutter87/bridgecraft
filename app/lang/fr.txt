@@ -2976,3 +2976,9 @@ Le renommage commence désormais avec ce nom
 
 Save as default
 Enregistrer par défaut
+
+To our sponsors:
+À nos sponsors :
+
+Private sponsors: {n}
+Sponsors privés : {n}
