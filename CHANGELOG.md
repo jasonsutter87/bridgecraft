@@ -5,6 +5,7 @@ What changes for people who use BridgeCraft, newest first.
 ## Next
 
 - Help > About thanks the sponsors too, who chip in for the signing of all our apps. Thanks to Alvaro Celis, Clark Wray, Endi Rabbit, @yangtzu520, and those who'd rather stay private
+- "Move or copy to folder" has a **Browse…** button, which opens your computer's own folder picker. Thanks to @yangtzu520
 
 ## 0.3.0
 

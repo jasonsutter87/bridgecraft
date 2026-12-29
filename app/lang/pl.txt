@@ -1050,6 +1050,9 @@ Dokąd ma trafić {n} plik? | Dokąd mają trafić {n} pliki? | Dokąd ma trafi�
 A folder, such as ~/Pictures/Rome
 Folder, na przykład ~/Pictures/Rome
 
+Browse…
+Przeglądaj…
+
 Tags go along. To another disk, files are copied and stay here too.
 Tagi idą razem z plikami. Na inny dysk pliki są kopiowane i zostają także tutaj.
 

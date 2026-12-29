@@ -1050,6 +1050,9 @@ Where should {n} files go?
 A folder, such as ~/Pictures/Rome
 ໂຟນເດີ ເຊັ່ນ ~/Pictures/Rome
 
+Browse…
+ຄົ້ນຫາ…
+
 Tags go along. To another disk, files are copied and stay here too.
 ແທັກໄປນຳ ຖ້າໄປດິສກອື່ນ ໄຟລຈະຖືກສຳເນົາ ແລະ ຍັງຢູ່ບ່ອນນີ້ນຳ
 

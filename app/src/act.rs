@@ -183,6 +183,8 @@ impl Bridge {
     /// Where the selected files should go. The box starts empty.
     fn ask_where(&mut self) {
         self.forms.move_to.clear();
+        #[cfg(not(target_arch = "wasm32"))]
+        self.moving.forget_picker();
         self.forms.dialog = Dialog::MoveFiles
     }
 

@@ -1050,6 +1050,9 @@ Where should {n} files go?
 A folder, such as ~/Pictures/Rome
 一个文件夹，例如 ~/Pictures/Rome
 
+Browse…
+浏览…
+
 Tags go along. To another disk, files are copied and stay here too.
 标记会一起带过去。到另一块磁盘时，文件会被拷贝，这里也会保留。
 

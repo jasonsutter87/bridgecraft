@@ -1050,6 +1050,9 @@ Waar moet {n} bestand heen? | Waar moeten {n} bestanden heen?
 A folder, such as ~/Pictures/Rome
 Een map, zoals ~/Pictures/Rome
 
+Browse…
+Bladeren…
+
 Tags go along. To another disk, files are copied and stay here too.
 Tags gaan mee. Naar een andere schijf worden bestanden gekopieerd en blijven ze ook hier.
 

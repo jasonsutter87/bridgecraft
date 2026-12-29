@@ -1050,6 +1050,9 @@ Ke mana {n} berkas harus pergi?
 A folder, such as ~/Pictures/Rome
 Folder, misalnya ~/Pictures/Rome
 
+Browse…
+Telusuri…
+
 Tags go along. To another disk, files are copied and stay here too.
 Tag ikut serta. Ke disk lain, berkas disalin dan tetap ada di sini juga.
 

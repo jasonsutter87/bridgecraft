@@ -1050,6 +1050,9 @@ Où placer {n} fichier ? | Où placer {n} fichiers ?
 A folder, such as ~/Pictures/Rome
 Un dossier, par exemple ~/Pictures/Rome
 
+Browse…
+Parcourir…
+
 Tags go along. To another disk, files are copied and stay here too.
 Les tags suivent. Vers un autre disque, les fichiers sont copiés et restent aussi ici.
 

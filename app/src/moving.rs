@@ -22,14 +22,27 @@ use std::time::Duration;
 enum Answer { /** Names are taken: what now? */ Asks(Plan), Did(Done) }
 struct Going { to: PathBuf, total: usize, back: bool, copy: bool, count: Arc<AtomicUsize>, stop: Arc<AtomicBool>, answer: Receiver<Answer>, /** Someone tried to close the window since it began. */ was_closing: bool }
 
+/// What the computer's own folder picker will come back with: nothing if it was cancelled.
+#[cfg(not(target_arch = "wasm32"))]
+pub type Picking = std::pin::Pin<Box<dyn std::future::Future<Output = Option<PathBuf>>>>;
+
 #[derive(Default)]
 pub struct Moving {
     going: Option<Going>,
+    /// The folder picker, while it is open.
+    #[cfg(not(target_arch = "wasm32"))]
+    picking: Option<Picking>,
+    /// Opens instead of the real one.
+    #[cfg(test)]
+    pub stand_in: Option<Picking>,
     /// Waits for an answer about names that are taken: where to, and whether to copy.
     asked: Option<(Plan, PathBuf, bool)>,
 }
 
 impl Moving {
+    /// The window for it opens anew: a picker from the last time has no say in it.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn forget_picker(&mut self) { self.picking = None }
     pub fn is_busy(&self) -> bool { self.going.is_some() }
     /// Whether closing the window has to wait. Only once for each move: who closes it again means it.
     pub fn holds_closing(&mut self) -> bool { self.going.as_mut().is_some_and(|g| !std::mem::replace(&mut g.was_closing, true)) }
@@ -155,12 +168,14 @@ impl Bridge {
     pub fn move_box(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {
         const LISTED: usize = 8;
         ui.label(tn("Where should {n} file go?", "Where should {n} files go?", self.files.selected_files().len()));
+        let here = match &self.history.place { bridgecraft_core::library::Place::Folder(p) => p.clone(), _ => PathBuf::new() };
         let line = ui.add(egui::TextEdit::singleline(&mut self.forms.move_to).hint_text(t("A folder, such as ~/Pictures/Rome")).desired_width(f32::INFINITY));
         // Before it gets the keyboard back, which would hide that Enter was pressed.
         let enter = line.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if ui.memory(|m| m.focused().is_none()) { line.request_focus() }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.browse(ui, &here);
         ui.add_space(4.0);
-        let here = match &self.history.place { bridgecraft_core::library::Place::Folder(p) => p.clone(), _ => PathBuf::new() };
         let mut known: Vec<PathBuf> = vec![];
         for p in self.library.favorites.iter().chain(&self.library.recent).chain(self.sidebar.standard.iter().map(|s| &s.1)) { if *p != here && !known.contains(p) && known.len() < LISTED { known.push(p.clone()) } }
         for p in known {
@@ -180,6 +195,23 @@ impl Bridge {
         });
         if !self.message.is_empty() { ui.colored_label(color::REJECTED, &self.message); }
     }
+
+    /// A destination can be clicked with the computer's own picker, not only typed. It is asked in each frame whether it
+    /// is done, since waiting for it here would freeze the window.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn browse(&mut self, ui: &mut Ui, here: &Path) {
+        if ui.add_enabled(self.moving.picking.is_none(), egui::Button::new(t("Browse…"))).clicked() { self.moving.picking = Some(self.open_picker(here)) }
+        let Some(picking) = &mut self.moving.picking else { return };
+        let waker = std::task::Waker::from(Arc::new(Redraw(self.ctx.clone())));
+        let std::task::Poll::Ready(picked) = picking.as_mut().poll(&mut std::task::Context::from_waker(&waker)) else { return };
+        self.moving.picking = None;
+        if let Some(folder) = picked { self.forms.move_to = folder.display().to_string() }
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), not(test)))]
+    fn open_picker(&mut self, here: &Path) -> Picking { folder_picker(here) }
+    #[cfg(test)]
+    fn open_picker(&mut self, _: &Path) -> Picking { self.moving.stand_in.take().expect("a test opens no real picker") }
 
     pub fn taken_box(&self, ui: &mut Ui, acts: &mut Vec<Act>) {
         let Some((plan, to, _)) = &self.moving.asked else { return };
@@ -204,6 +236,23 @@ pub fn typed_path(text: &str, home: &Path) -> Option<PathBuf> {
     if text == "~" { return Some(home.into()) }
     let p = match text.strip_prefix("~/").or_else(|| text.strip_prefix("~\\")) { Some(rest) => home.join(rest), None => PathBuf::from(text) };
     p.is_absolute().then_some(p)
+}
+
+/// The computer's own folder picker, opened where the user already is. On a Mac it has to start on the main thread.
+#[cfg(all(not(target_arch = "wasm32"), not(test)))]
+fn folder_picker(here: &Path) -> Picking {
+    let mut dialog = rfd::AsyncFileDialog::new();
+    if !here.as_os_str().is_empty() { dialog = dialog.set_directory(here) }
+    let picked = dialog.pick_folder();
+    Box::pin(async { picked.await.map(|folder| folder.path().to_path_buf()) })
+}
+
+/// Draws the window again once the picker is done.
+#[cfg(not(target_arch = "wasm32"))]
+struct Redraw(egui::Context);
+#[cfg(not(target_arch = "wasm32"))]
+impl std::task::Wake for Redraw {
+    fn wake(self: Arc<Self>) { self.0.request_repaint() }
 }
 
 fn said(to: &str, back: bool, d: &Done) -> String {
