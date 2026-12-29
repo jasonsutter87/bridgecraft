@@ -1,6 +1,6 @@
 // The "Thank you" lists in Help > About, made when the app is built (build.rs): everyone who has
 // written a commit, read from git, and everyone whose idea or report was used, read from
-// CHANGELOG.md. Nobody has to keep them by hand.
+// CHANGELOG.md. Nobody has to keep them by hand, except how someone asked to be called.
 use std::collections::HashMap;
 
 /// The names in `git log --reverse --format=%aN%x09%aE`, in the order people
@@ -40,6 +40,14 @@ pub fn from_changelog(text: &str, code: &[String]) -> Vec<String> {
         }
     }
     people
+}
+
+/// How people asked to be called, by the name that git or CHANGELOG.md has for them.
+const CALLED: [(&str, &str); 1] = [("evanwitek", "Evan Witek")];
+
+/// The names as they are shown. This comes last, since the two lists above are compared by the names from GitHub.
+pub fn called(people: &[String]) -> Vec<String> {
+    people.iter().map(|p| CALLED.iter().find(|c| c.0.eq_ignore_ascii_case(p)).map_or(p.clone(), |c| c.1.into())).collect()
 }
 
 /// One line of visible text, whatever someone chose as their name.
