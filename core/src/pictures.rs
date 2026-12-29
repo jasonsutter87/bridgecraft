@@ -107,6 +107,7 @@ fn opened_elsewhere(path: &Path, online_only: Option<bool>) -> Ours {
 /// with the same checks as `decode_ourselves`. What our decoders can't read is for the system to
 /// try. Only for the kinds that `is_ours` names.
 pub fn decode_from_bytes(bytes: &[u8], side: u32) -> Ours {
+    if bytes.len() as u64 > files::LARGEST { return Ours::Done(None) }
     let known = match ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format() {
         Ok(reader) => reader,
         Err(_) => return Ours::AskSystem,

@@ -2,17 +2,23 @@
 use crate::Refused;
 use rusqlite::config::DbConfig;
 use rusqlite::limits::Limit;
+use rusqlite::types::ValueRef;
 use rusqlite::{Connection, OpenFlags, Row};
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::Arc;
 
-/// The longest text or row, and the longest statement.
-const LONGEST: i32 = 1 << 20;
+/// The longest text or row, and the longest statement. Names and paths are much shorter.
+const LONGEST: i32 = 1 << 16;
+/// All text of one catalog together. A small file can make up any amount of it while it is read.
+const MOST_TEXT: usize = if cfg!(test) { 4 << 20 } else { 256 << 20 };
+/// What SQLite may use itself, as to put millions of photos in order.
+const MOST_MEMORY: usize = if cfg!(test) { 64 << 20 } else { 1 << 30 };
 /// How many steps SQLite does before it asks whether to stop.
 const STEPS: i32 = 10_000;
 
-pub struct Db { it: Connection, stop: Arc<AtomicBool> }
+pub struct Db { it: Connection, stop: Arc<AtomicBool>, text: Cell<usize> }
 
 impl Db {
     pub fn open(file: &Path, stop: &Arc<AtomicBool>) -> Result<Db, Refused> {
@@ -26,10 +32,11 @@ impl Db {
         it.set_db_config(DbConfig::SQLITE_DBCONFIG_ENABLE_VIEW, false)?;
         for (what, most) in [(Limit::SQLITE_LIMIT_LENGTH, LONGEST), (Limit::SQLITE_LIMIT_SQL_LENGTH, LONGEST), (Limit::SQLITE_LIMIT_ATTACHED, 0)] { it.set_limit(what, most)?; }
         it.execute_batch("PRAGMA query_only = 1; PRAGMA cell_size_check = 1; PRAGMA mmap_size = 0; PRAGMA temp_store = 2;")?;
+        it.execute_batch(&format!("PRAGMA hard_heap_limit = {MOST_MEMORY};"))?;
         // One question can take long by itself, too.
         let told = stop.clone();
         it.progress_handler(STEPS, Some(move || told.load(SeqCst)))?;
-        Ok(Db { it, stop: stop.clone() })
+        Ok(Db { it, stop: stop.clone(), text: Cell::new(0) })
     }
 
     /// Whether it has all of these tables.
@@ -48,11 +55,13 @@ impl Db {
     /// Hands over each row, until there are more than `most`.
     pub fn each(&self, ask: &str, most: usize, mut take: impl FnMut(&Row) -> rusqlite::Result<()>) -> Result<(), Refused> {
         let mut ask = self.it.prepare(ask)?;
+        let wide = ask.column_count();
         let (mut rows, mut n) = (ask.query([])?, 0);
         while let Some(r) = rows.next()? {
             if self.stop.load(SeqCst) { return Err(Refused::Stopped) }
             n += 1;
-            if n > most { return Err(Refused::TooLarge) }
+            for i in 0..wide { if let ValueRef::Text(t) | ValueRef::Blob(t) = r.get_ref(i)? { self.text.set(self.text.get() + t.len()) } }
+            if n > most || self.text.get() > MOST_TEXT { return Err(Refused::TooLarge) }
             take(r)?;
         }
         Ok(())

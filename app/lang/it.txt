@@ -2961,3 +2961,30 @@ Le sessioni di Capture One non si possono importare, solo i suoi cataloghi
 
 {n} photos are inside a catalog of Capture One, so they are left alone.
 {n} foto è dentro un catalogo di Capture One, quindi resta com'è. | {n} foto sono dentro un catalogo di Capture One, quindi restano come sono.
+
+Title
+Titolo
+
+Date and time taken
+Data e ora dello scatto
+
+Number in the current name
+Numero nel nome attuale
+
+Add more
+Aggiungi altro
+
+Still reading the details of these files…
+Lettura dei dettagli di questi file in corso…
+
+Renaming starts with this name from now on
+D’ora in poi la rinomina inizia con questo nome
+
+Save as default
+Salva come predefinito
+
+To our sponsors:
+Ai nostri sponsor:
+
+Private sponsors: {n}
+Sponsor privati: {n}

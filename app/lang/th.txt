@@ -2961,3 +2961,30 @@ Sessions of Capture One can't be imported, only its catalogs
 
 {n} photos are inside a catalog of Capture One, so they are left alone.
 รูป {n} รูปอยู่ในแค็ตตาล็อกของ Capture One จึงไม่ถูกเปลี่ยน
+
+Title
+ชื่อเรื่อง
+
+Date and time taken
+วันที่และเวลาที่ถ่าย
+
+Number in the current name
+หมายเลขในชื่อปัจจุบัน
+
+Add more
+เพิ่มอีก
+
+Still reading the details of these files…
+กำลังอ่านรายละเอียดของไฟล์เหล่านี้…
+
+Renaming starts with this name from now on
+ต่อไปนี้การเปลี่ยนชื่อจะเริ่มด้วยชื่อนี้
+
+Save as default
+บันทึกเป็นค่าเริ่มต้น
+
+To our sponsors:
+ถึงผู้สนับสนุนของเรา:
+
+Private sponsors: {n}
+ผู้สนับสนุนที่ไม่เปิดเผยชื่อ: {n}

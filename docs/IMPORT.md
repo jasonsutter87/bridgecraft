@@ -63,6 +63,7 @@ Windows signs in to any computer that is looked for.
 ## Your files
 
 - The catalog is only read. BridgeCraft writes nothing to it or beside it, nor to photos that are kept inside it.
+- A keyword of more than 200 letters stays behind.
 - Stars, labels and keywords are saved like those you give in BridgeCraft: in JPEG and PNG files, and in an
   `.xmp` file beside all others.
 - Photos that are online only are left alone, since reading them would download them.

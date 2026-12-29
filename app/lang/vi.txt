@@ -2961,3 +2961,30 @@ Không thể nhập phiên làm việc của Capture One, chỉ nhập được 
 
 {n} photos are inside a catalog of Capture One, so they are left alone.
 {n} ảnh nằm trong danh mục của Capture One, nên được giữ nguyên.
+
+Title
+Tiêu đề
+
+Date and time taken
+Ngày giờ chụp
+
+Number in the current name
+Số trong tên hiện tại
+
+Add more
+Thêm nữa
+
+Still reading the details of these files…
+Vẫn đang đọc chi tiết của các tệp này…
+
+Renaming starts with this name from now on
+Từ giờ, việc đổi tên bắt đầu bằng tên này
+
+Save as default
+Lưu làm mặc định
+
+To our sponsors:
+Gửi tới các nhà tài trợ của chúng tôi:
+
+Private sponsors: {n}
+Nhà tài trợ ẩn danh: {n}

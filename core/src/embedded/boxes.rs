@@ -15,10 +15,10 @@ fn long(b: &[u8], big: bool) -> u32 { let v = [b[0], b[1], b[2], b[3]]; if big {
 fn turned_by(degrees: u32) -> Option<u8> { match degrees { 90 => Some(6), 180 => Some(3), 270 => Some(8), _ => None } }
 
 /// One box: its name, and where what is in it begins and ends.
-struct Part { name: [u8; 4], from: u64, to: u64 }
+pub(crate) struct Part { pub name: [u8; 4], pub from: u64, pub to: u64 }
 
 /// The boxes one after the other from here to there (ISO/IEC 14496-12, section 4.2).
-fn parts(r: &mut (impl Read + Seek), mut from: u64, to: u64) -> Vec<Part> {
+pub(crate) fn parts(r: &mut (impl Read + Seek), mut from: u64, to: u64) -> Vec<Part> {
     let mut all = vec![];
     while from + 8 <= to && all.len() < MOST {
         let Some(b) = bytes::<8>(r, from) else { break };

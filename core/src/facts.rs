@@ -4,6 +4,8 @@
 //! Sources: PNG and its `iCCP`, `sRGB`, `pHYs` and `eXIf` chunks (W3C PNG
 //! specification), JPEG segments (ITU T.81, JFIF 1.02), the ICC profile format
 //! (ICC.1) and the Photoshop file header (Adobe's published format).
+pub(crate) mod held;
+
 use crate::entry::{ext_of, Kind};
 use crate::geo::{self, Spot};
 use crate::{files, meta};
@@ -80,12 +82,12 @@ fn read_and_place(path: &Path, place: bool) -> Facts {
     let mut exif = None;
     if matches!(kind, Kind::Image | Kind::Raw | Kind::Layered) {
         if let Ok(file) = files::open(path) {
-            let r = BufReader::new(file);
+            let mut r = BufReader::new(file);
             exif = match ext_of(path).as_str() {
                 "jpg" | "jpeg" => jpeg(r, &mut f),
                 "png" => png(r, &mut f),
                 "psd" | "psb" => photoshop(r, &mut f),
-                "heic" | "avif" | "webp" => exif::Reader::new().read_from_container(&mut r.take(LARGEST)).ok(),
+                "heic" | "avif" | "webp" => held::exif(&mut r).and_then(raw_exif),
                 "tif" | "tiff" => tiff(r),
                 _ if kind == Kind::Raw => tiff(r),
                 _ => None,
@@ -110,8 +112,6 @@ fn read_and_place(path: &Path, place: bool) -> Facts {
 
 /// The largest header block worth reading. A damaged length can't ask for more.
 const MOST: u64 = 4 * 1024 * 1024;
-/// These keep their details anywhere in the file, in a block that says how long it is.
-const LARGEST: u64 = 256 * 1024 * 1024;
 
 fn block(r: &mut impl Read, len: u64) -> Option<Vec<u8>> {
     if len > MOST { return None }
@@ -121,8 +121,9 @@ fn block(r: &mut impl Read, len: u64) -> Option<Vec<u8>> {
 }
 fn be16(b: &[u8], at: usize) -> Option<u32> { Some(u16::from_be_bytes(b.get(at..at + 2)?.try_into().ok()?).into()) }
 fn be32(b: &[u8], at: usize) -> Option<u32> { Some(u32::from_be_bytes(b.get(at..at + 4)?.try_into().ok()?)) }
-/// Exif is a small TIFF file. Keeps what is readable when part of it isn't.
-fn raw_exif(b: Vec<u8>) -> Option<Exif> {
+/// Exif is a small TIFF file. Keeps what is readable when part of it isn't. None if it was made to fill the memory.
+pub(crate) fn raw_exif(b: Vec<u8>) -> Option<Exif> {
+    if !meta::turn::is_modest(&b) { return None }
     exif::Reader::new().continue_on_error(true).read_raw(b).or_else(|e| e.distill_partial_result(|_| {})).ok()
 }
 

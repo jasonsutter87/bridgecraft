@@ -194,7 +194,7 @@ impl Bridge {
         let colors = crate::shared_colors::Colors::new(&home);
         Bridge {
             ctx: ctx.clone(),
-            history: History::new(Place::Folder(at)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms::default(),
+            history: History::new(Place::Folder(at)), files: Listing::default(), look: Look { hidden_files: disk::is_file(&hidden_files(&config)), ..Look::default() }, map: MapView::default(), timeline: Default::default(), forms: Forms { rename: RenameBox::starting(&config), ..Forms::default() },
             review: false, closeup: Default::default(), film: Default::default(), message, taking_back: Default::default(), library,
             sidebar: Sidebar::new(&home, drives), home, patience: Patience::default(), open: Default::default(), apps: handoff::installed(),
             thumbs: Thumbs::new(ctx, thumbnails.map(|d| Kept::new(d, kept::MOST))), watcher: Watcher::new(tagger.reports.clone()), to_bin: bridgecraft_core::discard::to_trash, tagger, refilter: Default::default(),
@@ -243,7 +243,7 @@ impl Bridge {
                 Err(e) if d.did == Did::Arranged => self.message = tr!("Your order is only here until you leave this folder. It couldn't be saved: {why}", why = e),
                 Ok(t) => {
                     if let Some((before, after)) = d.stamps {
-                        if d.did == Did::Tagged { self.sight.tagged(&d.path, before, after); self.thumbs.tagged(&d.path, before, after); self.catalog.tagged(&d.path, &t, after) }
+                        if d.did == Did::Tagged { self.sight.tagged(&d.path, before, after); self.thumbs.tagged(&d.path, before, after); self.catalog.tagged(&d.path, &t, before, after) }
                         // On a network share, nothing else says so soon.
                         self.files.written(&d.path, before, after, d.sidecar);
                         self.watcher.tagged(d.path.clone(), before, after);

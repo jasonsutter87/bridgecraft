@@ -2961,3 +2961,30 @@ Sessies van Capture One kunnen niet worden geïmporteerd, alleen catalogi
 
 {n} photos are inside a catalog of Capture One, so they are left alone.
 {n} foto zit in een catalogus van Capture One en blijft dus zoals die is. | {n} foto's zitten in een catalogus van Capture One en blijven dus zoals ze zijn.
+
+Title
+Titel
+
+Date and time taken
+Opnamedatum en -tijd
+
+Number in the current name
+Nummer in de huidige naam
+
+Add more
+Meer toevoegen
+
+Still reading the details of these files…
+De gegevens van deze bestanden worden nog gelezen…
+
+Renaming starts with this name from now on
+Hernoemen begint vanaf nu met deze naam
+
+Save as default
+Opslaan als standaard
+
+To our sponsors:
+Aan onze sponsors:
+
+Private sponsors: {n}
+Privésponsors: {n}

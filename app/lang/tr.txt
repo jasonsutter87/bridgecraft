@@ -2961,3 +2961,30 @@ Capture One oturumları içe aktarılamaz, yalnızca katalogları aktarılır
 
 {n} photos are inside a catalog of Capture One, so they are left alone.
 {n} fotoğraf bir Capture One kataloğunun içinde, bu yüzden olduğu gibi kalıyor. | {n} fotoğraf bir Capture One kataloğunun içinde, bu yüzden oldukları gibi kalıyor.
+
+Title
+Başlık
+
+Date and time taken
+Çekim tarihi ve saati
+
+Number in the current name
+Geçerli addaki numara
+
+Add more
+Daha fazla ekle
+
+Still reading the details of these files…
+Bu dosyaların ayrıntıları hâlâ okunuyor…
+
+Renaming starts with this name from now on
+Yeniden adlandırma artık bu adla başlar
+
+Save as default
+Varsayılan olarak kaydet
+
+To our sponsors:
+Sponsorlarımıza:
+
+Private sponsors: {n}
+Gizli sponsorlar: {n}

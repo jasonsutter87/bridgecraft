@@ -2962,3 +2962,30 @@ Capture One 的会话无法导入，只能导入它的目录
 
 {n} photos are inside a catalog of Capture One, so they are left alone.
 {n} 张照片在 Capture One 的目录里面，所以保持不变。
+
+Title
+标题
+
+Date and time taken
+拍摄日期和时间
+
+Number in the current name
+当前名称中的编号
+
+Add more
+添加更多
+
+Still reading the details of these files…
+仍在读取这些文件的详细信息…
+
+Renaming starts with this name from now on
+从现在起，重命名将以此名称开始
+
+Save as default
+保存为默认
+
+To our sponsors:
+感谢我们的赞助者:
+
+Private sponsors: {n}
+不公开的赞助者：{n}

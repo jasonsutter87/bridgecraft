@@ -1,7 +1,7 @@
 //! Searching by what's in photos. It is off until the person turns it on, which fetches a model
 //! once. From then on all of it happens on this computer: no photo leaves it, and nothing that
 //! someone types. The model is in `sight/` at the top of this project.
-mod model;
+pub mod model;
 mod work;
 
 use crate::act::Act;
@@ -92,6 +92,12 @@ pub struct Sight {
     listed: Option<u64>,
 }
 
+/// Deletes the model, and the folders it was in if nothing else is there.
+fn delete(model: &Path, files: &[ModelFile]) {
+    model::remove(model, files);
+    for p in [Some(model), model.parent()].into_iter().flatten() { let _ = fs::remove_dir(p); }
+}
+
 impl Sight {
     pub fn new(ctx: &egui::Context, config: &Path, source: Source) -> Sight {
         let folder = config.join("photo-search");
@@ -116,10 +122,12 @@ impl Sight {
         fsutil::remember(&self.consent(), true).map_err(|e| tr!("This won't be remembered: {why}", why = e))?;
         self.stop = Arc::default();
         self.board.lock().unwrap().stage = Stage::Fetching;
-        let (folder, source, board, stop, ctx) = (self.model(), self.source.clone(), self.board.clone(), self.stop.clone(), self.ctx.clone());
+        let (folder, consent, source, board, stop, ctx) = (self.model(), self.consent(), self.source.clone(), self.board.clone(), self.stop.clone(), self.ctx.clone());
         let started = std::thread::Builder::new().name("model".into()).spawn(move || {
             let told = |n| { if !stop.load(SeqCst) { board.lock().unwrap().got = n; ctx.request_repaint(); } };
             let went = model::fetch(&folder, &source.files, &source.fetch, &stop, &told);
+            // On Windows, a file that is still being written can't be deleted by whoever turned this off.
+            if stop.load(SeqCst) && !consent.is_file() { delete(&folder, &source.files) }
             let mut b = board.lock().unwrap();
             // Another try, or turning it off, has the say by now.
             if stop.load(SeqCst) { return }
@@ -147,9 +155,9 @@ impl Sight {
         *self.may_save.lock().unwrap() = false;
         self.board = Arc::default();
         fsutil::remove_if_there(&self.consent()).map_err(|e| e.to_string())?;
-        model::remove(&self.model(), &self.source.files);
         self.store().clear();
-        for p in [self.model(), self.folder.join("photos"), self.folder.clone()] { let _ = fs::remove_dir(p); }
+        let _ = fs::remove_dir(self.folder.join("photos"));
+        delete(&self.model(), &self.source.files);
         Ok(())
     }
 

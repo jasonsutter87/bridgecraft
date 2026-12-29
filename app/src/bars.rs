@@ -146,7 +146,7 @@ impl Bridge {
         self.locations_choice(ui, acts);
         ui.separator();
         if crate::tray::THERE { self.tray_choices(ui, acts); ui.separator(); }
-        if ui.button(t("Minimize")).clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Minimized(true)); ui.close() }
+        if ui.button(t("Minimize")).clicked() { minimize(ui.ctx()); ui.close() }
     }
 
     /// Each by its own name if there are letters for it, so that people find theirs.
@@ -419,3 +419,10 @@ fn paint_icon(ui: &mut Ui, what: Icon) {
     let (r, _) = ui.allocate_exact_size(vec2(22.0, 20.0), Sense::hover());
     icon(ui.painter(), what, r.center(), 16.0, color::MUTED);
 }
+
+/// On a Mac the system does it, as its yellow button does. Told to do it, eframe would go on believing that the
+/// window is minimized once it is back, and draw nothing any more.
+#[cfg(target_os = "macos")]
+fn minimize(_: &egui::Context) { crate::mac_menu::minimize() }
+#[cfg(not(target_os = "macos"))]
+fn minimize(ctx: &egui::Context) { ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true)) }

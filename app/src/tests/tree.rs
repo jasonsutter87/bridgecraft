@@ -37,6 +37,26 @@ fn photos_are_counted_but_not_in_folders_the_system_may_ask_about() {
     wait(&s, &mut b, "the new count", |b, _| count(b, "trips") == Some(Count::Photos(2)));
 }
 
+/// A large drive would keep it busy long after the pointer went on.
+#[test]
+fn counting_a_folder_with_all_inside_ends_with_the_pointer() {
+    let (home, s, b) = desk();
+    let trips = home.join("trips");
+    let b = std::cell::RefCell::new(b);
+    wait(&s, &mut b.borrow_mut(), "the count", |b, _| b.sidebar.shown.count(&trips) == Some(Count::Photos(1)));
+    egui::__run_test_ui(|ui| b.borrow_mut().about_folder(ui, &trips));
+    let mut b = b.into_inner();
+    b.sidebar.shown.set_inside(Some(4));
+    for _ in 0..3 { b.count_photos() }
+    assert!(b.sidebar.shown.counts_inside(), "a finished count is kept");
+    egui::__run_test_ui(|ui| b.about_folder(ui, &trips));
+    b.sidebar.shown.set_inside(None);
+    b.count_photos();
+    assert!(b.sidebar.shown.counts_inside(), "the pointer is still there");
+    b.count_photos();
+    assert!(!b.sidebar.shown.counts_inside(), "nobody waits for it any more");
+}
+
 #[test]
 fn a_favorite_is_in_the_tree_and_says_when_it_is_gone() {
     let (home, s, mut b) = desk();

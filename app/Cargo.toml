@@ -42,7 +42,7 @@ web-sys = { version = "0.3", features = ["HtmlCanvasElement"] }
 # For one item of the Mac's menu, in versions the core and eframe already use.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSMenu", "NSMenuItem", "NSResponder"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSMenu", "NSMenuItem", "NSResponder", "NSWindow"] }
 
 # Only to build on Windows: gives the .exe its icon and version.
 [target.'cfg(windows)'.build-dependencies]

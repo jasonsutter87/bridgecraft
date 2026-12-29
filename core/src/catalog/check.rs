@@ -17,7 +17,7 @@ use std::time::Duration;
 const A_MOMENT: Duration = Duration::from_secs(3);
 /// What was read is saved after so many files.
 const SAVE_AFTER: usize = 100;
-/// With fewer files than this, other files of the same names are taken for the same ones after an edit.
+/// With fewer files than this, other files are taken for the same ones after an edit, if all names are still there.
 const FEW: usize = 8;
 
 /// How many files were read, of those that have to be.
@@ -72,7 +72,7 @@ impl Check<'_> {
         let had = before.values().map(Vec::len).sum::<usize>();
         if had > 0 && there.folders.values().all(Vec::is_empty) && there.closed.is_empty() { return Ok(Went::Away) }
         let mut now = self.compare(&before, there);
-        let edited = had < FEW && now.to_read.iter().any(|(_, r)| r.was.is_some());
+        let edited = had < FEW && now.to_read.iter().filter(|(_, r)| r.was.is_some()).count() == had;
         if had > 0 && now.known == 0 && !edited && !self.sure { return Ok(Went::Strange) }
         self.save_changes(&before, &now.shelves)?;
         let moves = now.moves.iter().map(|(from, r, to)| Move { from: super::place(&self.top.path, from).join(&r.name), to: to.clone(), stamp: r.stamp() }).collect();
@@ -310,6 +310,40 @@ mod tests {
         d.catalog.relink(&d.top.id, &d.photos).unwrap();
         photo(&d.photos.join("a/0.png"), 9);
         assert_eq!((d.check(), d.record("a", "0.png").facts().size), (Went::Checked(vec![]), Some([39, 20])));
+    }
+
+    /// Cameras give the same names again and again.
+    #[test]
+    fn another_card_with_one_name_in_common_costs_nothing() {
+        let d = desk();
+        std::fs::remove_dir_all(d.photos.join("a/deep")).unwrap();
+        d.check();
+        let was = d.names();
+        std::fs::remove_dir_all(&d.photos).unwrap();
+        for (n, shade) in [("1", 150), ("9", 151)] { photo(&d.photos.join(format!("a/{n}.png")), shade) }
+        assert_eq!((d.check(), d.names(), d.record("a", "1.png").tags().rating), (Went::Strange, was, 4));
+    }
+
+    #[test]
+    fn what_is_saved_cant_lead_out_of_the_folder() {
+        let d = desk();
+        d.check();
+        let write = |at: &str, folder: &str, name: &str| {
+            let mut s: serde_json::Value = serde_json::from_slice(&std::fs::read(d.catalog.shelf(&d.top.id, "a/deep")).unwrap()).unwrap();
+            (s["folder"], s["files"][0]["name"]) = (folder.into(), name.into());
+            std::fs::write(d.catalog.shelf(&d.top.id, at), serde_json::to_vec(&s).unwrap()).unwrap();
+        };
+        for name in ["/etc/hosts", "../x.png", "..", ".", "", "x/y.png", "x.png/", "x/."] {
+            write("a", "a", name);
+            assert_eq!(d.names().len(), 9, "{name:?} is left out, and the others stay");
+        }
+        // Not in its own file, or not in the picked folder at all.
+        for (at, folder) in [("a", "b"), ("..", ".."), ("a/../..", "a/../.."), ("/etc", "/etc"), ("a//b", "a//b"), ("a/", "a/")] {
+            std::fs::remove_file(d.catalog.shelf(&d.top.id, "a")).ok();
+            write(at, folder, "x.png");
+            assert_eq!(d.names().len(), 5, "{folder:?}");
+            std::fs::remove_file(d.catalog.shelf(&d.top.id, at)).ok();
+        }
     }
 
     #[test]

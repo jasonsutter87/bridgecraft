@@ -96,7 +96,7 @@ fn read_words(db: &Db, data: &Db, all: &mut Catalog, photos: &HashMap<i64, usize
 /// "places|italy|rome" is the keyword "rome". What begins with "darktable|" is its own.
 fn word_of(tag: &str, flags: i64) -> Option<&str> {
     if flags & (HEADING | PRIVATE) != 0 || tag == "darktable" || tag.starts_with("darktable|") { return None }
-    tag.rsplit('|').next().map(str::trim).filter(|w| !w.is_empty())
+    tag.rsplit('|').next().map(str::trim).filter(|w| crate::is_word(w))
 }
 
 #[cfg(test)]

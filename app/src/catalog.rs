@@ -274,10 +274,11 @@ impl Catalog {
     }
 
     /// Our own change of a file's tags. It is saved here too, so that nothing has to be read again.
-    pub fn tagged(&mut self, p: &Path, tags: &Tags, now: Stamp) {
+    pub fn tagged(&mut self, p: &Path, tags: &Tags, before: Stamp, now: Stamp) {
         for s in self.all.iter_mut().filter(|s| p.starts_with(&s.top.path)) {
             let id = s.top.id.clone();
-            let Some(r) = s.find(p) else { continue };
+            // One that someone else changed before that has a new picture too, so the next check has to read it.
+            let Some(r) = s.find(p).filter(|r| r.stamp() == before) else { continue };
             r.retag(tags, Some(now));
             let r = r.clone();
             if let Some(folder) = p.parent().and_then(|d| inside(&s.top.path, d)) { self.unsaved.entry((id, folder)).or_default().push(r) }

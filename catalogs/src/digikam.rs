@@ -94,7 +94,7 @@ fn read_tags(db: &Db, all: &mut Catalog) -> Result<HashMap<i64, Means>, Refused>
 fn meaning(id: i64, tag: &Tag, tags: &HashMap<i64, Tag>, aside: &HashSet<i64>, mut word: impl FnMut(&str) -> u32) -> Means {
     if is_own(id, tags) { return own_meaning(&tag.name) }
     let name = tag.name.trim();
-    if aside.contains(&id) || name.is_empty() || name == "_Digikam_root_tag_" { Means::Nothing } else { Means::Word(word(name)) }
+    if aside.contains(&id) || !crate::is_word(name) || name == "_Digikam_root_tag_" { Means::Nothing } else { Means::Word(word(name)) }
 }
 
 fn is_own(mut id: i64, tags: &HashMap<i64, Tag>) -> bool {

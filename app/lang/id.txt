@@ -2961,3 +2961,30 @@ Sesi Capture One tidak bisa diimpor, hanya katalognya
 
 {n} photos are inside a catalog of Capture One, so they are left alone.
 {n} foto ada di dalam katalog Capture One, jadi tidak diubah.
+
+Title
+Judul
+
+Date and time taken
+Tanggal dan waktu pengambilan
+
+Number in the current name
+Nomor dalam nama saat ini
+
+Add more
+Tambah lagi
+
+Still reading the details of these files…
+Masih membaca detail file ini…
+
+Renaming starts with this name from now on
+Mulai sekarang, penggantian nama diawali dengan nama ini
+
+Save as default
+Simpan sebagai default
+
+To our sponsors:
+Untuk para sponsor kami:
+
+Private sponsors: {n}
+Sponsor pribadi: {n}

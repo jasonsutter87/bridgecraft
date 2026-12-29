@@ -128,9 +128,10 @@ impl Worker {
             };
             if let Err(e) = went {
                 self.save();
-                // The files aren't the right ones any more. They are fetched again if the person says so.
-                if e.kind() == std::io::ErrorKind::InvalidData { super::model::remove(&self.model, &self.source.files) }
-                return self.tell(|b| b.stage = Stage::Stopped(super::model::damaged()));
+                // If the files aren't the right ones any more, they are fetched again when the person says so.
+                // Anything else is no reason to download them once more.
+                let wrong = e.kind() == std::io::ErrorKind::NotFound || super::model::remove_wrong(&self.model, &self.source.files);
+                return self.tell(|b| b.stage = Stage::Stopped(if wrong { super::model::damaged() } else { e.to_string() }));
             }
         }
     }
@@ -161,8 +162,8 @@ impl Worker {
 
     fn read(&mut self, words: &str) -> std::io::Result<Option<Vector>> {
         if self.state.reader.is_none() { self.state.reader = Some((self.source.reader)(&self.model)?) }
-        let numbers = self.state.reader.as_ref().map(|r| r.read(words)).transpose()?;
-        Ok(numbers.and_then(|n| quantize(&n)))
+        // Strange words cost only their own answer.
+        Ok(self.state.reader.as_ref().and_then(|r| r.read(words).ok()).and_then(|n| quantize(&n)))
     }
 
     /// Of a photo that is here. If its turn hasn't come yet, it has it now.
@@ -182,9 +183,11 @@ impl Worker {
         for (p, k) in &photos { folders.entry(p.parent().unwrap_or(Path::new("")).into()).or_default().push(*k) }
         let st = &mut self.state;
         st.read.retain(|f| folders.contains_key(f));
+        // Listed once, since there may be thousands of folders.
+        let shards = if folders.keys().all(|f| st.read.contains(f)) { Default::default() } else { self.store.shards().unwrap_or_default() };
         for (folder, keys) in folders {
             if !st.read.insert(folder.clone()) { continue }
-            let found = self.store.read_folder(&folder).unwrap_or_default();
+            let found = self.store.read_among(&shards, &folder);
             let wanted: HashSet<&Key> = keys.iter().collect();
             let (now, old): (Vec<Entry>, Vec<Entry>) = found.entries.into_iter().partition(|e| wanted.contains(&e.key));
             // Those of photos that changed or left would pile up.
@@ -204,8 +207,9 @@ impl Worker {
     fn carry(&mut self, moves: Vec<Move>) {
         let mut folders: HashMap<PathBuf, Vec<Move>> = HashMap::new();
         for m in moves { folders.entry(m.from.parent().unwrap_or(Path::new("")).into()).or_default().push(m) }
+        let shards = self.store.shards().unwrap_or_default();
         for (folder, moves) in folders {
-            let found: HashMap<Key, Vector> = self.store.read_folder(&folder).unwrap_or_default().entries.into_iter().map(|e| (e.key, e.vector)).collect();
+            let found: HashMap<Key, Vector> = self.store.read_among(&shards, &folder).entries.into_iter().map(|e| (e.key, e.vector)).collect();
             for m in moves { if let Some(v) = found.get(&key(&m.from, m.stamp)) { self.note(&m.to, key(&m.to, m.stamp), *v) } }
         }
         self.save();
@@ -248,7 +252,9 @@ impl Worker {
     fn save(&mut self) {
         let may = self.may_save.lock().unwrap();
         let all = std::mem::take(&mut self.state.unsaved);
-        if *may && self.consent.is_file() { for (folder, all) in all { let _ = self.store.append(&folder, &all); } }
+        if !all.is_empty() && *may && self.consent.is_file() {
+            if let Ok(mut shards) = self.store.shards() { for (folder, all) in all { let _ = self.store.append_among(&mut shards, &folder, &all); } }
+        }
         self.state.saved = None;
     }
 
