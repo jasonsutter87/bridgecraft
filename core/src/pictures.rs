@@ -20,7 +20,7 @@ pub fn can_show(kind: Kind) -> bool { matches!(kind, Kind::Image | Kind::Raw | K
 pub fn has_thumbnail(path: &Path, kind: Kind) -> bool { can_show(kind) || (kind == Kind::Video && has_still(path)) || (cfg!(not(target_arch = "wasm32")) && (is_pdf(path) || fonts::can_draw(path))) }
 /// A Mac hangs on the kinds of video that it can't play.
 fn has_still(path: &Path) -> bool { !cfg!(target_arch = "wasm32") && (!cfg!(target_os = "macos") || is_mp4(path)) }
-fn is_mp4(path: &Path) -> bool { matches!(ext_of(path).as_str(), "mp4" | "m4v" | "mov") }
+pub(crate) fn is_mp4(path: &Path) -> bool { matches!(ext_of(path).as_str(), "mp4" | "m4v" | "mov") }
 pub(crate) fn is_pdf(path: &Path) -> bool { ext_of(path) == "pdf" }
 
 /// The picture as it should be seen, no wider or higher than `side`.
@@ -323,12 +323,15 @@ fn quick_look(path: &Path, side: u32, into: &Path) -> Command {
     c
 }
 
+/// What ffmpeg calls it, by the name alone. Going by what is in it, a list of other files or addresses could pass for a video.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn video_format(ending: &str) -> &'static str { match ending { "mkv" | "webm" => "matroska", "avi" => "avi", "mxf" => "mxf", _ => "mov" } }
+
 /// Many Linux desktops have it. Like `pdftoppm`, it is no part of BridgeCraft: where it isn't installed, a video has a plain card.
 #[cfg(unix)]
 fn ffmpeg(path: &Path, side: u32, made: &Path, second: &str) -> Command {
     let side = side.min(LARGEST_STILL);
-    // By the name alone. Going by what is in it, a list of other files or addresses could pass for a video.
-    let format = match ext_of(path).as_str() { "mkv" | "webm" => "matroska", "avi" => "avi", "mxf" => "mxf", _ => "mov" };
+    let format = video_format(&ext_of(path));
     let mut c = Command::new("ffmpeg");
     c.env_remove("LD_LIBRARY_PATH");
     c.args(["-nostdin", "-v", "quiet", "-protocol_whitelist", "file", "-f", format, "-ss", second, "-i"]).arg(path);

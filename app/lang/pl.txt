@@ -411,6 +411,15 @@ Strona {n} z {all}
 This page can't be shown
 Nie można wyświetlić tej strony
 
+Play without sound
+Odtwórz bez dźwięku
+
+Pause
+Wstrzymaj
+
+This video can't be played here
+Tego filmu nie można tu odtworzyć
+
 Rotate right
 Obróć w prawo
 

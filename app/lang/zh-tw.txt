@@ -411,6 +411,15 @@ Page {n} of {all}
 This page can't be shown
 無法顯示此頁
 
+Play without sound
+無聲播放
+
+Pause
+暫停
+
+This video can't be played here
+無法在此播放這部影片
+
 Rotate right
 向右旋轉
 

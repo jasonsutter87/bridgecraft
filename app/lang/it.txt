@@ -411,6 +411,15 @@ Pagina {n} di {all}
 This page can't be shown
 Impossibile mostrare questa pagina
 
+Play without sound
+Riproduci senza audio
+
+Pause
+Pausa
+
+This video can't be played here
+Questo video non si può riprodurre qui
+
 Rotate right
 Ruota a destra
 

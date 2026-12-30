@@ -411,6 +411,15 @@ Pagina {n} van {all}
 This page can't be shown
 Deze pagina kan niet worden weergegeven
 
+Play without sound
+Afspelen zonder geluid
+
+Pause
+Pauzeren
+
+This video can't be played here
+Deze video kan hier niet worden afgespeeld
+
 Rotate right
 Naar rechts draaien
 

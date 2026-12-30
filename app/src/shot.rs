@@ -68,6 +68,8 @@ impl Bridge {
         if set("SIMILAR") && !self.sight.on { self.act(Act::Similar) }
         // The Folders panel with this folder and all inside it open.
         if let (Some(p), true) = (var("FOLDERS"), self.look.left_top == 0) { self.look.left_top = 1; self.unfold(Path::new(&p)) }
+        // Plays the selected video until the picture is taken.
+        if set("PLAY") && !self.is_playing() { self.act(Act::PlayOrPause) }
         if set("CLOSE") && self.closeup.says.is_empty() { self.closeup.asked = Some(crate::closeup::Zoom::Swap) }
         if set("DUPLICATES") && self.forms.dialog == Dialog::None {
             self.act(Act::Ask(Dialog::Duplicates));

@@ -411,6 +411,15 @@ Page {n} of {all}
 This page can't be shown
 无法显示此页
 
+Play without sound
+无声播放
+
+Pause
+暂停
+
+This video can't be played here
+无法在此播放此视频
+
 Rotate right
 向右旋转
 

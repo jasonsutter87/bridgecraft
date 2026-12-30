@@ -43,6 +43,8 @@ pub mod photoshop;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod pdf;
 pub mod pictures;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod play;
 pub mod places;
 #[cfg(windows)]
 mod registry;
