@@ -87,7 +87,7 @@ pub struct Sight {
     /// What was asked last, and which question that was.
     asked: Option<Question>,
     question: u64,
-    answered: bool,
+    pub answered: bool,
     /// Which list of files the thread knows.
     listed: Option<u64>,
 }
