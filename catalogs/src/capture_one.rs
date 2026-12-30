@@ -1,12 +1,12 @@
 //! Capture One's `.cocatalogdb`, which is in a folder that ends in `.cocatalog`. The layout is as @evanwitek
-//! wrote it down from catalogs of Capture One 12 and 13 (#89), and tried on one of version 1200.
+//! wrote it down from catalogs of Capture One 12 and 13 (#89), and tried on real ones of all three versions.
 //! What the color tags mean and how photos get keywords isn't known, so only stars are read.
 use crate::sql::Db;
 use crate::{App, Catalog, Folder, Photo, Refused, MOST_FOLDERS, MOST_PHOTOS};
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
-const VERSIONS: [i64; 2] = [1200, 1310];
+const VERSIONS: [i64; 3] = [1200, 1310, 1431];
 /// The layer that says what a variant has in the end.
 const COMBINED: &str = "VariantCombinedLayer";
 /// For all photos together. Each has a few.
