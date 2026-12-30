@@ -27,6 +27,20 @@ fn going_elsewhere_leaves_review_and_what_was_said_behind() {
     assert_eq!((b.open.trouble.as_deref(), b.message.as_str()), (None, ""));
 }
 
+/// macOS can't be made to refuse a folder in a test, so what it leads to is set here. core/src/access.rs has the rest.
+#[test]
+fn a_folder_that_macos_refused_leads_to_its_settings_until_another_is_opened() {
+    const BUTTON: &str = "Open System Settings";
+    let (d, _home, s, mut b) = desk();
+    b.act(Act::Go(Place::Folder(d.join("none"))));
+    let has = |b: &mut Bridge| s.rest(b).iter().any(|t| t.text == BUTTON);
+    assert!(b.open.settings.is_none() && !has(&mut b), "it isn't there, which no setting changes");
+    b.open.settings = Some("page");
+    assert!(has(&mut b));
+    b.act(Act::Go(Place::Folder(d.join("sub"))));
+    assert!(b.open.settings.is_none() && !has(&mut b));
+}
+
 #[test]
 fn files_stay_while_their_place_is_read_again_but_not_for_another() {
     let (d, _home, _s, mut b) = desk();

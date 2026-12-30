@@ -185,9 +185,16 @@ impl Bridge {
     /// Documents, or another drive, so those are left alone until they are opened.
     fn may_look_into(&self, p: &Path) -> bool {
         if self.sidebar.drives.get(p).is_some_and(|d| d.is_away()) { return false }
+        // A favorite can be in such a folder. Its row alone is no reason to ask.
+        if bridgecraft_core::access::asks_about(p, &self.home).is_some_and(|top| !self.has_opened_in(&top)) { return false }
         let opened = self.sidebar.tree.get(p).is_some_and(|b| b.note.is_empty()) || self.history.place == Place::Folder(p.into());
         let common = |up: &Path| up == self.home || self.sidebar.drives.get(up).is_some();
         opened || self.library.favorites.iter().any(|f| f == p) || !(self.sidebar.drives.get(p).is_some() || p == self.home || p.parent().is_none_or(common))
+    }
+
+    /// Whether the person has opened this folder or one inside it, here or in the tree.
+    fn has_opened_in(&self, top: &Path) -> bool {
+        matches!(&self.history.place, Place::Folder(p) if p.starts_with(top)) || self.sidebar.tree.iter().any(|(p, b)| b.note.is_empty() && p.starts_with(top))
     }
 
     /// The photos in a folder as far as they are known. Asks for them if they aren't, and it is `seen`.

@@ -295,7 +295,7 @@ impl Bridge {
         let folders = |all: &[Entry]| all.iter().filter(|e| e.kind == Kind::Folder).map(|e| e.path.clone()).collect::<HashSet<_>>();
         if folders(&entries) != folders(&self.files.entries) { self.sidebar.wilt() }
         if let Place::Folder(p) = &self.history.place { self.sidebar.shown.recount(p) }
-        self.open.trouble = None;
+        (self.open.trouble, self.open.settings) = (None, None);
         // Something that assistants may not see could have come in while a picture is taken.
         self.remote.moved_on();
         self.files.replace(entries);

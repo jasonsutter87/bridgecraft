@@ -173,7 +173,13 @@ impl Bridge {
         if self.files.shown.is_empty() {
             let empty = if self.files.entries.is_empty() { t("Nothing here yet") } else { t("No files match your filters") };
             let text = self.opening_text().or_else(|| self.nothing_like_that()).or_else(|| self.nothing_for_timeline()).unwrap_or_else(|| empty.into());
-            ui.centered_and_justified(|ui| ui.weak(text));
+            let Some(page) = self.open.settings.filter(|_| self.open.opening.is_none()) else { ui.centered_and_justified(|ui| ui.weak(text)); return };
+            ui.add_space(ui.available_height() * 0.4);
+            ui.vertical_centered(|ui| {
+                ui.weak(text);
+                ui.add_space(8.0);
+                if ui.button(t("Open System Settings")).clicked() { acts.push(Act::AllowFolder(page)) }
+            });
             return;
         }
         if self.look.view == View::Map { return self.map_view(ui, acts) }
