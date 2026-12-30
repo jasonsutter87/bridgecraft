@@ -32,6 +32,7 @@ mod map;
 mod moving;
 mod online;
 mod pages;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 mod playing;
 mod place;
 mod remote;

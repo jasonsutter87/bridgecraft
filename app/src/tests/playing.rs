@@ -15,7 +15,6 @@ fn wait(s: &Screen, b: &mut Bridge, what: &str) {
     while !shows(s, b, what) { assert!(start.elapsed() < WAIT, "never came: {what}"); std::thread::sleep(Duration::from_millis(5)) }
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
 #[test]
 fn a_video_plays_when_asked_pauses_and_stops_when_nobody_sees_it() {
     let (d, home) = (scratch(), scratch());
