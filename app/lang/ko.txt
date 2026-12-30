@@ -1137,6 +1137,12 @@ Added {name}. Select photos, then "Open in" and {name} gives them to it
 Can't open {name}: {why}
 {name}을(를) 열 수 없어요: {why}
 
+macOS doesn't let BridgeCraft open {name}. You can allow it in System Settings, under Privacy & Security. If it still can't be opened then, start BridgeCraft again
+macOS에서 BridgeCraft가 {name}을(를) 열지 못하게 했어요. 시스템 설정의 개인정보 보호 및 보안에서 허용할 수 있어요. 그래도 열 수 없으면 BridgeCraft를 다시 시작하세요
+
+Open System Settings
+시스템 설정 열기
+
 Can't open {name}
 {name}을(를) 열 수 없어요
 

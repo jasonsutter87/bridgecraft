@@ -1137,6 +1137,12 @@ Dodano {name}. Zaznacz zdjęcia, potem wybierz „Otwórz w” i {name}, aby mu 
 Can't open {name}: {why}
 Nie można otworzyć {name}: {why}
 
+macOS doesn't let BridgeCraft open {name}. You can allow it in System Settings, under Privacy & Security. If it still can't be opened then, start BridgeCraft again
+macOS nie pozwala BridgeCraft otworzyć {name}. Możesz na to zezwolić w Ustawieniach systemowych, w sekcji Prywatność i ochrona. Jeśli nadal nie da się otworzyć, uruchom BridgeCraft ponownie
+
+Open System Settings
+Otwórz Ustawienia systemowe
+
 Can't open {name}
 Nie można otworzyć {name}
 

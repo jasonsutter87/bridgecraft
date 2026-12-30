@@ -5,7 +5,7 @@ use crate::draw::Icon;
 use crate::lang::t;
 use crate::tr;
 use crate::text::{computer_name, drive_label, place_name, short};
-use bridgecraft_core::{arranged, background, deep, disk};
+use bridgecraft_core::{access, arranged, background, deep, disk};
 use bridgecraft_core::clock::Instant;
 use bridgecraft_core::drives::{self, Drives};
 use bridgecraft_core::entry::{self, Entry, Kind};
@@ -31,7 +31,10 @@ impl Default for Patience {
 }
 
 /// The files, a rename that was cut off there, and the order made by dragging.
-type Listed = Result<(Vec<Entry>, Option<CutOff>, Vec<PathBuf>), String>;
+type Listed = Result<(Vec<Entry>, Option<CutOff>, Vec<PathBuf>), Trouble>;
+/// Why a place can't be shown, and the page of the Mac's settings that changes it.
+pub struct Trouble { text: String, settings: Option<&'static str> }
+impl From<String> for Trouble { fn from(text: String) -> Trouble { Trouble { text, settings: None } } }
 /// A folder or collection that is being listed. The answer also says what is on other computers.
 pub struct Opening { source: Source, with_hidden: bool, since: Instant, answer: Receiver<(Listed, Mounts)>, walk: Option<Walk> }
 /// Going through all folders inside one. It ends when this is dropped.
@@ -51,6 +54,8 @@ pub struct OpenPlace {
     listed: Option<Place>,
     /// Why the open place can't be shown.
     pub trouble: Option<String>,
+    /// Where the person can allow it, if it was macOS that refused.
+    pub settings: Option<&'static str>,
     /// The files of all folders inside the open one are shown too. Going elsewhere ends it.
     pub inside: bool,
     /// The open folder is on another computer.
@@ -141,6 +146,7 @@ pub fn away<T: Send + 'static>(ctx: &egui::Context, work: impl FnOnce() -> T + S
 }
 
 fn not_ready(source: &Arc<dyn drives::Source>, root: &Path) -> bool { source.about(root).is_none() }
+fn refused_text(name: &str) -> String { tr!("macOS doesn't let BridgeCraft open {name}. You can allow it in System Settings, under Privacy & Security. If it still can't be opened then, start BridgeCraft again", name) }
 fn not_ready_text(name: &str) -> String { tr!("{name} isn't ready. Put in its disc or card, or connect it, and try again", name) }
 
 /// How many of a remote folder's shown photos have their tags read straight away: about a screenful.
@@ -181,19 +187,24 @@ impl Bridge {
         let root = place.as_ref().and_then(|p| self.sidebar.drives.root_of(p));
         // This text can stay, also while a picture is taken for an assistant.
         let name = root.as_ref().and_then(|r| self.sidebar.drives.get(r)).map_or(String::new(), |d| drive_label(d.plain_label()));
-        let config = self.config.clone();
+        let (config, home) = (self.config.clone(), self.home.clone());
         let walk = matches!(source, Source::Deep(_)).then(|| Walk { stop: Arc::default(), so_far: Arc::default(), stopped: false });
         let tell = walk.as_ref().map(|w| (w.stop.clone(), w.so_far.clone()));
         let list = move || {
             let away = |r: &PathBuf| not_ready(&drives, r);
-            if root == place && root.as_ref().is_some_and(away) { return Err(not_ready_text(&name)) }
+            if root == place && root.as_ref().is_some_and(away) { return Err(not_ready_text(&name).into()) }
             let order = match &what { Source::Folder(p) => arranged::read(p).unwrap_or_default(), Source::Files(all) => all.clone(), Source::Deep(_) => vec![] };
             let all = match (&what, tell) {
                 (Source::Deep(p), Some((stop, so_far))) => deep::list(p, with_hidden, &stop, |new| so_far.lock().unwrap().extend_from_slice(new)).map(|all| (all, None)),
                 _ => what.open(with_hidden, &config),
             };
             if let (Source::Folder(p), Ok(_)) = (&what, &all) { bridgecraft_core::fsutil::sweep(p) }
-            all.map(|(files, cut_off)| (files, cut_off, order)).map_err(|e| if root.as_ref().is_some_and(away) { not_ready_text(&name) } else { tr!("Can't open {name}: {why}", name = short(&place.unwrap_or_default().to_string_lossy()), why = e) })
+            all.map(|(files, cut_off)| (files, cut_off, order)).map_err(|e| {
+                if root.as_ref().is_some_and(away) { return not_ready_text(&name).into() }
+                let place = place.unwrap_or_default();
+                let (settings, name) = (access::page_for(&e, &place, &home), short(&place.to_string_lossy()));
+                Trouble { text: if settings.is_some() { refused_text(&name) } else { tr!("Can't open {name}: {why}", name, why = e) }, settings }
+            })
         };
         let answer = away(&self.ctx, move || (list(), Mounts::now()));
         Opening { source, with_hidden, since: Instant::now(), answer, walk }
@@ -205,7 +216,7 @@ impl Bridge {
     pub fn load(&mut self) {
         self.remote.moved_on();
         self.sidebar.wilt();
-        self.open.trouble = None;
+        (self.open.trouble, self.open.settings) = (None, None);
         self.open.set_aside();
         self.open.from_catalog = false;
         // These have no pictures of their own files, or older ones from the catalog.
@@ -231,7 +242,7 @@ impl Bridge {
         let (answer, mounts) = match background::wait(&o.answer, wait) {
             Ok(a) => a,
             Err(RecvTimeoutError::Timeout) => { self.show_so_far(); return self.ctx.request_repaint_after(AGAIN) }
-            Err(RecvTimeoutError::Disconnected) => (Err(tr!("Can't open {name}", name = place_name(&self.history.place))), Mounts::default()),
+            Err(RecvTimeoutError::Disconnected) => (Err(tr!("Can't open {name}", name = place_name(&self.history.place)).into()), Mounts::default()),
         };
         let Some(Opening { source, with_hidden, walk, .. }) = self.open.opening.take() else { return };
         let stopped = walk.is_some_and(|w| w.stopped);
@@ -240,7 +251,7 @@ impl Bridge {
         self.open.listed = Some(self.history.place.clone());
         self.open.mounts = mounts;
         self.open.remote = matches!(&self.history.place, Place::Folder(p) if self.open.is_remote(p));
-        let (files, cut_off, order) = answer.unwrap_or_else(|why| { self.message.clone_from(&why); self.open.trouble = Some(why); Default::default() });
+        let (files, cut_off, order) = answer.unwrap_or_else(|why| { self.message.clone_from(&why.text); (self.open.trouble, self.open.settings) = (Some(why.text), why.settings); Default::default() });
         self.taking_back.cut_off = cut_off;
         self.files.order = order;
         self.files.replace(files);

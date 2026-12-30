@@ -37,6 +37,21 @@ fn photos_are_counted_but_not_in_folders_the_system_may_ask_about() {
     wait(&s, &mut b, "the new count", |b, _| count(b, "trips") == Some(Count::Photos(2)));
 }
 
+/// macOS would ask about Documents as soon as the window opens.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_favorite_in_such_a_folder_is_counted_once_the_person_goes_there() {
+    let (home, s, mut b) = desk();
+    let taxes = home.join("Documents/taxes");
+    picture(&taxes.join("t.png"));
+    b.act(Act::Favorite(taxes.clone()));
+    wait(&s, &mut b, "the other count", |b, all| shows(all, "taxes") && b.sidebar.shown.count(&home.join("trips")).is_some());
+    for _ in 0..10 { left(&s, &mut b); std::thread::sleep(Duration::from_millis(5)) }
+    assert_eq!(b.sidebar.shown.count(&taxes), None);
+    b.act(Act::Go(Place::Folder(taxes.clone())));
+    wait(&s, &mut b, "its count", |b, _| b.sidebar.shown.count(&taxes) == Some(Count::Photos(1)));
+}
+
 /// A large drive would keep it busy long after the pointer went on.
 #[test]
 fn counting_a_folder_with_all_inside_ends_with_the_pointer() {
