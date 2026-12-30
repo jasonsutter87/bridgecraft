@@ -2893,8 +2893,8 @@ Questa cartella non esiste
 Import to {n} photos
 Importa in {n} foto | Importa in {n} foto
 
-Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
-Porta con te stelle, etichette e parole chiave da digiKam o darktable, o le stelle da Capture One. Il catalogo viene solo letto. Prima chiudi quell'app.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars and albums from Capture One. The catalog is only read. Close that app first.
+Porta con te stelle, etichette e parole chiave da digiKam o darktable, o le stelle e gli album da Capture One. Il catalogo viene solo letto. Prima chiudi quell'app.
 
 The catalog, or the folder it is in
 Il catalogo, o la cartella in cui si trova
@@ -2980,8 +2980,23 @@ Questo catalogo è troppo grande
 Couldn't read this catalog: {why}
 Impossibile leggere questo catalogo: {why}
 
-So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
-Da Capture One per ora arrivano solo le stelle. Etichette di colore, parole chiave e album restano fuori.
+So far, only stars and albums come along from Capture One. Color tags and keywords stay behind.
+Da Capture One per ora arrivano solo le stelle e gli album. Etichette di colore e parole chiave restano fuori.
+
+Without albums: this catalog doesn't keep them where BridgeCraft looks.
+Senza album: questo catalogo non li tiene dove BridgeCraft li cerca.
+
+Bring {n} albums along as collections
+Porta {n} album come raccolta | Porta {n} album come raccolte
+
+If you have a collection of that name, its photos stay and the album's photos are added.
+Se hai già una raccolta con quel nome, le sue foto restano e si aggiungono quelle dell'album.
+
+Import albums
+Importa album
+
+{n} collections have photos from albums.
+{n} raccolta ha foto di un album. | {n} raccolte hanno foto di album.
 
 Sessions of Capture One can't be imported, only its catalogs
 Le sessioni di Capture One non si possono importare, solo i suoi cataloghi

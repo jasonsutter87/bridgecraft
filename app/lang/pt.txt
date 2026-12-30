@@ -2893,8 +2893,8 @@ Essa pasta não existe
 Import to {n} photos
 Importar para {n} foto | Importar para {n} fotos
 
-Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
-Traga suas estrelas, rótulos e palavras-chave do digiKam ou do darktable, ou suas estrelas do Capture One. O catálogo é apenas lido. Feche esse app antes.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars and albums from Capture One. The catalog is only read. Close that app first.
+Traga suas estrelas, rótulos e palavras-chave do digiKam ou do darktable, ou suas estrelas e álbuns do Capture One. O catálogo é apenas lido. Feche esse app antes.
 
 The catalog, or the folder it is in
 O catálogo, ou a pasta em que ele está
@@ -2980,8 +2980,23 @@ Este catálogo é grande demais
 Couldn't read this catalog: {why}
 Não foi possível ler este catálogo: {why}
 
-So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
-Do Capture One, por enquanto só vêm as estrelas. Rótulos de cor, palavras-chave e álbuns não vêm junto.
+So far, only stars and albums come along from Capture One. Color tags and keywords stay behind.
+Do Capture One, por enquanto só vêm as estrelas e os álbuns. Rótulos de cor e palavras-chave não vêm junto.
+
+Without albums: this catalog doesn't keep them where BridgeCraft looks.
+Sem álbuns: este catálogo não os guarda onde o BridgeCraft procura.
+
+Bring {n} albums along as collections
+Trazer {n} álbum como coleção | Trazer {n} álbuns como coleções
+
+If you have a collection of that name, its photos stay and the album's photos are added.
+Se você já tem uma coleção com esse nome, as fotos dela ficam e as do álbum são adicionadas.
+
+Import albums
+Importar álbuns
+
+{n} collections have photos from albums.
+{n} coleção tem fotos de um álbum. | {n} coleções têm fotos de álbuns.
 
 Sessions of Capture One can't be imported, only its catalogs
 As sessões do Capture One não podem ser importadas, só os catálogos

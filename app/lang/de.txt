@@ -2893,8 +2893,8 @@ Diesen Ordner gibt es nicht
 Import to {n} photos
 In {n} Foto importieren | In {n} Fotos importieren
 
-Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
-Nehmen Sie Ihre Sterne, Beschriftungen und Stichwörter aus digiKam oder darktable mit, oder Ihre Sterne aus Capture One. Der Katalog wird nur gelesen. Schließen Sie die App vorher.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars and albums from Capture One. The catalog is only read. Close that app first.
+Nehmen Sie Ihre Sterne, Beschriftungen und Stichwörter aus digiKam oder darktable mit, oder Ihre Sterne und Alben aus Capture One. Der Katalog wird nur gelesen. Schließen Sie die App vorher.
 
 The catalog, or the folder it is in
 Der Katalog oder sein Ordner
@@ -2980,8 +2980,23 @@ Dieser Katalog ist zu groß
 Couldn't read this catalog: {why}
 Dieser Katalog konnte nicht gelesen werden: {why}
 
-So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
-Aus Capture One kommen bisher nur Sterne mit. Farbmarkierungen, Stichwörter und Alben bleiben dort.
+So far, only stars and albums come along from Capture One. Color tags and keywords stay behind.
+Aus Capture One kommen bisher nur Sterne und Alben mit. Farbmarkierungen und Stichwörter bleiben dort.
+
+Without albums: this catalog doesn't keep them where BridgeCraft looks.
+Ohne Alben: Dieser Katalog speichert sie nicht dort, wo BridgeCraft sucht.
+
+Bring {n} albums along as collections
+{n} Album als Sammlung mitnehmen | {n} Alben als Sammlungen mitnehmen
+
+If you have a collection of that name, its photos stay and the album's photos are added.
+Haben Sie schon eine Sammlung mit diesem Namen, bleiben ihre Fotos, und die Fotos des Albums kommen dazu.
+
+Import albums
+Alben importieren
+
+{n} collections have photos from albums.
+{n} Sammlung hat Fotos aus einem Album. | {n} Sammlungen haben Fotos aus Alben.
 
 Sessions of Capture One can't be imported, only its catalogs
 Sitzungen von Capture One lassen sich nicht importieren, nur Kataloge

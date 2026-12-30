@@ -2893,8 +2893,8 @@ There is no such folder
 Import to {n} photos
 ນຳເຂົ້າໃສ່ {n} ຮູບ
 
-Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
-ເອົາດາວ ປ້າຍສີ ແລະ ຄຳສຳຄັນຂອງທ່ານມາຈາກ digiKam ຫຼື darktable ຫຼື ເອົາດາວຂອງທ່ານມາຈາກ Capture One ລາຍການຖືກອ່ານເທົ່ານັ້ນ ປິດແອັບນັ້ນກ່ອນ
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars and albums from Capture One. The catalog is only read. Close that app first.
+ເອົາດາວ ປ້າຍສີ ແລະ ຄຳສຳຄັນຂອງທ່ານມາຈາກ digiKam ຫຼື darktable ຫຼື ເອົາດາວ ແລະ ອະລະບ້ຳຂອງທ່ານມາຈາກ Capture One ລາຍການຖືກອ່ານເທົ່ານັ້ນ ປິດແອັບນັ້ນກ່ອນ
 
 The catalog, or the folder it is in
 ໄຟລລາຍການ ຫຼື ໂຟນເດີທີ່ມັນຢູ່
@@ -2980,8 +2980,23 @@ This catalog is too large
 Couldn't read this catalog: {why}
 ອ່ານລາຍການນີ້ບໍ່ໄດ້: {why}
 
-So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
-ຈາກ Capture One ມີແຕ່ດາວເທົ່ານັ້ນທີ່ມານຳ ປ້າຍສີ ຄຳສຳຄັນ ແລະ ອະລະບ້ຳບໍ່ໄດ້ມານຳ
+So far, only stars and albums come along from Capture One. Color tags and keywords stay behind.
+ຈາກ Capture One ມີແຕ່ດາວ ແລະ ອະລະບ້ຳເທົ່ານັ້ນທີ່ມານຳ ປ້າຍສີ ແລະ ຄຳສຳຄັນບໍ່ໄດ້ມານຳ
+
+Without albums: this catalog doesn't keep them where BridgeCraft looks.
+ບໍ່ມີອະລະບ້ຳ: ລາຍການນີ້ບໍ່ໄດ້ເກັບໄວ້ບ່ອນທີ່ BridgeCraft ຊອກຫາ
+
+Bring {n} albums along as collections
+ເອົາ {n} ອະລະບ້ຳມາເປັນຄໍເລັກຊັນ
+
+If you have a collection of that name, its photos stay and the album's photos are added.
+ຖ້າທ່ານມີຄໍເລັກຊັນຊື່ນັ້ນແລ້ວ ຮູບຂອງມັນຍັງຢູ່ ແລະ ຮູບຂອງອະລະບ້ຳຈະຖືກເພີ່ມ
+
+Import albums
+ນຳເຂົ້າອະລະບ້ຳ
+
+{n} collections have photos from albums.
+{n} ຄໍເລັກຊັນມີຮູບຈາກອະລະບ້ຳ
 
 Sessions of Capture One can't be imported, only its catalogs
 ເຊສຊັນຂອງ Capture One ນຳເຂົ້າບໍ່ໄດ້ ມີແຕ່ລາຍການຂອງມັນເທົ່ານັ້ນ

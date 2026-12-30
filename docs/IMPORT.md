@@ -1,7 +1,7 @@
 # Importing from another app
 
-Stars, labels and keywords that you gave your photos in digiKam or darktable can come along, and stars from
-Capture One. Choose Tools, then
+Stars, labels and keywords that you gave your photos in digiKam or darktable can come along, and stars and
+albums from Capture One. Choose Tools, then
 **Import from another app…**, and pick the app's catalog. BridgeCraft first shows what it found, and changes
 nothing until you say so.
 
@@ -22,19 +22,26 @@ until it is closed. Any other version is refused, since guessing could give phot
 - **Keywords.** Of one inside others, such as `places|italy|rome`, that is the last part: `rome`. What the apps use
   for themselves stays behind, and so do darktable's private tags and digiKam's faces without a name.
 
-digiKam and darktable have no albums other than your folders and their tags, so there are no collections to import. Edits, titles and
+- **Albums** of Capture One, as collections. digiKam and darktable have none other than your folders and their tags.
+
+ Edits, titles and
 places aren't imported. darktable can have several versions of one photo; the first one counts.
 
 ## From Capture One
 
 BridgeCraft reads these catalogs by a description that @evanwitek wrote down from catalogs on a Mac. They
-also tried it on three real ones, one of each version, and the stars were right in all of them. One made on Windows **has not been
+also tried the stars on three real ones, one of each version, and they were right in all of them. One made on Windows **has not been
 tried yet.** So look at what it found before you import, and tell us if something is off.
 
 A catalog that Capture One has upgraded lists every version it had. BridgeCraft goes by the newest one.
 
-- Only stars come along. We don't know yet which number stands for which color tag, or how keywords belong to their
-  photos. Albums stay behind too.
+- Only stars and albums come along. We don't know yet which number stands for which color tag, or how keywords belong to their
+  photos.
+- An album becomes a collection of the same name, with the photos that are found on this computer. If you have a collection
+  of that name, its photos stay and the album's are added. Two albums of one name also get the name of the project or
+  group they are in. Smart albums and albums without photos stay behind.
+- Albums **have not been tried on a real catalog yet.** Should a catalog keep them elsewhere, the window says so, and the
+  stars come along all the same.
 - A photo can have several variants, each with its own stars. They are all one file, so the variant that was added first
   counts, even when it has no stars and a later one does.
 - What is in Capture One's trash is left out.
