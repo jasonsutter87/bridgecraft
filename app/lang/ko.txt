@@ -411,6 +411,15 @@ Page {n} of {all}
 This page can't be shown
 이 페이지를 표시할 수 없어요
 
+Play without sound
+소리 없이 재생
+
+Pause
+일시 정지
+
+This video can't be played here
+이 동영상은 여기서 재생할 수 없어요
+
 Rotate right
 오른쪽으로 회전
 

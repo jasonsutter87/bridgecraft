@@ -32,6 +32,7 @@ mod map;
 mod moving;
 mod online;
 mod pages;
+mod playing;
 mod place;
 mod remote;
 mod review;

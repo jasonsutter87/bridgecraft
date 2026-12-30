@@ -37,6 +37,7 @@ mod moving;
 mod open_in;
 mod opening;
 mod pages;
+mod playing;
 mod share;
 mod shared_colors;
 mod panels;
@@ -96,8 +97,9 @@ fn main() {}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
-    // Started by itself, only to draw a page of a PDF.
-    if let Some(done) = bridgecraft_core::pdf::is_asked(&std::env::args_os().skip(1).collect::<Vec<_>>()) { std::process::exit(if done { 0 } else { 1 }) }
+    // Started by itself, only to draw a page of a PDF or to take a video apart.
+    let asked: Vec<_> = std::env::args_os().skip(1).collect();
+    if let Some(done) = bridgecraft_core::pdf::is_asked(&asked).or_else(|| bridgecraft_core::play::is_asked(&asked)) { std::process::exit(if done { 0 } else { 1 }) }
     let (card, args) = two_cards::asked(std::env::args_os().skip(1));
     let asked = card.and_then(|c| two_cards::ask_for(c, &args));
     let mut args = args.into_iter().peekable();

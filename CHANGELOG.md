@@ -4,6 +4,7 @@ What changes for people who use BridgeCraft, newest first.
 
 ## Next
 
+- Play videos in the preview, the filmstrip and full-size review, without their sound: MP4, MOV and M4V on a Mac, and on Linux all kinds where ffmpeg is installed. Nothing plays by itself. Windows follows. Thanks to Yodit on Discord
 - Mac: a PDF with dark text on plain paper has a readable thumbnail, not dark text on a dark background
 - PDFs: look through all pages, in the preview, the filmstrip and full-size review, with the buttons or Page Up and Page Down. This works the same on Mac, Windows and Linux, and needs no other app. Thanks to Yodit on Discord
 - Videos show a still picture among the thumbnails and in the preview on a Mac too (MP4, MOV and M4V), and on Linux where ffmpeg is installed. Thanks to Yodit on Discord

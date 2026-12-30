@@ -411,6 +411,15 @@ Page {n} of {all}
 This page can't be shown
 ສະແດງໜ້ານີ້ບໍ່ໄດ້
 
+Play without sound
+ຫຼິ້ນໂດຍບໍ່ມີສຽງ
+
+Pause
+ຢຸດຊົ່ວຄາວ
+
+This video can't be played here
+ຫຼິ້ນວິດີໂອນີ້ຢູ່ນີ້ບໍ່ໄດ້
+
 Rotate right
 ໝຸນຂວາ
 

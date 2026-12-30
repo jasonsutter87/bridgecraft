@@ -411,6 +411,15 @@ Page {n} of {all}
 This page can't be shown
 このページは表示できません
 
+Play without sound
+ミュートで再生
+
+Pause
+一時停止
+
+This video can't be played here
+この動画はここでは再生できません
+
 Rotate right
 右に回転
 

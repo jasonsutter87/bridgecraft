@@ -411,6 +411,15 @@ Sayfa {n} / {all}
 This page can't be shown
 Bu sayfa gösterilemiyor
 
+Play without sound
+Sessiz oynat
+
+Pause
+Duraklat
+
+This video can't be played here
+Bu video burada oynatılamıyor
+
 Rotate right
 Sağa döndür
 

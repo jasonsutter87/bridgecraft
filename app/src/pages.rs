@@ -86,8 +86,9 @@ impl Bridge {
     pub fn can_turn_page(&self, later: bool) -> bool { self.files.current().is_some_and(|e| self.pages.is_about(e)) && self.pages.beside(later).is_some() }
     pub fn turn_page(&mut self, later: bool) { if let Some(n) = self.pages.beside(later) { self.pages.page = n } }
 
-    /// Draws a file large: a PDF with its pages, and everything else as it is.
+    /// Draws a file large: a PDF with its pages, a video that can be played, and everything else as it is.
     pub fn large_picture(&mut self, ui: &mut Ui, e: &Entry, area: Rect, acts: &mut Vec<Act>) {
+        if crate::playing::can_play(e) { return self.video(ui, e, area, acts) }
         if !has_pages(e) { return self.picture(ui, e, PREVIEW, area) }
         if !self.pages.is_about(e) { self.pages = Pages { of: Some((e.path.clone(), e.stamp())), ..Pages::default() } }
         // The buttons have a strip of their own, so that they hide nothing of the page.

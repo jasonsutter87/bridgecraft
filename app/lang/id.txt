@@ -411,6 +411,15 @@ Halaman {n} dari {all}
 This page can't be shown
 Halaman ini tidak bisa ditampilkan
 
+Play without sound
+Putar tanpa suara
+
+Pause
+Jeda
+
+This video can't be played here
+Video ini tidak bisa diputar di sini
+
 Rotate right
 Putar ke kanan
 

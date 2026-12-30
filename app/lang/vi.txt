@@ -411,6 +411,15 @@ Trang {n} trên {all}
 This page can't be shown
 Không thể hiển thị trang này
 
+Play without sound
+Phát không có tiếng
+
+Pause
+Tạm dừng
+
+This video can't be played here
+Không thể phát video này ở đây
+
 Rotate right
 Xoay phải
 
