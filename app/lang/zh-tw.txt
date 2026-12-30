@@ -2757,9 +2757,6 @@ Find similar photos
 Similar to {name}
 與 {name} 相似
 
-To everyone whose ideas and reports made it better:
-感謝所有用想法和反饋讓它變得更好的人：
-
 Add to the catalog
 新增到目錄庫
 

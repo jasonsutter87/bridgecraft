@@ -2759,9 +2759,6 @@ Find similar photos
 Similar to {name}
 {name}와 비슷한 사진
 
-To everyone whose ideas and reports made it better:
-아이디어와 제보로 더 좋게 만들어 주신 모든 분께:
-
 Add to the catalog
 카탈로그에 추가
 
