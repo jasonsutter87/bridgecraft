@@ -4,6 +4,7 @@ What changes for people who use BridgeCraft, newest first.
 
 ## Next
 
+- Videos show a still picture among the thumbnails and in the preview on a Mac too (MP4, MOV and M4V), and on Linux where ffmpeg is installed. Thanks to Yodit on Discord
 - Help > About thanks the sponsors too, who chip in for the signing of all our apps. Thanks to Alvaro Celis, Clark Wray, Endi Rabbit, @yangtzu520, and those who'd rather stay private
 - Import stars from Capture One 12 and 13 too, under Tools. [More about it](docs/IMPORT.md). Thanks to Evan Witek (@evanwitek)
 - "Move or copy to folder" has a **Browse…** button, which opens your computer's own folder picker. Thanks to @yangtzu520

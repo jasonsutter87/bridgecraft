@@ -47,9 +47,9 @@ jobs:
           restore-keys: cargo-${{ runner.os }}-
       # On every system, because each compiles code the others skip.
       - run: cargo clippy --locked --all-targets -- -D warnings
-      # Draws PDFs, as on most Linux desktops.
+      # These draw PDFs and stills of videos, as on most Linux desktops.
       - if: runner.os == 'Linux'
-        run: sudo apt-get update -q && sudo apt-get install -yq poppler-utils
+        run: sudo apt-get update -q && sudo apt-get install -yq poppler-utils ffmpeg
       - run: cargo test --locked
       - run: packaging/test-offline.sh
         shell: bash

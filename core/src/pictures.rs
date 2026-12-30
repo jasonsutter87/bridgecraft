@@ -16,8 +16,11 @@ use {
 };
 
 pub fn can_show(kind: Kind) -> bool { matches!(kind, Kind::Image | Kind::Raw | Kind::Layered) }
-/// Windows also makes thumbnails of videos, and every system can have something that draws the first page of a PDF.
-pub fn has_thumbnail(path: &Path, kind: Kind) -> bool { can_show(kind) || (cfg!(windows) && kind == Kind::Video) || (cfg!(not(target_arch = "wasm32")) && (is_pdf(path) || fonts::can_draw(path))) }
+/// Every system can have something that takes a picture from a video, and something that draws the first page of a PDF.
+pub fn has_thumbnail(path: &Path, kind: Kind) -> bool { can_show(kind) || (kind == Kind::Video && has_still(path)) || (cfg!(not(target_arch = "wasm32")) && (is_pdf(path) || fonts::can_draw(path))) }
+/// A Mac hangs on the kinds of video that it can't play.
+fn has_still(path: &Path) -> bool { !cfg!(target_arch = "wasm32") && (!cfg!(target_os = "macos") || is_mp4(path)) }
+fn is_mp4(path: &Path) -> bool { matches!(ext_of(path).as_str(), "mp4" | "m4v" | "mov") }
 fn is_pdf(path: &Path) -> bool { ext_of(path) == "pdf" }
 
 /// The picture as it should be seen, no wider or higher than `side`.
@@ -237,10 +240,12 @@ fn open_known(path: &Path, online_only: Option<bool>) -> Result<Opened, Why> {
 }
 
 /// Another program that draws the file. On a Mac, its own image converter does that for RAW,
-/// layered and HEIC files and PDFs. On Linux, only PDFs have one.
+/// layered and HEIC files and PDFs, and Quick Look for videos. On Linux, only PDFs and videos have one.
 #[cfg(unix)]
 fn converter(path: &Path, side: u32) -> Option<Opened> {
-    if !cfg!(target_os = "macos") && !is_pdf(path) { return None }
+    let video = Kind::of(path) == Kind::Video;
+    if video && !(has_still(path) && starts_like_a_video(path)) { return None }
+    if !cfg!(target_os = "macos") && !is_pdf(path) && !video { return None }
     use std::os::unix::fs::PermissionsExt;
     let version = version(path)?;
     if STOPPED.lock().unwrap().get(path) == Some(&version) { return None }
@@ -248,13 +253,23 @@ fn converter(path: &Path, side: u32) -> Option<Opened> {
     let only_us = std::fs::Permissions::from_mode(0o700);
     let place = tempfile::Builder::new().prefix("bridgecraft-").permissions(only_us).tempdir().ok()?;
     let made = place.path().join("picture.png");
-    let mut program = if cfg!(target_os = "macos") { sips(path, side, &made) } else { pdftoppm(path, side, &made) };
     let time = longest(path);
-    match within(limit_work(&mut program, time), time, MOST_MEMORY) {
-        End::Worked => open(&made).ok(),
-        End::Failed => None,
-        End::Stopped => { STOPPED.lock().unwrap().insert(path.into(), version); None }
+    let programs = match (video, cfg!(target_os = "macos")) {
+        (true, true) => vec![quick_look(path, side, place.path())],
+        // The first pictures are often black. A clip of less than a second has no later one.
+        (true, false) => vec![ffmpeg(path, side, &made, "1"), ffmpeg(path, side, &made, "0")],
+        (false, true) => vec![sips(path, side, &made)],
+        (false, false) => vec![pdftoppm(path, side, &made)],
+    };
+    for mut program in programs {
+        match within(limit_work(&mut program, time), time, MOST_MEMORY) {
+            // Quick Look names it after the video. Nothing else is in there.
+            End::Worked => if let Some(o) = std::fs::read_dir(place.path()).ok()?.flatten().find_map(|f| open(&f.path()).ok()) { return Some(o) },
+            End::Failed => {}
+            End::Stopped => { STOPPED.lock().unwrap().insert(path.into(), version); return None }
+        }
     }
+    None
 }
 
 #[cfg(unix)]
@@ -278,6 +293,40 @@ fn pdftoppm(path: &Path, side: u32, made: &Path) -> Command {
     // It adds the ending itself. A path that starts at the top can't be taken for an option.
     c.arg(path).arg(made.with_extension(""));
     c
+}
+
+/// As large as a still of a video gets.
+#[cfg(unix)]
+const LARGEST_STILL: u32 = 2048;
+
+/// The Mac's own previews, as in Finder.
+#[cfg(unix)]
+fn quick_look(path: &Path, side: u32, into: &Path) -> Command {
+    let mut c = Command::new("/usr/bin/qlmanage");
+    c.args(["-t", "-s", &side.min(LARGEST_STILL).to_string(), "-o"]).arg(into).arg(path);
+    c
+}
+
+/// Many Linux desktops have it. Like `pdftoppm`, it is no part of BridgeCraft: where it isn't installed, a video has a plain card.
+#[cfg(unix)]
+fn ffmpeg(path: &Path, side: u32, made: &Path, second: &str) -> Command {
+    let side = side.min(LARGEST_STILL);
+    // By the name alone. Going by what is in it, a list of other files or addresses could pass for a video.
+    let format = match ext_of(path).as_str() { "mkv" | "webm" => "matroska", "avi" => "avi", "mxf" => "mxf", _ => "mov" };
+    let mut c = Command::new("ffmpeg");
+    c.env_remove("LD_LIBRARY_PATH");
+    c.args(["-nostdin", "-v", "quiet", "-protocol_whitelist", "file", "-f", format, "-ss", second, "-i"]).arg(path);
+    c.args(["-an", "-sn", "-dn", "-frames:v", "1", "-vf", &format!("scale=w=min({side}\\,iw):h=min({side}\\,ih):force_original_aspect_ratio=decrease")]).arg(made);
+    c
+}
+
+/// Quick Look never ends for a file that is no video, so the name of its first part is looked at first.
+#[cfg(unix)]
+fn starts_like_a_video(path: &Path) -> bool {
+    if !is_mp4(path) { return true }
+    let mut b = vec![];
+    let _ = files::open(path).and_then(|f| f.take(8).read_to_end(&mut b));
+    b.get(4..8).is_some_and(|n| [b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip", b"pnot"].iter().any(|k| n == *k))
 }
 
 /// Files whose conversion had to be stopped, as they were then. Trying the same
@@ -320,8 +369,12 @@ const LONGEST: Duration = Duration::from_secs(30);
 #[cfg(unix)]
 const LONGEST_SVG: Duration = Duration::from_secs(5);
 
+/// Quick Look never ends for some damaged videos either, and other pictures wait for it.
 #[cfg(unix)]
-fn longest(path: &Path) -> Duration { if is_svg(path) || is_pdf(path) { LONGEST_SVG } else { LONGEST } }
+const LONGEST_VIDEO: Duration = Duration::from_secs(8);
+
+#[cfg(unix)]
+fn longest(path: &Path) -> Duration { if Kind::of(path) == Kind::Video { LONGEST_VIDEO } else if is_svg(path) || is_pdf(path) { LONGEST_SVG } else { LONGEST } }
 
 /// Whatever its name says, as the converter goes by what is in a file too. An SVG
 /// is XML, which starts with `<`, perhaps after a mark for the kind of text and some space.
@@ -476,6 +529,45 @@ mod tests {
         }
         for bad in [&b"%PDF-1.4 nothing"[..], b"", &pdf()[..90]] { std::fs::write(&p, bad).unwrap(); assert!(decode(&Session::start(), &p, 64).is_none()) }
         assert!(has_thumbnail(&p, Kind::Document) && !has_thumbnail(Path::new("a.docx"), Kind::Document));
+    }
+    /// Under two seconds, red with a blue right half. No videos are kept in the project, so ffmpeg makes it.
+    /// `None` where that isn't installed, which GitHub's Linux has to have.
+    #[cfg(unix)]
+    fn clip(at: &Path) -> Option<Vec<u8>> {
+        let half = |c: &str| format!("color={c}:size=80x80:rate=5:duration=1.6");
+        let made = Command::new("ffmpeg").args(["-v", "error", "-f", "lavfi", "-i", &half("red"), "-f", "lavfi", "-i", &half("blue"), "-filter_complex", "hstack", "-pix_fmt", "yuv420p", "-c:v", "mpeg4", "-q:v", "2"]).arg(at).output();
+        let Ok(made) = made else { assert!(cfg!(target_os = "macos") || std::env::var_os("CI").is_none(), "ffmpeg is needed for this test"); return None };
+        assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+        Some(std::fs::read(at).unwrap())
+    }
+    #[cfg(unix)]
+    #[test]
+    fn a_video_shows_a_still_picture_and_a_damaged_one_does_not() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("-a b.mp4");
+        let Some(clip) = clip(&p) else { return };
+        let img = decode(&Session::start(), &p, 80).expect("it has a still");
+        assert_eq!((img.width(), img.height()), (80, 40));
+        let at = |x: u32| img.get_pixel(x, 20).0;
+        assert!(at(20)[0] > 180 && at(20)[2] < 100 && at(60)[2] > 180 && at(60)[0] < 100, "{:?} {:?}", at(20), at(60));
+        assert_eq!(std::fs::read(&p).unwrap(), clip, "nothing is written to it");
+        for bad in [&b"hello, I am no video"[..], b"", b"#EXTM3U\nfile:///etc/hosts"] {
+            std::fs::write(&p, bad).unwrap();
+            assert!(!starts_like_a_video(&p) && decode(&Session::start(), &p, 64).is_none());
+        }
+        assert!(has_thumbnail(&p, Kind::Video) && has_thumbnail(Path::new("a.mkv"), Kind::Video) != cfg!(target_os = "macos"));
+    }
+    /// It may take all of its time, but only once.
+    #[cfg(unix)]
+    #[test]
+    fn a_video_that_was_cut_off_is_given_up() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("a.mp4");
+        // The first part of any mp4, and nothing after it.
+        std::fs::write(&p, b"\0\0\0\x18ftypisom\0\0\x02\0isommp42").unwrap();
+        assert!(starts_like_a_video(&p));
+        assert!(decode(&Session::start(), &p, 64).is_none());
+        if cfg!(target_os = "macos") { assert!(STOPPED.lock().unwrap().contains_key(&p)) }
     }
     #[cfg(target_os = "macos")]
     #[test]
