@@ -4,6 +4,7 @@ What changes for people who use BridgeCraft, newest first.
 
 ## Next
 
+- Videos show a still picture among the thumbnails and in the preview on a Mac too (MP4, MOV and M4V), and on Linux where ffmpeg is installed. Thanks to Yodit on Discord
 - Mac: a folder that macOS doesn't let BridgeCraft open says so, with a button that opens the right page of System Settings. And a favorite in Desktop, Documents, Downloads or on another drive no longer makes macOS ask before you go there. Thanks to Yodit on Discord
 - Help > About thanks everyone who wrote code, and the sponsors, who chip in for the signing of all our apps. Ideas and reports are thanked here in the changelog. Thanks to Alvaro Celis, Clark Wray, Endi Rabbit, @yangtzu520, and those who'd rather stay private
 - Import stars from Capture One 12 and 13 too, under Tools. [More about it](docs/IMPORT.md). Thanks to Evan Witek (@evanwitek)
