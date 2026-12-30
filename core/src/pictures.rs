@@ -282,7 +282,7 @@ fn on_paper(o: Opened) -> Opened {
     let mut img = o.img.into_rgba8();
     for px in img.pixels_mut() {
         let a = px.0[3] as u32;
-        for c in 0..3 { px.0[c] = ((px.0[c] as u32 * a + 255 * (255 - a) + 127) / 255) as u8 }
+        for c in &mut px.0[..3] { *c = ((*c as u32 * a + 255 * (255 - a) + 127) / 255) as u8 }
         px.0[3] = 255;
     }
     Opened { img: img.into(), ..o }
