@@ -2869,14 +2869,14 @@ There is no such folder
 Import to {n} photos
 ນຳເຂົ້າໃສ່ {n} ຮູບ
 
-Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
-ເອົາດາວ ປ້າຍສີ ແລະ ຄຳສຳຄັນຂອງທ່ານມາຈາກ digiKam ຫຼື darktable ລາຍການຂອງມັນຖືກອ່ານເທົ່ານັ້ນ ປິດແອັບນັ້ນກ່ອນ
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
+ເອົາດາວ ປ້າຍສີ ແລະ ຄຳສຳຄັນຂອງທ່ານມາຈາກ digiKam ຫຼື darktable ຫຼື ເອົາດາວຂອງທ່ານມາຈາກ Capture One ລາຍການຖືກອ່ານເທົ່ານັ້ນ ປິດແອັບນັ້ນກ່ອນ
 
 The catalog, or the folder it is in
 ໄຟລລາຍການ ຫຼື ໂຟນເດີທີ່ມັນຢູ່
 
-digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
-digiKam ເກັບ digikam4.db ໄວ້ກັບຮູບຂອງທ່ານ darktable ເກັບ library.db ໄວ້ກັບການຕັ້ງຄ່າຂອງມັນ
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings. A catalog of Capture One ends in .cocatalog.
+digiKam ເກັບ digikam4.db ໄວ້ກັບຮູບຂອງທ່ານ darktable ເກັບ library.db ໄວ້ກັບການຕັ້ງຄ່າຂອງມັນ ລາຍການຂອງ Capture One ລົງທ້າຍດ້ວຍ .cocatalog
 
 {n} photos aren't where the catalog says:
 {n} ຮູບບໍ່ຢູ່ບ່ອນທີ່ລາຍການບອກ:
@@ -2941,8 +2941,8 @@ These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo ha
 There is no catalog here
 ບໍ່ມີລາຍການຢູ່ນີ້
 
-This isn't a catalog of digiKam or darktable
-ນີ້ບໍ່ແມ່ນລາຍການຂອງ digiKam ຫຼື darktable
+This isn't a catalog of digiKam, darktable or Capture One
+ນີ້ບໍ່ແມ່ນລາຍການຂອງ digiKam, darktable ຫຼື Capture One
 
 The app still has this catalog open, or didn't close it well. Close the app and look again
 ແອັບຍັງເປີດລາຍການນີ້ຢູ່ ຫຼື ປິດບໍ່ຮຽບຮ້ອຍ ປິດແອັບແລ້ວຊອກຫາອີກຄັ້ງ
@@ -2955,6 +2955,15 @@ This catalog is too large
 
 Couldn't read this catalog: {why}
 ອ່ານລາຍການນີ້ບໍ່ໄດ້: {why}
+
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
+ຈາກ Capture One ມີແຕ່ດາວເທົ່ານັ້ນທີ່ມານຳ ປ້າຍສີ ຄຳສຳຄັນ ແລະ ອະລະບ້ຳບໍ່ໄດ້ມານຳ
+
+Sessions of Capture One can't be imported, only its catalogs
+ເຊສຊັນຂອງ Capture One ນຳເຂົ້າບໍ່ໄດ້ ມີແຕ່ລາຍການຂອງມັນເທົ່ານັ້ນ
+
+{n} photos are inside a catalog of Capture One, so they are left alone.
+ຮູບ {n} ຮູບຢູ່ໃນລາຍການຂອງ Capture One ຈຶ່ງບໍ່ຖືກປ່ຽນ
 
 Title
 ຊື່ເລື່ອງ

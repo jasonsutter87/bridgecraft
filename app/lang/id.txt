@@ -2869,14 +2869,14 @@ Folder itu tidak ada
 Import to {n} photos
 Impor ke {n} foto
 
-Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
-Bawa bintang, label, dan kata kunci Anda dari digiKam atau darktable. Katalognya hanya dibaca. Tutup dulu aplikasi itu.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
+Bawa bintang, label, dan kata kunci Anda dari digiKam atau darktable, atau bintang Anda dari Capture One. Katalognya hanya dibaca. Tutup dulu aplikasi itu.
 
 The catalog, or the folder it is in
 Katalog, atau folder tempatnya
 
-digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
-digiKam menyimpan digikam4.db bersama foto Anda. darktable menyimpan library.db bersama pengaturannya.
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings. A catalog of Capture One ends in .cocatalog.
+digiKam menyimpan digikam4.db bersama foto Anda. darktable menyimpan library.db bersama pengaturannya. Katalog Capture One berakhiran .cocatalog.
 
 {n} photos aren't where the catalog says:
 {n} foto tidak ada di tempat yang disebut katalog:
@@ -2941,8 +2941,8 @@ Label ini tidak ikut: {list}. BridgeCraft tidak memilikinya, atau foto itu punya
 There is no catalog here
 Tidak ada katalog di sini
 
-This isn't a catalog of digiKam or darktable
-Ini bukan katalog digiKam atau darktable
+This isn't a catalog of digiKam, darktable or Capture One
+Ini bukan katalog digiKam, darktable, atau Capture One
 
 The app still has this catalog open, or didn't close it well. Close the app and look again
 Aplikasi itu masih membuka katalog ini, atau tidak menutupnya dengan baik. Tutup aplikasinya lalu cari lagi
@@ -2955,6 +2955,15 @@ Katalog ini terlalu besar
 
 Couldn't read this catalog: {why}
 Tidak dapat membaca katalog ini: {why}
+
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
+Dari Capture One baru bintang yang ikut. Label warna, kata kunci, dan album tidak ikut.
+
+Sessions of Capture One can't be imported, only its catalogs
+Sesi Capture One tidak bisa diimpor, hanya katalognya
+
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} foto ada di dalam katalog Capture One, jadi tidak diubah.
 
 Title
 Judul

@@ -2094,8 +2094,6 @@ Put the old ones back
 Nothing is copied until you click. What is replaced is kept, so you can put it back.
 在你點選之前不會複製任何內容。被替換的檔案會保留，因此你可以恢復它們。
 
-# Messages from inside, and the page around the browser version
-
 "{name}" already exists
 “{name}”已存在
 
@@ -2870,14 +2868,8 @@ There is no such folder
 Import to {n} photos
 匯入到 {n} 張照片
 
-Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
-從 digiKam 或 darktable 帶來你的星級、標籤和關鍵字。目錄只會被讀取。請先關閉那個應用。
-
 The catalog, or the folder it is in
 目錄檔案，或它所在的資料夾
-
-digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
-digiKam 把 digikam4.db 和照片放在一起。darktable 把 library.db 和它的設定放在一起。
 
 {n} photos aren't where the catalog says:
 {n} 張照片不在目錄所說的位置：
@@ -2942,9 +2934,6 @@ These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo ha
 There is no catalog here
 這裡沒有目錄
 
-This isn't a catalog of digiKam or darktable
-這不是 digiKam 或 darktable 的目錄
-
 The app still has this catalog open, or didn't close it well. Close the app and look again
 那個應用仍然開著這個目錄，或者沒有正常關閉它。請關閉應用後再次尋找
 
@@ -2956,6 +2945,24 @@ This catalog is too large
 
 Couldn't read this catalog: {why}
 無法讀取這個目錄：{why}
+
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
+從 digiKam 或 darktable 帶來你的星級、標籤和關鍵字，或從 Capture One 帶來你的星級。目錄只會被讀取。請先關閉那個應用。
+
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings. A catalog of Capture One ends in .cocatalog.
+digiKam 把 digikam4.db 和照片放在一起。darktable 把 library.db 和它的設定放在一起。Capture One 的目錄以 .cocatalog 結尾。
+
+This isn't a catalog of digiKam, darktable or Capture One
+這不是 digiKam、darktable 或 Capture One 的目錄
+
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
+目前只有星級會從 Capture One 帶過來。顏色標籤、關鍵字和相簿不會帶過來。
+
+Sessions of Capture One can't be imported, only its catalogs
+Capture One 的工作階段無法匯入，只能匯入它的目錄
+
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} 張照片在 Capture One 的目錄裡面，所以保持不變。
 
 Title
 標題

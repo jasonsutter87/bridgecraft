@@ -1,5 +1,6 @@
 //! Reads the catalogs of other photo apps: which stars, labels and keywords a photo has there.
 //! A catalog is only ever read. The words for what goes wrong are the app's.
+mod capture_one;
 mod darktable;
 mod digikam;
 pub mod places;
@@ -26,12 +27,17 @@ const LONGEST_WORD: usize = 200;
 const MOST_LABELS: usize = 100;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum App { Digikam, Darktable }
+pub enum App { Digikam, Darktable, CaptureOne }
 impl App {
-    pub fn name(self) -> &'static str { match self { App::Digikam => "digiKam", App::Darktable => "darktable" } }
-    /// The file that is its catalog.
-    pub fn file(self) -> &'static str { match self { App::Digikam => "digikam4.db", App::Darktable => "library.db" } }
+    pub fn name(self) -> &'static str { match self { App::Digikam => "digiKam", App::Darktable => "darktable", App::CaptureOne => "Capture One" } }
 }
+
+/// The files that are a catalog.
+const DIGIKAM: &str = "digikam4.db";
+const DARKTABLE: &str = "library.db";
+/// Capture One's are named by the person, and end in this. A session is another kind, which nobody has checked.
+const CAPTURE_ONE: &str = "cocatalogdb";
+const SESSION: &str = "cosessiondb";
 
 /// Why a catalog isn't used.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,6 +49,8 @@ pub enum Refused {
     InUse,
     /// Its layout is one that nobody has checked.
     Version(App, i64),
+    /// Of Capture One, and not a catalog.
+    Session,
     TooLarge,
     Stopped,
     Damaged(String),
@@ -63,6 +71,8 @@ pub struct Folder {
     pub path: PathBuf,
     /// The path begins at the top of some drive, and the catalog doesn't say which.
     pub on_some_drive: bool,
+    /// The app keeps these photos itself, in the folder of its catalog.
+    pub in_catalog: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -109,10 +119,12 @@ impl Catalog {
 /// Reads a catalog, given its file or the folder it is in. Ends early when told to `stop`.
 pub fn read(at: &Path, stop: &Arc<AtomicBool>) -> Result<Catalog, Refused> {
     let file = find(at).ok_or(Refused::Missing)?;
+    if ends_in(&file, SESSION) { return Err(Refused::Session) }
     let before = bridgecraft_core::entry::stamp(&file);
     let db = sql::Db::open(&file, stop)?;
     let mut found = if db.has(&["AlbumRoots", "Albums", "Images", "Settings"])? { digikam::read(&db) }
         else if db.has(&["db_info", "film_rolls", "images"])? { darktable::read(&db, &file, stop) }
+        else if db.has(&["ZVERSIONINFO", "ZENTITIES", "ZIMAGE"])? { capture_one::read(&db, &file) }
         else { Err(Refused::Unknown) }?;
     // The app wrote to it meanwhile, so what was read may be half of the one and half of the other.
     if bridgecraft_core::entry::stamp(&file) != before { return Err(Refused::InUse) }
@@ -122,7 +134,14 @@ pub fn read(at: &Path, stop: &Arc<AtomicBool>) -> Result<Catalog, Refused> {
 
 fn find(at: &Path) -> Option<PathBuf> {
     if at.is_file() { return Some(at.into()) }
-    [App::Digikam, App::Darktable].map(|a| at.join(a.file())).into_iter().find(|p| p.is_file())
+    [DIGIKAM, DARKTABLE].map(|name| at.join(name)).into_iter().find(|p| p.is_file()).or_else(|| only_one(at, CAPTURE_ONE)).or_else(|| only_one(at, SESSION))
+}
+
+fn ends_in(p: &Path, end: &str) -> bool { p.extension().is_some_and(|e| e.eq_ignore_ascii_case(end)) }
+/// The file in a folder that ends so. Of several, nobody can tell which is meant.
+fn only_one(at: &Path, end: &str) -> Option<PathBuf> {
+    let mut all = std::fs::read_dir(at).ok()?.flatten().map(|e| e.path()).filter(|p| ends_in(p, end) && p.is_file());
+    all.next().filter(|_| all.next().is_none())
 }
 
 /// The catalogs in the places where the apps usually have them.
@@ -130,6 +149,6 @@ pub fn usual(home: &Path) -> Vec<(App, PathBuf)> {
     let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|| home.join("AppData").join("Local"));
     let darktable = if cfg!(windows) { local.join("darktable") } else { home.join(".config").join("darktable") };
     let pictures = home.join("Pictures");
-    [(App::Digikam, pictures.clone()), (App::Digikam, pictures.join("digiKam")), (App::Darktable, darktable)]
-        .into_iter().map(|(a, d)| (a, d.join(a.file()))).filter(|(_, p)| p.is_file()).collect()
+    [(App::Digikam, pictures.join(DIGIKAM)), (App::Digikam, pictures.join("digiKam").join(DIGIKAM)), (App::Darktable, darktable.join(DARKTABLE))]
+        .into_iter().filter(|(_, p)| p.is_file()).collect()
 }
