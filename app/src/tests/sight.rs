@@ -79,7 +79,8 @@ fn looked(b: &mut Bridge, n: usize) { until(b, "all looked at", |b| { b.collect_
 fn search(b: &mut Bridge, words: &str, want: &[&str]) {
     b.sight.on = true;
     b.sight.words = words.into();
-    until(b, words, |b| { b.collect_sight(); names(b) == want });
+    // Nothing is shown while it still looks, either.
+    until(b, words, |b| { b.collect_sight(); b.sight.answered && names(b) == want });
 }
 /// Every byte of every file below a folder.
 fn all_below(d: &Path) -> Vec<(PathBuf, Vec<u8>)> {
