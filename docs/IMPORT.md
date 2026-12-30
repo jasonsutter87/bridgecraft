@@ -9,7 +9,7 @@ nothing until you say so.
 | --- | --- | --- |
 | digiKam | `digikam4.db`, usually in your Pictures folder | Database versions 6 to 17 |
 | darktable | `library.db` with `data.db` beside it, in `~/.config/darktable`, or in `%LOCALAPPDATA%\darktable` on Windows | Database versions 29 to 57 |
-| Capture One | The folder that ends in `.cocatalog`, or the `.cocatalogdb` in it | Database versions 1200 and 1310, which Capture One 12 and 13 wrote |
+| Capture One | The folder that ends in `.cocatalog`, or the `.cocatalogdb` in it | Database versions 1200 and 1310, which Capture One 12 and 13 wrote, and 1431 |
 
 Close the other app first. While it is open, its latest changes may not be in the catalog yet, so BridgeCraft waits
 until it is closed. Any other version is refused, since guessing could give photos the wrong stars.
@@ -27,9 +27,11 @@ places aren't imported. darktable can have several versions of one photo; the fi
 
 ## From Capture One
 
-BridgeCraft reads these catalogs by a description of two versions that @evanwitek wrote down from catalogs on a Mac. **It
-has not been tried with a real one yet,** only with small ones made from that description. So look at what it found before
-you import, and tell us if something is off.
+BridgeCraft reads these catalogs by a description that @evanwitek wrote down from catalogs on a Mac. They
+also tried it on three real ones, one of each version, and the stars were right in all of them. One made on Windows **has not been
+tried yet.** So look at what it found before you import, and tell us if something is off.
+
+A catalog that Capture One has upgraded lists every version it had. BridgeCraft goes by the newest one.
 
 - Only stars come along. We don't know yet which number stands for which color tag, or how keywords belong to their
   photos. Albums stay behind too.
