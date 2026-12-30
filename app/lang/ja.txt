@@ -2873,8 +2873,8 @@ There is no such folder
 Import to {n} photos
 {n} 枚の写真に読み込む
 
-Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
-digiKam または darktable から星、ラベル、キーワードを、Capture One から星を引き継ぎます。カタログは読み取るだけです。先にそのアプリを閉じてください。
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars and albums from Capture One. The catalog is only read. Close that app first.
+digiKam または darktable から星、ラベル、キーワードを、Capture One から星とアルバムを引き継ぎます。カタログは読み取るだけです。先にそのアプリを閉じてください。
 
 The catalog, or the folder it is in
 カタログ、またはカタログのあるフォルダ
@@ -2960,8 +2960,23 @@ This catalog is too large
 Couldn't read this catalog: {why}
 このカタログを読み取れませんでした: {why}
 
-So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
-Capture One から引き継がれるのは、今は星だけです。カラータグ、キーワード、アルバムは引き継がれません。
+So far, only stars and albums come along from Capture One. Color tags and keywords stay behind.
+Capture One から引き継がれるのは、今は星とアルバムだけです。カラータグとキーワードは引き継がれません。
+
+Without albums: this catalog doesn't keep them where BridgeCraft looks.
+アルバムなし: このカタログでは、BridgeCraft が探す場所にアルバムがありません。
+
+Bring {n} albums along as collections
+{n} 個のアルバムをコレクションとして引き継ぐ
+
+If you have a collection of that name, its photos stay and the album's photos are added.
+同じ名前のコレクションがある場合、その写真は残り、アルバムの写真が追加されます。
+
+Import albums
+アルバムを読み込む
+
+{n} collections have photos from albums.
+{n} 個のコレクションにアルバムの写真があります。
 
 Sessions of Capture One can't be imported, only its catalogs
 Capture One のセッションは読み込めません。カタログだけです

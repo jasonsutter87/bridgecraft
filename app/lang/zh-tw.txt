@@ -2949,8 +2949,8 @@ This catalog is too large
 Couldn't read this catalog: {why}
 無法讀取這個目錄：{why}
 
-Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
-從 digiKam 或 darktable 帶來你的星級、標籤和關鍵字，或從 Capture One 帶來你的星級。目錄只會被讀取。請先關閉那個應用。
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars and albums from Capture One. The catalog is only read. Close that app first.
+從 digiKam 或 darktable 帶來你的星級、標籤和關鍵字，或從 Capture One 帶來你的星級和相簿。目錄只會被讀取。請先關閉那個應用。
 
 digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings. A catalog of Capture One ends in .cocatalog.
 digiKam 把 digikam4.db 和照片放在一起。darktable 把 library.db 和它的設定放在一起。Capture One 的目錄以 .cocatalog 結尾。
@@ -2958,8 +2958,23 @@ digiKam 把 digikam4.db 和照片放在一起。darktable 把 library.db 和它�
 This isn't a catalog of digiKam, darktable or Capture One
 這不是 digiKam、darktable 或 Capture One 的目錄
 
-So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
-目前只有星級會從 Capture One 帶過來。顏色標籤、關鍵字和相簿不會帶過來。
+So far, only stars and albums come along from Capture One. Color tags and keywords stay behind.
+目前只有星級和相簿會從 Capture One 帶過來。顏色標籤和關鍵字不會帶過來。
+
+Without albums: this catalog doesn't keep them where BridgeCraft looks.
+沒有相簿：這個目錄沒有把它們存放在 BridgeCraft 尋找的位置。
+
+Bring {n} albums along as collections
+將 {n} 本相簿帶來作為收藏集
+
+If you have a collection of that name, its photos stay and the album's photos are added.
+如果你已有同名的收藏集，其中的照片會保留，並加入相簿的照片。
+
+Import albums
+匯入相簿
+
+{n} collections have photos from albums.
+{n} 個收藏集有來自相簿的照片。
 
 Sessions of Capture One can't be imported, only its catalogs
 Capture One 的工作階段無法匯入，只能匯入它的目錄

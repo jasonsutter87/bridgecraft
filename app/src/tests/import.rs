@@ -158,7 +158,7 @@ fn capture_one_brings_stars_and_says_what_stays_behind() {
     b.import.from = own.display().to_string().trim_start_matches(r"\\?\").into();
     look(&mut b);
     let t = words(&s, &mut b);
-    for w in ["Capture One has something for 2 photos.", "Color tags, keywords and albums stay behind.", "1 photo is inside a catalog of Capture One, so it is left alone."] { assert!(t.contains(w), "{w}: {t}") }
+    for w in ["Capture One has something for 2 photos.", "Color tags and keywords stay behind.", "Without albums", "1 photo is inside a catalog of Capture One, so it is left alone."] { assert!(t.contains(w), "{w}: {t}") }
     let own_photo = fs::read(own.join("Originals/in.png")).unwrap();
     if cfg!(windows) { b.import.now_in = photos; look(&mut b) }
     import(&mut b);
@@ -170,4 +170,40 @@ fn capture_one_brings_stars_and_says_what_stays_behind() {
     b.import.from = "~/a.cosessiondb".into();
     look(&mut b);
     assert!(b.import.problem.starts_with("Sessions of Capture One"));
+}
+
+/// Albums become collections, also of photos without stars, and doing it again adds nothing.
+#[test]
+fn albums_of_capture_one_become_collections_beside_what_is_there() {
+    let (d, home, s, mut b) = desk();
+    let own = home.join("Work.cocatalog");
+    fs::create_dir_all(&own).unwrap();
+    let photos = d.display().to_string();
+    rusqlite::Connection::open(own.join("Work.cocatalogdb")).unwrap().execute_batch(&format!("CREATE TABLE ZVERSIONINFO (ZVERSION); INSERT INTO ZVERSIONINFO VALUES (1431);
+        CREATE TABLE ZENTITIES (Z_ENT, ZNAME); INSERT INTO ZENTITIES VALUES (9, 'VariantCombinedLayer'), (5, 'AlbumCollection');
+        CREATE TABLE ZPATHLOCATION (Z_PK, ZISRELATIVE, ZMACROOT, ZRELATIVEPATH); INSERT INTO ZPATHLOCATION VALUES (1, 0, '/', '{}');
+        CREATE TABLE ZIMAGE (Z_PK, ZIMAGELOCATION, ZIMAGEFILENAME, ZISTRASHED); INSERT INTO ZIMAGE VALUES (1, 1, '00.png', 0), (2, 1, '01.png', 0), (3, 1, 'gone.png', 0);
+        CREATE TABLE ZVARIANT (Z_PK, ZIMAGE); INSERT INTO ZVARIANT VALUES (1, 1), (2, 2), (3, 3);
+        CREATE TABLE ZVARIANTLAYER (Z_PK, Z_ENT, ZVARIANT, ZMETADATA); CREATE TABLE ZVARIANTMETADATA (Z_PK, ZBASIC_RATING);
+        CREATE TABLE ZCOLLECTION (Z_PK, Z_ENT, ZNAME, ZPARENT); INSERT INTO ZCOLLECTION VALUES (1, 5, 'Best', NULL), (2, 5, 'Lost', NULL);
+        CREATE TABLE ZIMAGEINCOLLECTION (Z_PK, ZCOLLECTION, ZIMAGE); INSERT INTO ZIMAGEINCOLLECTION VALUES (1, 1, 2), (2, 1, 1), (3, 2, 3);", photos.trim_start_matches('/'))).unwrap();
+    let mine = home.join("mine.jpg");
+    b.change_library({ let mine = mine.clone(); move |l| { l.add("Best", std::slice::from_ref(&mine)); } });
+    let look_again = |b: &mut Bridge| { b.import.from = own.display().to_string().trim_start_matches(r"\\?\").into(); look(b); if cfg!(windows) { b.import.now_in = photos.clone(); look(b) } };
+    look_again(&mut b);
+    let t = words(&s, &mut b);
+    for w in ["Bring 1 album along as a collection", "Best (2)", "Import albums"] { assert!(t.contains(w), "{w}: {t}") }
+    // Not wanted: then there is nothing to import.
+    b.import.without_albums = true;
+    assert!(!words(&s, &mut b).contains("Import albums"));
+    b.import.without_albums = false;
+    import(&mut b);
+    assert!(words(&s, &mut b).contains("1 collection has photos from an album."));
+    let names = |b: &Bridge| b.library.collections.iter().map(|(n, f)| (n.clone(), f.iter().map(|p| p.file_name().unwrap().to_str().unwrap().to_owned()).collect::<Vec<_>>())).collect::<Vec<_>>();
+    let want = vec![("Best".to_owned(), vec!["mine.jpg".to_owned(), "01.png".into(), "00.png".into()])];
+    assert_eq!(names(&b), want, "in the album's own order, after what was there");
+    b.act(Act::Ask(Dialog::Import));
+    look_again(&mut b);
+    assert!(words(&s, &mut b).contains("Your photos have all of that already."));
+    assert_eq!(names(&b), want);
 }

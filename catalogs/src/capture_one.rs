@@ -1,14 +1,16 @@
 //! Capture One's `.cocatalogdb`, which is in a folder that ends in `.cocatalog`. The layout is as @evanwitek
 //! wrote it down from catalogs of Capture One 12 and 13 (#89), and tried on real ones of all three versions.
-//! What the color tags mean and how photos get keywords isn't known, so only stars are read.
+//! What the color tags mean and how photos get keywords isn't known, so only stars and albums are read.
 use crate::sql::Db;
-use crate::{App, Catalog, Folder, Photo, Refused, MOST_FOLDERS, MOST_PHOTOS};
+use crate::{is_word, Album, App, Catalog, Folder, Photo, Refused, MOST_ALBUMS, MOST_FOLDERS, MOST_LINKS, MOST_PHOTOS};
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
 const VERSIONS: [i64; 3] = [1200, 1310, 1431];
 /// The layer that says what a variant has in the end.
 const COMBINED: &str = "VariantCombinedLayer";
+/// A collection that the person filled. The others are folders, searches, the trash and such.
+const ALBUM: &str = "AlbumCollection";
 /// For all photos together. Each has a few.
 const MOST_VARIANTS: usize = 5_000_000;
 
@@ -22,7 +24,13 @@ pub fn read(db: &Db, file: &Path) -> Result<Catalog, Refused> {
     let folders = read_folders(db, &mut all, file.parent().unwrap_or(Path::new("")))?;
     let images = read_images(db, &folders)?;
     let stars = read_stars(db)?;
-    read_variants(db, &mut all, images, &stars)?;
+    let photos = read_variants(db, &mut all, images, &stars)?;
+    match read_albums(db, &photos) {
+        Ok(albums) => all.albums = albums,
+        // The stars are right all the same.
+        Err(Refused::Damaged(_)) => all.no_albums = true,
+        Err(why) => return Err(why),
+    }
     Ok(all)
 }
 
@@ -88,20 +96,56 @@ fn number_of(db: &Db, kind: &str) -> Result<i64, Refused> {
 }
 
 /// A photo can have several variants, each with its own stars. They are one file, so the one that was made first
-/// speaks for it, whatever the others have.
-fn read_variants(db: &Db, all: &mut Catalog, mut images: HashMap<i64, Image>, stars: &HashMap<i64, i8>) -> Result<(), Refused> {
-    let (mut seen, mut files) = (HashSet::new(), HashSet::new());
+/// speaks for it, whatever the others have. Gives the place in the catalog's list by the number of an image.
+fn read_variants(db: &Db, all: &mut Catalog, mut images: HashMap<i64, Image>, stars: &HashMap<i64, i8>) -> Result<HashMap<i64, u32>, Refused> {
+    let (mut seen, mut files) = (HashMap::new(), HashMap::new());
     db.each("SELECT Z_PK, ZIMAGE FROM ZVARIANT WHERE ZIMAGE IS NOT NULL ORDER BY Z_PK", MOST_VARIANTS, |r| {
         let of: i64 = r.get(1)?;
-        if seen.contains(&of) { all.versions += 1; return Ok(()) }
+        if seen.contains_key(&of) { all.versions += 1; return Ok(()) }
         let Some(i) = images.remove(&of) else { return Ok(()) };
-        seen.insert(of);
+        let next = all.photos.len() as u32;
+        let at = *files.entry((i.folder, i.name.clone())).or_insert(next);
+        seen.insert(of, at);
         // The same file, imported there twice.
-        if !files.insert((i.folder, i.name.clone())) { all.versions += 1; return Ok(()) }
+        if at != next { all.versions += 1; return Ok(()) }
         let rating = stars.get(&r.get(0)?).copied().unwrap_or(0);
         all.photos.push(Photo { folder: i.folder, name: i.name, rating, ..Default::default() });
         Ok(())
-    })
+    })?;
+    Ok(seen)
+}
+
+/// The albums that have photos. Which photos are in one is in either of two places, and catalogs of the same version
+/// differ in that, so it goes by what is there.
+fn read_albums(db: &Db, photos: &HashMap<i64, u32>) -> Result<Vec<Album>, Refused> {
+    let has = |table: &str, column: &str| Ok::<_, Refused>(db.has(&[table])? && db.one(&format!("SELECT count(*) FROM pragma_table_info('{table}') WHERE name = ?1"), column)? == Some(1));
+    // @evanwitek listed what else a collection has, but not where its name is. It is there for keywords.
+    if !has("ZCOLLECTION", "ZNAME")? { return Err(Refused::Damaged("ZCOLLECTION".into())) }
+    let some = |table: &str| Ok::<_, Refused>(has(table, "ZIMAGE")? && db.one(&format!("SELECT count(*) FROM (SELECT 1 FROM {table} WHERE ?1 = '' LIMIT 1)"), "")? == Some(1));
+    let links = if some("ZIMAGEINCOLLECTION")? { "SELECT ZCOLLECTION, ZIMAGE FROM ZIMAGEINCOLLECTION WHERE ZCOLLECTION IS NOT NULL AND ZIMAGE IS NOT NULL ORDER BY Z_PK" }
+        else if some("ZSTACKIMAGELINK")? { "SELECT ZSTACK.ZCOLLECTION, link.ZIMAGE FROM ZSTACKIMAGELINK AS link JOIN ZSTACK ON ZSTACK.Z_PK = link.ZSTACK WHERE ZSTACK.ZCOLLECTION IS NOT NULL AND link.ZIMAGE IS NOT NULL ORDER BY link.Z_PK" }
+        else { return Ok(vec![]) };
+    let kind = number_of(db, ALBUM)?;
+    let (mut names, mut parents) = (vec![], HashMap::new());
+    db.each("SELECT Z_PK, Z_ENT, ZNAME, ZPARENT FROM ZCOLLECTION ORDER BY Z_PK", MOST_FOLDERS, |r| {
+        let (id, name): (i64, String) = (r.get(0)?, r.get::<_, Option<String>>(2)?.unwrap_or_default().trim().to_owned());
+        if r.get::<_, Option<i64>>(1)? == Some(kind) && names.len() < MOST_ALBUMS && is_word(&name) { names.push((id, name.clone(), r.get::<_, Option<i64>>(3)?)) }
+        parents.insert(id, name);
+        Ok(())
+    })?;
+    let place: HashMap<i64, usize> = names.iter().enumerate().map(|(i, n)| (n.0, i)).collect();
+    let mut inside = vec![vec![]; names.len()];
+    let mut known = HashSet::new();
+    db.each(links, MOST_LINKS, |r| {
+        let (Some(&album), Some(&photo)) = (place.get(&r.get(0)?), photos.get(&r.get(1)?)) else { return Ok(()) };
+        if known.insert((album, photo)) { inside[album].push(photo) }
+        Ok(())
+    })?;
+    let mut times: HashMap<&str, usize> = HashMap::new();
+    for (_, name, _) in &names { *times.entry(name).or_default() += 1 }
+    // Two of one name are told apart by the project or group they are in.
+    let full = |name: &str, up: Option<i64>| match up.and_then(|u| parents.get(&u)).filter(|p| times[name] > 1 && is_word(p)) { Some(p) => format!("{name} ({p})"), None => name.to_owned() };
+    Ok(names.iter().zip(inside).filter(|(_, photos)| !photos.is_empty()).map(|((_, name, up), photos)| Album { name: full(name, *up), photos }).collect())
 }
 
 #[cfg(test)]

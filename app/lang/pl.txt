@@ -2872,8 +2872,8 @@ Nie ma takiego folderu
 Import to {n} photos
 Importuj do {n} zdjęcia | Importuj do {n} zdjęć | Importuj do {n} zdjęć
 
-Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
-Przenieś swoje gwiazdki, etykiety i słowa kluczowe z digiKam lub darktable albo gwiazdki z Capture One. Katalog jest tylko odczytywany. Najpierw zamknij tę aplikację.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars and albums from Capture One. The catalog is only read. Close that app first.
+Przenieś swoje gwiazdki, etykiety i słowa kluczowe z digiKam lub darktable albo gwiazdki i albumy z Capture One. Katalog jest tylko odczytywany. Najpierw zamknij tę aplikację.
 
 The catalog, or the folder it is in
 Katalog lub folder, w którym się znajduje
@@ -2959,8 +2959,23 @@ Ten katalog jest za duży
 Couldn't read this catalog: {why}
 Nie udało się odczytać tego katalogu: {why}
 
-So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
-Z Capture One na razie przechodzą tylko gwiazdki. Etykiety kolorów, słowa kluczowe i albumy zostają.
+So far, only stars and albums come along from Capture One. Color tags and keywords stay behind.
+Z Capture One na razie przechodzą tylko gwiazdki i albumy. Etykiety kolorów i słowa kluczowe zostają.
+
+Without albums: this catalog doesn't keep them where BridgeCraft looks.
+Bez albumów: ten katalog nie trzyma ich tam, gdzie szuka BridgeCraft.
+
+Bring {n} albums along as collections
+Przenieś {n} album jako kolekcję | Przenieś {n} albumy jako kolekcje | Przenieś {n} albumów jako kolekcje
+
+If you have a collection of that name, its photos stay and the album's photos are added.
+Jeśli masz już kolekcję o tej nazwie, jej zdjęcia zostaną, a zdjęcia z albumu zostaną dodane.
+
+Import albums
+Importuj albumy
+
+{n} collections have photos from albums.
+{n} kolekcja ma zdjęcia z albumu. | {n} kolekcje mają zdjęcia z albumów. | {n} kolekcji ma zdjęcia z albumów.
 
 Sessions of Capture One can't be imported, only its catalogs
 Sesji Capture One nie można zaimportować, tylko katalogi

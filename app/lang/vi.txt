@@ -2872,8 +2872,8 @@ Không có thư mục đó
 Import to {n} photos
 Nhập vào {n} ảnh
 
-Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
-Mang theo sao, nhãn và từ khóa của bạn từ digiKam hoặc darktable, hoặc sao của bạn từ Capture One. Danh mục chỉ được đọc. Hãy đóng ứng dụng đó trước.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars and albums from Capture One. The catalog is only read. Close that app first.
+Mang theo sao, nhãn và từ khóa của bạn từ digiKam hoặc darktable, hoặc sao và album của bạn từ Capture One. Danh mục chỉ được đọc. Hãy đóng ứng dụng đó trước.
 
 The catalog, or the folder it is in
 Danh mục, hoặc thư mục chứa nó
@@ -2959,8 +2959,23 @@ Danh mục này quá lớn
 Couldn't read this catalog: {why}
 Không đọc được danh mục này: {why}
 
-So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
-Từ Capture One hiện chỉ có sao đi theo. Nhãn màu, từ khóa và album không đi theo.
+So far, only stars and albums come along from Capture One. Color tags and keywords stay behind.
+Từ Capture One hiện chỉ có sao và album đi theo. Nhãn màu và từ khóa không đi theo.
+
+Without albums: this catalog doesn't keep them where BridgeCraft looks.
+Không có album: danh mục này không giữ chúng ở nơi BridgeCraft tìm.
+
+Bring {n} albums along as collections
+Mang theo {n} album làm bộ sưu tập
+
+If you have a collection of that name, its photos stay and the album's photos are added.
+Nếu bạn đã có bộ sưu tập tên đó, ảnh trong đó vẫn còn và ảnh của album được thêm vào.
+
+Import albums
+Nhập album
+
+{n} collections have photos from albums.
+{n} bộ sưu tập có ảnh từ album.
 
 Sessions of Capture One can't be imported, only its catalogs
 Không thể nhập phiên làm việc của Capture One, chỉ nhập được danh mục
