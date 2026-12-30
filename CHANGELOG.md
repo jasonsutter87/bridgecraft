@@ -6,6 +6,8 @@ What changes for people who use BridgeCraft, newest first.
 
 - Help > About thanks the sponsors too, who chip in for the signing of all our apps. Thanks to Alvaro Celis, Clark Wray, Endi Rabbit, @yangtzu520, and those who'd rather stay private
 - "Move or copy to folder" has a **Browse…** button, which opens your computer's own folder picker. Thanks to @yangtzu520
+- Help > About thanks Evan Witek as a sponsor as well
+- Linux: what BridgeCraft uses to talk to screen readers is on zbus 6, without libraries that nobody looks after any more. One of them, zvariant, could crash on what another program sent (RUSTSEC-2026-0741)
 
 ## 0.3.0
 

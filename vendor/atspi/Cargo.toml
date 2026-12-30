@@ -1,0 +1,29 @@
+[package]
+categories             = ["accessibility", "api-bindings"]
+description            = "Pure-Rust, zbus-based AT-SPI2 protocol implementation."
+edition                = "2021"
+include                = ["LICENSE-*", "README.md", "src/**/*"]
+keywords               = ["a11y", "accessibility", "linux", "screen-reader", "tts"]
+license                = "Apache-2.0 OR MIT"
+name                   = "atspi"
+repository             = "https://github.com/odilia-app/atspi"
+rust-version           = "1.89.0"
+version                = "0.31.0"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[features]
+default    = ["proxies", "wrappers"]
+wrappers   = ["atspi-common/wrappers"]
+proxies    = ["dep:atspi-proxies"]
+tokio      = ["zbus/tokio"]
+x11-legacy = ["atspi-proxies/x11-legacy"]
+
+[dependencies]
+atspi-common     = { path = "../atspi-common", version = "0.15.0", default-features = false }
+atspi-proxies    = { path = "../atspi-proxies", version = "0.15.0", optional = true }
+zbus             = { version = "6.11", default-features = false, optional = true, features = ["default-rt", "proxy", "object-manager"] }
+
+# Its parts for "connection" are left out here.
+[lints.rust]
+unexpected_cfgs = { level = "allow", check-cfg = [] }
