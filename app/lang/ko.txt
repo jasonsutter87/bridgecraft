@@ -2885,8 +2885,8 @@ There is no such folder
 Import to {n} photos
 사진 {n}장에 가져오기
 
-Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
-digiKam이나 darktable에서 별, 레이블, 키워드를, Capture One에서 별을 가져오세요. 카탈로그는 읽기만 해요. 먼저 그 앱을 닫으세요.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars and albums from Capture One. The catalog is only read. Close that app first.
+digiKam이나 darktable에서 별, 레이블, 키워드를, Capture One에서 별과 앨범을 가져오세요. 카탈로그는 읽기만 해요. 먼저 그 앱을 닫으세요.
 
 The catalog, or the folder it is in
 카탈로그 또는 카탈로그가 있는 폴더
@@ -2972,8 +2972,23 @@ This catalog is too large
 Couldn't read this catalog: {why}
 이 카탈로그를 읽을 수 없었어요: {why}
 
-So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
-Capture One에서는 아직 별만 가져와요. 색상 레이블, 키워드, 앨범은 가져오지 않아요.
+So far, only stars and albums come along from Capture One. Color tags and keywords stay behind.
+Capture One에서는 아직 별과 앨범만 가져와요. 색상 레이블과 키워드는 가져오지 않아요.
+
+Without albums: this catalog doesn't keep them where BridgeCraft looks.
+앨범 없음: 이 카탈로그에는 BridgeCraft가 찾는 곳에 앨범이 없어요.
+
+Bring {n} albums along as collections
+앨범 {n}개를 컬렉션으로 가져오기
+
+If you have a collection of that name, its photos stay and the album's photos are added.
+같은 이름의 컬렉션이 있으면 그 사진은 그대로 두고 앨범의 사진을 추가해요.
+
+Import albums
+앨범 가져오기
+
+{n} collections have photos from albums.
+컬렉션 {n}개에 앨범의 사진이 있어요.
 
 Sessions of Capture One can't be imported, only its catalogs
 Capture One의 세션은 가져올 수 없고, 카탈로그만 가져올 수 있어요

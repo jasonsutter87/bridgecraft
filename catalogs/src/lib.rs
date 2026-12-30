@@ -23,6 +23,8 @@ const MOST_LINKS: usize = 20_000_000;
 const MOST_KEYWORDS: usize = 1000;
 /// In letters. Each keyword is written to every photo that has it, so a long one would fill the disk.
 const LONGEST_WORD: usize = 200;
+/// More albums than this stay behind.
+const MOST_ALBUMS: usize = 10_000;
 /// More different labels aren't counted.
 const MOST_LABELS: usize = 100;
 
@@ -95,12 +97,23 @@ impl Photo {
 fn is_word(text: &str) -> bool { !text.is_empty() && text.chars().nth(LONGEST_WORD).is_none() }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Album {
+    pub name: String,
+    /// Indexes into the photos, each once.
+    pub photos: Vec<u32>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Catalog {
     pub app: App,
     pub folders: Vec<Folder>,
     pub words: Vec<String>,
-    /// Those that have something there.
+    /// Those that have something there, or are in an album.
     pub photos: Vec<Photo>,
+    /// Those with photos in them. Of Capture One only, no other has any.
+    pub albums: Vec<Album>,
+    /// It may have albums, but not where we look.
+    pub no_albums: bool,
     /// Labels that BridgeCraft doesn't have, and how many photos have each.
     pub other_labels: Vec<(String, usize)>,
     /// Edits of a photo that is there already. Only the first counts.
@@ -109,10 +122,20 @@ pub struct Catalog {
     pub no_words: bool,
 }
 impl Catalog {
-    fn new(app: App) -> Catalog { Catalog { app, folders: vec![], words: vec![], photos: vec![], other_labels: vec![], versions: 0, no_words: false } }
+    fn new(app: App) -> Catalog { Catalog { app, folders: vec![], words: vec![], photos: vec![], albums: vec![], no_albums: false, other_labels: vec![], versions: 0, no_words: false } }
     fn count_other(&mut self, label: &str) {
         let full = self.other_labels.len() >= MOST_LABELS;
         match self.other_labels.iter_mut().find(|l| l.0 == label) { Some(l) => l.1 += 1, None if !full => self.other_labels.push((label.into(), 1)), None => {} }
+    }
+    /// Lets go of the photos that nothing is known about.
+    fn tidy(&mut self) {
+        let mut keep: Vec<bool> = self.photos.iter().map(Photo::has_something).collect();
+        for &p in self.albums.iter().flat_map(|a| &a.photos) { keep[p as usize] = true }
+        let mut now = 0;
+        let place: Vec<u32> = keep.iter().map(|k| { now += *k as u32; now.saturating_sub(1) }).collect();
+        for p in self.albums.iter_mut().flat_map(|a| &mut a.photos) { *p = place[*p as usize] }
+        let mut kept = keep.into_iter();
+        self.photos.retain(|_| kept.next() == Some(true));
     }
 }
 
@@ -128,7 +151,7 @@ pub fn read(at: &Path, stop: &Arc<AtomicBool>) -> Result<Catalog, Refused> {
         else { Err(Refused::Unknown) }?;
     // The app wrote to it meanwhile, so what was read may be half of the one and half of the other.
     if bridgecraft_core::entry::stamp(&file) != before { return Err(Refused::InUse) }
-    found.photos.retain(Photo::has_something);
+    found.tidy();
     Ok(found)
 }
 

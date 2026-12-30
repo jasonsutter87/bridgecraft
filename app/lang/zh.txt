@@ -2885,8 +2885,8 @@ There is no such folder
 Import to {n} photos
 导入到 {n} 张照片
 
-Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
-从 digiKam 或 darktable 带来你的星级、标签和关键字，或从 Capture One 带来你的星级。目录只会被读取。请先关闭那个应用。
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars and albums from Capture One. The catalog is only read. Close that app first.
+从 digiKam 或 darktable 带来你的星级、标签和关键字，或从 Capture One 带来你的星级和相册。目录只会被读取。请先关闭那个应用。
 
 The catalog, or the folder it is in
 目录文件，或它所在的文件夹
@@ -2972,8 +2972,23 @@ This catalog is too large
 Couldn't read this catalog: {why}
 无法读取这个目录：{why}
 
-So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
-目前只有星级会从 Capture One 带过来。颜色标签、关键字和相册不会带过来。
+So far, only stars and albums come along from Capture One. Color tags and keywords stay behind.
+目前只有星级和相册会从 Capture One 带过来。颜色标签和关键字不会带过来。
+
+Without albums: this catalog doesn't keep them where BridgeCraft looks.
+没有相册：这个目录没有把它们存放在 BridgeCraft 查找的位置。
+
+Bring {n} albums along as collections
+将 {n} 本相册带来作为收藏集
+
+If you have a collection of that name, its photos stay and the album's photos are added.
+如果你已有同名的收藏集，其中的照片会保留，并加入相册的照片。
+
+Import albums
+导入相册
+
+{n} collections have photos from albums.
+{n} 个收藏集有来自相册的照片。
 
 Sessions of Capture One can't be imported, only its catalogs
 Capture One 的会话无法导入，只能导入它的目录

@@ -4,6 +4,7 @@ What changes for people who use BridgeCraft, newest first.
 
 ## Next
 
+- Import albums from Capture One too, as collections, along with your stars. [More about it](docs/IMPORT.md). Thanks to Evan Witek (@evanwitek), who wrote down how its catalogs keep them
 - Mac: a PDF with dark text on plain paper has a readable thumbnail, not dark text on a dark background
 - PDFs: look through all pages, in the preview, the filmstrip and full-size review, with the buttons or Page Up and Page Down. This works the same on Mac, Windows and Linux, and needs no other app. Thanks to Yodit on Discord
 - Videos show a still picture among the thumbnails and in the preview on a Mac too (MP4, MOV and M4V), and on Linux where ffmpeg is installed. Thanks to Yodit on Discord

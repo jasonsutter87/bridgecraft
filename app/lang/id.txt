@@ -2884,8 +2884,8 @@ Folder itu tidak ada
 Import to {n} photos
 Impor ke {n} foto
 
-Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
-Bawa bintang, label, dan kata kunci Anda dari digiKam atau darktable, atau bintang Anda dari Capture One. Katalognya hanya dibaca. Tutup dulu aplikasi itu.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars and albums from Capture One. The catalog is only read. Close that app first.
+Bawa bintang, label, dan kata kunci Anda dari digiKam atau darktable, atau bintang dan album Anda dari Capture One. Katalognya hanya dibaca. Tutup dulu aplikasi itu.
 
 The catalog, or the folder it is in
 Katalog, atau folder tempatnya
@@ -2971,8 +2971,23 @@ Katalog ini terlalu besar
 Couldn't read this catalog: {why}
 Tidak dapat membaca katalog ini: {why}
 
-So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
-Dari Capture One baru bintang yang ikut. Label warna, kata kunci, dan album tidak ikut.
+So far, only stars and albums come along from Capture One. Color tags and keywords stay behind.
+Dari Capture One baru bintang dan album yang ikut. Label warna dan kata kunci tidak ikut.
+
+Without albums: this catalog doesn't keep them where BridgeCraft looks.
+Tanpa album: katalog ini tidak menyimpannya di tempat BridgeCraft mencari.
+
+Bring {n} albums along as collections
+Bawa {n} album sebagai koleksi
+
+If you have a collection of that name, its photos stay and the album's photos are added.
+Jika Anda sudah punya koleksi dengan nama itu, fotonya tetap ada dan foto dari album ditambahkan.
+
+Import albums
+Impor album
+
+{n} collections have photos from albums.
+{n} koleksi berisi foto dari album.
 
 Sessions of Capture One can't be imported, only its catalogs
 Sesi Capture One tidak bisa diimpor, hanya katalognya

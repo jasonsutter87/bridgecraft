@@ -2884,8 +2884,8 @@ Böyle bir klasör yok
 Import to {n} photos
 {n} fotoğrafa aktar | {n} fotoğrafa aktar
 
-Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
-Yıldızlarınızı, etiketlerinizi ve anahtar sözcüklerinizi digiKam veya darktable'dan, ya da yıldızlarınızı Capture One'dan getirin. Katalog yalnızca okunur. Önce o uygulamayı kapatın.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars and albums from Capture One. The catalog is only read. Close that app first.
+Yıldızlarınızı, etiketlerinizi ve anahtar sözcüklerinizi digiKam veya darktable'dan, ya da yıldızlarınızı ve albümlerinizi Capture One'dan getirin. Katalog yalnızca okunur. Önce o uygulamayı kapatın.
 
 The catalog, or the folder it is in
 Katalog veya bulunduğu klasör
@@ -2971,8 +2971,23 @@ Bu katalog çok büyük
 Couldn't read this catalog: {why}
 Bu katalog okunamadı: {why}
 
-So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
-Capture One'dan şimdilik yalnızca yıldızlar gelir. Renk etiketleri, anahtar sözcükler ve albümler gelmez.
+So far, only stars and albums come along from Capture One. Color tags and keywords stay behind.
+Capture One'dan şimdilik yalnızca yıldızlar ve albümler gelir. Renk etiketleri ve anahtar sözcükler gelmez.
+
+Without albums: this catalog doesn't keep them where BridgeCraft looks.
+Albümler yok: bu katalog onları BridgeCraft'ın baktığı yerde tutmuyor.
+
+Bring {n} albums along as collections
+{n} albümü koleksiyon olarak getir | {n} albümü koleksiyon olarak getir
+
+If you have a collection of that name, its photos stay and the album's photos are added.
+Bu adda bir koleksiyonunuz varsa fotoğrafları kalır ve albümün fotoğrafları eklenir.
+
+Import albums
+Albümleri içe aktar
+
+{n} collections have photos from albums.
+{n} koleksiyonda albümden fotoğraflar var. | {n} koleksiyonda albümlerden fotoğraflar var.
 
 Sessions of Capture One can't be imported, only its catalogs
 Capture One oturumları içe aktarılamaz, yalnızca katalogları aktarılır

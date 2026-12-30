@@ -2884,8 +2884,8 @@ Die map bestaat niet
 Import to {n} photos
 Importeren naar {n} foto | Importeren naar {n} foto's
 
-Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
-Neem je sterren, labels en trefwoorden mee uit digiKam of darktable, of je sterren uit Capture One. De catalogus wordt alleen gelezen. Sluit die app eerst.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars and albums from Capture One. The catalog is only read. Close that app first.
+Neem je sterren, labels en trefwoorden mee uit digiKam of darktable, of je sterren en albums uit Capture One. De catalogus wordt alleen gelezen. Sluit die app eerst.
 
 The catalog, or the folder it is in
 De catalogus, of de map waar die in staat
@@ -2971,8 +2971,23 @@ Deze catalogus is te groot
 Couldn't read this catalog: {why}
 Deze catalogus kon niet worden gelezen: {why}
 
-So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
-Uit Capture One gaan nu alleen sterren mee. Kleurlabels, trefwoorden en albums blijven achter.
+So far, only stars and albums come along from Capture One. Color tags and keywords stay behind.
+Uit Capture One gaan nu alleen sterren en albums mee. Kleurlabels en trefwoorden blijven achter.
+
+Without albums: this catalog doesn't keep them where BridgeCraft looks.
+Zonder albums: deze catalogus bewaart ze niet waar BridgeCraft zoekt.
+
+Bring {n} albums along as collections
+{n} album meenemen als verzameling | {n} albums meenemen als verzamelingen
+
+If you have a collection of that name, its photos stay and the album's photos are added.
+Heb je al een verzameling met die naam, dan blijven de foto's daarin en komen die van het album erbij.
+
+Import albums
+Albums importeren
+
+{n} collections have photos from albums.
+{n} verzameling heeft foto's uit een album. | {n} verzamelingen hebben foto's uit albums.
 
 Sessions of Capture One can't be imported, only its catalogs
 Sessies van Capture One kunnen niet worden geïmporteerd, alleen catalogi

@@ -248,6 +248,7 @@ fn a_real_one_says_what_is_in_it() {
     let found = find(&all, &if cfg!(windows) { vec![] } else { vec!["/".into()] }, None, &go());
     println!("{:?}: {} photos have something, {} of them inside the catalog, in {} folders. {} further edits, labels left out {:?}, keywords in a missing file: {}", all.app, all.photos.len(), inside, all.folders.len(), all.versions, all.other_labels, all.no_words);
     println!("Rejected and 1 to 5 stars: {:?}. Files found where the catalog says: {}, not found: {}, left alone inside a catalog: {}", [-1, 1, 2, 3, 4, 5].map(with), found.files.len(), found.missing.len(), found.inside);
+    println!("Albums with photos: {}, with this many each: {:?}. Not where we look: {}", all.albums.len(), all.albums.iter().map(|a| a.photos.len()).collect::<Vec<_>>(), all.no_albums);
     if std::env::var_os("BRIDGECRAFT_CATALOG_NAMES").is_none() { return }
     for (i, p) in all.photos.iter().enumerate().take(40) { println!("{:?} {} {:?} {:?} {:?}", all.folders[p.folder as usize], p.name, p.rating, p.label, words(&all, i)) }
 }
@@ -268,7 +269,8 @@ CREATE TABLE ZVARIANT (Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, ZIMAGE INTEGER);
 CREATE TABLE ZVARIANTLAYER (Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, ZVARIANT INTEGER, ZMETADATA INTEGER);
 CREATE TABLE ZVARIANTMETADATA (Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, ZLAYER INTEGER, ZBASIC_RATING INTEGER, ZBASIC_LABEL VARCHAR, ZCOLOR_TAG_INDEX INTEGER, ZCONTENT_KEYWORDS VARCHAR);
 INSERT INTO ZVERSIONINFO (ZVERSION, ZAUTHOR) VALUES ({version}, 'Capture One');
-INSERT INTO ZENTITIES ({column}, ZNAME) VALUES ({combined}, 'VariantCombinedLayer'), (40, 'VariantDefaultLayer'), (41, 'VariantAdjustmentLayer');
+CREATE TABLE ZCOLLECTION (Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, ZNAME VARCHAR, ZPARENT INTEGER, ZPROJECT INTEGER, ZCOLLECTIONINDEX INTEGER);
+INSERT INTO ZENTITIES ({column}, ZNAME) VALUES ({combined}, 'VariantCombinedLayer'), (40, 'VariantDefaultLayer'), (41, 'VariantAdjustmentLayer'), (50, 'AlbumCollection'), (51, 'ProjectCollection'), (52, 'TrashCollection');
 INSERT INTO ZPATHLOCATION VALUES (1, 1, 0, '/', '', 'photos/rome'), (2, 1, 0, '/', '', 'photos/rome/'), (3, 1, 1, '', '', 'Originals/2020/1'), (4, 1, 1, '/', '', 'Originals/../../out'), (5, 1, 0, NULL, 'C:', 'photos');
 INSERT INTO ZIMAGE VALUES (1, 1, 1, 'a.nef', 'a', 0, 0), (2, 1, 2, 'b.jpg', 'b', NULL, 0), (3, 1, 3, 'c.jpg', 'c', 0, 1), (4, 1, 1, 'bin.jpg', 'bin', 1, 0), (5, 1, 1, 'plain.jpg', 'plain', 0, 0),
   (6, 1, 4, 'out.jpg', 'out', 0, 1), (7, 1, 5, 'win.jpg', 'win', 0, 0), (8, 1, 2, 'a.nef', 'a', 0, 0), (9, 1, 99, 'nowhere.jpg', '', 0, 0), (10, 1, NULL, NULL, NULL, 0, 0);
@@ -298,6 +300,48 @@ fn capture_one_gives_the_stars_of_the_first_variant() {
             assert_eq!((at(&found), found.missing.len(), found.inside), (vec![], 3, 2), "{now_in:?}: nothing in the catalog, nor outside it");
         }
         assert!(fs::read(&file).unwrap() == was && !home.join("My.cocatalogdb-journal").exists());
+    }
+}
+
+/// Rome with photos, one of them twice and one that is in the trash, two called Best in different projects, one without photos, and the trash.
+fn albums(file: &Path, stacks: bool) {
+    make(file, "INSERT INTO ZCOLLECTION (Z_PK, Z_ENT, ZNAME, ZPARENT) VALUES (1, 51, 'Italy', NULL), (2, 51, 'Spain', NULL), (3, 50, ' Rome ', 1), (4, 50, 'Best', 1), (5, 50, 'Best', 2), (6, 50, 'Empty', 1), (7, 52, 'Trash', NULL), (8, 50, NULL, 1);");
+    let links = [(3, 5), (3, 1), (3, 8), (3, 4), (3, 77), (4, 2), (5, 5), (7, 1), (8, 1)];
+    for (i, (collection, image)) in links.iter().enumerate() {
+        make(file, &if stacks { format!("CREATE TABLE IF NOT EXISTS ZSTACK (Z_PK INTEGER PRIMARY KEY, ZCOLLECTION INTEGER, ZOUTLINE INTEGER); CREATE TABLE IF NOT EXISTS ZSTACKIMAGELINK (Z_PK INTEGER PRIMARY KEY, ZSTACK INTEGER, ZIMAGE INTEGER);
+            INSERT INTO ZSTACK VALUES ({}, {collection}, NULL); INSERT INTO ZSTACKIMAGELINK VALUES ({i}, {}, {image});", 100 + i, 100 + i) }
+            else { format!("CREATE TABLE IF NOT EXISTS ZIMAGEINCOLLECTION (Z_PK INTEGER PRIMARY KEY, ZCOLLECTION INTEGER, ZIMAGE INTEGER); INSERT INTO ZIMAGEINCOLLECTION VALUES ({i}, {collection}, {image});") });
+    }
+}
+fn album_words(all: &Catalog) -> Vec<(&str, Vec<&str>)> { all.albums.iter().map(|a| (a.name.as_str(), a.photos.iter().map(|&p| all.photos[p as usize].name.as_str()).collect())).collect() }
+
+#[test]
+fn albums_of_capture_one_bring_their_photos_along_wherever_the_catalog_keeps_that() {
+    for (version, stacks) in [(1200, true), (1310, true), (1310, false), (1431, false)] {
+        let (_keep, d) = scratch();
+        let file = capture_one(&d, version);
+        let before = read(&file, &go()).unwrap();
+        assert!(before.albums.is_empty() && !before.no_albums);
+        albums(&file, stacks);
+        // The one that isn't used is there too, without anything in it.
+        make(&file, if stacks { "CREATE TABLE ZIMAGEINCOLLECTION (Z_PK INTEGER PRIMARY KEY, ZCOLLECTION INTEGER, ZIMAGE INTEGER)" } else { "CREATE TABLE ZSTACK (Z_PK INTEGER PRIMARY KEY, ZCOLLECTION INTEGER); CREATE TABLE ZSTACKIMAGELINK (Z_PK INTEGER PRIMARY KEY, ZSTACK INTEGER, ZIMAGE INTEGER)" });
+        let all = read(&file, &go()).unwrap();
+        assert_eq!(album_words(&all), [("Rome", vec!["plain.jpg", "a.nef"]), ("Best (Italy)", vec!["b.jpg"]), ("Best (Spain)", vec!["plain.jpg"])], "{version} {stacks}");
+        assert_eq!(all.photos.len(), before.photos.len() + 1, "plain.jpg has no stars, but an album");
+        assert_eq!(all.photos.iter().filter(|p| p.rating != 0).cloned().collect::<Vec<_>>(), before.photos);
+    }
+}
+
+#[test]
+fn albums_that_are_not_where_we_look_leave_the_stars() {
+    for sql in ["DROP TABLE ZCOLLECTION", "ALTER TABLE ZCOLLECTION RENAME COLUMN ZNAME TO ZTITLE", "DELETE FROM ZENTITIES WHERE ZNAME = 'AlbumCollection'"] {
+        let (_keep, d) = scratch();
+        let file = capture_one(&d, 1431);
+        let stars = read(&file, &go()).unwrap().photos;
+        albums(&file, false);
+        make(&file, sql);
+        let all = read(&file, &go()).unwrap();
+        assert!(all.no_albums && all.albums.is_empty() && all.photos == stars, "{sql}");
     }
 }
 
