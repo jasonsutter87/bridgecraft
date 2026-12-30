@@ -2764,9 +2764,6 @@ Trova foto simili
 Similar to {name}
 Simili a {name}
 
-To everyone whose ideas and reports made it better:
-A tutte le persone che l'hanno migliorato con idee e segnalazioni:
-
 Add to the catalog
 Aggiungi al catalogo
 

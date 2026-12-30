@@ -2765,9 +2765,6 @@ Find similar photos
 Similar to {name}
 {name} に似た写真
 
-To everyone whose ideas and reports made it better:
-アイデアや報告で改善に協力してくださったみなさんへ:
-
 Add to the catalog
 カタログに追加
 

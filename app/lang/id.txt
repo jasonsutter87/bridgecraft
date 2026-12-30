@@ -2764,9 +2764,6 @@ Cari foto serupa
 Similar to {name}
 Serupa dengan {name}
 
-To everyone whose ideas and reports made it better:
-Untuk semua yang ide dan laporannya membuatnya lebih baik:
-
 Add to the catalog
 Tambahkan ke katalog
 
