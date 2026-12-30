@@ -31,6 +31,8 @@ pub mod handoff;
 pub mod icons;
 pub mod kept;
 pub mod library;
+#[cfg(not(target_arch = "wasm32"))]
+mod limits;
 #[cfg(not(target_arch = "wasm32"))] // no other program can reach a page
 pub mod link;
 pub mod locations;
@@ -38,6 +40,8 @@ pub mod map;
 pub mod meta;
 pub mod moving;
 pub mod photoshop;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod pdf;
 pub mod pictures;
 pub mod places;
 #[cfg(windows)]

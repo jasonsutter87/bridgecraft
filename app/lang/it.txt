@@ -399,6 +399,18 @@ Cancella miniature salvate
 Rotate left
 Ruota a sinistra
 
+Previous page of a PDF
+Pagina precedente di un PDF
+
+Next page of a PDF
+Pagina successiva di un PDF
+
+Page {n} of {all}
+Pagina {n} di {all}
+
+This page can't be shown
+Impossibile mostrare questa pagina
+
 Rotate right
 Ruota a destra
 

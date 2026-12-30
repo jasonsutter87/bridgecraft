@@ -399,6 +399,18 @@ Borrar miniaturas guardadas
 Rotate left
 Girar a la izquierda
 
+Previous page of a PDF
+Página anterior de un PDF
+
+Next page of a PDF
+Página siguiente de un PDF
+
+Page {n} of {all}
+Página {n} de {all}
+
+This page can't be shown
+No se puede mostrar esta página
+
 Rotate right
 Girar a la derecha
 

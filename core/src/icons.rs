@@ -37,6 +37,23 @@ pub(crate) fn memory_of(program: u32) -> u64 {
     kb.unwrap_or(0) * 1024
 }
 
+/// The same on Windows. 0 if it has ended.
+#[cfg(windows)]
+pub(crate) fn memory_of(program: u32) -> u64 {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+    use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    let mut about = PROCESS_MEMORY_COUNTERS::default();
+    let size = size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
+    // SAFETY: the handle is closed once, after its only use. `about` is a live local of the size that is given.
+    unsafe {
+        let Ok(it) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, program) else { return 0 };
+        let known = K32GetProcessMemoryInfo(it, &mut about, size).as_bool();
+        let _ = CloseHandle(it);
+        if known { about.PagefileUsage as u64 } else { 0 }
+    }
+}
+
 /// Whether a shortcut or a folder mentions another computer. Windows may contact it just to
 /// draw the icon, and sign in there. Our own card does for such a file.
 #[cfg_attr(not(windows), allow(dead_code))]

@@ -6,6 +6,7 @@ use bridgecraft_core::meta::Edit;
 use bridgecraft_core::xmp::Tags;
 use rusqlite::Connection;
 use std::fs;
+use std::sync::{RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 const DIGIKAM: &str = "
 CREATE TABLE Settings (keyword TEXT NOT NULL UNIQUE, value TEXT);
@@ -59,7 +60,27 @@ fn darktable(d: &Path, photos: &str) -> PathBuf {
     file
 }
 /// Real folders on a Mac are behind links, which would look like another place.
-fn scratch() -> (tempfile::TempDir, PathBuf) { let d = tempfile::tempdir().unwrap(); let p = d.path().canonicalize().unwrap(); (d, if cfg!(windows) { p.to_str().unwrap().trim_start_matches(r"\\?\").into() } else { p }) }
+fn folder() -> (tempfile::TempDir, PathBuf) { let d = tempfile::tempdir().unwrap(); let p = d.path().canonicalize().unwrap(); (d, if cfg!(windows) { p.to_str().unwrap().trim_start_matches(r"\\?\").into() } else { p }) }
+
+/// SQLite's limit on memory is for the whole program. A test that uses all of it has to be alone, or others run out.
+static MEMORY: RwLock<()> = RwLock::new(());
+fn scratch() -> ((tempfile::TempDir, RwLockReadGuard<'static, ()>), PathBuf) {
+    let turn = MEMORY.read().unwrap_or_else(|e| e.into_inner());
+    let (keep, d) = folder();
+    ((keep, turn), d)
+}
+fn scratch_alone() -> ((tempfile::TempDir, RwLockWriteGuard<'static, ()>), PathBuf) {
+    // It doesn't queue up: a test that has one folder and wants another would wait for it, and it for that test.
+    let turn = loop {
+        match MEMORY.try_write() {
+            Ok(turn) => break turn,
+            Err(std::sync::TryLockError::Poisoned(e)) => break e.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => std::thread::sleep(std::time::Duration::from_millis(1)),
+        }
+    };
+    let (keep, d) = folder();
+    ((keep, turn), d)
+}
 
 #[test]
 fn digikam_gives_stars_labels_and_keywords() {
@@ -402,7 +423,7 @@ fn text_out_of_nothing_is_refused() {
 /// Photos are put in order before the first one is handed over, so that has a limit of its own.
 #[test]
 fn text_out_of_nothing_is_refused_while_it_is_sorted_too() {
-    let (_keep, d) = scratch();
+    let (_keep, d) = scratch_alone();
     let sql = DARKTABLE.replace("filename VARCHAR,", "filename VARCHAR AS (hex(zeroblob(30000))) VIRTUAL,");
     let sql: String = sql.split_inclusive('\n').filter(|l| !l.starts_with("INSERT INTO images ")).collect();
     make(&d.join("library.db"), &format!("{sql} INSERT INTO film_rolls VALUES (1, '/x');

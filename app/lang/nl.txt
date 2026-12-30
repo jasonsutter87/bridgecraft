@@ -399,6 +399,18 @@ Opgeslagen miniaturen wissen
 Rotate left
 Naar links draaien
 
+Previous page of a PDF
+Vorige pagina van een pdf
+
+Next page of a PDF
+Volgende pagina van een pdf
+
+Page {n} of {all}
+Pagina {n} van {all}
+
+This page can't be shown
+Deze pagina kan niet worden weergegeven
+
 Rotate right
 Naar rechts draaien
 

@@ -399,6 +399,18 @@ Xóa hình thu nhỏ đã lưu
 Rotate left
 Xoay trái
 
+Previous page of a PDF
+Trang trước của tệp PDF
+
+Next page of a PDF
+Trang sau của tệp PDF
+
+Page {n} of {all}
+Trang {n} trên {all}
+
+This page can't be shown
+Không thể hiển thị trang này
+
 Rotate right
 Xoay phải
 

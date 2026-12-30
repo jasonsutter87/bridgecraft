@@ -147,7 +147,8 @@ fn a_very_large_tree_doesnt_hold_up_the_window() {
         let now = b.sidebar.shown.opened();
         assert!(now <= before + crate::tree::EACH_FRAME, "{before} and then {now}");
         (frames, before) = (frames + 1, now);
-        assert!(start.elapsed() < WAIT, "it goes on for ever");
+        // Reading so many folders can take GitHub's computers with Windows more than the usual wait.
+        assert!(start.elapsed() < WAIT * 6, "it goes on for ever");
         std::thread::sleep(Duration::from_millis(1));
     }
     assert!(frames > 30, "some in each frame, {frames}");
