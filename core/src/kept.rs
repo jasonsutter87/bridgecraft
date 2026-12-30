@@ -29,6 +29,8 @@ const EVERY: u32 = 300;
 const LARGEST: u64 = 4 << 20;
 /// Goes up when pictures are made another way, so that old ones aren't used any more.
 const VERSION: u32 = 3;
+/// PDFs alone went up once more, when they got white paper. Everything else stays.
+const VERSION_PDF: u32 = 4;
 /// What version 0.2.0 kept. Those aren't shown any more, but go when their photo does.
 const BEFORE: u32 = 2;
 /// The share of the budget each size class may take, out of 100: small grid pictures, sharp
@@ -39,7 +41,8 @@ pub struct Kept { dir: PathBuf, most: u64, made: AtomicU32 }
 
 fn hash(what: &impl Hash) -> u64 { let mut h = DefaultHasher::new(); what.hash(&mut h); h.finish() }
 /// All those of a photo begin the same, also when it was changed in between.
-fn start(path: &Path) -> String { start_in(VERSION, path) }
+fn start(path: &Path) -> String { start_in(version_of(path), path) }
+fn version_of(path: &Path) -> u32 { if crate::pictures::is_pdf(path) { VERSION_PDF } else { VERSION } }
 fn start_in(version: u32, path: &Path) -> String { format!("{:016x}", hash(&(version, path))) }
 
 /// Which budget class a kept size belongs to: 0 grid pictures, 1 sharp tiles, 2 previews.
@@ -66,7 +69,7 @@ impl Kept {
     /// Where the kept picture of a photo at this size and these stamps lives. Pure arithmetic:
     /// no file, photo or sidecar is looked at.
     fn file_with(&self, path: &Path, stamp: Stamp, turn: u8, side: u32) -> PathBuf {
-        let what = (VERSION, path, stamp, turn, side);
+        let what = (version_of(path), path, stamp, turn, side);
         self.dir.join(format!("{}{:016x}-{side:04}.jpg", start(path), hash(&what)))
     }
 
@@ -172,7 +175,7 @@ impl Kept {
     /// Removes all of these photos', which left their place.
     pub fn forget(&self, photos: &[PathBuf]) {
         if photos.is_empty() { return }
-        let gone: HashSet<String> = photos.iter().flat_map(|p| [start(p), start_in(BEFORE, p)]).collect();
+        let gone: HashSet<String> = photos.iter().flat_map(|p| [start(p), start_in(VERSION, p), start_in(BEFORE, p)]).collect();
         for f in self.all() { if f.path.file_name().and_then(|n| n.to_str()?.get(..16)).is_some_and(|n| gone.contains(n)) { let _ = fs::remove_file(&f.path); } }
     }
 
@@ -264,15 +267,18 @@ mod tests {
     #[test]
     fn those_of_an_earlier_version_go_with_their_photo() {
         let d = tempfile::tempdir().unwrap();
-        let (dir, p) = (d.path().join("kept"), d.path().join("a.png"));
-        std::fs::create_dir(&dir).unwrap();
-        let old = dir.join(format!("{}{:016x}.jpg", start_in(BEFORE, &p), 7));
-        std::fs::write(&old, b"x").unwrap();
-        let k = Kept::new(dir, MOST);
-        k.forget(&[d.path().join("b.png")]);
-        assert!(old.exists());
-        k.forget(&[p]);
-        assert!(!old.exists());
+        for (name, version) in [("a.png", BEFORE), ("a.pdf", BEFORE), ("a.pdf", VERSION)] {
+            let (dir, p) = (d.path().join("kept"), d.path().join(name));
+            std::fs::create_dir_all(&dir).unwrap();
+            let old = dir.join(format!("{}{:016x}.jpg", start_in(version, &p), 7));
+            std::fs::write(&old, b"x").unwrap();
+            let k = Kept::new(dir, MOST);
+            assert!(!k.file_with(&p, (1, None), 0, THUMB).to_string_lossy().contains(&start_in(version, &p)), "it isn't shown");
+            k.forget(&[d.path().join("b.png")]);
+            assert!(old.exists());
+            k.forget(&[p]);
+            assert!(!old.exists());
+        }
     }
 
     #[test]

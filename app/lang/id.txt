@@ -399,6 +399,18 @@ Hapus thumbnail tersimpan
 Rotate left
 Putar ke kiri
 
+Previous page of a PDF
+Halaman PDF sebelumnya
+
+Next page of a PDF
+Halaman PDF berikutnya
+
+Page {n} of {all}
+Halaman {n} dari {all}
+
+This page can't be shown
+Halaman ini tidak bisa ditampilkan
+
 Rotate right
 Putar ke kanan
 

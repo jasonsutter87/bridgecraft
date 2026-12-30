@@ -32,7 +32,7 @@ const NAME_INSET: f32 = 24.0;
 pub const SCROLL_BAR: f32 = 14.0;
 pub const USUAL_WINDOW: f32 = 1360.0;
 
-fn fit(size: Vec2, into: Rect) -> Rect {
+pub fn fit(size: Vec2, into: Rect) -> Rect {
     let s = (into.width() / size.x).min(into.height() / size.y);
     Rect::from_center_size(into.center(), size * s)
 }

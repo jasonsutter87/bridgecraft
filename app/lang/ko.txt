@@ -399,6 +399,18 @@ Clear saved thumbnails
 Rotate left
 왼쪽으로 회전
 
+Previous page of a PDF
+PDF의 이전 페이지
+
+Next page of a PDF
+PDF의 다음 페이지
+
+Page {n} of {all}
+{all}페이지 중 {n}페이지
+
+This page can't be shown
+이 페이지를 표시할 수 없어요
+
 Rotate right
 오른쪽으로 회전
 

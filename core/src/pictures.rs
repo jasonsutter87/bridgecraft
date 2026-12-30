@@ -10,9 +10,9 @@ use std::io::{self, BufReader};
 use std::path::Path;
 #[cfg(unix)]
 use {
-    crate::icons::memory_of,
-    std::collections::BTreeMap, std::io::Read, std::os::unix::process::ExitStatusExt, std::path::PathBuf, std::process::{Command, Stdio},
-    std::sync::{atomic::{AtomicBool, Ordering::SeqCst}, Mutex}, std::time::{Duration, Instant, SystemTime},
+    crate::limits::{within, End},
+    std::collections::BTreeMap, std::io::Read, std::path::PathBuf, std::process::Command,
+    std::sync::Mutex, std::time::{Duration, SystemTime},
 };
 
 pub fn can_show(kind: Kind) -> bool { matches!(kind, Kind::Image | Kind::Raw | Kind::Layered) }
@@ -21,7 +21,7 @@ pub fn has_thumbnail(path: &Path, kind: Kind) -> bool { can_show(kind) || (kind 
 /// A Mac hangs on the kinds of video that it can't play.
 fn has_still(path: &Path) -> bool { !cfg!(target_arch = "wasm32") && (!cfg!(target_os = "macos") || is_mp4(path)) }
 fn is_mp4(path: &Path) -> bool { matches!(ext_of(path).as_str(), "mp4" | "m4v" | "mov") }
-fn is_pdf(path: &Path) -> bool { ext_of(path) == "pdf" }
+pub(crate) fn is_pdf(path: &Path) -> bool { ext_of(path) == "pdf" }
 
 /// The picture as it should be seen, no wider or higher than `side`.
 pub fn decode(session: &Session, path: &Path, side: u32) -> Option<RgbaImage> {
@@ -209,7 +209,11 @@ fn most_for_a_byte(of: Option<image::ImageFormat>) -> u64 {
 }
 enum Why { TooLarge, Unreadable, NoFile }
 
-#[cfg(any(test, unix))]
+/// A picture that another program of ours just made.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn open_plain(path: &Path) -> Option<RgbaImage> { Some(open(path).ok()?.img.into_rgba8()) }
+
+#[cfg(any(test, not(target_arch = "wasm32")))]
 fn open(path: &Path) -> Result<Opened, Why> { open_known(path, None) }
 
 /// Opens the file once and reads everything the decode needs from that handle: its length, the
@@ -264,12 +268,24 @@ fn converter(path: &Path, side: u32) -> Option<Opened> {
     for mut program in programs {
         match within(limit_work(&mut program, time), time, MOST_MEMORY) {
             // Quick Look names it after the video. Nothing else is in there.
-            End::Worked => if let Some(o) = std::fs::read_dir(place.path()).ok()?.flatten().find_map(|f| open(&f.path()).ok()) { return Some(o) },
+            End::Worked => if let Some(o) = std::fs::read_dir(place.path()).ok()?.flatten().find_map(|f| open(&f.path()).ok()) { return Some(if is_pdf(path) { on_paper(o) } else { o }) },
             End::Failed => {}
             End::Stopped => { STOPPED.lock().unwrap().insert(path.into(), version); return None }
         }
     }
     None
+}
+
+/// A PDF only says what is printed. The Mac's converter leaves the paper see-through, and black text can't be seen on a dark window.
+#[cfg(unix)]
+fn on_paper(o: Opened) -> Opened {
+    let mut img = o.img.into_rgba8();
+    for px in img.pixels_mut() {
+        let a = px.0[3] as u32;
+        for c in 0..3 { px.0[c] = ((px.0[c] as u32 * a + 255 * (255 - a) + 127) / 255) as u8 }
+        px.0[3] = 255;
+    }
+    Opened { img: img.into(), ..o }
 }
 
 #[cfg(unix)]
@@ -344,20 +360,11 @@ pub fn try_all_again() {
     STOPPED.lock().unwrap().clear();
 }
 
-/// Set once, when the program is about to end.
-#[cfg(unix)]
-static ENDING: AtomicBool = AtomicBool::new(false);
-
 /// Ends the converter, if it is at work, and starts no more. Call this when the
 /// program ends: otherwise the converter would go on by itself until its own limit.
 pub fn stop_converting() {
-    #[cfg(unix)]
-    {
-        ENDING.store(true, SeqCst);
-        // Whoever holds this is stopping the converter now. That takes a moment, but a dead disk can take forever.
-        let start = Instant::now();
-        while TURN.try_lock().is_err() && start.elapsed() < Duration::from_secs(1) { std::thread::sleep(Duration::from_millis(5)) }
-    }
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::limits::stop();
 }
 #[cfg(not(unix))]
 fn converter(_: &Path, _: u32) -> Option<Opened> { None }
@@ -390,14 +397,6 @@ fn is_svg(path: &Path) -> bool {
 #[cfg(unix)]
 const MOST_MEMORY: u64 = 2 << 30;
 
-#[cfg(unix)]
-#[derive(Debug, PartialEq)]
-enum End { Worked, Failed, Stopped }
-
-/// Held while the converter works.
-#[cfg(unix)]
-static TURN: Mutex<()> = Mutex::new(());
-
 /// Has the system itself stop a program after this much processor time. That works
 /// even when we have crashed and nobody watches it any more.
 #[cfg(unix)]
@@ -410,30 +409,11 @@ fn limit_work(program: &mut Command, time: Duration) -> &mut Command {
     unsafe { program.pre_exec(move || if libc::setrlimit(libc::RLIMIT_CPU, &most) == 0 { Ok(()) } else { Err(io::Error::last_os_error()) }) }
 }
 
-/// Runs a program within these limits. If it goes over one, it is
-/// stopped. Only one runs at a time, so that two large pictures don't add up.
-#[cfg(unix)]
-fn within(program: &mut Command, limit: Duration, memory: u64) -> End {
-    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
-    if ENDING.load(SeqCst) { return End::Failed }
-    let start = Instant::now();
-    let Ok(mut child) = program.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() else { return End::Failed };
-    while start.elapsed() < limit && !ENDING.load(SeqCst) {
-        match child.try_wait() {
-            Ok(None) if memory_of(child.id()) > memory => break,
-            Ok(None) => std::thread::sleep(Duration::from_millis(5)),
-            Ok(Some(s)) if s.signal() == Some(libc::SIGXCPU) => return End::Stopped,
-            done => return if done.is_ok_and(|s| s.is_some_and(|s| s.success())) { End::Worked } else { End::Failed },
-        }
-    }
-    let _ = child.kill();
-    let _ = child.wait();
-    End::Stopped
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "macos")]
+    use {crate::icons::memory_of, std::time::Instant};
     #[test]
     fn tiny_files_of_other_kinds_that_claim_to_be_huge_are_not_tried() {
         let d = tempfile::tempdir().unwrap();
@@ -527,6 +507,9 @@ mod tests {
             let at = |x: u32| img.get_pixel(side * x / 4, side / 4).0;
             assert!(at(1)[0] > 200 && at(1)[2] < 90 && at(3)[2] > 200 && at(3)[0] < 90, "{:?} {:?}", at(1), at(3));
         }
+        // Where nothing is printed there is white paper.
+        std::fs::write(&p, String::from_utf8(pdf()).unwrap().replace(" re f", " re n")).unwrap();
+        assert_eq!(decode(&Session::start(), &p, 64).unwrap().get_pixel(32, 16).0, [255; 4]);
         for bad in [&b"%PDF-1.4 nothing"[..], b"", &pdf()[..90]] { std::fs::write(&p, bad).unwrap(); assert!(decode(&Session::start(), &p, 64).is_none()) }
         assert!(has_thumbnail(&p, Kind::Document) && !has_thumbnail(Path::new("a.docx"), Kind::Document));
     }

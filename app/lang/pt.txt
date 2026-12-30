@@ -399,6 +399,18 @@ Limpar miniaturas salvas
 Rotate left
 Girar para a esquerda
 
+Previous page of a PDF
+Página anterior de um PDF
+
+Next page of a PDF
+Próxima página de um PDF
+
+Page {n} of {all}
+Página {n} de {all}
+
+This page can't be shown
+Não foi possível mostrar esta página
+
 Rotate right
 Girar para a direita
 

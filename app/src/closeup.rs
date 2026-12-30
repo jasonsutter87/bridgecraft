@@ -155,7 +155,7 @@ impl Bridge {
         // Without the keyboard's focus, which would keep the arrow keys from moving on.
         let resp = ui.interact(area, ui.scope_id().with("photo"), Sense::CLICK | Sense::DRAG);
         if self.swiped(ui, &resp, e, area, acts) { return }
-        if !self.can_zoom() { return self.picture(ui, e, PREVIEW, area) }
+        if !self.can_zoom() { return self.large_picture(ui, e, area, acts) }
         let (pinch, wheel) = if resp.hovered() { ui.input(|i| (i.zoom_delta(), i.smooth_scroll_delta())) } else { (1.0, Vec2::ZERO) };
         let asked = self.closeup.asked.take().or(resp.clicked().then_some(Zoom::Swap));
 

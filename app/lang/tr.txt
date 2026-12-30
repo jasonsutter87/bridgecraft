@@ -399,6 +399,18 @@ Kaydedilmiş küçük resimleri temizle
 Rotate left
 Sola döndür
 
+Previous page of a PDF
+PDF'in önceki sayfası
+
+Next page of a PDF
+PDF'in sonraki sayfası
+
+Page {n} of {all}
+Sayfa {n} / {all}
+
+This page can't be shown
+Bu sayfa gösterilemiyor
+
 Rotate right
 Sağa döndür
 

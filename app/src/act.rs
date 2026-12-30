@@ -18,7 +18,7 @@ pub enum Act {
     Go(Place), /** Dragged in from another app. */ Dropped(Vec<PathBuf>), Back, Forward, Up, Refresh,
     Click(usize, Modifiers), Pick(usize), PickAll(Vec<usize>, usize), Step(isize), SelectAll, SelectNone,
     Open, OpenAnyway, OpenIn(usize), Tag(Edit), Review(bool),
-    Sort(SortBy, bool), /** Right, or else left. */ Turn(bool), ClearKept, Droplet, /** The selected files, in front of the one at this place. */ MoveTo(usize), /** One place later, or else earlier. */ Shift(bool), /** The photo in review. */ Zoom(crate::closeup::Zoom), /** On the timeline. */ OldestFirst(bool), Favorite(PathBuf),
+    Sort(SortBy, bool), /** Right, or else left. */ Turn(bool), ClearKept, Droplet, /** The selected files, in front of the one at this place. */ MoveTo(usize), /** One place later, or else earlier. */ Shift(bool), /** The photo in review. */ Zoom(crate::closeup::Zoom), /** Of a PDF, to the next page or the one before. */ TurnPage(bool), /** On the timeline. */ OldestFirst(bool), Favorite(PathBuf),
     NewCollection(String), AddTo(String), TakeOut, DeleteCollection(String),
     /// Look for them, and move those that aren't kept to the trash.
     FindDuplicates, ClearDuplicates,
@@ -137,6 +137,7 @@ impl Bridge {
             Act::MoveTo(to) => self.move_in_order(to),
             Act::Shift(later) => self.shift_in_order(later),
             Act::ClearKept => self.clear_kept(),
+            Act::TurnPage(later) => self.turn_page(later),
             Act::Zoom(z) => self.closeup.asked = Some(z),
             Act::Review(on) => self.set_review(on),
             Act::Sort(by, down) => self.files.sort_by(by, down),
@@ -236,7 +237,7 @@ impl Bridge {
         self.message = tr!("{size} of saved thumbnails cleared. Photos you look at are saved again", size = size_words(k.clear()))
     }
 
-    pub fn can_review(&self) -> bool { self.files.current().is_some_and(|e| can_show(e.kind)) }
+    pub fn can_review(&self) -> bool { self.files.current().is_some_and(|e| can_show(e.kind) || crate::pages::has_pages(e)) }
     pub fn in_folder(&self) -> bool { matches!(self.history.place, Place::Folder(_)) }
     /// Not in one that doesn't answer.
     pub fn can_add_folder(&self) -> bool { self.in_folder() && self.open.opening.is_none() && self.open.trouble.is_none() && !self.open.from_catalog }
