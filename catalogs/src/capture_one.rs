@@ -1,12 +1,12 @@
 //! Capture One's `.cocatalogdb`, which is in a folder that ends in `.cocatalog`. The layout is as @evanwitek
-//! wrote it down from catalogs of Capture One 12 and 13 (#89). Nobody has tried this with a real one yet.
+//! wrote it down from catalogs of Capture One 12 and 13 (#89), and tried on real ones of all three versions.
 //! What the color tags mean and how photos get keywords isn't known, so only stars are read.
 use crate::sql::Db;
 use crate::{App, Catalog, Folder, Photo, Refused, MOST_FOLDERS, MOST_PHOTOS};
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
-const VERSIONS: [i64; 2] = [1200, 1310];
+const VERSIONS: [i64; 3] = [1200, 1310, 1431];
 /// The layer that says what a variant has in the end.
 const COMBINED: &str = "VariantCombinedLayer";
 /// For all photos together. Each has a few.
@@ -15,8 +15,8 @@ const MOST_VARIANTS: usize = 5_000_000;
 struct Image { folder: u32, name: String }
 
 pub fn read(db: &Db, file: &Path) -> Result<Catalog, Refused> {
-    // Two versions in one catalog are none that we know.
-    let version = db.one("SELECT CASE WHEN min(CAST(ZVERSION AS INTEGER)) = max(CAST(ZVERSION AS INTEGER)) THEN max(CAST(ZVERSION AS INTEGER)) ELSE 0 END FROM ZVERSIONINFO WHERE ?1 = ''", "")?.unwrap_or(0);
+    // A catalog that was upgraded keeps a row for each version it had. The newest one says how it looks now.
+    let version = db.one("SELECT max(CAST(ZVERSION AS INTEGER)) FROM ZVERSIONINFO WHERE ?1 = ''", "")?.unwrap_or(0);
     if !VERSIONS.contains(&version) { return Err(Refused::Version(App::CaptureOne, version)) }
     let mut all = Catalog::new(App::CaptureOne);
     let folders = read_folders(db, &mut all, file.parent().unwrap_or(Path::new("")))?;
