@@ -7,7 +7,6 @@ use crate::lang::{t, tn};
 use crate::tr;
 use crate::text::{decimal, fact_name, keyword_line, label_name, mode_name, moment_words, short, type_words};
 use crate::theme::{color, LABELS};
-use crate::thumbs::PREVIEW;
 use crate::views::rating_buttons;
 use crate::widgets::{applies_to_all, bordered, middle, tabs, typed};
 use crate::text::size_words;
@@ -26,7 +25,7 @@ impl Bridge {
             return;
         };
         let (top, bottom) = area.split_top_bottom_at_y(area.max.y - CAPTION);
-        self.picture(ui, &e, PREVIEW, top);
+        self.large_picture(ui, &e, top, acts);
         ui.painter().text(bottom.center(), Align2::CENTER_CENTER, middle(ui, &e.name, 13.0, bottom.width()), FontId::proportional(13.0), color::TEXT);
         let tip = if self.can_review() { format!("{}\n{}", e.name, t("Click to view full size")) } else { e.name };
         if r.on_hover_text(tip).clicked() { acts.push(Act::Review(true)) }

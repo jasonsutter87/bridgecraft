@@ -399,6 +399,18 @@ Clear saved thumbnails
 Rotate left
 向左旋转
 
+Previous page of a PDF
+PDF 的上一页
+
+Next page of a PDF
+PDF 的下一页
+
+Page {n} of {all}
+第 {n} 页，共 {all} 页
+
+This page can't be shown
+无法显示此页
+
 Rotate right
 向右旋转
 

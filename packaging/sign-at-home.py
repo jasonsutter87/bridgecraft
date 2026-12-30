@@ -36,7 +36,7 @@ SENSITIVE = [".github", "packaging", "core/keys", ":(glob)**/Cargo.toml", "Cargo
              # What the updater uses. try-sign-at-home.py fails if one is missing.
              "core/src/attributes.rs", "core/src/background.rs", "core/src/disk*", "core/src/entry.rs", "core/src/files.rs", "core/src/fsutil.rs", "core/src/lib.rs", "core/src/library.rs", "core/src/registry.rs", "core/src/words.rs",
              # What starts programs, or makes BridgeCraft start.
-             "core/src/at_login.rs", "core/src/desktop.rs", "core/src/icons.rs", "core/src/pictures.rs", "app/src/adding.rs", "core/src/handoff.rs", "core/src/tray.rs", "core/src/two_cards.rs", "app/src/open_in.rs", "app/src/tray.rs",
+             "core/src/access.rs", "core/src/at_login.rs", "core/src/desktop.rs", "core/src/icons.rs", "core/src/limits.rs", "core/src/pdf.rs", "core/src/pictures.rs", "app/src/adding.rs", "core/src/handoff.rs", "core/src/tray.rs", "core/src/two_cards.rs", "app/src/open_in.rs", "app/src/tray.rs",
              # What opens a page, or talks to one.
              "app/src/about.rs", "app/src/bars.rs", "app/src/map.rs", "app/src/web",
              # What people read before they decide, and the browser version.

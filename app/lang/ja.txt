@@ -399,6 +399,18 @@ Clear saved thumbnails
 Rotate left
 左に回転
 
+Previous page of a PDF
+PDF の前のページ
+
+Next page of a PDF
+PDF の次のページ
+
+Page {n} of {all}
+{all} ページ中 {n} ページ
+
+This page can't be shown
+このページは表示できません
+
 Rotate right
 右に回転
 

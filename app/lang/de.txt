@@ -399,6 +399,18 @@ Gespeicherte Miniaturen löschen
 Rotate left
 Nach links drehen
 
+Previous page of a PDF
+Vorherige Seite einer PDF
+
+Next page of a PDF
+Nächste Seite einer PDF
+
+Page {n} of {all}
+Seite {n} von {all}
+
+This page can't be shown
+Diese Seite lässt sich nicht anzeigen
+
 Rotate right
 Nach rechts drehen
 

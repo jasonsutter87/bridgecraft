@@ -399,6 +399,18 @@ Wyczyść zapisane miniatury
 Rotate left
 Obróć w lewo
 
+Previous page of a PDF
+Poprzednia strona pliku PDF
+
+Next page of a PDF
+Następna strona pliku PDF
+
+Page {n} of {all}
+Strona {n} z {all}
+
+This page can't be shown
+Nie można wyświetlić tej strony
+
 Rotate right
 Obróć w prawo
 

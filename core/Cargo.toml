@@ -23,9 +23,12 @@ serde_json = "1"
 web-time = "1.1" # the standard library, except in a browser
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Draws the pages of PDFs. All of it is Rust.
+hayro = "0.10"
 interprocess = "2.4"
 # Checks who made an update. It has no dependencies of its own.
 minisign-verify = "0.2.5"
+tempfile = "3"
 trash = "5.4"
 
 # A browser knows the visitor's time zone.
@@ -35,7 +38,6 @@ jiff = { version = "1", features = ["js"] }
 # To keep Finder tags and other attributes when a file is saved, and to know which user this is.
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
-tempfile = "3"
 xattr = "1"
 
 # Apple's and Microsoft's own interfaces, for file icons, saving, and the link
@@ -47,7 +49,7 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 
 [target.'cfg(windows)'.dependencies]
 widestring = "1"
-windows = { version = "0.62", features = ["Win32_Graphics_Gdi", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Diagnostics_Debug", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = ["Win32_Graphics_Gdi", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Diagnostics_Debug", "Win32_System_LibraryLoader", "Win32_System_ProcessStatus", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }

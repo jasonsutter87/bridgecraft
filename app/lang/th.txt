@@ -399,6 +399,18 @@ Clear saved thumbnails
 Rotate left
 หมุนซ้าย
 
+Previous page of a PDF
+หน้าก่อนหน้าของ PDF
+
+Next page of a PDF
+หน้าถัดไปของ PDF
+
+Page {n} of {all}
+หน้า {n} จาก {all}
+
+This page can't be shown
+แสดงหน้านี้ไม่ได้
+
 Rotate right
 หมุนขวา
 

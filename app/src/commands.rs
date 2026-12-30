@@ -13,7 +13,7 @@ use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Command {
     Open, Review, Rename, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Keys, Update, About,
-    MapIn, MapOut, MapFit, Download, Duplicates, ZoomIn, ZoomOut, ZoomFull, TurnLeft, TurnRight, ClearKept, Earlier, Later, Droplet, Together, MoveFiles, Sharing, Colors, Sight, Similar, Catalog, Import,
+    MapIn, MapOut, MapFit, Download, Duplicates, ZoomIn, ZoomOut, ZoomFull, PageBefore, PageAfter, TurnLeft, TurnRight, ClearKept, Earlier, Later, Droplet, Together, MoveFiles, Sharing, Colors, Sight, Similar, Catalog, Import,
 }
 use Command::*;
 
@@ -28,7 +28,7 @@ pub const DIGITS: [KeyboardShortcut; 10] = [digit(Key::Num0), digit(Key::Num1), 
 
 impl Command {
     /// In the order the shortcut window lists them.
-    pub const ALL: [Command; 39] = [Open, Review, ZoomFull, ZoomIn, ZoomOut, TurnLeft, TurnRight, Earlier, Later, Download, Rename, MoveFiles, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, Sharing, Colors, Sight, Similar, Catalog, Import, Droplet, ClearKept, Together, MapIn, MapOut, MapFit, Keys, Update, About];
+    pub const ALL: [Command; 41] = [Open, Review, ZoomFull, ZoomIn, ZoomOut, PageBefore, PageAfter, TurnLeft, TurnRight, Earlier, Later, Download, Rename, MoveFiles, Bin, NewFolder, Undo, SelectAll, SelectNone, Find, Up, Back, Forward, Refresh, TakeOut, Duplicates, Sharing, Colors, Sight, Similar, Catalog, Import, Droplet, ClearKept, Together, MapIn, MapOut, MapFit, Keys, Update, About];
     /// Only for the map.
     pub const MAP: [Command; 3] = [MapIn, MapOut, MapFit];
 
@@ -43,6 +43,7 @@ impl Command {
             ClearKept => t("Clear saved thumbnails"),
             TurnLeft => t("Rotate left"), TurnRight => t("Rotate right"),
             ZoomFull => t("Show the photo at 100%, or all of it"), ZoomIn => t("Zoom in on the photo"), ZoomOut => t("Zoom out of the photo"),
+            PageBefore => t("Previous page of a PDF"), PageAfter => t("Next page of a PDF"),
             MapIn => t("Zoom in on the map"), MapOut => t("Zoom out of the map"), MapFit => t("Fit all photos on the map"), Keys => t("Keyboard shortcuts"), Download => t("Download…"), Update => t("Check for updates"), About => t("About BridgeCraft"),
         }.into()
     }
@@ -61,6 +62,7 @@ impl Command {
             // Bridge uses these with Command, which here goes back and forward.
             TurnLeft => plain(Key::OpenBracket), TurnRight => plain(Key::CloseBracket),
             ZoomFull => plain(Key::Z), ZoomIn => digit(Key::Plus), ZoomOut => digit(Key::Minus),
+            PageBefore => plain(Key::PageUp), PageAfter => plain(Key::PageDown),
             MapIn => plain(Key::Plus), MapOut => plain(Key::Minus), MapFit => plain(Key::Num0),
             SelectNone | TakeOut | Keys | Update | About | Download | Duplicates | Sharing | Colors | Sight | Similar | Catalog | Import | ClearKept | Droplet | Together => return None,
         })
@@ -88,6 +90,7 @@ impl Command {
             Colors => b.colors.places.is_some(),
             ClearKept => b.thumbs.kept.is_some(),
             ZoomIn | ZoomOut | ZoomFull => b.can_zoom(),
+            PageBefore => b.can_turn_page(false), PageAfter => b.can_turn_page(true),
             TurnLeft | TurnRight => b.files.selection().any(|e| bridgecraft_core::meta::turn::can_turn(&e.path)),
             MapIn | MapOut | MapFit => b.look.view == View::Map && !b.review && !b.at_computer() && !b.files.shown.is_empty(),
             Together => !b.in_room(),
@@ -105,6 +108,7 @@ impl Command {
             ClearKept => Act::ClearKept, Droplet => Act::Droplet, Earlier => Act::Shift(false), Later => Act::Shift(true),
             TurnLeft => Act::Turn(false), TurnRight => Act::Turn(true),
             ZoomFull => Act::Zoom(Zoom::Swap), ZoomIn => Act::Zoom(Zoom::In), ZoomOut => Act::Zoom(Zoom::Out),
+            PageBefore => Act::TurnPage(false), PageAfter => Act::TurnPage(true),
             MapIn => Act::MapZoom(1.0), MapOut => Act::MapZoom(-1.0), MapFit => Act::MapFit,
             TakeOut => Act::TakeOut, Together => Act::Ask(Dialog::Together), Keys => Act::Ask(Dialog::Keys), Duplicates => Act::Ask(Dialog::Duplicates), Sharing => Act::Ask(Dialog::Sharing), Colors => Act::Ask(Dialog::Colors), Sight => Act::Ask(Dialog::Sight), Similar => Act::Similar, Catalog => Act::Ask(Dialog::Catalog), Import => Act::Ask(Dialog::Import), Download => Act::Ask(Dialog::Download), Update => Act::LookForUpdates, About => Act::Ask(Dialog::About),
         }
@@ -158,7 +162,7 @@ impl Bridge {
             self.photo_keys(i, acts);
             for c in Command::ALL {
                 // Without a large photo these belong to the window itself.
-                if matches!(c, ZoomIn | ZoomOut) && !c.enabled(self) { continue }
+                if matches!(c, ZoomIn | ZoomOut | PageBefore | PageAfter) && !c.enabled(self) { continue }
                 if c.shortcut().is_some_and(|s| i.consume_shortcut(&s)) && c.enabled(self) { acts.push(c.act(self)) }
             }
             if on_map { pan_keys(i, acts) }
