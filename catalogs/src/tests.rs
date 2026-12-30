@@ -221,7 +221,7 @@ fn a_photo_keeps_gets_or_changes_as_chosen_and_a_second_time_does_nothing() {
 #[test]
 #[ignore = "needs a catalog"]
 fn a_real_one_says_what_is_in_it() {
-    let all = match read(Path::new(&std::env::var_os("BRIDGECRAFT_CATALOG").unwrap()), &go()) { Ok(all) => all, Err(why) => return println!("Not read: {why:?}") };
+    let all = match read(Path::new(&std::env::var_os("BRIDGECRAFT_CATALOG").unwrap()), &go()) { Ok(all) => all, Err(why) => panic!("Not read: {why:?}") };
     let with = |n: i8| all.photos.iter().filter(|p| p.rating == n).count();
     let inside = all.photos.iter().filter(|p| all.folders[p.folder as usize].in_catalog).count();
     let found = find(&all, &if cfg!(windows) { vec![] } else { vec!["/".into()] }, None, &go());
@@ -308,13 +308,25 @@ fn photos_inside_a_catalog_are_left_alone() {
     assert_eq!(left(&own, Some(&d.join("Backup/Originals"))), (0, 0, 2));
 }
 
+/// Each upgrade leaves the version from before in the list, as in the real catalogs of #89.
+#[test]
+fn a_catalog_that_capture_one_upgraded_goes_by_its_newest_version() {
+    for older in ["(1200), (1310)", "(1100)"] {
+        let (_keep, d) = scratch();
+        let file = capture_one(&d, 1310);
+        let was = read(&file, &go()).unwrap();
+        make(&file, &format!("INSERT INTO ZVERSIONINFO (ZVERSION) VALUES {older}"));
+        assert_eq!(read(&file, &go()), Ok(was), "{older}");
+    }
+}
+
 #[test]
 fn a_strange_catalog_of_capture_one_is_refused() {
     let (_keep, d) = scratch();
     let file = capture_one(&d, 1200);
     let whole = fs::read(&file).unwrap();
     let after = |sql: &str| { fs::write(&file, &whole).unwrap(); make(&file, sql); read(&file, &go()).map(|a| a.photos.len()) };
-    for (sql, n) in [("UPDATE ZVERSIONINFO SET ZVERSION = 1311", 1311), ("INSERT INTO ZVERSIONINFO (ZVERSION) VALUES (1310)", 0), ("DELETE FROM ZVERSIONINFO", 0)] { assert_eq!(after(sql), Err(Refused::Version(App::CaptureOne, n)), "{sql}") }
+    for (sql, n) in [("UPDATE ZVERSIONINFO SET ZVERSION = 1311", 1311), ("INSERT INTO ZVERSIONINFO (ZVERSION) VALUES (1310), (1431)", 1431), ("INSERT INTO ZVERSIONINFO (ZVERSION) VALUES (1431), (1310)", 1431), ("DELETE FROM ZVERSIONINFO", 0)] { assert_eq!(after(sql), Err(Refused::Version(App::CaptureOne, n)), "{sql}") }
     // No kind of that name, layers of other kinds only, and no layers at all, as in a new catalog.
     for sql in ["UPDATE ZENTITIES SET ZNAME = 'x'", "UPDATE ZVARIANTLAYER SET Z_ENT = 40", "DROP TABLE ZVARIANT", "DROP TABLE ZVARIANTLAYER; CREATE VIEW ZVARIANTLAYER AS SELECT 31 AS Z_ENT, 1 AS Z_PK, 1 AS ZVARIANT, 1 AS ZMETADATA"] { assert!(matches!(after(sql), Err(Refused::Damaged(_))), "{sql}") }
     assert_eq!(after("DELETE FROM ZVARIANTLAYER"), Ok(0));

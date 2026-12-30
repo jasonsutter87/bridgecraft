@@ -27,9 +27,11 @@ places aren't imported. darktable can have several versions of one photo; the fi
 
 ## From Capture One
 
-BridgeCraft reads these catalogs by a description of two versions that @evanwitek wrote down from catalogs on a Mac. **It
-has not been tried with a real one yet,** only with small ones made from that description. So look at what it found before
+BridgeCraft reads these catalogs by a description of two versions that @evanwitek wrote down from catalogs on a Mac. They
+also tried it on real ones: **a catalog of version 1200 was read, but it had no stars in it.** So look at what it found before
 you import, and tell us if something is off.
+
+A catalog that Capture One has upgraded lists every version it had. BridgeCraft goes by the newest one.
 
 - Only stars come along. We don't know yet which number stands for which color tag, or how keywords belong to their
   photos. Albums stay behind too.
