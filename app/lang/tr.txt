@@ -1137,6 +1137,12 @@ Added {name}. Select photos, then "Open in" and {name} gives them to it
 Can't open {name}: {why}
 {name} açılamıyor: {why}
 
+macOS doesn't let BridgeCraft open {name}. You can allow it in System Settings, under Privacy & Security. If it still can't be opened then, start BridgeCraft again
+macOS, BridgeCraft'ın {name} klasörünü açmasına izin vermiyor. Sistem Ayarları'nda, Gizlilik ve Güvenlik altında izin verebilirsiniz. Yine de açılmazsa BridgeCraft'ı yeniden başlatın
+
+Open System Settings
+Sistem Ayarları'nı aç
+
 Can't open {name}
 {name} açılamıyor
 
@@ -2757,9 +2763,6 @@ Benzer fotoğrafları bul
 
 Similar to {name}
 {name} ile benzer
-
-To everyone whose ideas and reports made it better:
-Fikirleri ve bildirimleriyle onu daha iyi yapan herkese:
 
 Add to the catalog
 Kataloğa ekle

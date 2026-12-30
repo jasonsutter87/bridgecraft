@@ -32,7 +32,7 @@ pub enum Act {
     /// Reads the catalog of another app, and takes over what it has.
     LookAtCatalog, ImportTags,
     /// The open folder is where color settings are shared, or no folder is.
-    ColorFolder(bool), BringColors, PutColorsBack,
+    ColorFolder(bool), /** This page of the Mac's settings, where a folder can be allowed. */ AllowFolder(&'static str), BringColors, PutColorsBack,
     /// Adds an app to "Open in", or takes it out.
     SwitchApp(PathBuf),
     Ask(Dialog), Download, StopDownload, Find, View(View), Hidden(bool), /** Files of the folders inside too. */ Inside(bool), StopReading, Assistants(bool), /** Hide in the tray of Windows instead of closing. */ StayInTray(bool), StartAtLogin(bool), /** `None` for the computer's own. */ Language(Option<&'static Language>), Quit, Locations(Locations), Streets(bool), /** Searching by what's in photos: on, which fetches the model, or off, which deletes it. */ Sight(bool), PauseSight, Similar, Catalog(crate::catalog::Do),
@@ -84,6 +84,7 @@ impl Bridge {
             Act::Ask(Dialog::Sharing) => self.ask_sharing(),
             Act::Ask(Dialog::Colors) => self.ask_colors(),
             Act::ColorFolder(on) => self.use_color_folder(on),
+            Act::AllowFolder(page) => if let Err(e) = bridgecraft_core::access::show(page) { self.message = e.to_string() },
             Act::BringColors => self.bring_colors(),
             Act::PutColorsBack => self.put_colors_back(),
             Act::SaveClean => self.save_clean(),

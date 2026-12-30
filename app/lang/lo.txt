@@ -1137,6 +1137,12 @@ Added {name}. Select photos, then "Open in" and {name} gives them to it
 Can't open {name}: {why}
 ເປີດ {name} ບໍ່ໄດ້: {why}
 
+macOS doesn't let BridgeCraft open {name}. You can allow it in System Settings, under Privacy & Security. If it still can't be opened then, start BridgeCraft again
+macOS ບໍ່ໃຫ້ BridgeCraft ເປີດ {name}. ທ່ານອະນຸຍາດໄດ້ໃນ System Settings ທີ່ Privacy & Security. ຖ້າຍັງເປີດບໍ່ໄດ້ ໃຫ້ເປີດ BridgeCraft ໃໝ່
+
+Open System Settings
+ເປີດ System Settings
+
 Can't open {name}
 ເປີດ {name} ບໍ່ໄດ້
 
@@ -2757,9 +2763,6 @@ Find similar photos
 
 Similar to {name}
 ຄ້າຍກັບ {name}
-
-To everyone whose ideas and reports made it better:
-ເຖິງທຸກຄົນທີ່ແນວຄິດ ແລະການລາຍງານຊ່ວຍໃຫ້ມັນດີຂຶ້ນ:
 
 Add to the catalog
 ເພີ່ມໃສ່ລາຍການ
