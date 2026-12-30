@@ -55,9 +55,9 @@ bridgecraft-room = { path = "../room", features = ["test-relay"] }
 # Makes a catalog to import from, in the version that ../catalogs uses.
 rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
 
-# To see that ours is the one in use, see vendor/README.md.
+# To see that it leaves out what is newer than it, see src/tests/dbus.rs.
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-zbus = "5.19"
+zbus = "6.11"
 
 [dev-dependencies]
 tempfile = "3"

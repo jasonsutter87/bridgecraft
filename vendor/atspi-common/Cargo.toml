@@ -1,0 +1,24 @@
+[package]
+categories             = ["accessibility", "api-bindings"]
+description            = "Primitive types used for sending and receiving Linux accessibility events."
+edition                = "2021"
+include                = ["LICENSE-*", "README.md", "src/**/*", "xml/*"]
+keywords               = ["Accessibility", "Macros"]
+license                = "Apache-2.0 OR MIT"
+name                   = "atspi-common"
+repository             = "https://github.com/odilia-app/atspi"
+rust-version           = "1.89.0"
+version                = "0.15.0"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[features]
+zbus     = ["zbus/core"]
+default  = ["wrappers", "zbus"]
+wrappers = []
+
+[dependencies]
+enumflags2           = "0.7.9"
+serde                = "1.0.200"
+static_assertions    = "1.1.0"
+zbus                 = { version = "6.11", default-features = false }

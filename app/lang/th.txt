@@ -2866,14 +2866,14 @@ There is no such folder
 Import to {n} photos
 นำเข้าไปยัง {n} รูป
 
-Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
-นำดาว ป้ายสี และคำหลักของคุณมาจาก digiKam หรือ darktable แค็ตตาล็อกจะถูกอ่านเท่านั้น ปิดแอปนั้นก่อน
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
+นำดาว ป้ายสี และคำหลักของคุณมาจาก digiKam หรือ darktable หรือนำดาวของคุณมาจาก Capture One แค็ตตาล็อกจะถูกอ่านเท่านั้น ปิดแอปนั้นก่อน
 
 The catalog, or the folder it is in
 แค็ตตาล็อก หรือโฟลเดอร์ที่มันอยู่
 
-digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
-digiKam เก็บ digikam4.db ไว้กับรูปของคุณ darktable เก็บ library.db ไว้กับการตั้งค่าของมัน
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings. A catalog of Capture One ends in .cocatalog.
+digiKam เก็บ digikam4.db ไว้กับรูปของคุณ darktable เก็บ library.db ไว้กับการตั้งค่าของมัน แค็ตตาล็อกของ Capture One ลงท้ายด้วย .cocatalog
 
 {n} photos aren't where the catalog says:
 {n} รูปไม่ได้อยู่ที่ที่แค็ตตาล็อกบอก:
@@ -2938,8 +2938,8 @@ These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo ha
 There is no catalog here
 ไม่มีแค็ตตาล็อกที่นี่
 
-This isn't a catalog of digiKam or darktable
-นี่ไม่ใช่แค็ตตาล็อกของ digiKam หรือ darktable
+This isn't a catalog of digiKam, darktable or Capture One
+นี่ไม่ใช่แค็ตตาล็อกของ digiKam, darktable หรือ Capture One
 
 The app still has this catalog open, or didn't close it well. Close the app and look again
 แอปยังเปิดแค็ตตาล็อกนี้อยู่ หรือปิดไม่เรียบร้อย ปิดแอปแล้วค้นหาอีกครั้ง
@@ -2952,6 +2952,15 @@ This catalog is too large
 
 Couldn't read this catalog: {why}
 อ่านแค็ตตาล็อกนี้ไม่ได้: {why}
+
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
+จาก Capture One ตอนนี้มีเพียงดาวที่มาด้วย ป้ายสี คำหลัก และอัลบั้มไม่ได้มาด้วย
+
+Sessions of Capture One can't be imported, only its catalogs
+นำเข้าเซสชันของ Capture One ไม่ได้ ได้เฉพาะแค็ตตาล็อก
+
+{n} photos are inside a catalog of Capture One, so they are left alone.
+รูป {n} รูปอยู่ในแค็ตตาล็อกของ Capture One จึงไม่ถูกเปลี่ยน
 
 Title
 ชื่อเรื่อง

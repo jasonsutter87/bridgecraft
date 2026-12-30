@@ -2866,14 +2866,14 @@ Questa cartella non esiste
 Import to {n} photos
 Importa in {n} foto | Importa in {n} foto
 
-Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
-Porta con te stelle, etichette e parole chiave da digiKam o darktable. Il suo catalogo viene solo letto. Prima chiudi quell'app.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
+Porta con te stelle, etichette e parole chiave da digiKam o darktable, o le stelle da Capture One. Il catalogo viene solo letto. Prima chiudi quell'app.
 
 The catalog, or the folder it is in
 Il catalogo, o la cartella in cui si trova
 
-digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
-digiKam tiene digikam4.db con le tue foto. darktable tiene library.db con le sue impostazioni.
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings. A catalog of Capture One ends in .cocatalog.
+digiKam tiene digikam4.db con le tue foto. darktable tiene library.db con le sue impostazioni. Un catalogo di Capture One finisce in .cocatalog.
 
 {n} photos aren't where the catalog says:
 {n} foto non è dove dice il catalogo: | {n} foto non sono dove dice il catalogo:
@@ -2938,8 +2938,8 @@ Queste etichette restano fuori: {list}. BridgeCraft non le ha, o la foto ne ha a
 There is no catalog here
 Qui non c'è nessun catalogo
 
-This isn't a catalog of digiKam or darktable
-Questo non è un catalogo di digiKam o darktable
+This isn't a catalog of digiKam, darktable or Capture One
+Questo non è un catalogo di digiKam, darktable o Capture One
 
 The app still has this catalog open, or didn't close it well. Close the app and look again
 L'app ha ancora aperto questo catalogo, o non lo ha chiuso bene. Chiudi l'app e cerca di nuovo
@@ -2952,6 +2952,15 @@ Questo catalogo è troppo grande
 
 Couldn't read this catalog: {why}
 Impossibile leggere questo catalogo: {why}
+
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
+Da Capture One per ora arrivano solo le stelle. Etichette di colore, parole chiave e album restano fuori.
+
+Sessions of Capture One can't be imported, only its catalogs
+Le sessioni di Capture One non si possono importare, solo i suoi cataloghi
+
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} foto è dentro un catalogo di Capture One, quindi resta com'è. | {n} foto sono dentro un catalogo di Capture One, quindi restano come sono.
 
 Title
 Titolo

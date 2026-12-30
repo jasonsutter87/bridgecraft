@@ -127,9 +127,10 @@ fn an_app_that_has_it_open_is_closed_first() {
 #[test]
 fn a_damaged_catalog_is_an_error_and_no_more() {
     let (_keep, d) = scratch();
-    let whole = fs::read(digikam(&d, &d)).unwrap();
+    let whole = [digikam(&d, &d), capture_one(&d, 1310)].map(|f| fs::read(f).unwrap());
     let broken = d.join("broken.db");
-    for n in 0..300 {
+    for n in 0..600 {
+        let whole = &whole[n % 2];
         let mut b = whole.clone();
         // Spread over the file, by a fixed rule, so that each run tries the same.
         for k in 0..8 { let at = (n * 7919 + k * 104_729) % b.len(); b[at] ^= 0x5a ^ n as u8 }
@@ -151,7 +152,7 @@ fn a_view_in_place_of_a_table_is_not_run_and_stopping_ends_it() {
 
 fn catalog(folders: &[(&str, bool)], photos: &[(u32, &str)]) -> Catalog {
     let mut all = Catalog::new(App::Darktable);
-    all.folders = folders.iter().map(|f| Folder { path: f.0.into(), on_some_drive: f.1 }).collect();
+    all.folders = folders.iter().map(|f| Folder { path: f.0.into(), on_some_drive: f.1, in_catalog: false }).collect();
     all.photos = photos.iter().map(|p| Photo { folder: p.0, name: p.1.into(), ..Default::default() }).collect();
     all
 }
@@ -214,13 +215,119 @@ fn a_photo_keeps_gets_or_changes_as_chosen_and_a_second_time_does_nothing() {
     assert_eq!((o.changes(Choice::Fill), o.changes(Choice::Leave)), (2, 1));
 }
 
-/// For a catalog that an app made: BRIDGECRAFT_CATALOG=file cargo test -p bridgecraft-catalogs real -- --ignored --nocapture
+/// For a catalog that an app made. It says no names, so that people can show what it says to others:
+/// BRIDGECRAFT_CATALOG=file cargo test -p bridgecraft-catalogs real -- --ignored --nocapture
+/// With BRIDGECRAFT_CATALOG_NAMES=1 it also shows the first photos.
 #[test]
 #[ignore = "needs a catalog"]
 fn a_real_one_says_what_is_in_it() {
-    let all = read(Path::new(&std::env::var_os("BRIDGECRAFT_CATALOG").unwrap()), &go()).unwrap();
-    println!("{:?}: {} photos, {} further edits, labels left out {:?}, keywords in a missing file: {}", all.app, all.photos.len(), all.versions, all.other_labels, all.no_words);
+    let all = match read(Path::new(&std::env::var_os("BRIDGECRAFT_CATALOG").unwrap()), &go()) { Ok(all) => all, Err(why) => return println!("Not read: {why:?}") };
+    let with = |n: i8| all.photos.iter().filter(|p| p.rating == n).count();
+    let inside = all.photos.iter().filter(|p| all.folders[p.folder as usize].in_catalog).count();
+    let found = find(&all, &if cfg!(windows) { vec![] } else { vec!["/".into()] }, None, &go());
+    println!("{:?}: {} photos have something, {} of them inside the catalog, in {} folders. {} further edits, labels left out {:?}, keywords in a missing file: {}", all.app, all.photos.len(), inside, all.folders.len(), all.versions, all.other_labels, all.no_words);
+    println!("Rejected and 1 to 5 stars: {:?}. Files found where the catalog says: {}, not found: {}, left alone inside a catalog: {}", [-1, 1, 2, 3, 4, 5].map(with), found.files.len(), found.missing.len(), found.inside);
+    if std::env::var_os("BRIDGECRAFT_CATALOG_NAMES").is_none() { return }
     for (i, p) in all.photos.iter().enumerate().take(40) { println!("{:?} {} {:?} {:?} {:?}", all.folders[p.folder as usize], p.name, p.rating, p.label, words(&all, i)) }
+}
+
+/// As #89 describes it. The numbers of the entities are made up, and differ between the two versions.
+fn capture_one(d: &Path, version: i64) -> PathBuf {
+    let (home, column, combined) = (d.join("My.cocatalog"), if version == 1200 { "Z_ENT" } else { "Z_PK" }, if version == 1200 { 31 } else { 7 });
+    fs::create_dir_all(&home).unwrap();
+    let file = home.join("My.cocatalogdb");
+    // In a row of the second kind, Z_ENT says what the row itself is, which is the same for all.
+    let own = if version == 1200 { "" } else { ", Z_ENT INTEGER DEFAULT 7" };
+    make(&file, &format!("
+CREATE TABLE ZVERSIONINFO (Z_PK INTEGER PRIMARY KEY, ZVERSION INTEGER, ZCOMPATIBLEVERSION INTEGER, ZFORMAT INTEGER, ZAUTHOR VARCHAR);
+CREATE TABLE ZENTITIES ({column} INTEGER PRIMARY KEY, ZNAME VARCHAR{own});
+CREATE TABLE ZPATHLOCATION (Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, ZISRELATIVE INTEGER, ZMACROOT VARCHAR, ZWINROOT VARCHAR, ZRELATIVEPATH VARCHAR);
+CREATE TABLE ZIMAGE (Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, ZIMAGELOCATION INTEGER, ZIMAGEFILENAME VARCHAR, ZDISPLAYNAME VARCHAR, ZISTRASHED INTEGER, ZISINSIDECATALOG INTEGER);
+CREATE TABLE ZVARIANT (Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, ZIMAGE INTEGER);
+CREATE TABLE ZVARIANTLAYER (Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, ZVARIANT INTEGER, ZMETADATA INTEGER);
+CREATE TABLE ZVARIANTMETADATA (Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, ZLAYER INTEGER, ZBASIC_RATING INTEGER, ZBASIC_LABEL VARCHAR, ZCOLOR_TAG_INDEX INTEGER, ZCONTENT_KEYWORDS VARCHAR);
+INSERT INTO ZVERSIONINFO (ZVERSION, ZAUTHOR) VALUES ({version}, 'Capture One');
+INSERT INTO ZENTITIES ({column}, ZNAME) VALUES ({combined}, 'VariantCombinedLayer'), (40, 'VariantDefaultLayer'), (41, 'VariantAdjustmentLayer');
+INSERT INTO ZPATHLOCATION VALUES (1, 1, 0, '/', '', 'photos/rome'), (2, 1, 0, '/', '', 'photos/rome/'), (3, 1, 1, '', '', 'Originals/2020/1'), (4, 1, 1, '/', '', 'Originals/../../out'), (5, 1, 0, NULL, 'C:', 'photos');
+INSERT INTO ZIMAGE VALUES (1, 1, 1, 'a.nef', 'a', 0, 0), (2, 1, 2, 'b.jpg', 'b', NULL, 0), (3, 1, 3, 'c.jpg', 'c', 0, 1), (4, 1, 1, 'bin.jpg', 'bin', 1, 0), (5, 1, 1, 'plain.jpg', 'plain', 0, 0),
+  (6, 1, 4, 'out.jpg', 'out', 0, 1), (7, 1, 5, 'win.jpg', 'win', 0, 0), (8, 1, 2, 'a.nef', 'a', 0, 0), (9, 1, 99, 'nowhere.jpg', '', 0, 0), (10, 1, NULL, NULL, NULL, 0, 0);
+INSERT INTO ZVARIANT VALUES (1, 1, 1), (2, 1, 1), (3, 1, 2), (4, 1, 3), (5, 1, 4), (6, 1, 5), (7, 1, 6), (8, 1, 7), (9, 1, 8), (10, 1, 9), (11, 1, NULL), (12, 1, 77);
+INSERT INTO ZVARIANTMETADATA (Z_PK, ZBASIC_RATING, ZCOLOR_TAG_INDEX) VALUES (1, 4, 1), (2, 1, 3), (3, 9, 4), (4, 3, 1), (5, 5, 1), (6, NULL, 1), (7, 2, 1), (8, 2, 1), (9, 1, 1), (10, 5, 0), (20, 1, 1);
+INSERT INTO ZVARIANTLAYER SELECT Z_PK + 100, {combined}, Z_PK, Z_PK FROM ZVARIANT WHERE Z_PK < 11;
+INSERT INTO ZVARIANTLAYER VALUES (1, 40, 1, 20), (2, 41, 1, 20), (300, {combined}, NULL, NULL);"));
+    file
+}
+
+#[test]
+fn capture_one_gives_the_stars_of_the_first_variant() {
+    for version in [1200, 1310] {
+        let (_keep, d) = scratch();
+        let file = capture_one(&d, version);
+        let (home, was) = (file.parent().unwrap(), fs::read(&file).unwrap());
+        let all = read(home, &go()).unwrap();
+        assert_eq!(Ok(all.clone()), read(&file, &go()));
+        let seen: Vec<_> = all.photos.iter().map(|p| (p.name.as_str(), p.rating, all.folders[p.folder as usize].in_catalog)).collect();
+        assert_eq!(seen, [("a.nef", 4, false), ("b.jpg", 5, false), ("c.jpg", 3, true), ("out.jpg", 2, true), ("win.jpg", 2, false)], "{version}: not what is in its trash");
+        assert_eq!((all.app, all.versions, all.words.len(), all.other_labels.len()), (App::CaptureOne, 2, 0, 0), "another variant, and the same file once more");
+        assert!(all.photos.iter().all(|p| p.label.is_none()), "nobody knows yet which color is which");
+        put(home.join("Originals/2020/1/c.jpg"));
+        put(d.join("out/out.jpg"));
+        for now_in in [None, Some(home), Some(&*d)] {
+            let found = find(&all, &["/".into()], now_in, &go());
+            assert_eq!((at(&found), found.missing.len(), found.inside), (vec![], 3, 2), "{now_in:?}: nothing in the catalog, nor outside it");
+        }
+        assert!(fs::read(&file).unwrap() == was && !home.join("My.cocatalogdb-journal").exists());
+    }
+}
+
+/// Nothing may be written there, whichever way leads to it.
+#[test]
+fn photos_inside_a_catalog_are_left_alone() {
+    let (_keep, d) = scratch();
+    let kept = put(d.join("My.CoCatalog/Originals/rome/a.jpg"));
+    let (inside, outside) = (kept.parent().unwrap().to_owned(), put(d.join("now/rome/a.jpg")));
+    // The path of the catalog itself, one that is gone, and the same folder under another name.
+    let direct = catalog(&[(inside.to_str().unwrap(), false)], &[(0, "a.jpg")]);
+    let gone = catalog(&[("/old disk/rome", false)], &[(0, "a.jpg")]);
+    let left = |all: &Catalog, now_in: Option<&Path>| { let f = find(all, &[], now_in, &go()); (f.files.len(), f.missing.len(), f.inside) };
+    assert_eq!(left(&direct, None), (0, 0, 1));
+    assert_eq!(left(&gone, Some(&d.join("My.CoCatalog"))), (0, 1, 0), "it isn't found so high up");
+    for top in [d.join("My.CoCatalog/Originals"), inside.clone()] { assert_eq!(left(&gone, Some(&top)), (0, 0, 1), "{top:?}") }
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(d.join("My.CoCatalog/Originals"), d.join("link")).unwrap();
+        assert_eq!(left(&gone, Some(&d.join("link"))), (0, 0, 1), "through a link");
+        std::os::unix::fs::symlink(&kept, d.join("a.jpg")).unwrap();
+        assert_eq!(left(&gone, Some(&d)), (0, 0, 1), "the photo itself is a link");
+    }
+    assert_eq!(at(&find(&gone, &[], Some(&d.join("now")), &go())), [(0, outside)]);
+    // Someone gave the catalog's folder another name, so only the catalog knows that it is its own.
+    let plain = put(d.join("Backup/Originals/rome/a.jpg"));
+    let mut own = catalog(&[(plain.parent().unwrap().to_str().unwrap(), false), ("/old disk/rome", false)], &[(0, "a.jpg"), (1, "a.jpg")]);
+    own.folders[0].in_catalog = true;
+    assert_eq!(left(&own, Some(&d.join("Backup/Originals"))), (0, 0, 2));
+}
+
+#[test]
+fn a_strange_catalog_of_capture_one_is_refused() {
+    let (_keep, d) = scratch();
+    let file = capture_one(&d, 1200);
+    let whole = fs::read(&file).unwrap();
+    let after = |sql: &str| { fs::write(&file, &whole).unwrap(); make(&file, sql); read(&file, &go()).map(|a| a.photos.len()) };
+    for (sql, n) in [("UPDATE ZVERSIONINFO SET ZVERSION = 1311", 1311), ("INSERT INTO ZVERSIONINFO (ZVERSION) VALUES (1310)", 0), ("DELETE FROM ZVERSIONINFO", 0)] { assert_eq!(after(sql), Err(Refused::Version(App::CaptureOne, n)), "{sql}") }
+    // No kind of that name, layers of other kinds only, and no layers at all, as in a new catalog.
+    for sql in ["UPDATE ZENTITIES SET ZNAME = 'x'", "UPDATE ZVARIANTLAYER SET Z_ENT = 40", "DROP TABLE ZVARIANT", "DROP TABLE ZVARIANTLAYER; CREATE VIEW ZVARIANTLAYER AS SELECT 31 AS Z_ENT, 1 AS Z_PK, 1 AS ZVARIANT, 1 AS ZMETADATA"] { assert!(matches!(after(sql), Err(Refused::Damaged(_))), "{sql}") }
+    assert_eq!(after("DELETE FROM ZVARIANTLAYER"), Ok(0));
+    fs::write(&file, &whole).unwrap();
+    fs::write(file.with_extension("cocatalogdb-journal"), "not saved yet").unwrap();
+    assert_eq!(read(&file, &go()), Err(Refused::InUse));
+    // Two in one folder, and a session.
+    fs::write(file.with_file_name("Other.cocatalogdb"), &whole).unwrap();
+    assert_eq!(read(file.parent().unwrap(), &go()), Err(Refused::Missing));
+    let session = d.join("shoot").join("shoot.cosessiondb");
+    fs::create_dir(session.parent().unwrap()).unwrap();
+    fs::write(&session, &whole).unwrap();
+    for p in [&session, session.parent().unwrap()] { assert_eq!(read(p, &go()), Err(Refused::Session)) }
 }
 
 /// A column can be worked out while it is read, so that a small file has endless text in it.
@@ -258,4 +365,18 @@ fn a_keyword_of_a_whole_page_stays_behind() {
     let all = read(&file, &go()).unwrap();
     let at = all.photos.iter().position(|p| p.name == "c.jpg").unwrap();
     assert_eq!(words(&all, at), ["ü".repeat(200)]);
+}
+
+/// The same for Capture One: names and folders that a small file makes up while it is read.
+#[test]
+fn text_out_of_nothing_is_refused_in_capture_one_too() {
+    for (table, column, row) in [("ZIMAGE", "ZIMAGEFILENAME", "INSERT INTO ZIMAGE(Z_PK, ZIMAGELOCATION)  SELECT i + 100, 1 FROM n"), ("ZPATHLOCATION", "ZRELATIVEPATH", "INSERT INTO ZPATHLOCATION(Z_PK) SELECT i + 100 FROM n")] {
+        for (rows, fits) in [(1, true), (300, false)] {
+            let (_keep, d) = scratch();
+            let file = capture_one(&d, 1310);
+            make(&file, &format!("ALTER TABLE {table} RENAME COLUMN {column} TO was; ALTER TABLE {table} ADD COLUMN {column} VARCHAR AS (hex(zeroblob(10000))) VIRTUAL;
+                WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {rows}) {row};"));
+            assert_eq!(read(&file, &go()).err(), (!fits).then_some(Refused::TooLarge), "{rows} in {table}");
+        }
+    }
 }

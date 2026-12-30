@@ -2866,14 +2866,14 @@ Böyle bir klasör yok
 Import to {n} photos
 {n} fotoğrafa aktar | {n} fotoğrafa aktar
 
-Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
-Yıldızlarınızı, etiketlerinizi ve anahtar sözcüklerinizi digiKam veya darktable'dan getirin. Kataloğu yalnızca okunur. Önce o uygulamayı kapatın.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
+Yıldızlarınızı, etiketlerinizi ve anahtar sözcüklerinizi digiKam veya darktable'dan, ya da yıldızlarınızı Capture One'dan getirin. Katalog yalnızca okunur. Önce o uygulamayı kapatın.
 
 The catalog, or the folder it is in
 Katalog veya bulunduğu klasör
 
-digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
-digiKam, digikam4.db dosyasını fotoğraflarınızla tutar. darktable, library.db dosyasını ayarlarıyla tutar.
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings. A catalog of Capture One ends in .cocatalog.
+digiKam, digikam4.db dosyasını fotoğraflarınızla tutar. darktable, library.db dosyasını ayarlarıyla tutar. Capture One kataloğunun adı .cocatalog ile biter.
 
 {n} photos aren't where the catalog says:
 {n} fotoğraf kataloğun söylediği yerde değil: | {n} fotoğraf kataloğun söylediği yerde değil:
@@ -2938,8 +2938,8 @@ Fotoğrafların {n} sürümü daha gelmiyor. İlki geçerli. | Fotoğrafların {
 There is no catalog here
 Burada katalog yok
 
-This isn't a catalog of digiKam or darktable
-Bu, digiKam veya darktable kataloğu değil
+This isn't a catalog of digiKam, darktable or Capture One
+Bu, digiKam, darktable veya Capture One kataloğu değil
 
 The app still has this catalog open, or didn't close it well. Close the app and look again
 Uygulama bu kataloğu hâlâ açık tutuyor veya düzgün kapatmadı. Uygulamayı kapatıp yeniden arayın
@@ -2952,6 +2952,15 @@ Bu katalog çok büyük
 
 Couldn't read this catalog: {why}
 Bu katalog okunamadı: {why}
+
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
+Capture One'dan şimdilik yalnızca yıldızlar gelir. Renk etiketleri, anahtar sözcükler ve albümler gelmez.
+
+Sessions of Capture One can't be imported, only its catalogs
+Capture One oturumları içe aktarılamaz, yalnızca katalogları aktarılır
+
+{n} photos are inside a catalog of Capture One, so they are left alone.
+{n} fotoğraf bir Capture One kataloğunun içinde, bu yüzden olduğu gibi kalıyor. | {n} fotoğraf bir Capture One kataloğunun içinde, bu yüzden oldukları gibi kalıyor.
 
 Title
 Başlık

@@ -2867,14 +2867,14 @@ There is no such folder
 Import to {n} photos
 사진 {n}장에 가져오기
 
-Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
-digiKam이나 darktable에서 별, 레이블, 키워드를 가져오세요. 카탈로그는 읽기만 해요. 먼저 그 앱을 닫으세요.
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
+digiKam이나 darktable에서 별, 레이블, 키워드를, Capture One에서 별을 가져오세요. 카탈로그는 읽기만 해요. 먼저 그 앱을 닫으세요.
 
 The catalog, or the folder it is in
 카탈로그 또는 카탈로그가 있는 폴더
 
-digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
-digiKam은 digikam4.db를 사진과 함께 두고, darktable은 library.db를 설정과 함께 둬요.
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings. A catalog of Capture One ends in .cocatalog.
+digiKam은 digikam4.db를 사진과 함께 두고, darktable은 library.db를 설정과 함께 둬요. Capture One의 카탈로그는 이름이 .cocatalog로 끝나요.
 
 {n} photos aren't where the catalog says:
 사진 {n}장이 카탈로그에 적힌 곳에 없어요:
@@ -2939,8 +2939,8 @@ These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo ha
 There is no catalog here
 여기에는 카탈로그가 없어요
 
-This isn't a catalog of digiKam or darktable
-digiKam이나 darktable의 카탈로그가 아니에요
+This isn't a catalog of digiKam, darktable or Capture One
+digiKam, darktable, Capture One의 카탈로그가 아니에요
 
 The app still has this catalog open, or didn't close it well. Close the app and look again
 앱이 아직 이 카탈로그를 열고 있거나 제대로 닫지 않았어요. 앱을 닫고 다시 찾으세요
@@ -2953,6 +2953,15 @@ This catalog is too large
 
 Couldn't read this catalog: {why}
 이 카탈로그를 읽을 수 없었어요: {why}
+
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
+Capture One에서는 아직 별만 가져와요. 색상 레이블, 키워드, 앨범은 가져오지 않아요.
+
+Sessions of Capture One can't be imported, only its catalogs
+Capture One의 세션은 가져올 수 없고, 카탈로그만 가져올 수 있어요
+
+{n} photos are inside a catalog of Capture One, so they are left alone.
+사진 {n}장은 Capture One의 카탈로그 안에 있어서 그대로 둬요.
 
 Title
 제목

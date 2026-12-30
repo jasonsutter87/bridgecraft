@@ -1,0 +1,25 @@
+[package]
+categories             = ["accessibility", "api-bindings"]
+description            = "AT-SPI2 proxies to query or manipulate UI objects"
+edition                = "2021"
+include                = ["LICENSE-*", "README.md", "src/**/*", "doc/**/*"]
+keywords               = ["a11y", "accessibility", "linux", "screen-reader", "tts"]
+license                = "Apache-2.0 OR MIT"
+name                   = "atspi-proxies"
+repository             = "https://github.com/odilia-app/atspi"
+rust-version           = "1.89.0"
+version                = "0.15.0"
+
+[package.metadata.release]
+publish = true
+release = true
+
+[features]
+default  = ["wrappers"]
+x11-legacy = []
+wrappers = []
+
+[dependencies]
+atspi-common = { path = "../atspi-common", version = "0.15.0" }
+serde        = { version = "^1.0.200", default-features = false, features = ["derive"] }
+zbus         = { version = "6.11", default-features = false, features = ["default-rt", "proxy"] }

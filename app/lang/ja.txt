@@ -2867,14 +2867,14 @@ There is no such folder
 Import to {n} photos
 {n} 枚の写真に読み込む
 
-Bring your stars, labels and keywords along from digiKam or darktable. Its catalog is only read. Close that app first.
-digiKam または darktable から、星、ラベル、キーワードを引き継ぎます。カタログは読み取るだけです。先にそのアプリを閉じてください。
+Bring your stars, labels and keywords along from digiKam or darktable, or your stars from Capture One. The catalog is only read. Close that app first.
+digiKam または darktable から星、ラベル、キーワードを、Capture One から星を引き継ぎます。カタログは読み取るだけです。先にそのアプリを閉じてください。
 
 The catalog, or the folder it is in
 カタログ、またはカタログのあるフォルダ
 
-digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings.
-digiKam の digikam4.db は写真と同じ場所に、darktable の library.db は設定と同じ場所にあります。
+digiKam keeps digikam4.db with your photos. darktable keeps library.db with its settings. A catalog of Capture One ends in .cocatalog.
+digiKam の digikam4.db は写真と同じ場所に、darktable の library.db は設定と同じ場所にあります。Capture One のカタログは名前が .cocatalog で終わります。
 
 {n} photos aren't where the catalog says:
 {n} 枚の写真がカタログの示す場所にありません:
@@ -2939,8 +2939,8 @@ These labels stay behind: {list}. BridgeCraft doesn't have them, or the photo ha
 There is no catalog here
 ここにカタログはありません
 
-This isn't a catalog of digiKam or darktable
-これは digiKam や darktable のカタログではありません
+This isn't a catalog of digiKam, darktable or Capture One
+これは digiKam、darktable、Capture One のカタログではありません
 
 The app still has this catalog open, or didn't close it well. Close the app and look again
 アプリがまだこのカタログを開いているか、正しく閉じていません。アプリを閉じて、もう一度検索してください
@@ -2953,6 +2953,15 @@ This catalog is too large
 
 Couldn't read this catalog: {why}
 このカタログを読み取れませんでした: {why}
+
+So far, only stars come along from Capture One. Color tags, keywords and albums stay behind.
+Capture One から引き継がれるのは、今は星だけです。カラータグ、キーワード、アルバムは引き継がれません。
+
+Sessions of Capture One can't be imported, only its catalogs
+Capture One のセッションは読み込めません。カタログだけです
+
+{n} photos are inside a catalog of Capture One, so they are left alone.
+写真 {n} 枚は Capture One のカタログの中にあるので、変更されません。
 
 Title
 タイトル

@@ -38,7 +38,7 @@ fn read_folders(db: &Db, all: &mut Catalog) -> Result<HashMap<i64, u32>, Refused
     let mut known = HashMap::new();
     db.each("SELECT id, folder FROM film_rolls ORDER BY id", MOST_FOLDERS, |r| {
         known.insert(r.get(0)?, all.folders.len() as u32);
-        all.folders.push(Folder { path: r.get::<_, String>(1)?.into(), on_some_drive: false });
+        all.folders.push(Folder { path: r.get::<_, String>(1)?.into(), on_some_drive: false, in_catalog: false });
         Ok(())
     })?;
     Ok(known)
