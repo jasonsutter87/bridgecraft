@@ -14,6 +14,7 @@ What changes for people who use BridgeCraft, newest first.
 - Import stars from Capture One 12 and 13 too, under Tools. [More about it](docs/IMPORT.md). Thanks to Evan Witek (@evanwitek)
 - "Move or copy to folder" has a **Browse…** button, which opens your computer's own folder picker. Thanks to @yangtzu520
 - Help > About thanks Evan Witek as a sponsor as well
+- Linux: a screen reader could make BridgeCraft stop answering it until it was started again (RUSTSEC-2026-0752, in the library zbus)
 - Linux: what BridgeCraft uses to talk to screen readers is on zbus 6, without libraries that nobody looks after any more. One of them, zvariant, could crash on what another program sent (RUSTSEC-2026-0741)
 
 ## 0.3.0
