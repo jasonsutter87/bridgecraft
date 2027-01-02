@@ -2,7 +2,7 @@
 
 What changes for people who use BridgeCraft, newest first.
 
-## Next
+## 0.4.0
 
 - Import albums from Capture One too, as collections, along with your stars. [More about it](docs/IMPORT.md). Thanks to Evan Witek (@evanwitek), who wrote down how its catalogs keep them
 - Mac: a PDF with dark text on plain paper has a readable thumbnail, not dark text on a dark background
