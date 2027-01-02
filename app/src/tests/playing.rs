@@ -7,7 +7,8 @@ fn clip(at: &Path) -> Option<()> {
     let made = std::process::Command::new("ffmpeg").args(["-v", "error", "-f", "lavfi", "-i", &half("red"), "-f", "lavfi", "-i", &half("blue"), "-filter_complex", "concat", "-pix_fmt", "yuv420p", "-c:v", "mpeg4"]).arg(at).status();
     let Ok(made) = made else { assert!(!cfg!(target_os = "linux") || std::env::var_os("CI").is_none(), "ffmpeg is needed for this test"); return None };
     assert!(made.success());
-    Some(())
+    // Some Windows can't play it.
+    bridgecraft_core::play::can_play(at).then_some(())
 }
 fn shows(s: &Screen, b: &mut Bridge, what: &str) -> bool { s.rest(b).iter().any(|t| t.text == what) }
 fn wait(s: &Screen, b: &mut Bridge, what: &str) {
