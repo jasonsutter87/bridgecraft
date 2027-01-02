@@ -1,6 +1,6 @@
 //! Plays a video, without its sound. Another program takes it apart and hands over one picture after the other, so that a
-//! damaged or strange video can't hold up or close the window. On Linux that is ffmpeg. On a Mac, BridgeCraft starts itself
-//! with `PLAY` and uses what the Mac has for videos.
+//! damaged or strange video can't hold up or close the window. On Linux that is ffmpeg. On a Mac and on Windows, BridgeCraft
+//! starts itself with `PLAY` and uses what the system has for videos.
 use crate::entry::{ext_of, Kind};
 use crate::icons::memory_of;
 use crate::{files, pictures};
@@ -24,8 +24,14 @@ const READY: usize = 4;
 
 /// Whether there is something here that could play it. The file isn't looked at.
 pub fn can_play(path: &Path) -> bool {
-    Kind::of(path) == Kind::Video && if cfg!(target_os = "macos") { pictures::is_mp4(path) } else { cfg!(target_os = "linux") }
+    Kind::of(path) == Kind::Video && if cfg!(target_os = "macos") { pictures::is_mp4(path) } else if cfg!(windows) { pictures::is_mp4(path) && has_system() } else { cfg!(target_os = "linux") }
 }
+
+/// Whether Windows has what plays videos. Editions for Europe and Korea come without it, as does Windows Server.
+#[cfg(windows)]
+fn has_system() -> bool { static HAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *HAS.get_or_init(win::starts) }
+#[cfg(not(windows))]
+fn has_system() -> bool { false }
 
 /// Ends the program when it is dropped.
 pub struct Film { pictures: Option<Receiver<RgbaImage>>, program: Option<Arc<Mutex<Child>>> }
@@ -68,7 +74,7 @@ impl Drop for Film {
 /// Starts playing. `None` if it can't be started, as on Linux without ffmpeg.
 pub fn play(path: &Path) -> Option<Film> {
     if !can_play(path) || files::is_online_only(path) { return None }
-    let mut program = if cfg!(target_os = "macos") {
+    let mut program = if cfg!(any(target_os = "macos", windows)) {
         let mut c = Command::new(std::env::current_exe().ok()?);
         c.arg(PLAY).arg(path).arg(MOST.to_string());
         c
@@ -116,25 +122,65 @@ fn picture(from: &mut impl BufRead) -> io::Result<RgbaImage> {
 /// What that process does, if this is one.
 pub fn is_asked(args: &[OsString]) -> Option<bool> {
     if args.first()? != PLAY { return None }
-    #[cfg(target_os = "macos")]
-    if let [_, path, side] = args { return Some(side.to_str().and_then(|s| s.parse().ok()).is_some_and(|side| mac::hand_over(Path::new(path), side, &mut io::stdout().lock()).is_some())) }
+    #[cfg(any(target_os = "macos", windows))]
+    if let [_, path, side] = args { return Some(side.to_str().and_then(|s| s.parse().ok()).is_some_and(|side| system::hand_over(Path::new(path), side, &mut io::stdout().lock()).is_some())) }
     Some(false)
 }
 
 /// The same without a process of its own, for tests, which can't start themselves as the app.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub fn play_here(path: &Path) -> Option<Film> {
     let (from, mut to) = io::pipe().ok()?;
     let path = path.to_owned();
-    std::thread::spawn(move || mac::hand_over(&path, MOST, &mut to));
+    std::thread::spawn(move || system::hand_over(&path, MOST, &mut to));
     Some(Film::of(from, None))
 }
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", windows)))]
 pub fn play_here(path: &Path) -> Option<Film> { play(path) }
 
 #[cfg(target_os = "macos")]
+use mac as system;
+#[cfg(windows)]
+use win as system;
+
+/// Writes each picture as often as it takes to make `PER_SECOND` of them in a second: the one before is shown until
+/// this one's time has come. `next` gives each with its time in seconds.
+#[cfg(any(target_os = "macos", windows))]
+fn in_time(mut next: impl FnMut() -> Option<(f64, Vec<u8>)>, to: &mut impl std::io::Write) -> Option<()> {
+    let (mut last, mut written, mut first) = (None::<Vec<u8>>, 0u64, None);
+    while let Some((time, now)) = next() {
+        let at = time - *first.get_or_insert(time);
+        while let Some(p) = last.as_ref().filter(|_| (written as f64) < (at * PER_SECOND as f64).round()) { to.write_all(p).ok()?; written += 1 }
+        last = Some(now);
+    }
+    to.write_all(&last?).ok()?;
+    to.flush().ok()
+}
+
+/// A picture in BGRA, or BGR with one byte more, as PPM, turned to the right that many times.
+#[cfg(any(target_os = "macos", windows, test))]
+fn turned(bgra: &[u8], w: usize, h: usize, row: usize, turns: u8) -> Vec<u8> {
+    let (wide, high) = if turns % 2 == 1 { (h, w) } else { (w, h) };
+    let mut out = format!("P6\n{wide} {high}\n255\n").into_bytes();
+    out.reserve(w * h * 3);
+    // Most videos lie as they are, and this is much faster.
+    if turns == 0 {
+        for line in bgra.chunks(row).take(h) { for c in line[..w * 4].as_chunks::<4>().0 { out.extend_from_slice(&[c[2], c[1], c[0]]) } }
+        return out;
+    }
+    for y in 0..high {
+        for x in 0..wide {
+            let (from_x, from_y) = match turns { 1 => (y, h - 1 - x), 2 => (w - 1 - x, h - 1 - y), 3 => (w - 1 - y, x), _ => (x, y) };
+            let at = from_y * row + from_x * 4;
+            out.extend([bgra[at + 2], bgra[at + 1], bgra[at]]);
+        }
+    }
+    out
+}
+
+#[cfg(target_os = "macos")]
 mod mac {
-    use super::PER_SECOND;
+    use super::turned;
     use objc2::rc::{autoreleasepool, Retained};
     use objc2::runtime::AnyObject;
     use objc2_av_foundation::{AVAssetReader, AVAssetReaderTrackOutput, AVMediaTypeVideo, AVURLAsset};
@@ -171,20 +217,13 @@ mod mac {
             if !reader.startReading() { return None }
             (reader, output, quarter_turns(t.a, t.b))
         };
-        let (mut last, mut written, mut first) = (None::<Vec<u8>>, 0u64, None);
         // SAFETY: as above.
-        while let Some((time, now)) = autoreleasepool(|_| unsafe {
+        let done = super::in_time(|| autoreleasepool(|_| unsafe {
             // Some have no picture in them.
             loop { let s = output.copyNextSampleBuffer()?; if let Some(p) = ppm(&s, turns) { return Some((s.presentation_time_stamp().seconds(), p)) } }
-        }) {
-            let at = time - *first.get_or_insert(time);
-            // The one before is shown until this one's time has come.
-            while let Some(p) = last.as_ref().filter(|_| (written as f64) < (at * PER_SECOND as f64).round()) { to.write_all(p).ok()?; written += 1 }
-            last = Some(now);
-        }
+        }), to);
         drop(reader);
-        to.write_all(&last?).ok()?;
-        to.flush().ok()
+        done
     }
 
     /// Phones save a video as the camera lay, and how to turn it. To the right.
@@ -207,24 +246,87 @@ mod mac {
         unsafe { CVPixelBufferUnlockBaseAddress(p, CVPixelBufferLockFlags::ReadOnly) };
         out
     }
+}
 
-    pub fn turned(bgra: &[u8], w: usize, h: usize, row: usize, turns: u8) -> Vec<u8> {
-        let (wide, high) = if turns % 2 == 1 { (h, w) } else { (w, h) };
-        let mut out = format!("P6\n{wide} {high}\n255\n").into_bytes();
-        out.reserve(w * h * 3);
-        // Most videos lie as they are, and this is much faster.
-        if turns == 0 {
-            for line in bgra.chunks(row).take(h) { for c in line[..w * 4].as_chunks::<4>().0 { out.extend_from_slice(&[c[2], c[1], c[0]]) } }
-            return out;
+/// Media Foundation, which every Windows has, though some editions for Europe and Korea only with the Media Feature Pack.
+#[cfg(windows)]
+mod win {
+    use super::turned;
+    use std::io::Write;
+    use std::os::windows::ffi::OsStrExt;
+    use std::path::Path;
+    use windows::core::{Interface, PCWSTR};
+    use windows::Win32::Media::MediaFoundation::*;
+    use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+
+    const VIDEO: u32 = MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32;
+
+    pub fn starts() -> bool {
+        // SAFETY: each start is ended again.
+        unsafe { MFStartup(MF_VERSION, MFSTARTUP_LITE).is_ok() && MFShutdown().is_ok() }
+    }
+
+    /// Writes the video as pictures, `PER_SECOND` of them for each second, until it ends or nobody reads them any more.
+    pub fn hand_over(path: &Path, side: u32, to: &mut impl Write) -> Option<()> {
+        let wide: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+        // SAFETY: the path ends with a zero and lives longer than the reader is made. Everything else is owned by
+        // `windows`, which releases it.
+        let (reader, w, h, turns) = unsafe {
+            CoInitializeEx(None, COINIT_MULTITHREADED).ok().ok()?;
+            MFStartup(MF_VERSION, MFSTARTUP_LITE).ok()?;
+            let mut attributes = None;
+            MFCreateAttributes(&mut attributes, 1).ok()?;
+            let attributes = attributes?;
+            // It turns what the video has into pictures of BGR.
+            attributes.SetUINT32(&MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, 1).ok()?;
+            let reader = MFCreateSourceReaderFromURL(PCWSTR(wide.as_ptr()), &attributes).ok()?;
+            reader.SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS.0 as u32, false).ok()?;
+            reader.SetStreamSelection(VIDEO, true).ok()?;
+            let turns = reader.GetNativeMediaType(VIDEO, 0).ok().and_then(|t| t.GetUINT32(&MF_MT_VIDEO_ROTATION).ok()).map_or(0, quarter_turns);
+            let want = MFCreateMediaType().ok()?;
+            want.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video).ok()?;
+            want.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32).ok()?;
+            reader.SetCurrentMediaType(VIDEO, None, &want).ok()?;
+            let size = reader.GetCurrentMediaType(VIDEO).ok()?.GetUINT64(&MF_MT_FRAME_SIZE).ok()?;
+            let (w, h) = ((size >> 32) as usize, (size & 0xFFFF_FFFF) as usize);
+            if w == 0 || h == 0 || w > 1 << 14 || h > 1 << 14 { return None }
+            (reader, w, h, turns)
+        };
+        // Every how many pixels one is taken, so that it fits. Quick, and good enough for a small preview.
+        let step = w.max(h).div_ceil(side as usize).max(1);
+        let next = || loop {
+            let (mut flags, mut time, mut sample) = (0u32, 0i64, None);
+            // SAFETY: as above.
+            unsafe { reader.ReadSample(VIDEO, 0, None, Some(&mut flags), Some(&mut time), Some(&mut sample)).ok()? };
+            if flags & (MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 | MF_SOURCE_READERF_ERROR.0 as u32) != 0 { return None }
+            // Some have no picture in them. Time is in ten millionths of a second.
+            if let Some(p) = sample.and_then(|s| ppm(&s, w, h, step, turns)) { return Some((time as f64 / 1e7, p)) }
+        };
+        super::in_time(next, to)
+    }
+
+    /// Phones save a video as the camera lay. Windows says how far that is turned to the left, so it is turned back, to the right.
+    pub fn quarter_turns(degrees: u32) -> u8 { match degrees { 90 => 3, 180 => 2, 270 => 1, _ => 0 } }
+
+    fn ppm(sample: &IMFSample, w: usize, h: usize, step: usize, turns: u8) -> Option<Vec<u8>> {
+        // SAFETY: while it is locked, `pitch` bytes apart there are `h` rows of `w` pixels, and nobody writes to them.
+        // `pitch` is below zero when the last row comes first.
+        unsafe {
+            let buffer = sample.ConvertToContiguousBuffer().ok()?;
+            let flat = buffer.cast::<IMF2DBuffer>().ok()?;
+            let (mut first, mut pitch) = (std::ptr::null_mut(), 0i32);
+            flat.Lock2D(&mut first, &mut pitch).ok()?;
+            let rows = (!first.is_null() && pitch.unsigned_abs() as usize >= w * 4).then(|| {
+                let row = |y: usize| std::slice::from_raw_parts(first.offset(y as isize * pitch as isize), w * 4);
+                // Taken apart into rows that follow each other, with every `step`th pixel.
+                let (sw, sh) = (w.div_ceil(step), h.div_ceil(step));
+                let mut small = Vec::with_capacity(sw * sh * 4);
+                for y in (0..h).step_by(step) { for c in row(y).as_chunks::<4>().0.iter().step_by(step) { small.extend_from_slice(c) } }
+                turned(&small, sw, sh, sw * 4, turns)
+            });
+            let _ = flat.Unlock2D();
+            rows
         }
-        for y in 0..high {
-            for x in 0..wide {
-                let (from_x, from_y) = match turns { 1 => (y, h - 1 - x), 2 => (w - 1 - x, h - 1 - y), 3 => (w - 1 - y, x), _ => (x, y) };
-                let at = from_y * row + from_x * 4;
-                out.extend([bgra[at + 2], bgra[at + 1], bgra[at]]);
-            }
-        }
-        out
     }
 }
 
@@ -241,28 +343,32 @@ mod tests {
         for bad in ["P5\n1 1\n255\nabc", "P6\n0 1\n255\n", "P6\n1 1\n254\nabc", "P6\n1 1\n255\nab", "P6\n9999 9999\n255\n", "P6\n-1 1\n255\nabc", "P6\n1111111", "", "hello"] { assert!(picture(&mut bad.as_bytes()).is_err(), "{bad}") }
     }
 
-    #[cfg(target_os = "macos")]
     #[test]
     fn a_video_of_a_phone_is_turned() {
         // Red, green and blue in a row, with something left over at the end of it.
         let row = [0, 0, 255, 0, 0, 255, 0, 0, 255, 0, 0, 0, 9, 9, 9, 9];
         let (r, g, b) = ([255u8, 0, 0], [0u8, 255, 0], [0u8, 0, 255]);
         for (turns, size, want) in [(0, "3 1", [r, g, b]), (1, "1 3", [r, g, b]), (2, "3 1", [b, g, r]), (3, "1 3", [b, g, r])] {
-            assert_eq!(mac::turned(&row, 3, 1, 16, turns), [format!("P6\n{size}\n255\n").as_bytes(), &want.concat()].concat(), "{turns}");
+            assert_eq!(turned(&row, 3, 1, 16, turns), [format!("P6\n{size}\n255\n").as_bytes(), &want.concat()].concat(), "{turns}");
         }
+        #[cfg(target_os = "macos")]
         assert_eq!([(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)].map(|(a, b)| mac::quarter_turns(a, b)), [0, 1, 2, 3]);
+        #[cfg(windows)]
+        assert_eq!([0, 90, 180, 270, 45].map(win::quarter_turns), [0, 3, 2, 1, 0]);
     }
 
     /// Two seconds: first red, then blue. No videos are kept in the project, so ffmpeg makes it.
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[test]
     fn a_video_plays_at_its_own_speed_and_a_damaged_one_ends_at_once() {
         let d = tempfile::tempdir().unwrap();
         let p = d.path().join("-a b.mp4");
         let half = |c: &str| format!("color={c}:size=160x80:rate=10:duration=1");
         let made = Command::new("ffmpeg").args(["-v", "error", "-f", "lavfi", "-i", &half("red"), "-f", "lavfi", "-i", &half("blue"), "-filter_complex", "concat", "-pix_fmt", "yuv420p", "-c:v", "mpeg4", "-q:v", "2"]).arg(&p).status();
-        let Ok(made) = made else { assert!(cfg!(target_os = "macos") || std::env::var_os("CI").is_none(), "ffmpeg is needed for this test"); return };
-        assert!(made.success() && can_play(&p));
+        let Ok(made) = made else { assert!(!cfg!(target_os = "linux") || std::env::var_os("CI").is_none(), "ffmpeg is needed for this test"); return };
+        assert!(made.success());
+        // Only Windows can be without what plays it.
+        if cfg!(windows) && !can_play(&p) { return }
+        assert!(can_play(&p));
         let all = |mut f: Film| {
             let (mut out, start) = (vec![], std::time::Instant::now());
             loop {
