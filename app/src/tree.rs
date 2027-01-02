@@ -161,7 +161,10 @@ impl Bridge {
         if self.sidebar.shown.search.as_ref().is_none_or(|s| s.words != words || s.hidden != hidden) {
             let (tops, found) = (self.places_to_look(), Arc::new(Mutex::new(vec![])));
             let (to, what, ctx) = (found.clone(), words.clone(), self.ctx.clone());
-            let task = Task::new(&self.ctx, move |stop| folders::find(tops, &what, hidden, stop, |p| {
+            // Looking for a folder is no reason for the system to ask about Documents or another drive.
+            let (home, opened) = (self.home.clone(), self.opened_of_those_it_asks_about());
+            let enter = move |p: &Path| bridgecraft_core::access::asks_about(p, &home).is_none_or(|top| opened.contains(&top));
+            let task = Task::new(&self.ctx, move |stop| folders::find(tops, &what, hidden, stop, enter, |p| {
                 let mut all = to.lock().unwrap();
                 all.push(p.to_path_buf());
                 ctx.request_repaint();
@@ -190,6 +193,13 @@ impl Bridge {
         let opened = self.sidebar.tree.get(p).is_some_and(|b| b.note.is_empty()) || self.history.place == Place::Folder(p.into());
         let common = |up: &Path| up == self.home || self.sidebar.drives.get(up).is_some();
         opened || self.library.favorites.iter().any(|f| f == p) || !(self.sidebar.drives.get(p).is_some() || p == self.home || p.parent().is_none_or(common))
+    }
+
+    /// The folders that the system asks about, in which the person has opened one, here or in the tree.
+    fn opened_of_those_it_asks_about(&self) -> HashSet<PathBuf> {
+        let here = match &self.history.place { Place::Folder(p) => Some(p.as_path()), _ => None };
+        let tree = self.sidebar.tree.iter().filter(|(_, b)| b.note.is_empty()).map(|(p, _)| p.as_path());
+        here.into_iter().chain(tree).filter_map(|p| bridgecraft_core::access::asks_about(p, &self.home)).collect()
     }
 
     /// Whether the person has opened this folder or one inside it, here or in the tree.

@@ -31,12 +31,14 @@ fn level(dir: &Path, with_hidden: bool) -> io::Result<(usize, Vec<PathBuf>)> {
 pub fn photos(dir: &Path, with_hidden: bool) -> io::Result<usize> { level(dir, with_hidden).map(|l| l.0) }
 
 /// Goes through all folders inside these, the nearest first, until `each` says to stop. One that can't be read is passed over.
-fn walk(tops: Vec<PathBuf>, with_hidden: bool, stop: &AtomicBool, mut each: impl FnMut(&Path, usize) -> bool) {
+/// One that it may not `enter` is told of with no photos, and isn't read.
+fn walk(tops: Vec<PathBuf>, with_hidden: bool, stop: &AtomicBool, enter: impl Fn(&Path) -> bool, mut each: impl FnMut(&Path, usize) -> bool) {
     let tops_inside = |p: &PathBuf| tops.iter().any(|t| t != p && p.starts_with(t));
     let mut to_do: VecDeque<(usize, PathBuf)> = tops.iter().filter(|p| !tops_inside(p)).map(|p| (0, p.clone())).collect();
     let mut left = MOST_FOLDERS;
     while let Some((deep, dir)) = to_do.pop_front() {
         if stop.load(SeqCst) { return }
+        if !enter(&dir) { if each(&dir, 0) { continue } else { return } }
         let Ok((photos, folders)) = level(&dir, with_hidden) else { continue };
         if !each(&dir, photos) { return }
         if deep == DEEPEST { continue }
@@ -50,19 +52,20 @@ fn walk(tops: Vec<PathBuf>, with_hidden: bool, stop: &AtomicBool, mut each: impl
 /// The photos in this folder and in all folders inside it. `None` if it was stopped.
 pub fn photos_inside(dir: &Path, with_hidden: bool, stop: &AtomicBool) -> Option<usize> {
     let mut all = 0;
-    walk(vec![dir.into()], with_hidden, stop, |_, n| { all += n; true });
+    walk(vec![dir.into()], with_hidden, stop, |_| true, |_, n| { all += n; true });
     (!stop.load(SeqCst)).then_some(all)
 }
 
 /// Tells of each folder in these whose name has the words, in any case. With a slash in them, they are looked for in the whole path.
-pub fn find(tops: Vec<PathBuf>, words: &str, with_hidden: bool, stop: &AtomicBool, mut found: impl FnMut(&Path) -> bool) {
+/// Folders that it may not `enter` can be found by name, but what is inside them isn't looked at.
+pub fn find(tops: Vec<PathBuf>, words: &str, with_hidden: bool, stop: &AtomicBool, enter: impl Fn(&Path) -> bool, mut found: impl FnMut(&Path) -> bool) {
     let words = words.trim().to_lowercase();
     let in_path = words.contains(std::path::is_separator);
     let fits = |p: &Path| {
         let text = if in_path { Some(p.as_os_str()) } else { p.file_name() };
         text.is_some_and(|t| t.to_string_lossy().to_lowercase().contains(&words))
     };
-    walk(tops, with_hidden, stop, |p, _| !fits(p) || found(p));
+    walk(tops, with_hidden, stop, enter, |p, _| !fits(p) || found(p));
 }
 
 #[cfg(test)]
@@ -77,7 +80,7 @@ mod tests {
     }
     fn found(tops: &[&Path], words: &str, hidden: bool) -> Vec<String> {
         let mut all = vec![];
-        find(tops.iter().map(|p| p.to_path_buf()).collect(), words, hidden, &AtomicBool::new(false), |p| { all.push(p.file_name().unwrap().to_string_lossy().into_owned()); true });
+        find(tops.iter().map(|p| p.to_path_buf()).collect(), words, hidden, &AtomicBool::new(false), |_| true, |p| { all.push(p.file_name().unwrap().to_string_lossy().into_owned()); true });
         all.sort();
         all
     }
@@ -110,12 +113,22 @@ mod tests {
         let slash = std::path::MAIN_SEPARATOR;
         assert_eq!(found(&[d.path()], &format!("trips{slash}rome"), false), ["Rome 2024", "raw"]);
         let mut n = 0;
-        find(vec![d.path().into()], "o", false, &AtomicBool::new(false), |_| { n += 1; n < 2 });
+        find(vec![d.path().into()], "o", false, &AtomicBool::new(false), |_| true, |_| { n += 1; n < 2 });
         assert_eq!(n, 2, "ends when there are enough");
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink(d.path(), trips.join("rome again")).unwrap();
             assert_eq!(found(&[d.path()], "rome", false), ["Rome 2024"], "links could lead around in circles");
         }
+    }
+
+    #[test]
+    fn folders_that_may_not_be_entered_are_found_by_name_only() {
+        let d = tree();
+        let trips = d.path().join("Trips");
+        let mut all = vec![];
+        find(vec![d.path().into()], "r", false, &AtomicBool::new(false), |p| p != trips, |p| { all.push(p.strip_prefix(d.path()).unwrap().to_path_buf()); true });
+        assert!(all.contains(&"Trips".into()) && all.contains(&"work".into()), "{all:?}");
+        assert!(!all.iter().any(|p| p.starts_with("Trips") && *p != Path::new("Trips")), "nothing inside it, such as Rome 2024 or raw: {all:?}");
     }
 }
