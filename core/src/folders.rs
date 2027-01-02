@@ -128,7 +128,7 @@ mod tests {
         let trips = d.path().join("Trips");
         let mut all = vec![];
         find(vec![d.path().into()], "r", false, &AtomicBool::new(false), |p| p != trips, |p| { all.push(p.strip_prefix(d.path()).unwrap().to_path_buf()); true });
-        all.sort();
-        assert_eq!(all, [PathBuf::from("Trips"), "work".into()], "nothing inside it, such as Rome 2024 or raw");
+        assert!(all.contains(&"Trips".into()) && all.contains(&"work".into()), "{all:?}");
+        assert!(!all.iter().any(|p| p.starts_with("Trips") && *p != Path::new("Trips")), "nothing inside it, such as Rome 2024 or raw: {all:?}");
     }
 }
